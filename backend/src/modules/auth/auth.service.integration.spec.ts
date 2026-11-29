@@ -1,21 +1,16 @@
 /**
- * Test de INTEGRACION contra la base de datos SQLite local real (backend/prisma/dev.db).
- * NO usa mocks: instancia PrismaService, JwtService, AuditoriaService y PermisosService reales.
- * Crea usuarios de prueba con prefijo TEST_EMAIL_PREFIX y los elimina al finalizar
- * (tambien limpia residuos de ejecuciones interrumpidas en beforeAll).
+ * Test de INTEGRACION: requiere TEST_DATABASE_URL apuntando a una base desechable.
+ * Usa PrismaService, JwtService, AuditoriaService y PermisosService reales, y limpia
+ * los usuarios creados al finalizar.
  */
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import * as path from 'path';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { PermisosService } from '../permisos/permisos.service';
 
-// Carga el mismo .env que usa la app (DATABASE_URL=file:./dev.db → backend/prisma/dev.db)
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret';
 process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-refresh-secret';
 
@@ -23,7 +18,7 @@ jest.setTimeout(30000);
 
 const TEST_EMAIL_PREFIX = 'test-auth-spec-';
 
-describe('AuthService (integracion — DB local real)', () => {
+describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
   let prisma: PrismaService;
   let authService: AuthService;
   let emailCounter = 0;

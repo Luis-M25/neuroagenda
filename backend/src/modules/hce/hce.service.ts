@@ -4,6 +4,13 @@ import {
   buildHistoriaClinicaOptometriaPdf,
 } from './optometry-pdf.builder';
 import { esOptometria } from './optometry-pdf.utils';
+import { HceCierreService } from './hce-cierre.service';
+import {
+  assertPuedeVerPaciente,
+  assertPuedeDescargarConsulta,
+  filtrarConsulta,
+  filtrarHistorial,
+} from './hce-access.policy';
 import { Injectable, NotFoundException, ForbiddenException, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import * as bcrypt from 'bcryptjs';
@@ -99,12 +106,15 @@ export const MODULOS_OPTOMETRIA = [
 @Injectable()
 export class HceService {
   private diagnosticosCache = new Map<string, Array<{ codigo: string; descripcion: string }>>();
+  private cierre: HceCierreService;
 
   constructor(
     private prisma: PrismaService,
     private notificaciones: NotificacionesService,
     private mail: MailService,
-  ) {}
+  ) {
+    this.cierre = new HceCierreService(prisma);
+  }
 
   // ── Admin: lista de especialidades disponibles ──
   async getAdminEspecialidades() {
@@ -176,6 +186,7 @@ export class HceService {
       if (especialistaId && esp.id !== especialistaId) throw new ForbiddenException('No autorizado');
       if (!especialistaId) especialistaId = esp.id;
     }
+    await assertPuedeVerPaciente(this.prisma, pacienteId, userId, userRol);
     const paciente = await this.prisma.paciente.findUnique({
       where: { id: pacienteId },
       include: {
@@ -197,7 +208,7 @@ export class HceService {
         consultasHCE: {
           where: especialistaId ? { especialistaId } : {},
           include: {
-            especialista: { select: { id: true, nombres: true, apellidos: true, especialidad: true } },
+            especialista: { select: { id: true, usuarioId: true, nombres: true, apellidos: true, especialidad: true } },
             diagnosticos: true,
             prescripciones: true,
             evoluciones: true,
@@ -214,16 +225,7 @@ export class HceService {
     });
     if (!paciente) throw new NotFoundException('Paciente no encontrado');
 
-    // La evolución clínica solo la ve el especialista titular, Auditoría y Administración principal.
-    const verEvoluciones = userRol === 'ESPECIALISTA' || this.rolesVenEvoluciones(userRol);
-    if (!verEvoluciones) {
-      (paciente as any).consultasHCE = paciente.consultasHCE.map((c: any) => ({
-        ...c,
-        evoluciones: [],
-        evolucionesOcultas: true,
-      }));
-    }
-    return paciente;
+    return filtrarHistorial(paciente, userId, userRol);
   }
 
   // ── Consultas de un especialista filtradas por módulo ──
@@ -325,21 +327,7 @@ export class HceService {
     });
     if (!consulta) throw new NotFoundException('Consulta no encontrada');
 
-    // Un especialista solo puede abrir consultas propias. El historial unificado
-    // de otros especialistas se expone únicamente como código (ver getHistorialDiagnosticos).
-    if (userRol === 'ESPECIALISTA' && consulta.especialista?.usuarioId !== userId) {
-      throw new ForbiddenException('No autorizado para ver esta consulta');
-    }
-
-    const verEvoluciones =
-      userRol === 'ESPECIALISTA'
-        ? consulta.especialista?.usuarioId === userId
-        : this.rolesVenEvoluciones(userRol);
-    if (!verEvoluciones) {
-      consulta.evoluciones = [];
-      consulta.evolucionesOcultas = true;
-    }
-    return consulta;
+    return filtrarConsulta(consulta, userId, userRol);
   }
 
   // ── Admin: módulos de una especialidad (busca por especialista o directo por nombre) ──
@@ -491,7 +479,8 @@ export class HceService {
     if (camposConsulta.some((campo) => data[campo] !== undefined)) {
       this.validarDatosConsulta({ ...consulta, ...data });
     }
-    await this.prisma.consultaHCE.update({ where: { id }, data });
+    const actualizada = await this.prisma.consultaHCE.updateMany({ where: { id, firmada: false, updatedAt: consulta.updatedAt }, data });
+    if (!actualizada.count) throw new ConflictException('La consulta se cerró o cambió. Recárgala antes de editar.');
     return this.getConsulta(id, userId, userRol);
   }
 
@@ -597,52 +586,43 @@ export class HceService {
     });
     const hashDocumento = createHash('sha256').update(snapshot).digest('hex');
 
-    await this.prisma.firma.create({
-      data: {
-        consultaId: id,
-        usuarioId: userId,
-        tipo: 'CIERRE_HC',
-        hashDocumento,
-        algoritmoHash: 'sha256',
-      },
-    });
-
-    await this.prisma.consultaHCE.update({
-      where: { id },
-      data: { firmada: true, firmadaEn: new Date() },
-    });
-
-    const pdfPath = await this.generateConsultaPdf(id);
-    await this.prisma.consultaHCE.update({
-      where: { id },
-      data: { archivoPdfUrl: pdfPath },
-    });
-
-    // Devolución de resultados (Optometría): se genera automáticamente al firmar si hay informe
     const optometria: any = (consulta as any).optometriaInforme;
+    let hashDevolucion: string | undefined;
     if (optometria) {
-      const snapshotDevolucion = JSON.stringify({
+      hashDevolucion = createHash('sha256').update(JSON.stringify({
         tipo: 'DEVOLUCION_RESULTADOS',
         consultaId: consulta.id,
         pacienteId: consulta.pacienteId,
         especialistaId: consulta.especialistaId,
         variante: 'INTEGRAL',
         informe: optometria,
-      });
-      const hashDevolucion = createHash('sha256').update(snapshotDevolucion).digest('hex');
-      await this.prisma.firma.create({
-        data: {
-          consultaId: id,
-          usuarioId: userId,
-          tipo: 'DEVOLUCION_RESULTADOS',
-          hashDocumento: hashDevolucion,
-          algoritmoHash: 'sha256',
-        },
-      });
-      await this.generateDevolucionPdf(id, hashDevolucion);
+      })).digest('hex');
     }
 
-    return this.getConsulta(id);
+    await this.cierre.cerrar({ consultaId: id, usuarioId: userId, hashDocumento, hashDevolucion, version: consulta.updatedAt });
+
+    let pdfPrincipalPendiente = false;
+    let pdfDevolucionPendiente = false;
+    try {
+      const pdfPath = await this.generateConsultaPdf(id);
+      await this.cierre.registrarPdf(id, pdfPath);
+    } catch {
+      pdfPrincipalPendiente = true;
+    }
+    if (hashDevolucion) {
+      try { await this.generateDevolucionPdf(id, hashDevolucion); }
+      catch { pdfDevolucionPendiente = true; }
+    }
+    const pdfPendiente = pdfPrincipalPendiente || pdfDevolucionPendiente;
+
+    const cerrada = await this.getConsulta(id);
+    return {
+      ...cerrada,
+      pdfPendiente,
+      pdfPrincipalPendiente,
+      pdfDevolucionPendiente,
+      estadoCierre: pdfPendiente ? 'CERRADA_PDF_PENDIENTE' : 'CERRADA',
+    };
   }
 
   // ── Certificado médico de asistencia ──
@@ -875,6 +855,24 @@ export class HceService {
       data: { archivoPdfUrl: pdfPath },
     });
     return pdfPath;
+  }
+
+  async regenerarPdfCerrada(consultaId: string) {
+    const estado = await this.cierre.estado(consultaId);
+    if (!estado.firmada) {
+      throw new BadRequestException('La consulta debe estar firmada para regenerar el PDF');
+    }
+    let pdfPrincipalPendiente = false;
+    let pdfDevolucionPendiente = false;
+    try { await this.ensureConsultaPdfPath(consultaId); }
+    catch { pdfPrincipalPendiente = true; }
+    const devolucion = await this.prisma.firma.findFirst({ where: { consultaId, tipo: 'DEVOLUCION_RESULTADOS' } });
+    if (devolucion) {
+      try { await this.getDevolucionPdfPath(consultaId); }
+      catch { pdfDevolucionPendiente = true; }
+    }
+    const pdfPendiente = pdfPrincipalPendiente || pdfDevolucionPendiente;
+    return { pdfPendiente, pdfPrincipalPendiente, pdfDevolucionPendiente, estadoCierre: pdfPendiente ? 'CERRADA_PDF_PENDIENTE' : 'CERRADA' };
   }
 
   private async generateConsultaPdf(consultaId: string): Promise<string> {
@@ -1770,25 +1768,7 @@ export class HceService {
 
   /** Verifica que el usuario pueda descargar el PDF de la consulta. */
   async assertPuedeDescargarConsulta(consultaId: string, userId?: string, userRol?: string) {
-    if (!userRol) return; // llamadas internas
-
-    if (userRol !== 'ESPECIALISTA') {
-      // El PDF incluye la evolución clínica: solo Auditoría y Administración
-      // principal pueden descargarlo además del especialista titular.
-      if (!this.rolesVenEvoluciones(userRol)) {
-        throw new ForbiddenException('No autorizado para descargar esta historia clínica');
-      }
-      return;
-    }
-
-    const consulta = await this.prisma.consultaHCE.findUnique({
-      where: { id: consultaId },
-      select: { especialista: { select: { usuarioId: true } } },
-    });
-    if (!consulta) throw new NotFoundException('Consulta no encontrada');
-    if (consulta.especialista?.usuarioId !== userId) {
-      throw new ForbiddenException('No autorizado para descargar esta historia clínica');
-    }
+    return assertPuedeDescargarConsulta(this.prisma, consultaId, userId, userRol);
   }
 
   // ── Antecedentes personales y familiares ──

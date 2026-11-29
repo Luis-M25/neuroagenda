@@ -4,6 +4,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { extname } from 'path';
 import { HceService } from './hce.service';
+import { HcePatientGuard } from './hce-patient.guard';
 import { HceConfigService } from './hce-config.service';
 import { HceTemplatesService } from './hce-templates.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -40,7 +41,7 @@ import * as fs from 'fs';
 @ApiTags('HCE')
 @ApiBearerAuth()
 @Controller('hce')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HcePatientGuard)
 export class HceController {
   constructor(
     private hceService: HceService,
@@ -109,7 +110,6 @@ export class HceController {
     return this.hceService.getConsulta(id, userId, userRol);
   }
 
-  // ── Historial completo del paciente ──
   @Get('paciente/:id/historial')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
   getHistorialPaciente(
@@ -215,8 +215,8 @@ export class HceController {
 
   @Get('consulta/:id/certificado-asistencia/pdf')
   @Roles('ESPECIALISTA', 'ADMISION_PRINCIPAL', 'ADMISION', 'ENFERMERO', 'AUDITOR')
-  @ApiOperation({ summary: 'Descargar certificado de asistencia en PDF' })
-  async descargarCertificadoPdf(@Param('id') id: string, @Res() res: Response) {
+  async descargarCertificadoPdf(@Param('id') id: string, @Res() res: Response, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
+    await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.getCertificadoPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="certificado-${id}.pdf"`);
@@ -226,8 +226,8 @@ export class HceController {
 
   @Get('consulta/:id/devolucion/pdf')
   @Roles('ESPECIALISTA', 'ADMISION_PRINCIPAL', 'ADMISION', 'ENFERMERO', 'AUDITOR')
-  @ApiOperation({ summary: 'Descargar devolución de resultados (Optometría) en PDF' })
-  async descargarDevolucionPdf(@Param('id') id: string, @Res() res: Response) {
+  async descargarDevolucionPdf(@Param('id') id: string, @Res() res: Response, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
+    await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.getDevolucionPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="devolucion-${id}.pdf"`);

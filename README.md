@@ -25,19 +25,21 @@ Sistema de gestión de citas médicas con HCE, agendamiento, notificaciones y re
 git clone <repo>
 cd agendamiento
 
-# 2. Backend
+# 2. PostgreSQL (el provider de Prisma es postgresql; no hay modo SQLite)
+docker compose up -d postgres
+
+# 3. Backend
 cd backend
-cp .env.example .env     # Editar secretos
-npm install
+cp .env.example .env     # Editar secretos y DATABASE_URL
+npm ci
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 npm run prisma:seed
-npm run build
 npm run start:dev        # http://localhost:3000
 
-# 3. Frontend
+# 4. Frontend
 cd ../frontend
-npm install
+npm ci
 npm run dev              # http://localhost:3001
 ```
 
@@ -50,7 +52,8 @@ Ver `backend/.env.example` para la lista completa. Variables críticas:
 | `JWT_SECRET` | Secreto JWT (generar con `openssl rand -hex 64`) |
 | `JWT_REFRESH_SECRET` | Secreto refresh (generar con `openssl rand -hex 64`) |
 | `FRONTEND_URL` | URL del frontend para CORS |
-| `DATABASE_URL` | `file:./dev.db` para SQLite, o cadena Postgres |
+| `DATABASE_URL` | Cadena PostgreSQL (obligatoria; el schema no soporta SQLite) |
+| `TEST_DATABASE_URL` | Base PostgreSQL desechable para tests de integración |
 | `WHATSAPP_ACCESS_TOKEN` | Token de WhatsApp Business API |
 
 ## Comandos principales
@@ -71,6 +74,24 @@ npm test                 # Tests (38 tests)
 # Ambos
 npx tsc --noEmit         # Type check sin emitir
 ```
+
+## Pruebas
+
+```bash
+# Unitarias (no necesitan base de datos)
+cd backend && npm test
+cd frontend && npm test
+
+# Integración (nunca usan la base de desarrollo)
+docker compose --profile test up -d postgres-test
+# TEST_DATABASE_URL debe apuntar a localhost:5433/agendamiento_test
+cd backend
+npm run prisma:migrate:test
+npm run test:integration
+```
+
+`TEST_DATABASE_URL` es obligatoria: el setup de Jest falla si falta, si apunta a SQLite,
+si iguala `DATABASE_URL` o si el nombre de la base no contiene `test`.
 
 ## Estructura del proyecto
 
@@ -114,13 +135,12 @@ JWT_REFRESH_SECRET=<nuevo-valor>
 
 ## Perfiles de base de datos
 
-- **SQLite (dev)**: `DATABASE_URL=file:./dev.db` — desarrollo local
-- **PostgreSQL (prod)**: Configurar `DATABASE_URL` con cadena de conexión Postgres
+- **PostgreSQL (dev y prod)**: `DATABASE_URL` con cadena de conexión Postgres; Prisma solo declara el provider `postgresql`.
+- **PostgreSQL de pruebas**: perfil `test` (`postgres-test`, puerto 5433) + `TEST_DATABASE_URL`.
 
-Para sync con Postgres:
 ```bash
-cd backend
-docker compose --profile sync up -d
+docker compose up -d                      # app + PostgreSQL
+docker compose --profile test up -d postgres-test   # base desechable de tests
 ```
 
 ## Troubleshooting

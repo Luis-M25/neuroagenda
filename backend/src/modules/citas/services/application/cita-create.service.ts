@@ -5,6 +5,7 @@ import { CitaDomainService } from '../domain/cita-domain.service';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
 import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
 import { parseEcDate, ecStartOfDay } from '../../../../common/utils/date-ec.utils';
+import { transaccionAgenda } from '../domain/cita-transaction';
 
 @Injectable()
 export class CitaCreateService {
@@ -40,7 +41,7 @@ export class CitaCreateService {
       ? dto.recurrenciaDiasSemana
       : dto.recurrenciaDiaSemana !== undefined ? [dto.recurrenciaDiaSemana] : undefined;
 
-    const cita = await this.prisma.$transaction(async (tx) => {
+    const cita = await transaccionAgenda(this.prisma, async (tx) => {
       const especialista = await tx.especialista.findUnique({
         where: { id: dto.especialistaId },
       });
@@ -121,7 +122,7 @@ export class CitaCreateService {
         atendidaId || undefined,
       );
 
-      return tx.cita.create({
+      const origen = await tx.cita.create({
         data: {
           especialistaId: dto.especialistaId,
           pacienteId: dto.pacienteId,
@@ -144,6 +145,10 @@ export class CitaCreateService {
         },
         include: { paciente: true, especialista: true },
       });
+      if (dto.esRecurrente && (dto.recurrenciaDetalle?.length || dto.recurrenciaCantidad || dto.recurrenciaFechaFin)) {
+        await this.domain.recurrence.generarCitasRecurrentes(origen, dto, diasSemana ?? [], tx);
+      }
+      return origen;
     });
 
     await this.auditoriaService.registrar({
@@ -153,14 +158,6 @@ export class CitaCreateService {
       entidadId: cita.id,
       detalle: { pacienteId: dto.pacienteId, especialistaId: dto.especialistaId, fecha: dto.fecha, horaInicio: dto.horaInicio },
     });
-
-    if (dto.esRecurrente) {
-      if (dto.recurrenciaDetalle && dto.recurrenciaDetalle.length > 0) {
-        await this.domain.recurrence.generarCitasRecurrentes(cita, dto, []);
-      } else if (diasSemana && diasSemana.length > 0 && (dto.recurrenciaCantidad || dto.recurrenciaFechaFin)) {
-        await this.domain.recurrence.generarCitasRecurrentes(cita, dto, diasSemana);
-      }
-    }
 
     return cita;
   }

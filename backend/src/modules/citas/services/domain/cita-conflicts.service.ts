@@ -49,7 +49,7 @@ export class CitaConflictsService {
         gte: ecStartOfDay(y, m, d),
         lt: ecStartOfDay(y, m, d + 1),
       },
-      NOT: { estado: 'CANCELADA', slotLiberado: true },
+      AND: [{ estado: { not: 'REAGENDADA' } }, { NOT: { estado: 'CANCELADA', slotLiberado: true } }],
       ...(excludeCitaId ? { id: { not: excludeCitaId } } : {}),
     };
 

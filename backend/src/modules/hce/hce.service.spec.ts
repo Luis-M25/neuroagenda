@@ -32,9 +32,17 @@ describe('HceService', () => {
 
   beforeEach(async () => {
     mockPrisma = {
-      consultaHCE: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), aggregate: jest.fn() },
-      firma: { create: jest.fn() },
+      consultaHCE: {
+        findUnique: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        aggregate: jest.fn(),
+      },
+      firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
       diagnostico: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
+      $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
 
     const module: TestingModule = await Test.createTestingModule({

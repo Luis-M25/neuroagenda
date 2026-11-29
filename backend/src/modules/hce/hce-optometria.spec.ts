@@ -26,9 +26,14 @@ describe('HceService - Optometría', () => {
 
   beforeEach(async () => {
     mockPrisma = {
-      consultaHCE: { findUnique: jest.fn(), update: jest.fn() },
+      consultaHCE: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       optometriaInforme: { findUnique: jest.fn(), upsert: jest.fn() },
-      firma: { create: jest.fn() },
+      firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
 
     const module: TestingModule = await Test.createTestingModule({

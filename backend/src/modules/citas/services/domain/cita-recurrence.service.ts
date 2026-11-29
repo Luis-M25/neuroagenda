@@ -1,132 +1,57 @@
-import { Injectable, ConflictException, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../../../../common/prisma.service';
-import { hasOverlap } from '../../../../common/utils/time.utils';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma, Cita } from '@prisma/client';
+import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
+import { CitaConflictsService } from './cita-conflicts.service';
 
-const MAX_RECURRENCE_OCCURRENCES = 52;
+const MAX_SERIE = 52;
+const DIA_MS = 86_400_000;
 
 @Injectable()
 export class CitaRecurrenceService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private conflicts: CitaConflictsService) {}
 
-  async generarCitasRecurrentes(citaOrigen: any, dto: CreateCitaDto, diasSemana: number[]) {
-    const citasData: any[] = [];
-
-    if (dto.recurrenciaDetalle && dto.recurrenciaDetalle.length > 0) {
-      for (const item of dto.recurrenciaDetalle) {
-        const fechaObj = parseEcDate(item.fecha);
-        const conflicto = await this.prisma.cita.findFirst({
-          where: {
-            AND: [
-              {
-                OR: [
-                  { especialistaId: dto.especialistaId, fecha: fechaObj, horaInicio: item.horaInicio },
-                  { pacienteId: dto.pacienteId, fecha: fechaObj, horaInicio: item.horaInicio },
-                ],
-              },
-              { NOT: { estado: 'CANCELADA', slotLiberado: true } },
-            ],
-          },
-        });
-        if (conflicto) {
-          throw new ConflictException(`Conflicto de horario en ${item.fecha} a las ${item.horaInicio}`);
-        }
-        citasData.push({
-          especialistaId: dto.especialistaId,
-          pacienteId: dto.pacienteId,
-          fecha: fechaObj,
-          horaInicio: item.horaInicio,
-          horaFin: item.horaFin,
-          duracionMinutos: dto.duracionMinutos,
-          especialidad: dto.especialidad,
-          lugar: dto.lugar,
-          motivo: dto.motivo || '',
-          notaAdmin: dto.notaAdmin,
-          esRecurrente: true,
-          recurrenciaDiaSemana: dto.recurrenciaDiaSemana,
-          recurrenciaDiasSemana: diasSemana ? JSON.stringify(diasSemana) : null,
-          recurrenciaCantidad: dto.recurrenciaCantidad || null,
-          citaOrigenId: citaOrigen.id,
-        });
-      }
-    } else {
-      const fechaInicio = parseEcDate(dto.fecha);
-      const cantidadSolicitada = dto.recurrenciaCantidad || 0;
-      const restantes = cantidadSolicitada > 0
-        ? Math.min(cantidadSolicitada - 1, MAX_RECURRENCE_OCCURRENCES - 1)
-        : MAX_RECURRENCE_OCCURRENCES;
-      if (cantidadSolicitada > MAX_RECURRENCE_OCCURRENCES) {
-        throw new BadRequestException(
-          `La cantidad máxima de citas recurrentes es ${MAX_RECURRENCE_OCCURRENCES}`,
-        );
-      }
-      const currentDate = new Date(fechaInicio);
-      let generadas = 0;
-
-      while (true) {
-        if (generadas >= restantes) break;
-
-        if (diasSemana.includes(currentDate.getDay())) {
-          if (currentDate.getTime() !== fechaInicio.getTime()) {
-            const dow = currentDate.getDay();
-            const horarioDia = dto.recurrenciaHorarios?.[String(dow)];
-            const horaInicio = horarioDia?.horaInicio || dto.horaInicio;
-            const horaFin = horarioDia?.horaFin || dto.horaFin;
-            const fechaStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`;
-            const citasExistentes = await this.prisma.cita.findMany({
-              where: {
-                AND: [
-                  {
-                    OR: [
-                      { especialistaId: dto.especialistaId },
-                      { pacienteId: dto.pacienteId },
-                    ],
-                  },
-                  { fecha: new Date(currentDate) },
-                  { NOT: { estado: 'CANCELADA', slotLiberado: true } },
-                ],
-              },
-              select: { horaInicio: true, horaFin: true },
-            });
-            const conflicto = citasExistentes.find(c =>
-              hasOverlap(c.horaInicio, c.horaFin, horaInicio, horaFin),
-            );
-
-            if (conflicto) {
-              throw new ConflictException(`Conflicto de horario en ${fechaStr} a las ${horaInicio}`);
-            }
-
-            citasData.push({
-              especialistaId: dto.especialistaId,
-              pacienteId: dto.pacienteId,
-              fecha: new Date(currentDate),
-              horaInicio,
-              horaFin,
-              duracionMinutos: dto.duracionMinutos,
-              especialidad: dto.especialidad,
-              lugar: dto.lugar,
-              motivo: dto.motivo || '',
-              notaAdmin: dto.notaAdmin,
-              esRecurrente: true,
-              recurrenciaDiaSemana: dto.recurrenciaDiaSemana,
-              recurrenciaDiasSemana: JSON.stringify(diasSemana),
-              recurrenciaCantidad: dto.recurrenciaCantidad || null,
-              citaOrigenId: citaOrigen.id,
-            });
-            generadas++;
-          }
-        }
-        currentDate.setDate(currentDate.getDate() + 1);
-      }
+  async generarCitasRecurrentes(origen: Cita, dto: CreateCitaDto, dias: number[], tx: Prisma.TransactionClient) {
+    const fin = dto.recurrenciaFechaFin ? parseEcDate(dto.recurrenciaFechaFin).getTime() : Infinity;
+    const limite = (dto.recurrenciaCantidad ?? MAX_SERIE) - 1;
+    if (limite < 0 || limite >= MAX_SERIE || fin < origen.fecha.getTime()) {
+      throw new BadRequestException('El rango o la cantidad de la serie no es válido');
     }
 
-    if (citasData.length > 0) {
-      await this.prisma.$transaction(async (tx) => {
-        for (const citaData of citasData) {
-          await tx.cita.create({ data: citaData });
+    const turnos = [...(dto.recurrenciaDetalle ?? [])];
+    if (!turnos.length) {
+      if (!dias.length || dias.some((dia) => !Number.isInteger(dia) || dia < 0 || dia > 6)) {
+        throw new BadRequestException('Selecciona días válidos para la serie');
+      }
+      for (let t = origen.fecha.getTime() + DIA_MS; t <= fin && turnos.length < limite; t += DIA_MS) {
+        const fecha = new Date(t);
+        const dia = fecha.getUTCDay();
+        if (dias.includes(dia)) {
+          const horario = dto.recurrenciaHorarios?.[String(dia)];
+          turnos.push({ fecha: fecha.toISOString().slice(0, 10), horaInicio: horario?.horaInicio ?? origen.horaInicio, horaFin: horario?.horaFin ?? origen.horaFin });
         }
-      });
+      }
+    }
+    if (turnos.length > limite) throw new BadRequestException('La serie supera la cantidad de citas permitida');
+
+    for (const turno of turnos) {
+      const fecha = parseEcDate(turno.fecha);
+      const horaInicio = normalizeTime(turno.horaInicio);
+      const horaFin = normalizeTime(turno.horaFin);
+      const duracionMinutos = timeToMinutes(horaFin) - timeToMinutes(horaInicio);
+      if (!(duracionMinutos > 0) || !(fecha.getTime() > origen.fecha.getTime() && fecha.getTime() <= fin)) {
+        throw new BadRequestException('Fecha u horario fuera del rango de la serie');
+      }
+      await this.conflicts.validarConflictos(origen.especialistaId, origen.pacienteId, turno.fecha, horaInicio, horaFin, undefined, tx, origen.atendidaPorId ?? undefined);
+      await tx.cita.create({ data: {
+        especialistaId: origen.especialistaId, pacienteId: origen.pacienteId, fecha, horaInicio, horaFin, duracionMinutos,
+        especialidad: origen.especialidad, lugar: origen.lugar, motivo: origen.motivo, notaAdmin: origen.notaAdmin,
+        tipo: origen.tipo, protocoloId: origen.protocoloId, atendidaPorId: origen.atendidaPorId,
+        esRecurrente: true, recurrenciaDiaSemana: origen.recurrenciaDiaSemana,
+        recurrenciaDiasSemana: origen.recurrenciaDiasSemana, recurrenciaCantidad: origen.recurrenciaCantidad,
+        recurrenciaFechaFin: origen.recurrenciaFechaFin, citaOrigenId: origen.id,
+      } });
     }
   }
 }

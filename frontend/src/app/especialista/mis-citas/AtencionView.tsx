@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { apiClient, hceApi } from '@/lib/api-client';
+import { avisarPdfPendiente, type EstadoPdfHce } from './avisar-pdf-pendiente';
 import { toast } from 'sonner';
 import { X, Plus, Trash2, Search, ChevronDown, ChevronRight, Save, AlertTriangle, Lock, FileDown, FileText, UserMinus, Share2, Check, MessageSquare } from 'lucide-react';
 import { FirmaDigitalModal } from '@/components/hce/FirmaDigitalModal';
@@ -363,13 +364,12 @@ export default function AtencionView({ cita, onClose }: Props) {
 
   const handleFirmar = async (password: string) => {
     if (!consultaId) throw new Error('Sin consulta');
-    await apiClient(`/hce/consulta/${consultaId}/firmar`, {
+    const cierre = await apiClient<EstadoPdfHce>(`/hce/consulta/${consultaId}/firmar`, {
       method: 'POST',
       body: JSON.stringify({ password }),
     });
     setFirmada(true);
-    // La firma ya quedó registrada. Si falla el cambio de estado de la cita,
-    // no se debe mostrar como error de firma ni invitar a firmar de nuevo.
+    avisarPdfPendiente(consultaId, cierre);
     let citaMarcadaAtendida = false;
     try {
       await apiClient(`/citas/${cita.id}/estado`, {

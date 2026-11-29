@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../../../common/prisma.service';
 import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { UpdateCitaDto } from '../../dto/update-cita.dto';
 import { normalizeTime } from '../../../../common/utils/time.utils';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';
+import { transaccionAgenda } from '../domain/cita-transaction';
 
 @Injectable()
 export class CitaUpdateService {
@@ -71,7 +72,11 @@ export class CitaUpdateService {
 
     const especialistaIdUsar = dto.especialistaId || cita.especialistaId;
 
-    const citaEditada = await this.prisma.$transaction(async (tx) => {
+    const citaEditada = await transaccionAgenda(this.prisma, async (tx) => {
+      const actual = await tx.cita.findUnique({ where: { id }, select: { estado: true, updatedAt: true } });
+      if (actual?.estado !== cita.estado || actual?.updatedAt.getTime() !== cita.updatedAt.getTime()) {
+        throw new ConflictException('La cita cambió. Recárgala antes de editar.');
+      }
       if (dto.especialistaId) {
         const esp = await tx.especialista.findUnique({ where: { id: dto.especialistaId } });
         if (!esp) throw new NotFoundException('Especialista no encontrado');
@@ -87,6 +92,7 @@ export class CitaUpdateService {
           dto.horaFin || cita.horaFin,
           id,
           tx,
+          cita.atendidaPorId ?? undefined,
         );
       }
 
