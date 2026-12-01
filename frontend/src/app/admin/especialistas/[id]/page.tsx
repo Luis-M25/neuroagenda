@@ -13,6 +13,7 @@ import {
   ArrowLeft, User, Mail, Phone, MapPin, Calendar, Briefcase, Building2, DoorOpen,
   Hash, Palette, Pen, Check, X,
 } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 const ESTADO_COLOR: Record<string, string> = {
   HABILITADO: 'bg-green-100 text-green-700',
@@ -190,12 +191,12 @@ export default function EspecialistaDetallePage() {
                   <label className="text-xs text-neutral-500 block mb-1">Color en calendario</label>
                   <div className="flex items-center gap-2">
                     <input type="color" value={colorEdit} onChange={e => setColorEdit(e.target.value)} className="w-10 h-8 rounded border cursor-pointer" />
-                    <input type="text" value={colorEdit} onChange={e => setColorEdit(e.target.value)} className="flex-1 border rounded px-2 py-1 text-sm" placeholder="#38C6DE" />
+                    <TextoInput type="text" maxLength={7} value={colorEdit} onChange={e => setColorEdit(e.target.value)} className="flex-1 border rounded px-2 py-1 text-sm" placeholder="#38C6DE" />
                   </div>
                 </div>
                 <div>
                   <label className="text-xs text-neutral-500 block mb-1">Código alfabético (máx 3 caracteres)</label>
-                  <input type="text" value={codigoEdit} onChange={e => setCodigoEdit(e.target.value.slice(0, 3).toUpperCase())} className="w-full border rounded px-2 py-1 text-sm" maxLength={3} placeholder="CP" />
+                  <TextoInput type="text" value={codigoEdit} onChange={e => setCodigoEdit(e.target.value.slice(0, 3).toUpperCase())} className="w-full border rounded px-2 py-1 text-sm" maxLength={3} placeholder="CP" />
                 </div>
                 <div className="flex gap-2">
                   <button onClick={saveApariencia} className="flex items-center gap-1 px-3 py-1 bg-primary-600 text-white rounded text-xs"><Check size={12} /> Guardar</button>

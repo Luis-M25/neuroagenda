@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -20,7 +21,8 @@ import {
 } from 'lucide-react';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
-
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { limiteIdentificacion } from '@/components/forms/limites-texto';
 const CONVENIO_OPTS = ['PUBLICA', 'PRIVADA'];
 
 function FieldErrorIcon() {
@@ -32,7 +34,6 @@ function FieldErrorIcon() {
     </div>
   );
 }
-
 export default function PacientesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -226,8 +227,7 @@ export default function PacientesPage() {
 
   const filtered = pacientes
     .filter((p) => {
-      const matchSearch = `${p.nombres} ${p.apellidos} ${p.numeroIdentificacion} ${p.telefono}`
-        .toLowerCase().includes(search.toLowerCase());
+      const matchSearch = coincidePersona(p, search) || (p.telefono ?? '').includes(search.trim());
       if (!matchSearch) return false;
       if (estadoFilter === 'ACTIVO' && p.bloqueado) return false;
       if (estadoFilter === 'BLOQUEADO' && !p.bloqueado) return false;
@@ -258,7 +258,7 @@ export default function PacientesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative lg:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-            <input
+            <TextoInput
               type="text"
               placeholder="Buscar por nombre, identificación, teléfono..."
               value={search}
@@ -293,7 +293,7 @@ export default function PacientesPage() {
 
       <div className="bg-white rounded-xl shadow-sm border border-neutral-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm table-fixed min-w-[900px]">
+          <table className="responsive-list-table w-full text-sm" role="table" aria-label="Pacientes">
             <colgroup>
               <col className="w-[27%]" />
               <col className="w-[16%]" />
@@ -302,8 +302,8 @@ export default function PacientesPage() {
               <col className="w-[10%]" />
               <col style={{ width: '160px' }} />
             </colgroup>
-            <thead>
-              <tr className="text-left text-neutral-400 border-b bg-neutral-50/50">
+            <thead role="rowgroup">
+              <tr role="row" className="text-left text-neutral-600 border-b bg-neutral-50/50">
                 <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Nombre</th>
                 <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Identificación</th>
                 <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Teléfono</th>
@@ -312,29 +312,29 @@ export default function PacientesPage() {
                 <th className="p-3.5 font-medium text-xs uppercase tracking-wider text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {filtered.map((p) => (
-                <tr key={p.id} className="border-b last:border-0 hover:bg-neutral-50/60 transition-colors">
-                  <td className="p-3.5 font-medium text-neutral-900 truncate">
-                    <button onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="hover:underline text-left truncate block w-full" title={`${p.nombres} ${p.apellidos}`}>
+                <tr role="row" key={p.id} className="border-b last:border-0 hover:bg-neutral-50/60 transition-colors">
+                  <td role="cell" data-label="Nombre" data-wide="" className="p-3.5 font-medium text-neutral-900">
+                    <button onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="block w-full text-left hover:underline">
                       {p.nombres} {p.apellidos}
                     </button>
                   </td>
-                  <td className="p-3.5 text-neutral-600 font-mono text-xs truncate" title={p.numeroIdentificacion}>{p.numeroIdentificacion}</td>
-                  <td className="p-3.5 text-neutral-600 truncate" title={p.telefono}>{p.telefono}</td>
-                  <td className="p-3.5 whitespace-nowrap">
+                  <td role="cell" data-label="Identificación" className="p-3.5 text-neutral-600 font-mono text-xs">{p.numeroIdentificacion}</td>
+                  <td role="cell" data-label="Teléfono" className="p-3.5 text-neutral-600">{p.telefono}</td>
+                  <td role="cell" data-label="Próxima cita" className="p-3.5 whitespace-nowrap">
                     {proximasCitas[p.id] ? (
                       <span className="text-xs text-neutral-600">{formatDate(proximasCitas[p.id]!.fecha)}</span>
                     ) : (
                       <span className="text-xs text-neutral-400">-</span>
                     )}
                   </td>
-                  <td className="p-3.5 whitespace-nowrap">
+                  <td role="cell" data-label="Estado" className="p-3.5 whitespace-nowrap">
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', p.bloqueado ? 'bg-danger-50 text-danger-700 border border-danger-200' : 'bg-success-50 text-success-700 border border-success-200')}>
                       {p.bloqueado ? 'Bloqueado' : 'Activo'}
                     </span>
                   </td>
-                  <td className="p-3.5 text-right whitespace-nowrap">
+                  <td role="cell" data-wide="" className="p-3.5 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="p-1.5 text-primary-600 hover:bg-primary-50 rounded-lg" title="Ver detalle"><Eye size={16} /></button>
                       <button onClick={() => openEdit(p)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded-lg" title="Editar"><Pencil size={16} /></button>
@@ -349,7 +349,7 @@ export default function PacientesPage() {
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="p-8 text-center text-gray-500">No se encontraron pacientes</td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={6} className="p-8 text-center text-gray-500">No se encontraron pacientes</td></tr>
               )}
             </tbody>
           </table>
@@ -358,8 +358,8 @@ export default function PacientesPage() {
 
       {/* Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl mx-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6">
+          <div className="w-full max-w-5xl rounded-xl bg-white shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-lg font-bold">{editingId ? 'Editar Paciente' : 'Nuevo Paciente'}</h2>
               <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
@@ -420,8 +420,8 @@ export default function PacientesPage() {
                       Número ID <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <input
-                        name="numeroIdentificacion"
+                      <TextoInput
+                        name="numeroIdentificacion" maxLength={limiteIdentificacion(form.tipoIdentificacion)}
                         value={form.numeroIdentificacion}
                         onChange={(e) => { handleChange(e); checkIdentificacionExists(e.target.value); }}
                         onBlur={() => { handleBlur('numeroIdentificacion', form.numeroIdentificacion); checkIdentificacionExists(form.numeroIdentificacion); }}
@@ -717,13 +717,13 @@ export default function PacientesPage() {
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo <span className="text-red-500">*</span></label>
-                <textarea value={bloqueoMotivo} onChange={(e) => setBloqueoMotivo(e.target.value)}
+                <TextoArea value={bloqueoMotivo} onChange={(e) => setBloqueoMotivo(e.target.value)}
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 min-h-[80px]"
                   placeholder="Motivo del bloqueo..." />
               </div>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Especialidad (opcional)</label>
-                <input type="text" value={bloqueoEspecialidad} onChange={(e) => setBloqueoEspecialidad(e.target.value)}
+                <TextoInput type="text" value={bloqueoEspecialidad} onChange={(e) => setBloqueoEspecialidad(e.target.value)}
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
                   placeholder="Ej: NEUROLOGIA" />
               </div>
@@ -785,7 +785,7 @@ function FieldInput({ type = 'text', label, required, name, value, onChange, onB
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
-        <input
+        <TextoInput
           type={type} name={name} value={value ?? ''} onChange={onChange} onBlur={onBlur}
           className={cn('w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500', touched && error ? 'border-red-400 bg-red-50 pr-10' : '')}
         />

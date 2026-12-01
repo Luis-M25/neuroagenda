@@ -5,6 +5,7 @@ import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { FileDown, Loader2, X } from 'lucide-react';
 import { todayStr } from '@/lib/utils';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 
 interface CertificadoMedicoModalProps {
   isOpen: boolean;
@@ -104,7 +105,7 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
 
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Motivo / diagnóstico</label>
-            <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Motivo del certificado" />
+            <TextoInput value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Motivo del certificado" />
           </div>
 
           {tipo === 'REPOSO' && (
@@ -128,12 +129,12 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
 
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Observaciones</label>
-            <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
+            <TextoArea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Contraseña de firma *</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Confirme su contraseña" />
+            <TextoInput type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Confirme su contraseña" />
           </div>
         </div>
 

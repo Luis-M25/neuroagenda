@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { citasApi, hceApi } from '@/lib/api-client';
@@ -10,22 +11,16 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { todayStr } from '@/lib/utils';
+import { DURACION_CITA_MINUTOS, horaFinCita } from '@/lib/duracion-cita';
 import {
   CalendarDays, CheckCircle2, Clock, Search, Share2, Stethoscope, X,
 } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 function addDays(dateStr: string, days: number) {
   const d = new Date(`${dateStr}T12:00:00`);
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
-}
-
-function addMinutes(hora: string, minutos: number) {
-  const [h, m] = hora.split(':').map(Number);
-  const total = h * 60 + m + minutos;
-  const hh = Math.floor(total / 60) % 24;
-  const mm = total % 60;
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
 function fmtFecha(value?: string | null) {
@@ -49,7 +44,6 @@ export default function DerivacionesPage() {
   const [seleccion, setSeleccion] = useState<{ derivacion: DerivacionHCE; destino: DerivacionHCE['destinos'][number] } | null>(null);
   const [fecha, setFecha] = useState(addDays(todayStr(), 1));
   const [horaInicio, setHoraInicio] = useState('09:00');
-  const [duracion, setDuracion] = useState('30');
   const [lugar, setLugar] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -70,9 +64,8 @@ export default function DerivacionesPage() {
     const q = search.trim().toLowerCase();
     if (!q) return derivaciones;
     return derivaciones.filter((d) => {
-      const paciente = `${d.paciente?.nombres || ''} ${d.paciente?.apellidos || ''} ${d.paciente?.numeroIdentificacion || ''}`.toLowerCase();
       const destino = d.destinos.map((x) => `${x.especialista?.nombres || ''} ${x.especialista?.apellidos || ''} ${x.especialidad}`).join(' ').toLowerCase();
-      return paciente.includes(q) || destino.includes(q) || d.motivo.toLowerCase().includes(q);
+      return coincidePersona(d.paciente, q) || destino.includes(q) || d.motivo.toLowerCase().includes(q);
     });
   }, [derivaciones, search]);
 
@@ -87,30 +80,30 @@ export default function DerivacionesPage() {
     setSeleccion({ derivacion, destino });
     setFecha(addDays(todayStr(), 1));
     setHoraInicio('09:00');
-    setDuracion('30');
     setLugar(destino.especialista?.consultorioPredeterminado || destino.especialista?.sede || 'Consultorio');
   };
 
   const programar = async () => {
     if (!seleccion) return;
+    const horaFin = horaFinCita(horaInicio);
     if (!fecha || !horaInicio) {
       toast.error('Complete la fecha y la hora');
       return;
     }
+    if (!horaFin) { toast.error('Selecciona una hora que permita completar la cita el mismo día'); return; }
     if (!lugar.trim()) {
       toast.error('Indique el lugar o consultorio');
       return;
     }
     setSaving(true);
     try {
-      const minutos = Number(duracion) || 30;
       const cita: any = await citasApi.create({
         especialistaId: seleccion.destino.especialista!.id,
         pacienteId: seleccion.derivacion.pacienteId,
         fecha,
         horaInicio,
-        horaFin: addMinutes(horaInicio, minutos),
-        duracionMinutos: minutos,
+        horaFin,
+        duracionMinutos: DURACION_CITA_MINUTOS,
         especialidad: seleccion.destino.especialidad,
         lugar: lugar.trim(),
         motivo: seleccion.derivacion.motivo,
@@ -157,7 +150,7 @@ export default function DerivacionesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
-            <input
+            <TextoInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar paciente, especialista o motivo..."
@@ -295,19 +288,17 @@ export default function DerivacionesPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-neutral-500 mb-1">Duración (min)</label>
-                  <select value={duracion} onChange={(e) => setDuracion(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm">
-                    {[15, 20, 30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} minutos</option>)}
-                  </select>
+                   <label className="block text-xs font-medium text-neutral-500 mb-1" htmlFor="duracion-derivacion">Duración</label>
+                   <input id="duracion-derivacion" readOnly value="1 hora" className="w-full border rounded-lg px-3 py-2 text-sm bg-neutral-50" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-neutral-500 mb-1">Hora fin</label>
-                  <input readOnly value={addMinutes(horaInicio || '09:00', Number(duracion) || 30)} className="w-full border rounded-lg px-3 py-2 text-sm bg-neutral-50" />
+                   <input readOnly value={horaFinCita(horaInicio)} className="w-full border rounded-lg px-3 py-2 text-sm bg-neutral-50" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-neutral-500 mb-1">Lugar / consultorio *</label>
-                <input value={lugar} onChange={(e) => setLugar(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Consultorio" />
+                <TextoInput value={lugar} onChange={(e) => setLugar(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Consultorio" />
               </div>
               <p className="text-[11px] text-neutral-400">
                 La cita se validará contra el horario y la disponibilidad del especialista. Si el horario no está disponible, el sistema mostrará el motivo.

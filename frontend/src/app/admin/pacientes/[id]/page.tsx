@@ -16,7 +16,7 @@ import {
   AlertTriangle, Ban, CheckCircle, Edit, XCircle,
 } from 'lucide-react';
 import { EditPacienteModal } from './components/EditPacienteModal';
-
+import { TextoArea } from '@/components/forms/CampoConContador';
 interface PacienteDetalle extends Paciente {
   citas?: any[];
   [key: string]: any;
@@ -475,7 +475,7 @@ export default function PacienteDetallePage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Motivo</label>
-                <textarea
+                <TextoArea
                   value={cancelMotivo}
                   onChange={(e) => setCancelMotivo(e.target.value)}
                   className="w-full border rounded-lg px-3 py-2 text-sm"

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
+import { TextoArea } from '@/components/forms/CampoConContador';
 
 export default function TabEvolucion({ consultaId, pacienteId, especialistaId, editable }: { consultaId: string | null; pacienteId: string; especialistaId: string | null; editable: boolean }) {
   const [evoluciones, setEvoluciones] = useState<any[]>([]);
@@ -47,16 +48,16 @@ export default function TabEvolucion({ consultaId, pacienteId, especialistaId, e
       {editable && (
         <div className="space-y-2">
           <div><label className="block text-xs font-medium mb-1">S - Subjetivo (lo que el paciente refiere)</label>
-            <textarea value={form.subjetivo} onChange={e => setForm({ ...form, subjetivo: e.target.value })} rows={2}
+            <TextoArea value={form.subjetivo} onChange={e => setForm({ ...form, subjetivo: e.target.value })} rows={2}
               className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" /></div>
           <div><label className="block text-xs font-medium mb-1">O - Objetivo (hallazgos del examen)</label>
-            <textarea value={form.objetivo} onChange={e => setForm({ ...form, objetivo: e.target.value })} rows={2}
+            <TextoArea value={form.objetivo} onChange={e => setForm({ ...form, objetivo: e.target.value })} rows={2}
               className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" /></div>
           <div><label className="block text-xs font-medium mb-1">A - Análisis (impresión diagnóstica)</label>
-            <textarea value={form.analisis} onChange={e => setForm({ ...form, analisis: e.target.value })} rows={2}
+            <TextoArea value={form.analisis} onChange={e => setForm({ ...form, analisis: e.target.value })} rows={2}
               className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" /></div>
           <div><label className="block text-xs font-medium mb-1">P - Plan (conducta a seguir)</label>
-            <textarea value={form.plan} onChange={e => setForm({ ...form, plan: e.target.value })} rows={2}
+            <TextoArea value={form.plan} onChange={e => setForm({ ...form, plan: e.target.value })} rows={2}
               className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" /></div>
           <button onClick={add} disabled={saving}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700 disabled:opacity-50">

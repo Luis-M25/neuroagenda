@@ -42,7 +42,97 @@ body {
   color: var(--color-neutral-800);
 }
 
+@layer components {
+  .campo-texto {
+    @apply inline-grid min-w-0 max-w-full align-top;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campo-texto-contador {
+    @apply pointer-events-none block min-w-0 break-words text-right text-xs leading-4 tabular-nums;
+  }
+  .relative:has(> .campo-texto > .campo-texto-contador) > .absolute.top-1\/2 {
+    top: calc(50% - .5rem);
+  }
+  .relative:has(> .campo-texto > .campo-texto-contador) > .absolute.inset-y-0 {
+    bottom: 1rem;
+  }
+  .hce-seccion {
+    @apply min-w-0 rounded-xl border border-neutral-200 bg-white;
+  }
+  .hce-contenido {
+    @apply min-w-0 space-y-4 border-t border-neutral-100 p-3 sm:p-5;
+  }
+  .hce-grupo {
+    @apply min-w-0 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 sm:p-4;
+  }
+  .hce-subtitulo {
+    @apply text-sm font-semibold text-neutral-900;
+  }
+  .hce-etiqueta {
+    @apply block min-w-0 text-sm font-medium text-neutral-700;
+  }
+  .hce-contenido :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select, textarea),
+  :is(.hce-receta, .hce-formulario) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea) {
+    @apply min-w-0 max-w-full rounded-lg border border-neutral-200 bg-white text-sm text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 disabled:bg-neutral-50 disabled:text-neutral-600;
+    padding: .55rem .75rem;
+  }
+  .hce-etiqueta > :where(input, select, textarea, .campo-texto) {
+    @apply mt-1 block w-full;
+  }
+}
+
 @layer utilities {
+  /* Una sola altura para controles de una línea, incluidos los nativos. */
+  :where(.hce-contenido, .hce-receta, .hce-formulario) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select) {
+    height: 2.5rem;
+    padding-block: 0;
+  }
+  /* Las listas conservan sus columnas en escritorio y agrupan cada fila en móvil. */
+  .responsive-list-table {
+    table-layout: fixed;
+  }
+  .responsive-list-table td {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 1279px) {
+    .responsive-list-table, .responsive-list-table tbody {
+      display: block;
+    }
+    .responsive-list-table colgroup {
+      display: none;
+    }
+    .responsive-list-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .responsive-list-table tbody > tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .625rem 1rem;
+      padding: .875rem;
+    }
+    .responsive-list-table tbody > tr > td {
+      min-width: 0;
+      max-width: none;
+      padding: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .responsive-list-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: .125rem;
+      color: var(--color-neutral-600);
+      font: 500 .6875rem/1.3 'Inter', system-ui, sans-serif;
+    }
+    .responsive-list-table td[data-wide] {
+      grid-column: 1 / -1;
+    }
+  }
+
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--color-neutral-200) transparent;

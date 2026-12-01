@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Lock, FileText, Loader2 } from 'lucide-react';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 
 interface CertificadoModalProps {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export function CertificadoModal({ isOpen, onClose, onGenerar }: CertificadoModa
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
-            <input
+            <TextoInput
               type="password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(''); }}
@@ -67,7 +68,7 @@ export function CertificadoModal({ isOpen, onClose, onGenerar }: CertificadoModa
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Observaciones (opcional)
             </label>
-            <textarea
+            <TextoArea
               value={observaciones}
               onChange={(e) => setObservaciones(e.target.value)}
               rows={3}
@@ -75,7 +76,6 @@ export function CertificadoModal({ isOpen, onClose, onGenerar }: CertificadoModa
               className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
               placeholder="Ej: Paciente requiere reposo por 3 días..."
             />
-            <p className="text-xs text-gray-400 mt-1">{observaciones.length}/500</p>
           </div>
 
           {error && <p className="text-xs text-danger-600">{error}</p>}

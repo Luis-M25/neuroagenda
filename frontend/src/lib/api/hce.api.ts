@@ -1,26 +1,13 @@
-import { apiClient, getAccessToken, refreshSession } from './client';
+import { apiClient, authenticatedFetch } from './client';
 import type { Paciente, Consulta, FormConfig, Template } from '@/types/api';
 import type {
   OcupacionEscolaridad, ActividadFuncional, ResponsableCuidado,
   OcupacionEscolaridadNino, ActividadFuncionalNino,
 } from '@/types/historia-clinica';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
-
 // Descarga de PDFs autenticados (fetch → blob → object URL)
 async function descargarPdfAutenticado(path: string, filename: string) {
-  const request = () => {
-    const token = getAccessToken();
-    return fetch(`${API_URL}${path}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      credentials: 'include',
-    });
-  };
-
-  let res = await request();
-  if (res.status === 401 && await refreshSession()) {
-    res = await request();
-  }
+  const res = await authenticatedFetch(path);
   if (!res.ok) {
     const error = await res.json().catch(() => null);
     throw new Error(error?.message || 'No se pudo descargar el PDF');

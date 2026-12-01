@@ -4,6 +4,7 @@ import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { UpdateCitaDto } from '../../dto/update-cita.dto';
 import { normalizeTime } from '../../../../common/utils/time.utils';
+import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 
@@ -60,13 +61,14 @@ export class CitaUpdateService {
     if (dto.lugar) data.lugar = dto.lugar;
     if (dto.motivo !== undefined) data.motivo = dto.motivo;
 
-    const origFecha = `${cita.fecha.getFullYear()}-${String(cita.fecha.getMonth() + 1).padStart(2, '0')}-${String(cita.fecha.getDate()).padStart(2, '0')}`;
+    const origFecha = cita.fecha.toISOString().slice(0, 10);
     const isRescheduled =
       (dto.fecha && dto.fecha !== origFecha) ||
       (dto.horaInicio && dto.horaInicio !== cita.horaInicio) ||
       (dto.horaFin && dto.horaFin !== cita.horaFin) ||
       (dto.especialistaId && dto.especialistaId !== cita.especialistaId);
     if (isRescheduled) {
+      data.duracionMinutos = validarIntervaloCita(dto.horaInicio || cita.horaInicio, dto.horaFin || cita.horaFin);
       data.estado = 'PENDIENTE';
     }
 
@@ -83,11 +85,11 @@ export class CitaUpdateService {
         if (esp.estado === 'DESHABILITADO') throw new BadRequestException('El especialista no esta habilitado');
       }
 
-      if (dto.especialistaId || dto.fecha || dto.horaInicio || dto.horaFin) {
+      if (isRescheduled) {
         await this.domain.conflicts.validarConflictos(
           especialistaIdUsar,
           cita.pacienteId,
-          `${fechaUsar.getFullYear()}-${String(fechaUsar.getMonth() + 1).padStart(2, '0')}-${String(fechaUsar.getDate()).padStart(2, '0')}`,
+          fechaUsar.toISOString().slice(0, 10),
           dto.horaInicio || cita.horaInicio,
           dto.horaFin || cita.horaFin,
           id,

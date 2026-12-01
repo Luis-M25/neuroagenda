@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { hceApi, pacientesApi } from '@/lib/api-client';
+import { citasApi, hceApi, pacientesApi } from '@/lib/api-client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 import type { DerivacionHCE } from '@/lib/api/hce.api';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
@@ -15,7 +16,7 @@ import {
   ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, Loader2, Plus, Search,
   Share2, Stethoscope, User, X,
 } from 'lucide-react';
-
+import { TextoInput } from '@/components/forms/CampoConContador';
 function fmtFecha(value?: string | null) {
   if (!value) return '—';
   return new Date(value).toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -30,6 +31,7 @@ function prioridadBadge(prioridad: string) {
 export default function EspecialistaDerivacionesPage() {
   const user = getUser();
   const miEspecialistaId = user?.especialista?.id as string | undefined;
+  const puedeVerPacientes = user?.permisos?.includes('ver_pacientes') || user?.roles?.includes('ADMIN');
 
   const [derivaciones, setDerivaciones] = useState<DerivacionHCE[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,14 +72,13 @@ export default function EspecialistaDerivacionesPage() {
     setBuscandoPacientes(true);
     const timer = setTimeout(async () => {
       try {
-        const [porNombre, porIdentificacion] = await Promise.all([
-          pacientesApi.getAll({ nombre: q }).catch(() => []),
-          /^\d+$/.test(q) ? pacientesApi.getAll({ identificacion: q }).catch(() => []) : Promise.resolve([]),
-        ]);
-        if (!active) return;
-        const unicos = new Map<string, any>();
-        [...porNombre, ...porIdentificacion].forEach((p: any) => unicos.set(p.id, p));
-        setPacientes(Array.from(unicos.values()).slice(0, 20));
+        const encontrados = puedeVerPacientes ? await pacientesApi.getAll({ q })
+          : miEspecialistaId
+            ? (await citasApi.getAll({ especialistaId: miEspecialistaId, searchPaciente: q })).flatMap(({ paciente }) => paciente ? [paciente] : [])
+            : [];
+        if (active) setPacientes(Array.from(new Map(encontrados.map((p) => [p.id, p])).values()).slice(0, 20));
+      } catch {
+        if (active) setPacientes([]);
       } finally {
         if (active) setBuscandoPacientes(false);
       }
@@ -87,7 +88,7 @@ export default function EspecialistaDerivacionesPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [pacienteQuery, showNueva]);
+  }, [pacienteQuery, showNueva, miEspecialistaId, puedeVerPacientes]);
 
   const filtradas = useMemo(() => {
     let list = derivaciones;
@@ -101,10 +102,9 @@ export default function EspecialistaDerivacionesPage() {
     const q = search.trim().toLowerCase();
     if (!q) return list;
     return list.filter((d) => {
-      const paciente = `${d.paciente?.nombres || ''} ${d.paciente?.apellidos || ''} ${d.paciente?.numeroIdentificacion || ''}`.toLowerCase();
       const destino = d.destinos.map((x) => `${x.especialista?.nombres || ''} ${x.especialista?.apellidos || ''} ${x.especialidad}`).join(' ').toLowerCase();
       const origen = `${d.especialistaOrigen?.nombres || ''} ${d.especialistaOrigen?.apellidos || ''} ${d.especialistaOrigen?.especialidad || ''}`.toLowerCase();
-      return paciente.includes(q) || destino.includes(q) || origen.includes(q) || d.motivo.toLowerCase().includes(q);
+      return coincidePersona(d.paciente, q) || destino.includes(q) || origen.includes(q) || d.motivo.toLowerCase().includes(q);
     });
   }, [derivaciones, filterTipo, search, miEspecialistaId]);
 
@@ -218,7 +218,7 @@ export default function EspecialistaDerivacionesPage() {
 
           <div className="relative flex-1 min-w-[200px]">
             <Search size={14} className="absolute left-3 top-3 text-neutral-400" />
-            <input
+            <TextoInput
               type="text"
               placeholder="Buscar por paciente, cédula o motivo..."
               value={search}
@@ -357,11 +357,11 @@ export default function EspecialistaDerivacionesPage() {
             <div className="p-6 space-y-3">
               <div className="relative">
                 <Search size={16} className="absolute left-3 top-3 text-neutral-400" />
-                <input
+                <TextoInput
                   autoFocus
                   value={pacienteQuery}
                   onChange={(e) => setPacienteQuery(e.target.value)}
-                  placeholder="Buscar por nombre, apellidos o cédula..."
+                  placeholder="Buscar por nombre, cédula o pasaporte..."
                   className="w-full pl-9 pr-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
                 />
               </div>

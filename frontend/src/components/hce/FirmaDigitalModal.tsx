@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Lock, Loader2 } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface FirmaDigitalModalProps {
   isOpen: boolean;
@@ -62,7 +63,7 @@ export function FirmaDigitalModal({ isOpen, onClose, onFirmar, documentoHash }: 
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
-            <input
+            <TextoInput
               type="password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(''); }}

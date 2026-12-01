@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, Calendar, Download, FileText, Loader2, Pill, Search, User } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 function fmtFecha(value?: string | null) {
   if (!value) return '—';
@@ -93,7 +94,7 @@ export default function RecetasHcePage() {
           <label className="block text-xs font-medium text-neutral-500 mb-1">Buscar</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
-            <input
+            <TextoInput
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Paciente, cédula, diagnóstico o especialista..."

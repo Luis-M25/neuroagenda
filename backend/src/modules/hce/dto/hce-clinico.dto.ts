@@ -39,6 +39,9 @@ export class AddAntecedenteDto {
 
 // ── Recetas médicas ──
 export class RecetaItemDto {
+  @IsOptional() @IsString() catalogoId?: string;
+  @IsOptional() @IsString() catalogoVersion?: string;
+
   @IsString()
   medicamento: string;
 

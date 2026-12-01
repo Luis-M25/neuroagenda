@@ -4,11 +4,12 @@ import { useState, useMemo, useEffect } from 'react';
 import { calendarioApi, especialistasApi, citasApi, ApiError } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { cn, formatDate, getEstadoCitaColor } from '@/lib/utils';
+import { coincidePersona } from '@/lib/busqueda-persona';
 import {
   X, CalendarDays, ShieldAlert, AlertCircle, CheckSquare, Square,
   Search, Stethoscope, Users, CheckCircle2, CalendarClock, Trash2, Ban,
 } from 'lucide-react';
-
+import { TextoInput } from '@/components/forms/CampoConContador';
 interface CitaPendiente {
   id: string;
   fecha: string;
@@ -60,8 +61,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
   const especialistasFiltrados = useMemo(() => {
     return especialistas.filter((e) => {
       const esp = getEsp(e);
-      const nombre = `${esp.nombres || ''} ${esp.apellidos || ''}`.toLowerCase();
-      const matchNombre = nombre.includes(search.toLowerCase());
+      const matchNombre = coincidePersona(esp, search);
       const matchEspecialidad = !especialidadFilter || esp.especialidad === especialidadFilter;
       return matchNombre && matchEspecialidad;
     });
@@ -281,7 +281,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
 
               <div>
                 <label className="block text-xs font-medium text-neutral-600 mb-1">Motivo del bloqueo</label>
-                <input
+                <TextoInput
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
@@ -347,7 +347,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
 
               <div>
                 <label className="block text-xs font-medium text-neutral-600 mb-1">Descripción</label>
-                <input
+                <TextoInput
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
@@ -359,7 +359,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={15} />
-                  <input
+                  <TextoInput
                     type="text"
                     placeholder="Buscar especialista..."
                     value={search}

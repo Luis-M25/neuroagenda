@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { TextoArea } from '@/components/forms/CampoConContador';
 
 interface VoiceInputProps {
   onResult: (text: string) => void;
@@ -80,7 +81,7 @@ export default function VoiceInput({ onResult, value, placeholder, className }: 
 
   return (
     <div className={`relative ${className || ''}`}>
-      <textarea
+      <TextoArea
         value={value}
         onChange={(e) => onResult(e.target.value)}
         placeholder={placeholder}

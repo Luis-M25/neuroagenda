@@ -22,18 +22,17 @@ import {
   nombreEspecialista,
   nombreFirma,
   nombrePaciente,
-  savePdf,
   siNo,
   toText,
   valueOrDash,
 } from './optometry-pdf.utils';
 import type { Prisma } from '@prisma/client';
+import { savePdf } from './pdf-file';
+import { seccionesAdicionales, seccionesAdicionalesInclude } from './historia-clinica-pdf.secciones';
+import { imprimirAntecedentes } from './evaluacion-especializada-pdf';
 
-/**
- * Datos necesarios para construir los PDF de Optometría. Se usa el include
- * completo de la consulta para que la Historia Clínica sea autocontenida.
- */
-export const optometriaConsultaInclude: Prisma.ConsultaHCEInclude = {
+export const optometriaConsultaInclude = {
+  ...seccionesAdicionalesInclude,
   paciente: {
     include: {
       antecedentes: {
@@ -42,6 +41,7 @@ export const optometriaConsultaInclude: Prisma.ConsultaHCEInclude = {
       },
       historialAlergias: { where: { activa: true } },
       habitos: true,
+      vacunas: { orderBy: { fecha: 'asc' } },
     },
   },
   especialista: true,
@@ -54,12 +54,8 @@ export const optometriaConsultaInclude: Prisma.ConsultaHCEInclude = {
   evoluciones: true,
   signosVitales: { orderBy: { createdAt: 'asc' } },
   optometriaInforme: true,
-  firmas: {
-    where: { tipo: 'CIERRE_HC' },
-    orderBy: { fechaFirma: 'desc' },
-    take: 1,
-  },
-};
+  firmas: { where: { tipo: 'CIERRE_HC' }, orderBy: { fechaFirma: 'desc' }, take: 1 },
+} satisfies Prisma.ConsultaHCEInclude;
 
 export interface BuildOptometriaPdfInput {
   consulta: any;
@@ -277,7 +273,7 @@ function drawHcTitle(flow: PdfFlow, consulta: any): void {
     .font('Helvetica-Bold')
     .fontSize(10)
     .fillColor('#1f4e79')
-    .text('OPTOMETRÍA', 0, 113, { width: 595.28, align: 'center' });
+    .text(toText(consulta.especialista?.especialidad).toUpperCase() || 'ATENCIÓN CLÍNICA', 0, 113, { width: 595.28, align: 'center' });
   doc
     .font('Helvetica')
     .fontSize(8.5)
@@ -357,7 +353,7 @@ function hcConsultationSection(flow: PdfFlow, consulta: any): void {
     { label: 'Forma de atención', value: humanizarEnum(consulta.formaConsulta) },
     { label: 'Tipo de atención', value: humanizarEnum(consulta.tipoAtencion) },
     { label: 'Especialista', value: nombreEspecialista(especialista) },
-    { label: 'Especialidad', value: toText(especialista.especialidad) || 'Optometría' },
+    { label: 'Especialidad', value: valueOrDash(especialista.especialidad) },
     {
       label: 'Sede / consultorio',
       value: toText(consulta.cita?.lugar) || toText(especialista.sede) || '—',
@@ -375,32 +371,6 @@ function hcClinicalSections(flow: PdfFlow, consulta: any): void {
     { label: 'Tiempo de evolución', value: toText(consulta.tiempoEvolucion) || '—' },
     { label: 'Tratamientos previos', value: toText(consulta.tratamientosPrevios) || '—' },
   ]);
-}
-
-function hcAntecedentesSection(flow: PdfFlow, consulta: any): void {
-  const antecedentes: any[] = consulta.paciente?.antecedentes ?? [];
-  flowSection(flow, 'Antecedentes');
-  if (!antecedentes.length) {
-    flowParagraph(flow, 'Sin antecedentes registrados.', { italic: true, color: '#6b7280' });
-    return;
-  }
-  flowTable(
-    flow,
-    [
-      { label: 'Ámbito', width: 1.1 },
-      { label: 'Tipo', width: 1.4 },
-      { label: 'Descripción', width: 3.2 },
-      { label: 'Fecha', width: 1.2 },
-      { label: 'Observación', width: 2.1 },
-    ],
-    antecedentes.map((a) => [
-      humanizarEnum(a.ambito),
-      humanizarEnum(a.tipo),
-      toText(a.descripcion),
-      formatDate(a.fecha ?? a.fechaDiagnostico),
-      toText(a.observacion),
-    ]),
-  );
 }
 
 function hcAlergiasSection(flow: PdfFlow, consulta: any): void {
@@ -761,7 +731,7 @@ function hcDiagnosticosSection(flow: PdfFlow, consulta: any): void {
       { label: 'Principal', width: 0.9, align: 'center' },
     ],
     diagnosticos.map((d) => [
-      toText(d.codigoCIE10 || d.codigo),
+      [d.sistema, d.codigo || d.codigoCIE10].filter(Boolean).join(' '),
       toText(d.descripcion),
       humanizarEnum(d.tipo),
       humanizarEnum(d.estado),
@@ -826,7 +796,7 @@ function hcExamenesSection(flow: PdfFlow, consulta: any): void {
       { label: 'Nombre', width: 2.5 },
       { label: 'Resultado', width: 3.2 },
     ],
-    examenes.map((e) => [formatDate(e.fecha), humanizarEnum(e.tipo), toText(e.nombre), toText(e.resultado)]),
+    examenes.map((e) => [formatDate(e.fecha), humanizarEnum(e.tipo), toText(e.nombre), [e.resultado, (e.archivoUrl || e.storageKey) && 'Archivo adjunto en la HCE'].filter(Boolean).join('\n')]),
   );
 }
 
@@ -885,7 +855,7 @@ function hcSignatureSection(
     .fontSize(8.5)
     .fillColor('#111111')
     .text(
-      `Especialista: ${nombreEspecialista(especialista)}  ·  ${toText(especialista.especialidad) || 'Optometría'}`,
+      `Especialista: ${nombreEspecialista(especialista)}  ·  ${valueOrDash(especialista.especialidad)}`,
       x + 9,
       flow.y + 21,
       { width: width - 18 },
@@ -922,29 +892,23 @@ function hcSignatureSection(
   flow.y += boxHeight + 10;
 }
 
-/**
- * Historia Clínica completa de la consulta de Optometría. Usa el mismo
- * membrete, pie, márgenes y tipografía que la devolución, y añade todas
- * las secciones clínicas de la atención.
- */
-export async function buildHistoriaClinicaOptometriaPdf(
-  input: BuildOptometriaPdfInput,
-  outputPath: string,
-): Promise<string> {
-  const { consulta } = input;
-  if (!esOptometria(consulta?.especialista?.especialidad)) {
+export async function buildHistoriaClinicaOptometriaPdf(input: BuildOptometriaPdfInput, outputPath: string) {
+  if (!esOptometria(input.consulta?.especialista?.especialidad)) {
     throw new Error('La consulta no pertenece a Optometría');
   }
+  return buildHistoriaClinicaPdf(input, outputPath);
+}
 
+export async function buildHistoriaClinicaPdf({ consulta, hashDocumento }: BuildOptometriaPdfInput, outputPath: string) {
   const paciente = consulta.paciente ?? {};
   const especialista = consulta.especialista ?? {};
   const firma: any = (consulta.firmas ?? [])[0];
-  const hash = toText(firma?.hashDocumento || input.hashDocumento);
+  const hash = toText(firma?.hashDocumento || hashDocumento);
 
   const doc = createPdf({
     margins: { top: LAYOUT.hc.top, bottom: 120, left: LAYOUT.hc.left, right: LAYOUT.hc.left },
     info: {
-      Title: 'Historia Clínica Electrónica — Optometría',
+      Title: `Historia Clínica Electrónica${especialista.especialidad ? ` — ${especialista.especialidad}` : ''}`,
       Author: nombreEspecialista(especialista),
       Subject: `Historia clínica de ${nombrePaciente(paciente)}`,
       Keywords: hash ? `SHA-256: ${hash}` : 'Documento sin firma electrónica',
@@ -967,7 +931,7 @@ export async function buildHistoriaClinicaOptometriaPdf(
   hcPatientSection(flow, consulta);
   hcConsultationSection(flow, consulta);
   hcClinicalSections(flow, consulta);
-  hcAntecedentesSection(flow, consulta);
+  imprimirAntecedentes(flow, consulta.paciente?.antecedentes ?? []);
   hcAlergiasSection(flow, consulta);
   hcHabitosSection(flow, consulta);
   hcSignosVitalesSection(flow, consulta);
@@ -979,7 +943,8 @@ export async function buildHistoriaClinicaOptometriaPdf(
   hcExamenesSection(flow, consulta);
   hcIndicacionesSection(flow, consulta);
   hcEvolucionSection(flow, consulta);
-  hcSignatureSection(flow, consulta, input.hashDocumento);
+  seccionesAdicionales(flow, consulta);
+  hcSignatureSection(flow, consulta, hashDocumento);
 
   return savePdf(doc, outputPath);
 }

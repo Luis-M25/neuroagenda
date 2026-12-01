@@ -21,29 +21,25 @@ export interface EspecialistaReporte {
 
 export interface AsistenciaPacienteReporte {
   id: string;
-  fecha: string;
-  horaInicio: string;
-  horaFin: string;
-  estado: string;
-  especialidad: string;
-  lugar: string;
   paciente: PacienteReporte;
-  especialista: EspecialistaReporte;
+  totalCitas: number;
+  atendidas: number;
+  noAsistieron: number;
+  pendientes: number;
+  canceladas: number;
+  primeraCita: string;
+  ultimaCita: string;
 }
 
 export interface RegistroHcReporte {
   id: string;
-  numeroConsulta: number | null;
-  createdAt: string;
-  firmada: boolean;
-  firmadaEn: string | null;
-  archivoPdfUrl: string | null;
-  fechaAtencion: string;
-  horaAtencion: string | null;
-  estadoFirma: 'FIRMADA' | 'PENDIENTE';
-  pdfDisponible: boolean;
   paciente: PacienteReporte;
-  especialista: EspecialistaReporte;
+  totalHc: number;
+  firmadas: number;
+  pendientes: number;
+  pdfDisponibles: number;
+  primeraFecha: string;
+  ultimaFecha: string;
 }
 
 export interface PacienteConHc extends PacienteReporte {

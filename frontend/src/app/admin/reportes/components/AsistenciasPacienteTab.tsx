@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { CalendarCheck, Download, Filter } from 'lucide-react';
+import { CalendarCheck, Download, FileText, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,8 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { AsistenciaPacienteReporte, AsistenciasFiltros } from '@/types/reportes';
 import { ReportPagination } from './ReportPagination';
-import { estadoLabel, estadoVariant, fieldClass, formatFechaEc } from './reportes.utils';
+import { estadoLabel, fieldClass, formatFechaEc } from './reportes.utils';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 type FilterState = Omit<AsistenciasFiltros, 'page' | 'limit' | 'pacienteId'>;
 
@@ -40,6 +41,7 @@ export function AsistenciasPacienteTab() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -79,6 +81,21 @@ export function AsistenciasPacienteTab() {
     }
   };
 
+  const descargarPdf = async (item: AsistenciaPacienteReporte) => {
+    setDownloadingId(item.paciente.id);
+    try {
+      await reportesApi.descargarAsistenciasPacientePdf(
+        item.paciente.id,
+        item.paciente.numeroIdentificacion,
+        appliedFilters,
+      );
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <form onSubmit={filtrar}>
@@ -86,10 +103,11 @@ export function AsistenciasPacienteTab() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
             <div className="xl:col-span-2">
               <label className="mb-1 block text-xs font-medium text-neutral-600">Paciente o identificación</label>
-              <input
+              <TextoInput
+                maxLength={120}
                 value={filters.q || ''}
                 onChange={(event) => setFilters({ ...filters, q: event.target.value })}
-                placeholder="Nombre, apellido o cédula"
+                placeholder="Nombre, cédula o pasaporte"
                 className={fieldClass}
               />
             </div>
@@ -123,11 +141,11 @@ export function AsistenciasPacienteTab() {
               <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Paciente</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Identificación</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Fecha</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Hora</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Especialidad</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Especialista</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Estado</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Total citas</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Atendidas</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">No asistió</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Última cita</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
               </tr>
             </thead>
             <tbody>
@@ -139,11 +157,22 @@ export function AsistenciasPacienteTab() {
                 <tr key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
                   <td className="px-4 py-3 font-medium text-neutral-900">{item.paciente.nombres} {item.paciente.apellidos}</td>
                   <td className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{formatFechaEc(item.fecha)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{item.horaInicio}–{item.horaFin}</td>
-                  <td className="px-4 py-3 text-neutral-600">{item.especialidad}</td>
-                  <td className="px-4 py-3 text-neutral-600">{item.especialista.nombres} {item.especialista.apellidos}</td>
-                  <td className="px-4 py-3"><Badge variant={estadoVariant(item.estado)}>{estadoLabel(item.estado)}</Badge></td>
+                  <td className="px-4 py-3 font-medium text-neutral-700">{item.totalCitas}</td>
+                  <td className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
+                  <td className="px-4 py-3"><Badge variant={item.noAsistieron > 0 ? 'warning' : 'neutral'}>{item.noAsistieron}</Badge></td>
+                  <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaCita)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      icon={<FileText size={14} />}
+                      loading={downloadingId === item.paciente.id}
+                      onClick={() => descargarPdf(item)}
+                    >
+                      Descargar PDF
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>

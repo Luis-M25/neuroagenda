@@ -4,6 +4,7 @@ import { HceService } from './hce.service';
 import { PrismaService } from '../../common/prisma.service';
 import { verificarAgenda } from './test/verificar-agenda';
 import { verificarHttpHistorial } from './test/verificar-http-historial';
+import { verificarModulosFuncionales } from './test/verificar-modulos-funcionales';
 
 jest.setTimeout(30000);
 
@@ -170,6 +171,7 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
         motivoConsulta: 'Control',
         tipoConsulta: 'Control',
         condicionConsulta: 'Subsecuente',
+        enfermedadActual: 'Síntomas en seguimiento',
         formaConsulta: 'Presencial',
         tipoAtencion: 'Consulta externa',
       },
@@ -330,5 +332,9 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
 
   it('aplica la política de antecedentes desde el controlador HTTP', async () => {
     await verificarHttpHistorial(prisma, service, pacienteId, espVinculado.usuarioId, espSinVinculo.usuarioId, usuarios.ADMISION);
+  });
+
+  it('conserva los datos pediátricos, impide editar versiones obsoletas y reutiliza el registro a los 18 años', async () => {
+    await verificarModulosFuncionales(prisma, pacienteId, espVinculado.usuarioId);
   });
 });

@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, UseInterceptors, UploadedFile, BadRequestException, Res, StreamableFile } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { extname } from 'path';
@@ -175,15 +176,14 @@ export class HceController {
   ) {
     return this.hceService.updateConsulta(id, dto, userId, userRol);
   }
-
   @Post('consulta/:id/firmar')
   @Roles('ESPECIALISTA')
   @ApiOperation({ summary: 'Firmar consulta', description: 'Firma electrónicamente una consulta con verificación de contraseña' })
   @ApiResponse({ status: 200, description: 'Consulta firmada exitosamente' })
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   firmarConsulta(@Param('id') id: string, @Body() dto: FirmarConsultaDto, @CurrentUser('sub') userId: string) {
     return this.hceService.firmarConsulta(id, dto.password, userId);
   }
-
   @Get('consulta/:id/pdf')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
   @ApiOperation({ summary: 'Descargar PDF de la consulta' })
@@ -465,14 +465,14 @@ export class HceController {
   // ── Historia Familiar ──
   @Post('consulta/:id/historia-familiar')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  saveHistoriaFamiliar(@Param('id') id: string, @Body() dto: HistoriaFamiliarDto) {
-    return this.hceService.saveHistoriaFamiliar(id, dto);
+  saveHistoriaFamiliar(@Param('id') id: string, @Body() dto: HistoriaFamiliarDto, @CurrentUser() actor: { sub: string; rol: string }) {
+    return this.hceService.saveHistoriaFamiliar(id, dto, actor.sub, actor.rol);
   }
 
   @Get('consulta/:id/historia-familiar')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  getHistoriaFamiliar(@Param('id') id: string) {
-    return this.hceService.getHistoriaFamiliar(id);
+  getHistoriaFamiliar(@Param('id') id: string, @CurrentUser() actor: { sub: string; rol: string }) {
+    return this.hceService.getHistoriaFamiliar(id, actor.sub, actor.rol);
   }
 
   // ── Neuropsicología: Evaluación Neuroconductual ──

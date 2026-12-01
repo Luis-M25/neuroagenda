@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { AlertTriangle, Loader2, Search, X } from 'lucide-react';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 
 interface AltaPacienteModalProps {
   isOpen: boolean;
@@ -88,7 +89,7 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
 
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">Especialidad *</label>
-                <input
+                <TextoInput
                   value={especialidadManual}
                   onChange={(e) => setEspecialidadManual(e.target.value)}
                   disabled={!!especialidad}
@@ -98,12 +99,12 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
 
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">Motivo del alta *</label>
-                <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Ej. alta terapéutica, traslado, resolución del cuadro" />
+                <TextoInput value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Ej. alta terapéutica, traslado, resolución del cuadro" />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">Observación</label>
-                <textarea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                <TextoArea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
               </div>
             </div>
 
@@ -233,13 +234,13 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-gray-500 mb-1">Motivo *</label>
-              <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Motivo de la derivación" />
+              <TextoInput value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Motivo de la derivación" />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Observación</label>
-            <textarea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
+            <TextoArea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
 
           <div>
@@ -249,7 +250,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
             </div>
             <div className="relative mb-2">
               <Search size={14} className="absolute left-2 top-2.5 text-gray-400" />
-              <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar especialista o especialidad..." className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
+              <TextoInput value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar especialista o especialidad..." className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
             </div>
             {cargando ? (
               <p className="text-sm text-gray-400">Cargando especialistas...</p>

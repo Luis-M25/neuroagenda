@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Loader2, MessageSquare, X } from 'lucide-react';
+import { TextoArea } from '@/components/forms/CampoConContador';
 
 interface ObservacionesDevolucionModalProps {
   isOpen: boolean;
@@ -100,7 +101,7 @@ export function ObservacionesDevolucionModal({
             <label className="block text-xs font-medium text-gray-500 mb-1">
               Observaciones / recomendaciones adicionales *
             </label>
-            <textarea
+            <TextoArea
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               rows={6}

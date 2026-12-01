@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
+import { LAYOUT, resolveAsset } from './optometry-pdf.utils';
 
 export interface RecetaPdfData {
   numeroReceta: number;
@@ -160,6 +161,15 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const black = rgb(0, 0, 0);
   const white = rgb(1, 1, 1);
+  const membrete = resolveAsset('informe-membrete.png');
+  const pie = resolveAsset('informe-pie.png');
+  if (!membrete || !pie) throw new Error('No se encontraron las imágenes institucionales de la receta');
+  // Reemplaza el logotipo de la plantilla sin cambiar las posiciones del formulario.
+  page.drawRectangle({ x: 30, y: page.getHeight() - 53, width: 208, height: 46, color: white });
+  for (const [archivo, { x, y, width, height }] of [[membrete, LAYOUT.header], [pie, LAYOUT.footer]] as const) {
+    const image = await pdf.embedPng(await fs.promises.readFile(archivo));
+    page.drawImage(image, { x, y: page.getHeight() - y - height, width, height });
+  }
 
   const draw = (text: string, x: number, y: number, size = 9.96, useBold = false) => {
     const value = clean(text);
@@ -208,7 +218,7 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
 
   const pacienteNombre = `${data.paciente.apellidos || ''} ${data.paciente.nombres || ''}`.trim();
   const pacienteDocumento = data.paciente.numeroIdentificacion || '';
-  const pacienteHistoria = data.paciente.numeroHistoriaClinica || data.paciente.numeroIdentificacion || '';
+  const pacienteHistoria = data.paciente.numeroHistoriaClinica || '';
   const sexoRaw = (data.paciente.sexo || data.paciente.genero || '').toUpperCase();
   const sexo = sexoRaw.startsWith('F') || sexoRaw.startsWith('MUJER') || sexoRaw.startsWith('FEMEN') ? 'F'
     : sexoRaw.startsWith('M') || sexoRaw.startsWith('HOMBRE') || sexoRaw.startsWith('MASCUL') ? 'M'
@@ -266,7 +276,7 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
       item.indicaciones,
     ]
       .filter(Boolean)
-      .join('. ');
+      .join(', ');
 
     drawWrapped(medicamento, tableX[0] + 4, y, tableW[0] - 8, 3, 7.4);
     drawWrapped(item.formaFarmaceutica || item.presentacion || '', tableX[1] + 4, y, tableW[1] - 8, 3, 7.4);
@@ -277,7 +287,7 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
   });
 
   drawWrapped(
-    data.signosAlarma || 'Fiebre alta persistente, dificultad respiratoria, reacciones alérgicas agudas, convulsiones o deterioro del estado general.',
+    data.signosAlarma || '',
     119.5,
     250.01,
     443,
@@ -286,7 +296,7 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
   );
 
   drawWrapped(
-    data.recomendacionesNoFarmacologicas || 'Mantener hidratación adecuada, reposo relativo, dieta balanceada y acudir a controles programados.',
+    data.recomendacionesNoFarmacologicas || '',
     119.5,
     225.5,
     443,

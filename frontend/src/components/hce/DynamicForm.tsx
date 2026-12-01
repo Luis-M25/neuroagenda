@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import VoiceInput from './VoiceInput';
 import TemplateSelector from './TemplateSelector';
 import SearchField from './fields/SearchField';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 
 interface FieldConfig {
   name: string;
@@ -104,7 +105,7 @@ export default function DynamicForm({
                   placeholder={field.placeholder || field.label}
                 />
               ) : (
-                <textarea
+                <TextoArea
                   id={fieldId}
                   value={value || ''}
                   onChange={(e) => updateField(field.name, e.target.value)}
@@ -236,7 +237,7 @@ export default function DynamicForm({
         return (
           <div key={field.name}>
             <Label />
-            <input
+            <TextoInput
               id={fieldId}
               type="text"
               value={value || ''}

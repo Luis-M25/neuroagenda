@@ -1,44 +1,31 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { pacientesApi } from '@/lib/api-client';
 
 export function usePacienteSearch() {
   const [busquedaPaciente, setBusquedaPaciente] = useState('');
   const [pacientesResult, setPacientesResult] = useState<any[]>([]);
   const [searchingPaciente, setSearchingPaciente] = useState(false);
-  const searchTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const searchPaciente = useCallback(async (q: string) => {
-    if (!q.trim()) {
-      setPacientesResult([]);
-      return;
-    }
-    setSearchingPaciente(true);
-    try {
-      if (/^\d+$/.test(q.trim())) {
-        const res = await pacientesApi.findByIdentificacion(q.trim());
-        setPacientesResult(res ? [res] : []);
-      } else {
-        const res = await pacientesApi.getAll({ nombre: q.trim() });
-        setPacientesResult(Array.isArray(res) ? res : []);
-      }
-    } catch {
-      setPacientesResult([]);
-    } finally {
-      setSearchingPaciente(false);
-    }
-  }, []);
-
   useEffect(() => {
-    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-    if (!busquedaPaciente.trim()) {
-      setPacientesResult([]);
-      return;
-    }
-    searchTimerRef.current = setTimeout(() => searchPaciente(busquedaPaciente), 300);
+    const q = busquedaPaciente.trim();
+    setPacientesResult([]);
+    setSearchingPaciente(Boolean(q));
+    if (!q) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await pacientesApi.getAll({ q }, { signal: controller.signal });
+        if (!controller.signal.aborted) setPacientesResult(Array.isArray(res) ? res : []);
+      } catch {
+        if (!controller.signal.aborted) setPacientesResult([]);
+      } finally {
+        if (!controller.signal.aborted) setSearchingPaciente(false);
+      }
+    }, 300);
     return () => {
-      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [busquedaPaciente, searchPaciente]);
+  }, [busquedaPaciente]);
 
   const selectPaciente = useCallback((p: any, setWizard: (w: any) => void, setWizardStep: (s: number) => void, setWizardErrors: (e: any) => void) => {
     setWizard((prev: any) => ({
@@ -58,7 +45,6 @@ export function usePacienteSearch() {
     setPacientesResult,
     searchingPaciente,
     setSearchingPaciente,
-    searchPaciente,
     selectPaciente,
   };
 }

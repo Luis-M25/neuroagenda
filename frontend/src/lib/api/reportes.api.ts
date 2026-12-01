@@ -1,4 +1,4 @@
-import { apiClient, getAccessToken, refreshSession } from './client';
+import { apiClient, authenticatedFetch } from './client';
 import type { DashboardData } from '@/types/api';
 import type {
   AsistenciaPacienteReporte,
@@ -12,8 +12,6 @@ import type {
   ResumenHcPaciente,
   TipoCsvReporte,
 } from '@/types/reportes';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
 function buildQuery(params?: object): string {
   const query = new URLSearchParams();
@@ -39,18 +37,7 @@ interface DownloadedFile {
 }
 
 async function fetchAuthenticatedFile(path: string, fallbackFilename: string): Promise<DownloadedFile> {
-  const request = () => {
-    const token = getAccessToken();
-    return fetch(`${API_URL}${path}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      credentials: 'include',
-    });
-  };
-
-  let response = await request();
-  if (response.status === 401 && await refreshSession()) {
-    response = await request();
-  }
+  const response = await authenticatedFetch(path);
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
     throw new Error(payload?.message || 'No se pudo descargar el archivo');
@@ -94,16 +81,40 @@ export const reportesApi = {
     );
   },
 
-  getRegistroHistoriasClinicas: (params: RegistroHcFiltros = {}) => {
+  descargarAsistenciasPacientePdf: async (
+    pacienteId: string,
+    identificacion: string,
+    params?: Omit<AsistenciasFiltros, 'page' | 'limit' | 'pacienteId'>,
+  ) => {
     const query = buildQuery(params);
-    return apiClient<ReportePaginado<RegistroHcReporte>>(
-      `/reportes/historias-clinicas${query ? `?${query}` : ''}`,
+    return fetchAuthenticatedFile(
+      `/reportes/asistencias-por-paciente/${encodeURIComponent(pacienteId)}/pdf${query ? `?${query}` : ''}`,
+      `Asistencias_${identificacion}_${new Date().toISOString().split('T')[0]}.pdf`,
     );
   },
 
-  buscarPacientesConHc: (q: string, limit = 15) => {
+  getRegistroHistoriasClinicas: (params: RegistroHcFiltros = {}, signal?: AbortSignal) => {
+    const query = buildQuery(params);
+    return apiClient<ReportePaginado<RegistroHcReporte>>(
+      `/reportes/historias-clinicas${query ? `?${query}` : ''}`, { signal },
+    );
+  },
+
+  descargarRegistroHcPacientePdf: async (
+    pacienteId: string,
+    identificacion: string,
+    params?: Omit<RegistroHcFiltros, 'page' | 'limit' | 'pacienteId'>,
+  ) => {
+    const query = buildQuery(params);
+    return fetchAuthenticatedFile(
+      `/reportes/historias-clinicas/paciente/${encodeURIComponent(pacienteId)}/registro-pdf${query ? `?${query}` : ''}`,
+      `Registro_HC_${identificacion}_${new Date().toISOString().split('T')[0]}.pdf`,
+    );
+  },
+
+  buscarPacientesConHc: (q: string, limit = 15, signal?: AbortSignal) => {
     const query = buildQuery({ q, limit });
-    return apiClient<PacienteConHc[]>(`/reportes/historias-clinicas/pacientes?${query}`);
+    return apiClient<PacienteConHc[]>(`/reportes/historias-clinicas/pacientes?${query}`, { signal });
   },
 
   getResumenHcPaciente: (pacienteId: string) =>
@@ -115,6 +126,18 @@ export const reportesApi = {
     const result = await fetchAuthenticatedFile(
       `/reportes/historias-clinicas/paciente/${encodeURIComponent(pacienteId)}/zip`,
       `HC_${identificacion}_${new Date().toISOString().split('T')[0]}.zip`,
+    );
+    return {
+      incluidas: Number(result.headers.get('X-HC-Incluidas') || 0),
+      excluidas: Number(result.headers.get('X-HC-Excluidas') || 0),
+      noDisponibles: Number(result.headers.get('X-HC-No-Disponibles') || 0),
+    };
+  },
+
+  descargarHcPacientePdfUnificado: async (pacienteId: string, identificacion: string) => {
+    const result = await fetchAuthenticatedFile(
+      `/reportes/historias-clinicas/paciente/${encodeURIComponent(pacienteId)}/pdf`,
+      `HC_Unificada_${identificacion}_${new Date().toISOString().split('T')[0]}.pdf`,
     );
     return {
       incluidas: Number(result.headers.get('X-HC-Incluidas') || 0),

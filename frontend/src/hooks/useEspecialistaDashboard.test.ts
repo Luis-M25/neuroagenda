@@ -24,12 +24,13 @@ describe('useEspecialistaDashboard Hook', () => {
     jest.useRealTimers();
   });
 
-  it('debe inicializar con loading true', () => {
+  it('debe inicializar con loading true', async () => {
     (citasApi.getAll as jest.Mock).mockResolvedValue([]);
 
     const { result } = renderHook(() => useEspecialistaDashboard('2026-07-13'));
 
     expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.loading).toBe(false));
   });
 
   it('debe procesar citas correctamente', async () => {
@@ -91,7 +92,7 @@ describe('useEspecialistaDashboard Hook', () => {
     expect(result.current.data.esHoy).toBe(true);
   });
 
-  it('debe retornar goToday y addDays functions', () => {
+  it('debe retornar goToday y addDays functions', async () => {
     (citasApi.getAll as jest.Mock).mockResolvedValue([]);
 
     const { result } = renderHook(() => useEspecialistaDashboard('2026-07-12'));
@@ -106,6 +107,7 @@ describe('useEspecialistaDashboard Hook', () => {
 
     const yesterday = result.current.addDays(-1);
     expect(yesterday).toBe('2026-07-11');
+    await waitFor(() => expect(result.current.loading).toBe(false));
   });
 
   it('debe manejar array vacío de citas', async () => {
@@ -126,7 +128,7 @@ describe('useEspecialistaDashboard Hook', () => {
   it('debe refetchear cuando la fecha cambia', async () => {
     (citasApi.getAll as jest.Mock).mockResolvedValue([mockCita]);
 
-    const { rerender } = renderHook(
+    const { result, rerender } = renderHook(
       ({ fecha }: { fecha: string }) =>
         useEspecialistaDashboard(fecha),
       {
@@ -134,21 +136,19 @@ describe('useEspecialistaDashboard Hook', () => {
       },
     );
 
-    await waitFor(() => {
-      expect(citasApi.getAll).toHaveBeenCalledWith({
-        fechaInicio: '2026-07-13',
-        fechaFin: '2026-07-13',
-      });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(citasApi.getAll).toHaveBeenNthCalledWith(1, {
+      fechaInicio: '2026-07-13',
+      fechaFin: '2026-07-13',
     });
 
     // Cambiar fecha
     rerender({ fecha: '2026-07-14' });
 
-    await waitFor(() => {
-      expect(citasApi.getAll).toHaveBeenCalledWith({
-        fechaInicio: '2026-07-14',
-        fechaFin: '2026-07-14',
-      });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(citasApi.getAll).toHaveBeenNthCalledWith(2, {
+      fechaInicio: '2026-07-14',
+      fechaFin: '2026-07-14',
     });
 
     expect(citasApi.getAll).toHaveBeenCalledTimes(2);

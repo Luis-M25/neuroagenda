@@ -78,7 +78,8 @@ describe('CitasService', () => {
         citasService.create({
           fecha: y,
           horaInicio: '09:00',
-          horaFin: '09:30',
+          horaFin: '10:00',
+          duracionMinutos: 60,
           especialistaId: 'esp-1',
           pacienteId: 'pac-1',
           especialidad: 'Cardiologia',
@@ -99,7 +100,8 @@ describe('CitasService', () => {
         citasService.create({
           fecha,
           horaInicio: '09:00',
-          horaFin: '09:30',
+          horaFin: '10:00',
+          duracionMinutos: 60,
           especialistaId: 'esp-1',
           pacienteId: 'pac-1',
           especialidad: 'Cardiologia',
@@ -127,7 +129,8 @@ describe('CitasService', () => {
         citasService.create({
           fecha,
           horaInicio: '09:00',
-          horaFin: '09:30',
+          horaFin: '10:00',
+          duracionMinutos: 60,
           especialistaId: 'esp-1',
           pacienteId: 'pac-1',
           especialidad: 'Cardiologia',

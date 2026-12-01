@@ -1,3 +1,7 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { PDFDocument } from 'pdf-lib';
 import { ReportesService } from './reportes.service';
 
 describe('ReportesService', () => {
@@ -28,8 +32,7 @@ describe('ReportesService', () => {
     service = new ReportesService(prisma, hceService);
   });
 
-  it('pagina las asistencias y solicita orden cronológico ascendente', async () => {
-    prisma.cita.count.mockResolvedValue(1);
+  it('agrupa las asistencias por paciente en una sola fila por persona', async () => {
     prisma.cita.findMany.mockResolvedValue([
       {
         id: 'cita-1',
@@ -52,26 +55,48 @@ describe('ReportesService', () => {
           especialidad: 'Neurología',
         },
       },
+      {
+        id: 'cita-2',
+        fecha: new Date('2026-01-12T05:00:00.000Z'),
+        horaInicio: '09:00',
+        horaFin: '10:00',
+        estado: 'NO_ASISTIO',
+        especialidad: 'Terapia Ocupacional',
+        lugar: 'Consultorio 2',
+        paciente: {
+          id: 'pac-1',
+          nombres: 'Ana',
+          apellidos: 'Pérez',
+          numeroIdentificacion: '0101',
+        },
+        especialista: {
+          id: 'esp-2',
+          nombres: 'Luis',
+          apellidos: 'Mora',
+          especialidad: 'Terapia Ocupacional',
+        },
+      },
     ]);
 
     const result = await service.getAsistencias({
       page: 1,
       limit: 50,
-      estado: 'ATENDIDA',
     });
 
     expect(result.total).toBe(1);
     expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      id: 'pac-1',
+      totalCitas: 2,
+      atendidas: 1,
+      noAsistieron: 1,
+    });
     expect(prisma.cita.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { estado: 'ATENDIDA' },
       orderBy: [{ fecha: 'asc' }, { horaInicio: 'asc' }],
-      skip: 0,
-      take: 50,
     }));
   });
 
-  it('devuelve el registro de HC sin exponer contenido clínico', async () => {
-    prisma.consultaHCE.count.mockResolvedValue(1);
+  it('agrupa el registro de HC por paciente sin exponer contenido clínico', async () => {
     prisma.consultaHCE.findMany.mockResolvedValue([
       {
         id: 'hc-1',
@@ -97,15 +122,40 @@ describe('ReportesService', () => {
           horaInicio: '10:00',
         },
       },
+      {
+        id: 'hc-2',
+        numeroConsulta: 1,
+        createdAt: new Date('2026-02-05T15:00:00.000Z'),
+        firmada: false,
+        firmadaEn: null,
+        archivoPdfUrl: null,
+        paciente: {
+          id: 'pac-1',
+          nombres: 'Ana',
+          apellidos: 'Pérez',
+          numeroIdentificacion: '0101',
+        },
+        especialista: {
+          id: 'esp-2',
+          nombres: 'Luis',
+          apellidos: 'Mora',
+          especialidad: 'Terapia Ocupacional',
+        },
+        cita: {
+          fecha: new Date('2026-02-05T05:00:00.000Z'),
+          horaInicio: '11:00',
+        },
+      },
     ]);
 
     const result = await service.getRegistroHistoriasClinicas({ page: 1, limit: 50 });
 
+    expect(result.total).toBe(1);
     expect(result.items[0]).toMatchObject({
-      id: 'hc-1',
-      estadoFirma: 'FIRMADA',
-      pdfDisponible: false,
-      horaAtencion: '10:00',
+      id: 'pac-1',
+      totalHc: 2,
+      firmadas: 1,
+      pendientes: 1,
     });
     expect(result.items[0]).not.toHaveProperty('motivoConsulta');
     expect(result.items[0]).not.toHaveProperty('evoluciones');
@@ -158,5 +208,87 @@ describe('ReportesService', () => {
     expect(result.files.map((file) => file.consultaId)).toEqual(['hc-antigua', 'hc-reciente']);
     expect(result.files[0].name).toBe('001_2026-01-10_Neurologia_HC-001.pdf');
     expect(result.files[1].name).toBe('002_2026-03-10_Optometria_HC-002.pdf');
+  });
+
+  it('genera PDF de asistencias, PDF de registro HC y PDF unificado cronológico', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reportes-pdf-'));
+    try {
+      const makePdf = async (name: string) => {
+        const doc = await PDFDocument.create();
+        doc.addPage();
+        const filePath = path.join(dir, name);
+        fs.writeFileSync(filePath, await doc.save());
+        return filePath;
+      };
+      const pdf1 = await makePdf('hc1.pdf');
+      const pdf2 = await makePdf('hc2.pdf');
+
+      prisma.paciente.findUnique.mockResolvedValue({
+        id: 'pac-1',
+        nombres: 'Ana',
+        apellidos: 'Pérez',
+        numeroIdentificacion: '0101',
+        consultasHCE: [
+          {
+            id: 'hc-1',
+            numeroConsulta: 1,
+            createdAt: new Date('2026-01-10T15:00:00.000Z'),
+            firmada: true,
+            archivoPdfUrl: pdf1,
+            cita: { fecha: new Date('2026-01-10T05:00:00.000Z'), horaInicio: '08:00' },
+            especialista: { especialidad: 'Medicina General', nombres: 'Eva', apellidos: 'Díaz' },
+          },
+          {
+            id: 'hc-2',
+            numeroConsulta: 1,
+            createdAt: new Date('2026-02-10T15:00:00.000Z'),
+            firmada: true,
+            archivoPdfUrl: pdf2,
+            cita: { fecha: new Date('2026-02-10T05:00:00.000Z'), horaInicio: '09:00' },
+            especialista: { especialidad: 'Terapia Ocupacional', nombres: 'Luis', apellidos: 'Mora' },
+          },
+        ],
+      });
+      prisma.cita.findMany.mockResolvedValue([
+        {
+          id: 'cita-1',
+          fecha: new Date('2026-01-10T05:00:00.000Z'),
+          horaInicio: '08:00',
+          horaFin: '09:00',
+          estado: 'ATENDIDA',
+          especialidad: 'Medicina General',
+          lugar: 'Consultorio 1',
+          paciente: { id: 'pac-1', nombres: 'Ana', apellidos: 'Pérez', numeroIdentificacion: '0101' },
+          especialista: { id: 'esp-1', nombres: 'Eva', apellidos: 'Díaz', especialidad: 'Medicina General' },
+        },
+      ]);
+      prisma.consultaHCE.findMany.mockResolvedValue([
+        {
+          id: 'hc-1',
+          numeroConsulta: 1,
+          createdAt: new Date('2026-01-10T15:00:00.000Z'),
+          firmada: true,
+          firmadaEn: new Date('2026-01-10T16:00:00.000Z'),
+          archivoPdfUrl: pdf1,
+          paciente: { id: 'pac-1', nombres: 'Ana', apellidos: 'Pérez', numeroIdentificacion: '0101' },
+          especialista: { id: 'esp-1', nombres: 'Eva', apellidos: 'Díaz', especialidad: 'Medicina General' },
+          cita: { fecha: new Date('2026-01-10T05:00:00.000Z'), horaInicio: '08:00' },
+        },
+      ]);
+      hceService.ensureConsultaPdfPath.mockImplementation(async (id: string) => (id === 'hc-1' ? pdf1 : pdf2));
+
+      const asistenciasPdf = await service.generarPdfAsistenciasPaciente('pac-1');
+      expect(asistenciasPdf.buffer.subarray(0, 5).toString()).toBe('%PDF-');
+
+      const registroPdf = await service.generarPdfRegistroHcPaciente('pac-1');
+      expect(registroPdf.buffer.subarray(0, 5).toString()).toBe('%PDF-');
+
+      const unificado = await service.generarPdfUnificadoHcPaciente('pac-1');
+      expect(unificado.incluidas).toBe(2);
+      const mergedDoc = await PDFDocument.load(new Uint8Array(unificado.buffer));
+      expect(mergedDoc.getPageCount()).toBe(2);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

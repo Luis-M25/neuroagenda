@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
@@ -14,12 +15,12 @@ import {
   ChevronLeft, ChevronRight, Eye, EyeOff, RotateCw,
 } from 'lucide-react';
 import { PageSkeleton } from '@/components/ui/skeleton';
-import { useEspecialistaForm, ESTADO_CIVIL_OPTS } from '../hooks/useEspecialistaForm';
+import { useEspecialistaForm, ESTADO_CIVIL_OPTS, DOMINIO_CORREO_INSTITUCIONAL } from '../hooks/useEspecialistaForm';
 import { useEspecialistaEstado } from '../hooks/useEspecialistaEstado';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
 import { usePermisos } from '@/lib/use-permisos';
 import Link from 'next/link';
-
+import { TextoInput } from '@/components/forms/CampoConContador';
 const ESTADO_COLOR: Record<string, string> = {
   HABILITADO: 'bg-green-100 text-green-700 ring-green-200',
   DESHABILITADO: 'bg-red-100 text-red-700 ring-red-200',
@@ -153,7 +154,7 @@ export default function EspecialistasPage() {
     fields.forEach((f) => {
       newTouched[f] = true;
       const v = (form as any)[f];
-      if (v === undefined || v === null || v === '') missing.push(f);
+      if (!v || (f === 'emailInstitucional' && v.trim() === DOMINIO_CORREO_INSTITUCIONAL)) missing.push(f);
     });
 
     setTouched(newTouched);
@@ -215,7 +216,7 @@ export default function EspecialistasPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
-            <input
+            <TextoInput
               type="text"
               placeholder="Buscar (nombre, identificación, correo)..."
               value={search}
@@ -262,10 +263,8 @@ export default function EspecialistasPage() {
         {(() => {
           const filteredItems = items.filter((e) => {
             const esp = e.especialista || {};
-            const s = search.toLowerCase();
-            const matchSearch = !s
-              || `${esp.nombres || ''} ${esp.apellidos || ''}`.toLowerCase().includes(s)
-              || (esp.numeroIdentificacion || '').toLowerCase().includes(s)
+            const s = search.trim().toLowerCase();
+            const matchSearch = coincidePersona(esp, s)
               || (e.email || '').toLowerCase().includes(s)
               || (esp.emailInstitucional || '').toLowerCase().includes(s);
             const matchEsp = !filterEspecialidad || esp.especialidad === filterEspecialidad;
@@ -684,7 +683,7 @@ export default function EspecialistasPage() {
   );
 }
 
-interface FieldInputProps {
+interface FieldInputProps extends Pick<React.InputHTMLAttributes<HTMLInputElement>, 'inputMode' | 'onFocus'> {
   type?: string;
   name: string;
   value: any;
@@ -697,11 +696,11 @@ interface FieldInputProps {
   maxLength?: number;
 }
 
-function FieldInput({ type = 'text', name, value, onChange, onBlur, error, touched, placeholder, disabled, maxLength }: FieldInputProps) {
+function FieldInput({ type = 'text', name, value, onChange, onBlur, error, touched, placeholder, disabled, maxLength, inputMode, onFocus }: FieldInputProps) {
   return (
     <div className="relative">
-      <input
-        type={type}
+      <TextoInput
+        type={type} inputMode={inputMode} onFocus={onFocus}
         name={name}
         value={value ?? ''}
         onChange={onChange}
@@ -822,8 +821,8 @@ function Step2Contacto({ form, touched, fieldErrors, handleChange }: any) {
           <label className="text-sm font-medium mb-1 block">
             Email institucional (login principal) <span className="text-red-500">*</span>
           </label>
-          <FieldInput type="email" name="emailInstitucional" value={form.emailInstitucional} onChange={handleChange}
-            error={fieldErrors.emailInstitucional} touched={touched.emailInstitucional} placeholder="usuario@clinica.com" />
+          <FieldInput inputMode="email" name="emailInstitucional" value={form.emailInstitucional} onChange={handleChange}
+            onFocus={({ currentTarget }) => { if (currentTarget.value === DOMINIO_CORREO_INSTITUCIONAL) currentTarget.setSelectionRange(0, 0); }} error={fieldErrors.emailInstitucional} touched={touched.emailInstitucional} placeholder={`usuario${DOMINIO_CORREO_INSTITUCIONAL}`} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Email secundario (opcional, login alternativo)</label>
@@ -920,7 +919,7 @@ function Step3Credenciales(props: Step3Props) {
           </label>
           <div className="flex gap-2 items-stretch">
             <div className="flex-1 relative">
-              <input
+              <TextoInput
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 value={form.password}

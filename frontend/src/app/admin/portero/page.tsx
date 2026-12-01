@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useCallback } from 'react';
 import { citasApi } from '@/lib/api-client';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import {
   Search, Clock, CalendarDays, ShieldCheck, LogOut, User,
 } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function AdminPorteroPage() {
   const [citas, setCitas] = useState<any[]>([]);
@@ -50,11 +52,7 @@ export default function AdminPorteroPage() {
   };
 
   const filtered = citas.filter((c: any) => {
-    const s = search.toLowerCase();
-    const matchSearch = !s
-      || (c.paciente?.nombres || '').toLowerCase().includes(s)
-      || (c.paciente?.apellidos || '').toLowerCase().includes(s)
-      || (c.paciente?.numeroIdentificacion || '').includes(s);
+    const matchSearch = coincidePersona(c.paciente, search);
     const matchEst = !filterEstado || c.estado === filterEstado;
     return matchSearch && matchEst;
   }).sort((a: any, b: any) => (a.horaInicio || '').localeCompare(b.horaInicio || ''));
@@ -67,7 +65,7 @@ export default function AdminPorteroPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
-            <input type="text" placeholder="Buscar por nombre o identificación..." value={search}
+            <TextoInput type="text" placeholder="Buscar por nombre o identificación..." value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-sm border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500" />
           </div>

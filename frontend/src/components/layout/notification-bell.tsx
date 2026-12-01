@@ -5,6 +5,8 @@ import { Bell, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { io, Socket } from 'socket.io-client';
 import { getUser } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
+import { getAccessToken } from '@/lib/api/client';
 import { notificacionesApi, Notificacion } from '@/lib/api/notificaciones.api';
 import { cn } from '@/lib/utils';
 
@@ -41,7 +43,7 @@ function horaRelativa(createdAt: string): string {
 
 export function NotificationBell() {
   const router = useRouter();
-  const user = getUser();
+  const { user } = useAuth();
   const userId = user?.id;
   const [open, setOpen] = useState(false);
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>([]);
@@ -70,11 +72,8 @@ export function NotificationBell() {
 
   useEffect(() => {
     if (!userId) return;
-    const accessToken = localStorage.getItem('accessToken');
-    if (!accessToken) return;
-
     const socket = io(`${SOCKET_URL}/notificaciones`, {
-      auth: { token: accessToken },
+      auth: (callback) => callback({ token: getAccessToken() }),
       transports: ['websocket'],
     });
     socketRef.current = socket;
@@ -149,7 +148,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-lg border border-neutral-100 z-50">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto bg-white rounded-xl shadow-lg border border-neutral-100 z-50">
           <div className="flex items-center justify-between p-3 border-b border-neutral-100">
             <h3 className="text-sm font-semibold text-neutral-800">Notificaciones</h3>
             {noLeidas > 0 && (

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 const TIPOS_INDICACION = ['REPOSO', 'DIETA', 'CONTROL', 'RETORNO', 'RECOMENDACION', 'FISIOTERAPIA', 'OTRO'];
 
@@ -55,7 +56,7 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
             </div>
             <div className="flex-1">
               <label className="block text-xs font-medium text-gray-600 mb-1">Descripción</label>
-              <input type="text" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Indicación..." />
+              <TextoInput type="text" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Indicación..." />
             </div>
           </div>
           <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar Indicación</button>

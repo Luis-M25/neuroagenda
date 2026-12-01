@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useApi } from '@/hooks/useApi';
 
 // Mock de apiClient
@@ -9,13 +9,14 @@ jest.mock('@/lib/api/client', () => ({
 }));
 
 describe('useApi Hook', () => {
-  it('debe inicializar con estado de carga', () => {
+  it('debe inicializar con estado de carga', async () => {
     const mockFetcher = jest.fn().mockResolvedValue({ data: 'test' });
     const { result } = renderHook(() => useApi(mockFetcher, []));
 
     expect(result.current.loading).toBe(true);
     expect(result.current.data).toBe(null);
     expect(result.current.error).toBe(null);
+    await waitFor(() => expect(result.current.loading).toBe(false));
   });
 
   it('debe cargar datos exitosamente', async () => {
@@ -59,10 +60,8 @@ describe('useApi Hook', () => {
     expect(result.current.data).toBe(null);
 
     // Fetch manual
-    result.current.refetch();
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
+    await act(async () => {
+      await result.current.refetch();
     });
 
     expect(mockFetcher).toHaveBeenCalledTimes(1);
@@ -71,23 +70,21 @@ describe('useApi Hook', () => {
 
   it('debe refetchear cuando las dependencias cambian', async () => {
     const mockFetcher = jest.fn().mockResolvedValue({ data: 'test' });
-    const { rerender } = renderHook(
+    const { result, rerender } = renderHook(
       ({ deps }: { deps: any[] }) => useApi(mockFetcher, deps),
       {
         initialProps: { deps: ['dep1'] },
       },
     );
 
-    await waitFor(() => {
-      expect(mockFetcher).toHaveBeenCalledTimes(1);
-    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(mockFetcher).toHaveBeenCalledTimes(1);
 
     // Cambiar dependencia
     rerender({ deps: ['dep2'] });
 
-    await waitFor(() => {
-      expect(mockFetcher).toHaveBeenCalledTimes(2);
-    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(mockFetcher).toHaveBeenCalledTimes(2);
   });
 
   it('debe llamar onSuccess cuando la data se carga', async () => {

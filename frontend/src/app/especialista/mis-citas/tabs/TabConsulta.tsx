@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
+import { TextoArea } from '@/components/forms/CampoConContador';
 
 export default function TabConsulta({ consultaId, editable }: { consultaId: string | null; editable: boolean }) {
   const [form, setForm] = useState({ motivoConsulta: '', enfermedadActual: '' });
@@ -32,12 +33,12 @@ export default function TabConsulta({ consultaId, editable }: { consultaId: stri
     <div className="space-y-3">
       <div>
         <label className="block text-sm font-medium mb-1">Motivo de consulta</label>
-        <textarea value={form.motivoConsulta} onChange={e => setForm({ ...form, motivoConsulta: e.target.value })} rows={2}
+        <TextoArea value={form.motivoConsulta} onChange={e => setForm({ ...form, motivoConsulta: e.target.value })} rows={2}
           disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50" />
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Enfermedad actual</label>
-        <textarea value={form.enfermedadActual} onChange={e => setForm({ ...form, enfermedadActual: e.target.value })} rows={2}
+        <TextoArea value={form.enfermedadActual} onChange={e => setForm({ ...form, enfermedadActual: e.target.value })} rows={2}
           disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50" />
       </div>
       {editable && (

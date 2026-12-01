@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { citasApi, pacientesApi } from '@/lib/api-client';
-import { getUser, logout } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { cn, getEstadoCitaColor } from '@/lib/utils';
 import { ROUTES } from '@/lib/routes';
 import { Card } from '@/components/ui/card';
@@ -15,11 +15,11 @@ import { toast } from 'sonner';
 import { Search, User, Clock, LogOut, ShieldCheck, CalendarDays } from 'lucide-react';
 import { todayStr } from '@/lib/utils';
 import Link from 'next/link';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function PorteroPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [mounted, setMounted] = useState(false);
+  const { loading, user, logout } = useAuth();
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [citas, setCitas] = useState<any[]>([]);
@@ -29,24 +29,24 @@ export default function PorteroPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-    const u = getUser();
-    setUser(u);
-    if (u?.rol !== 'PORTERO') {
-      router.replace('/login');
+    if (!loading && user?.rol !== 'PORTERO') {
+      router.replace(user ? '/' : ROUTES.login);
     }
-  }, [router]);
+  }, [router, loading, user]);
 
   const handleSearch = async () => {
-    if (!search.trim()) return;
+    const q = search.trim();
+    if (!q) return;
     setLoadingSearch(true);
     try {
-      if (/^\d+$/.test(search.trim())) {
-        const res = await pacientesApi.findByIdentificacion(search.trim());
-        setSearchResults(res ? [res] : []);
+      if (user?.permisos?.includes('ver_pacientes')) {
+        setSearchResults(await pacientesApi.getAll({ q }));
       } else {
-        const res = await pacientesApi.getAll({ nombre: search.trim() });
-        setSearchResults(Array.isArray(res) ? res : []);
+        const hoy = todayStr();
+        const resultados = await citasApi.getAll({ searchPaciente: q, fechaInicio: hoy, fechaFin: hoy });
+        const pacientes = new Map(resultados.flatMap(({ paciente }) => paciente ? [[paciente.id, paciente] as const] : []));
+        const exacto = pacientes.size === 0 && !/\s/.test(q) ? await pacientesApi.findByIdentificacion(q) : null;
+        setSearchResults(exacto ? [exacto] : Array.from(pacientes.values()));
       }
       setSelectedPaciente(null);
       setCitas([]);
@@ -100,7 +100,7 @@ export default function PorteroPage() {
     logout();
   };
 
-  if (!mounted || !user || user.rol !== 'PORTERO') return null;
+  if (loading || user?.rol !== 'PORTERO') return null;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -136,12 +136,12 @@ export default function PorteroPage() {
             Buscar paciente
           </h2>
           <div className="flex gap-2">
-            <input
+            <TextoInput
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              placeholder="Nombre o número de cédula..."
+              placeholder="Nombre, cédula o pasaporte..."
               className="flex-1 px-4 py-2.5 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
             <Button onClick={handleSearch} disabled={loadingSearch}>{loadingSearch ? '...' : 'Buscar'}</Button>

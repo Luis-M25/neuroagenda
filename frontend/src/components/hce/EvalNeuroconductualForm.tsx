@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { apiClient } from '@/lib/api/client';
-import { toast } from 'sonner';
+import { TextoArea } from '@/components/forms/CampoConContador';
+import { AccionGuardadoHce } from './AccionGuardadoHce';
+import { useRegistroConsultaHce } from './useRegistroConsultaHce';
 
 const CAMPOS: { key: string; label: string }[] = [
   { key: 'funcionMotora', label: '1. Función motora' },
@@ -21,7 +21,7 @@ const CAMPOS: { key: string; label: string }[] = [
   { key: 'funcionesCognitivasRelacion', label: '14. Funciones cognitivas y relación' },
 ];
 
-const emptyForm = () => Object.fromEntries(CAMPOS.map((c) => [c.key, '']));
+const inicial = Object.fromEntries(CAMPOS.map((c) => [c.key, '']));
 
 export default function EvalNeuroconductualForm({
   consultaId,
@@ -30,61 +30,24 @@ export default function EvalNeuroconductualForm({
   consultaId: string | null;
   editable: boolean;
 }) {
-  const [form, setForm] = useState<Record<string, string>>(emptyForm());
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!consultaId) return;
-    apiClient<any>(`/hce/consulta/${consultaId}/eval-neuroconductual`)
-      .then((d) => {
-        if (d) {
-          const next = emptyForm();
-          for (const c of CAMPOS) next[c.key] = (d[c.key] as string) || '';
-          setForm(next);
-        }
-      })
-      .catch(() => {});
-  }, [consultaId]);
-
-  const handleSave = async () => {
-    if (!consultaId) return;
-    setSaving(true);
-    try {
-      await apiClient(`/hce/consulta/${consultaId}/eval-neuroconductual`, {
-        method: 'POST',
-        body: JSON.stringify(form),
-      });
-      toast.success('Evaluación neuroconductual guardada');
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { form, setForm, accion, puedeEditar, guardar } = useRegistroConsultaHce(
+    consultaId, editable, 'eval-neuroconductual', inicial, 'Evaluación neuroconductual guardada');
 
   return (
     <div className="space-y-3">
       {CAMPOS.map((c) => (
         <div key={c.key}>
           <label className="block text-sm font-medium mb-1">{c.label}</label>
-          <textarea
+          <TextoArea
             value={form[c.key] || ''}
             onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
             rows={2}
-            disabled={!editable}
+            disabled={accion.deshabilitado}
             className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
           />
         </div>
       ))}
-      {editable && (
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700 disabled:opacity-50"
-        >
-          {saving ? 'Guardando...' : 'Guardar evaluación neuroconductual'}
-        </button>
-      )}
+      <AccionGuardadoHce control={accion} editable={puedeEditar} guardar={guardar} etiqueta="evaluación neuroconductual" />
     </div>
   );
 }

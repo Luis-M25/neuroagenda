@@ -2,8 +2,21 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import * as fs from 'fs';
 import { PrismaService } from '../../common/prisma.service';
-import { ecStartOfDay, parseEcDate } from '../../common/utils/date-ec.utils';
+import { ecDateRange, ecStartOfDay, parseEcDate } from '../../common/utils/date-ec.utils';
 import { HceService } from '../hce/hce.service';
+import { filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
+import {
+  buildAsistenciasPacientePdf,
+  buildRegistroHcPacientePdf,
+  mergeHcPdfs,
+} from './reportes-pdf.builder';
+import {
+  agruparAsistenciasPorPaciente,
+  agruparRegistroHcPorPaciente,
+  formatEcDate,
+  sanitizeFilenamePart,
+  sortConsultasCronologicamente,
+} from './reportes-agrupacion.helper';
 import {
   AsistenciasQueryDto,
   BuscarPacientesHcQueryDto,
@@ -17,14 +30,6 @@ const CSV_HEADERS: Record<string, string[]> = {
   dashboard: ['Indicador', 'Valor'],
   'asistencias-por-paciente': ['Paciente', 'Identificacion', 'Fecha', 'Hora Inicio', 'Hora Fin', 'Especialidad', 'Especialista', 'Estado', 'Lugar'],
   'registro-hc': ['Fecha', 'Hora', 'Paciente', 'Identificacion', 'Numero Consulta', 'Especialidad', 'Especialista', 'Estado HC', 'PDF Disponible'],
-};
-
-type ConsultaZip = {
-  id: string;
-  numeroConsulta: number | null;
-  createdAt: Date;
-  cita: { fecha: Date; horaInicio: string } | null;
-  especialista: { especialidad: string; nombres: string; apellidos: string };
 };
 
 @Injectable()
@@ -51,16 +56,7 @@ export class ReportesService {
     if (dateRange) where.fecha = dateRange;
     if (filters.pacienteId) where.pacienteId = filters.pacienteId;
     if (filters.estado) where.estado = filters.estado;
-    if (filters.q?.trim()) {
-      const q = filters.q.trim();
-      where.paciente = {
-        OR: [
-          { nombres: { contains: q } },
-          { apellidos: { contains: q } },
-          { numeroIdentificacion: { contains: q } },
-        ],
-      };
-    }
+    where.paciente = filtroNombrePaciente(filters.q, true);
     return where;
   }
 
@@ -78,16 +74,7 @@ export class ReportesService {
     if (filters.especialidad?.trim()) {
       where.especialista = { especialidad: { contains: filters.especialidad.trim() } };
     }
-    if (filters.q?.trim()) {
-      const q = filters.q.trim();
-      where.paciente = {
-        OR: [
-          { nombres: { contains: q } },
-          { apellidos: { contains: q } },
-          { numeroIdentificacion: { contains: q } },
-        ],
-      };
-    }
+    where.paciente = filtroNombrePaciente(filters.q, true);
     return where;
   }
 
@@ -151,68 +138,32 @@ export class ReportesService {
   async getAsistencias(filters: AsistenciasQueryDto) {
     const page = filters.page || 1;
     const limit = filters.limit || 50;
-    const where = this.buildAsistenciasWhere(filters);
-    const [total, citas] = await Promise.all([
-      this.prisma.cita.count({ where }),
-      this.prisma.cita.findMany({
-        where,
-        select: this.asistenciaSelect,
-        orderBy: [{ fecha: 'asc' }, { horaInicio: 'asc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
-
-    return { total, page, limit, items: citas };
+    const citas = await this.prisma.cita.findMany({
+      where: this.buildAsistenciasWhere(filters),
+      select: this.asistenciaSelect,
+      orderBy: [{ fecha: 'asc' }, { horaInicio: 'asc' }],
+    });
+    const all = agruparAsistenciasPorPaciente(citas);
+    return { total: all.length, page, limit, items: all.slice((page - 1) * limit, page * limit) };
   }
 
   async getRegistroHistoriasClinicas(filters: RegistroHcQueryDto) {
     const page = filters.page || 1;
     const limit = filters.limit || 50;
-    const where = this.buildRegistroHcWhere(filters);
-    const [total, consultas] = await Promise.all([
-      this.prisma.consultaHCE.count({ where }),
-      this.prisma.consultaHCE.findMany({
-        where,
-        select: this.registroHcSelect,
-        orderBy: [{ cita: { fecha: 'asc' } }, { createdAt: 'asc' }, { numeroConsulta: 'asc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
-
-    return {
-      total,
-      page,
-      limit,
-      items: consultas.map((consulta) => ({
-        ...consulta,
-        fechaAtencion: consulta.cita?.fecha ?? consulta.createdAt,
-        horaAtencion: consulta.cita?.horaInicio ?? null,
-        estadoFirma: consulta.firmada ? 'FIRMADA' : 'PENDIENTE',
-        pdfDisponible: Boolean(
-          consulta.firmada
-          && consulta.archivoPdfUrl
-          && fs.existsSync(consulta.archivoPdfUrl),
-        ),
-      })),
-    };
+    const consultas = await this.prisma.consultaHCE.findMany({
+      where: this.buildRegistroHcWhere(filters),
+      select: this.registroHcSelect,
+      orderBy: [{ cita: { fecha: 'asc' } }, { createdAt: 'asc' }, { numeroConsulta: 'asc' }],
+    });
+    const all = agruparRegistroHcPorPaciente(consultas);
+    return { total: all.length, page, limit, items: all.slice((page - 1) * limit, page * limit) };
   }
 
   async buscarPacientesConHc(filters: BuscarPacientesHcQueryDto) {
-    const q = filters.q?.trim();
     const pacientes = await this.prisma.paciente.findMany({
       where: {
         consultasHCE: { some: {} },
-        ...(q
-          ? {
-              OR: [
-                { nombres: { contains: q } },
-                { apellidos: { contains: q } },
-                { numeroIdentificacion: { contains: q } },
-              ],
-            }
-          : {}),
+        ...filtroNombrePaciente(filters.q, true),
       },
       select: {
         id: true,
@@ -237,34 +188,13 @@ export class ReportesService {
     }));
   }
 
-  private sortConsultasCronologicamente<T extends ConsultaZip>(consultas: T[]): T[] {
-    return [...consultas].sort((a, b) => {
-      const dateDiff = (a.cita?.fecha ?? a.createdAt).getTime() - (b.cita?.fecha ?? b.createdAt).getTime();
-      if (dateDiff !== 0) return dateDiff;
-      const hourDiff = (a.cita?.horaInicio ?? '').localeCompare(b.cita?.horaInicio ?? '');
-      if (hourDiff !== 0) return hourDiff;
-      return (a.numeroConsulta ?? 0) - (b.numeroConsulta ?? 0);
+  private async getPacienteBasico(pacienteId: string) {
+    const paciente = await this.prisma.paciente.findUnique({
+      where: { id: pacienteId },
+      select: { id: true, nombres: true, apellidos: true, numeroIdentificacion: true },
     });
-  }
-
-  private formatEcDate(date: Date): string {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Guayaquil',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(date);
-    const get = (type: string) => parts.find((part) => part.type === type)?.value || '';
-    return `${get('year')}-${get('month')}-${get('day')}`;
-  }
-
-  private sanitizeFilenamePart(value: string): string {
-    return value
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 60) || 'sin-dato';
+    if (!paciente) throw new NotFoundException('Paciente no encontrado');
+    return paciente;
   }
 
   private async getPacienteConConsultas(pacienteId: string) {
@@ -300,7 +230,7 @@ export class ReportesService {
 
   async getResumenHcPaciente(pacienteId: string) {
     const paciente = await this.getPacienteConConsultas(pacienteId);
-    const consultas = this.sortConsultasCronologicamente(paciente.consultasHCE);
+    const consultas = sortConsultasCronologicamente(paciente.consultasHCE);
     const firmadas = consultas.filter((consulta) => consulta.firmada);
     const pdfNoDisponible = firmadas.filter(
       (consulta) => !consulta.archivoPdfUrl || !fs.existsSync(consulta.archivoPdfUrl),
@@ -326,7 +256,7 @@ export class ReportesService {
 
   async prepararZipHcPaciente(pacienteId: string) {
     const paciente = await this.getPacienteConConsultas(pacienteId);
-    const consultas = this.sortConsultasCronologicamente(paciente.consultasHCE);
+    const consultas = sortConsultasCronologicamente(paciente.consultasHCE);
     const firmadas = consultas.filter((consulta) => consulta.firmada);
     if (firmadas.length === 0) {
       throw new BadRequestException('El paciente no tiene historias clínicas firmadas para descargar');
@@ -339,8 +269,8 @@ export class ReportesService {
     for (const [index, consulta] of firmadas.entries()) {
       try {
         const pdfPath = await this.hceService.ensureConsultaPdfPath(consulta.id);
-        const fecha = this.formatEcDate(consulta.cita?.fecha ?? consulta.createdAt);
-        const especialidad = this.sanitizeFilenamePart(consulta.especialista.especialidad);
+        const fecha = formatEcDate(consulta.cita?.fecha ?? consulta.createdAt);
+        const especialidad = sanitizeFilenamePart(consulta.especialista.especialidad);
         const numero = String(index + 1).padStart(width, '0');
         const consultaNumero = String(consulta.numeroConsulta ?? index + 1).padStart(3, '0');
         files.push({
@@ -357,7 +287,7 @@ export class ReportesService {
       throw new BadRequestException('No se pudo preparar ningún PDF firmado para la descarga');
     }
 
-    const identificacion = this.sanitizeFilenamePart(paciente.numeroIdentificacion);
+    const identificacion = sanitizeFilenamePart(paciente.numeroIdentificacion);
     return {
       paciente: {
         id: paciente.id,
@@ -365,12 +295,50 @@ export class ReportesService {
         apellidos: paciente.apellidos,
         numeroIdentificacion: paciente.numeroIdentificacion,
       },
-      filename: `HC_${identificacion}_${this.formatEcDate(new Date())}.zip`,
+      filename: `HC_${identificacion}_${formatEcDate(new Date())}.zip`,
       files,
       incluidas: files.length,
       pendientes: consultas.length - firmadas.length,
       noDisponibles,
     };
+  }
+
+  async generarPdfUnificadoHcPaciente(pacienteId: string) {
+    const data = await this.prepararZipHcPaciente(pacienteId);
+    const buffer = await mergeHcPdfs(data.files);
+    const identificacion = sanitizeFilenamePart(data.paciente.numeroIdentificacion);
+    return { ...data, buffer, filename: `HC_Unificada_${identificacion}_${formatEcDate(new Date())}.pdf` };
+  }
+
+  async generarPdfAsistenciasPaciente(
+    pacienteId: string,
+    filters: Omit<AsistenciasQueryDto, 'page' | 'limit' | 'pacienteId'> = {},
+  ) {
+    const paciente = await this.getPacienteBasico(pacienteId);
+    const citas = await this.prisma.cita.findMany({
+      where: this.buildAsistenciasWhere({ ...filters, pacienteId }),
+      select: this.asistenciaSelect,
+      orderBy: [{ fecha: 'asc' }, { horaInicio: 'asc' }],
+    });
+    const buffer = await buildAsistenciasPacientePdf(paciente, citas);
+    const identificacion = sanitizeFilenamePart(paciente.numeroIdentificacion);
+    return { buffer, total: citas.length, filename: `Asistencias_${identificacion}_${formatEcDate(new Date())}.pdf` };
+  }
+
+  async generarPdfRegistroHcPaciente(
+    pacienteId: string,
+    filters: Omit<RegistroHcQueryDto, 'page' | 'limit' | 'pacienteId'> = {},
+  ) {
+    const paciente = await this.getPacienteBasico(pacienteId);
+    const consultas = await this.prisma.consultaHCE.findMany({
+      where: this.buildRegistroHcWhere({ ...filters, pacienteId }),
+      select: this.registroHcSelect,
+      orderBy: [{ cita: { fecha: 'asc' } }, { createdAt: 'asc' }, { numeroConsulta: 'asc' }],
+    });
+    const ordenadas = sortConsultasCronologicamente(consultas);
+    const buffer = await buildRegistroHcPacientePdf(paciente, ordenadas);
+    const identificacion = sanitizeFilenamePart(paciente.numeroIdentificacion);
+    return { buffer, total: ordenadas.length, filename: `Registro_HC_${identificacion}_${formatEcDate(new Date())}.pdf` };
   }
 
   async getNoAsistidos(especialidad?: string, fechaInicio?: string, fechaFin?: string) {
@@ -460,28 +428,24 @@ export class ReportesService {
     return Object.values(agrupado).sort((a: any, b: any) => b.total - a.total);
   }
 
-  async getDashboard(fecha?: string) {
+  async getDashboard(fecha?: string, fechaFin?: string) {
     const hoy = new Date();
-    const hoySinHora = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-
-    const fechaBase = fecha ? new Date(`${fecha}T00:00:00`) : hoySinHora;
-    const fechaSinHora = new Date(fechaBase.getFullYear(), fechaBase.getMonth(), fechaBase.getDate());
-
-    const inicio = new Date(fechaSinHora);
-    const fin = new Date(fechaSinHora);
-    fin.setDate(fin.getDate() + 1);
+    const hoyEc = formatEcDate(hoy);
+    const inicio = fecha ?? fechaFin ?? hoyEc;
+    const fin = fechaFin ?? inicio;
+    if (fin < inicio) throw new BadRequestException('fechaFin debe ser igual o posterior a fechaInicio');
 
     const [citas, totalEspecialistas, totalPacientes] = await Promise.all([
       this.prisma.cita.findMany({
         where: {
-          fecha: { gte: inicio, lt: fin },
+          fecha: this.buildDateRange(inicio, fin),
           NOT: { estado: 'CANCELADA', slotLiberado: true },
         },
         include: {
           paciente: { select: { id: true, nombres: true, apellidos: true, numeroIdentificacion: true, telefono: true } },
           especialista: { select: { id: true, nombres: true, apellidos: true, especialidad: true, sede: true, consultorioPredeterminado: true } },
         },
-        orderBy: [{ horaInicio: 'asc' }],
+        orderBy: [{ fecha: 'asc' }, { horaInicio: 'asc' }],
       }),
       this.prisma.especialista.count({ where: { estado: 'HABILITADO' } }),
       this.prisma.paciente.count(),
@@ -497,27 +461,21 @@ export class ReportesService {
       citas.filter((c) => c.estado !== 'CANCELADA').map((c) => c.pacienteId),
     ).size;
 
-    const horaActual = `${String(hoy.getHours()).padStart(2, '0')}:${String(hoy.getMinutes()).padStart(2, '0')}`;
-    const esHoy = fechaSinHora.getTime() === hoySinHora.getTime();
-    const esPasado = fechaSinHora.getTime() < hoySinHora.getTime();
-    const esFuturo = fechaSinHora.getTime() > hoySinHora.getTime();
-
-    let anteriores: typeof citas = [];
-    let enCurso: typeof citas = [];
-    let proximas: typeof citas = [];
-
-    if (esPasado) {
-      anteriores = citas;
-    } else if (esFuturo) {
-      proximas = citas;
-    } else {
-      anteriores = citas.filter((c) => c.horaInicio < horaActual);
-      enCurso = citas.filter((c) => c.estado === 'EN_ATENCION');
-      proximas = citas.filter((c) => c.horaInicio >= horaActual && c.estado !== 'EN_ATENCION');
+    const horaActual = hoy.toLocaleTimeString('es-EC', { timeZone: 'America/Guayaquil', hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
+    const diaActual = ecDateRange(hoyEc);
+    const anteriores: typeof citas = [];
+    const enCurso: typeof citas = [];
+    const proximas: typeof citas = [];
+    for (const cita of citas) {
+      if (cita.fecha < diaActual.gte) anteriores.push(cita);
+      else if (cita.fecha >= diaActual.lt) proximas.push(cita);
+      else if (cita.estado === 'EN_ATENCION') enCurso.push(cita);
+      else if (cita.horaInicio < horaActual) anteriores.push(cita);
+      else proximas.push(cita);
     }
 
     return {
-      fecha: `${fechaSinHora.getFullYear()}-${String(fechaSinHora.getMonth() + 1).padStart(2, '0')}-${String(fechaSinHora.getDate()).padStart(2, '0')}`,
+      fecha: inicio,
       total: citas.length,
       porEstado,
       atendidas: porEstado.ATENDIDA || 0,
@@ -533,21 +491,17 @@ export class ReportesService {
       totalPacientes,
       citas,
       citasAgrupadas: { anteriores, enCurso, proximas },
-      esHoy,
+      esHoy: inicio === hoyEc && fin === hoyEc,
     };
   }
 
   private escapeCsv(value: unknown): string {
-    let text = String(value ?? '');
-    if (/^[=+\-@]/.test(text)) text = `'${text}`;
-    return text.includes(',') || text.includes('"') || text.includes('\n')
-      ? `"${text.replace(/"/g, '""')}"`
-      : text;
+    const text = /^[=+\-@]/.test(String(value ?? '')) ? `'${String(value ?? '')}` : String(value ?? '');
+    return text.includes(',') || text.includes('"') || text.includes('\n') ? `"${text.replace(/"/g, '""')}"` : text;
   }
 
   private formatCsvDate(value: Date | string | null | undefined): string {
-    if (!value) return '';
-    return new Date(value).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' });
+    return value ? new Date(value).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' }) : '';
   }
 
   async exportarCsv(filters: ExportarReporteQueryDto): Promise<string> {
@@ -586,7 +540,7 @@ export class ReportesService {
         ]);
       }
     } else if (filters.tipo === 'dashboard') {
-      const data = await this.getDashboard(filters.fechaInicio);
+      const data = await this.getDashboard(filters.fechaInicio, filters.fechaFin);
       const indicators = [
         ['Total Citas', String(data.total)],
         ['Atendidas', String(data.atendidas)],

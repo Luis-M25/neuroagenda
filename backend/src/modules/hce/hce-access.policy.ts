@@ -1,4 +1,5 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 
 const LECTURA_TOTAL = ['ADMIN', 'AUDITOR'];
@@ -152,5 +153,16 @@ export async function assertPuedeDescargarConsulta(
   if (!consulta) throw new NotFoundException('Consulta no encontrada');
   if (consulta.especialista?.usuarioId !== userId) {
     throw new ForbiddenException('No autorizado para descargar esta historia clínica');
+  }
+}
+
+// Serializa escrituras de los formularios con el cierre firmado de la consulta.
+export async function bloquearConsultaEditable(prisma: Prisma.TransactionClient, consultaId: string) {
+  const resultado = await prisma.consultaHCE.updateMany({
+    where: { id: consultaId, firmada: false },
+    data: { updatedAt: new Date() },
+  });
+  if (!resultado.count) {
+    throw new ConflictException({ code: 'HC_CERRADA', message: 'La consulta ya fue firmada' });
   }
 }

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, Cita } from '@prisma/client';
-import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
+import { normalizeTime } from '../../../../common/utils/time.utils';
+import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
 import { CitaConflictsService } from './cita-conflicts.service';
@@ -39,8 +40,8 @@ export class CitaRecurrenceService {
       const fecha = parseEcDate(turno.fecha);
       const horaInicio = normalizeTime(turno.horaInicio);
       const horaFin = normalizeTime(turno.horaFin);
-      const duracionMinutos = timeToMinutes(horaFin) - timeToMinutes(horaInicio);
-      if (!(duracionMinutos > 0) || !(fecha.getTime() > origen.fecha.getTime() && fecha.getTime() <= fin)) {
+      const duracionMinutos = validarIntervaloCita(horaInicio, horaFin);
+      if (!(fecha.getTime() > origen.fecha.getTime() && fecha.getTime() <= fin)) {
         throw new BadRequestException('Fecha u horario fuera del rango de la serie');
       }
       await this.conflicts.validarConflictos(origen.especialistaId, origen.pacienteId, turno.fecha, horaInicio, horaFin, undefined, tx, origen.atendidaPorId ?? undefined);

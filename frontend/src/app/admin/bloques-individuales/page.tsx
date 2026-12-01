@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useMemo } from 'react';
 import { especialistasApi, citasApi, ApiError } from '@/lib/api-client';
@@ -13,7 +14,7 @@ import { toast } from 'sonner';
 import { Search, ToggleLeft, ToggleRight, X, Clock, Ban, CheckCircle, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 const TODAY = format(new Date(), 'yyyy-MM-dd');
 
 export default function BloquesIndividualesPage() {
@@ -58,13 +59,7 @@ export default function BloquesIndividualesPage() {
   };
 
   const filtered = useMemo(
-    () => especialistas.filter((e) => {
-      const esp = e.especialista || e;
-      const nombre = `${esp.nombres || ''} ${esp.apellidos || ''}`.toLowerCase();
-      const id = (esp.numeroIdentificacion || '').toLowerCase();
-      const q = search.toLowerCase();
-      return nombre.includes(q) || id.includes(q);
-    }),
+    () => especialistas.filter((e) => coincidePersona(e.especialista || e, search)),
     [especialistas, search],
   );
 
@@ -173,7 +168,7 @@ export default function BloquesIndividualesPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-          <input
+          <TextoInput
             type="text"
             placeholder="Buscar por nombre o identificación..."
             value={search}
@@ -274,7 +269,7 @@ export default function BloquesIndividualesPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Motivo</label>
-                <textarea
+                <TextoArea
                   value={suspendMotivo}
                   onChange={(e) => setSuspendMotivo(e.target.value)}
                   rows={3}

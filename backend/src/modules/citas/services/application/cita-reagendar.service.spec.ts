@@ -93,6 +93,13 @@ describe('CitaReagendarService', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
+  it('rechaza una nueva cita de media hora antes de escribir', async () => {
+    await expect(service.reagendar('cita-1', {
+      fecha: '2025-01-02', horaInicio: '10:00', horaFin: '10:30',
+    }, 'user-1')).rejects.toThrow('La cita debe durar 60 minutos');
+    expect(mockPrisma.cita.create).not.toHaveBeenCalled();
+  });
+
   it('crea nueva cita PENDIENTE linkeada', async () => {
     mockPrisma.cita.findUnique.mockResolvedValue(baseCita);
     const newCita = { ...baseCita, id: 'cita-2', estado: 'PENDIENTE', citaOrigenId: 'cita-1' };

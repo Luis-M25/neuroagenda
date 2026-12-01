@@ -341,6 +341,7 @@ model Paciente {
   derivaciones      Derivacion[]
 
   ocupacionesEscolaridad HceOcupacionEscolaridad[]
+  modulosFuncionales     HceModuloFuncional[]
   responsablesCuidado    ResponsableCuidado[]
   actividadesFuncionales HceActividadFuncional[]
   ocupacionesEscolaridadNino HceOcupacionEscolaridadNino[]
@@ -484,6 +485,7 @@ model Especialidad {
   nombre      String  @unique
   descripcion String?
   activo      Boolean @default(true)
+  permiteEditarMedicamentos Boolean @default(false)
 
   especialistas Especialista[]
   citas         Cita[]
@@ -491,6 +493,32 @@ model Especialidad {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model MedicamentoCatalogo {
+  id                 String       @id @default(cuid())
+  clave              String       @unique
+  medicamento        String
+  formaFarmaceutica  String
+  concentracion      String
+  via                String
+  cantidad           String?
+  activo             Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([medicamento])
+}
+
+model MedicamentoCatalogoHistorico {
+  id               String @id
+  registroOriginal Json
+}
+
+model MedicamentoCatalogoDuplicadoMigracion {
+  id                      String @id
+  medicamentoConservadoId String
+  registroOriginal        Json
 }
 
 model Sede {
@@ -659,8 +687,14 @@ model EspecialidadModuloHCE {
   modulo       String
   habilitado   Boolean @default(false)
   orden        Int     @default(0)
+  momento      String  @default("SIEMPRE")
 
   @@unique([especialidad, modulo])
+}
+
+model PlantillaModulosHCE {
+  id      Int      @id
+  modulos String[]
 }
 
 model ConsultaHCE {
@@ -678,11 +712,14 @@ model ConsultaHCE {
   condicionConsulta   String?
   motivoConsulta      String?
   enfermedadActual    String?
+  evaluacionClinica   String?
   tiempoEvolucion     String?
   tratamientosPrevios String?
+  observaciones       String?
 
   // ── Examen Físico ──
   efEstadoGeneral  String? @default("NO_EVALUADO")
+  efAreas          String[] @default([])
   efObsGeneral     String?
   efCardiovascular String? @default("NO_EVALUADO")
   efObsCardio      String?
@@ -707,6 +744,7 @@ model ConsultaHCE {
   examenes         ExamenComplementario[]
   examenMental     ExamenMental?
   historiaFamiliar HistoriaFamiliar?
+  evaluacionEspecializada EvaluacionEspecializada?
   evaluacionNeuroconductual   EvaluacionNeuroconductual?
   evaluacionNeuropsicometrica EvaluacionNeuropsicometrica?
   discusionDiagnostica        DiscusionDiagnostica?
@@ -911,6 +949,12 @@ model ExamenMental {
   funcionesRelacionales String?
 
   createdAt DateTime @default(now())
+}
+
+model EvaluacionEspecializada {
+  consultaId String      @id
+  consulta   ConsultaHCE @relation(fields: [consultaId], references: [id], onDelete: Cascade)
+  datos      Json
 }
 
 model HistoriaFamiliar {
@@ -1542,6 +1586,17 @@ model HcePrivacidadConfig {
 }
 
 // ── Módulos HCE funcionales por paciente ───────────────
+
+model HceModuloFuncional {
+  pacienteId String
+  paciente   Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  modulo     String
+  datos      Json
+  version    Int      @default(1)
+  updatedAt  DateTime @updatedAt
+
+  @@id([pacienteId, modulo])
+}
 
 model HceOcupacionEscolaridad {
   id                   String   @id @default(cuid())

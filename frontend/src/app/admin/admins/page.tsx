@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, X, User, Shield, ShieldCheck } from 'lucide-react';
 import { validateCedulaEcuador, validateEmail, validateNombres, validateIdentificacion, validatePhoneEcuador, validatePasswordStrength } from '@/lib/validators';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
-
+import { TextoInput } from '@/components/forms/CampoConContador';
 const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 
 const ALL_PERMISOS = [
@@ -516,7 +516,7 @@ export default function AdminsPage() {
                     Nombres <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <input name="nombres" value={form.nombres} onChange={handleChange} onBlur={() => handleBlur('nombres', form.nombres)}
+                    <TextoInput name="nombres" value={form.nombres} onChange={handleChange} onBlur={() => handleBlur('nombres', form.nombres)}
                       className={cn('w-full border rounded-lg px-3 py-2', touched.nombres && fieldErrors.nombres ? 'border-red-400 bg-red-50 pr-10' : '')} />
                     {touched.nombres && fieldErrors.nombres && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
@@ -531,7 +531,7 @@ export default function AdminsPage() {
                     Apellidos <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <input name="apellidos" value={form.apellidos} onChange={handleChange} onBlur={() => handleBlur('apellidos', form.apellidos)}
+                    <TextoInput name="apellidos" value={form.apellidos} onChange={handleChange} onBlur={() => handleBlur('apellidos', form.apellidos)}
                       className={cn('w-full border rounded-lg px-3 py-2', touched.apellidos && fieldErrors.apellidos ? 'border-red-400 bg-red-50 pr-10' : '')} />
                     {touched.apellidos && fieldErrors.apellidos && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
@@ -547,7 +547,7 @@ export default function AdminsPage() {
                     Número ID <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <input name="numeroIdentificacion" value={form.numeroIdentificacion} onChange={handleChange} onBlur={() => handleBlur('numeroIdentificacion', form.numeroIdentificacion)}
+                    <TextoInput name="numeroIdentificacion" value={form.numeroIdentificacion} onChange={handleChange} onBlur={() => handleBlur('numeroIdentificacion', form.numeroIdentificacion)}
                       className={cn('w-full border rounded-lg px-3 py-2', touched.numeroIdentificacion && fieldErrors.numeroIdentificacion ? 'border-red-400 bg-red-50 pr-10' : '')} />
                     {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
@@ -562,7 +562,7 @@ export default function AdminsPage() {
                     Teléfono <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <input name="telefono" value={form.telefono} onChange={handleChange} onBlur={() => handleBlur('telefono', form.telefono)}
+                    <TextoInput name="telefono" value={form.telefono} onChange={handleChange} onBlur={() => handleBlur('telefono', form.telefono)}
                       className={cn('w-full border rounded-lg px-3 py-2', touched.telefono && fieldErrors.telefono ? 'border-red-400 bg-red-50 pr-10' : '')} />
                     {touched.telefono && fieldErrors.telefono && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
@@ -572,7 +572,7 @@ export default function AdminsPage() {
                   </div>
                   {touched.telefono && fieldErrors.telefono && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.telefono}</p>}
                 </div>
-                <div><label className="block text-sm font-medium text-gray-700 mb-1">Dirección</label><input name="direccion" value={form.direccion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" /></div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Dirección</label><TextoInput name="direccion" value={form.direccion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" /></div>
                 {!editingId && (
                   <>
                     <div>
@@ -580,7 +580,7 @@ export default function AdminsPage() {
                         Email (Usuario) <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
-                        <input type="email" name="email" value={form.email} onChange={handleChange} onBlur={() => handleBlur('email', form.email)}
+                        <TextoInput type="email" name="email" value={form.email} onChange={handleChange} onBlur={() => handleBlur('email', form.email)}
                           className={cn('w-full border rounded-lg px-3 py-2', touched.email && fieldErrors.email ? 'border-red-400 bg-red-50 pr-10' : '')} />
                         {touched.email && fieldErrors.email && (
                           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
@@ -595,7 +595,7 @@ export default function AdminsPage() {
                         Contraseña <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
-                        <input type="password" name="password" value={form.password} onChange={handleChange} onBlur={() => handleBlur('password', form.password)}
+                        <TextoInput type="password" name="password" value={form.password} onChange={handleChange} onBlur={() => handleBlur('password', form.password)}
                           className={cn('w-full border rounded-lg px-3 py-2', touched.password && fieldErrors.password ? 'border-red-400 bg-red-50 pr-10' : '')} />
                         {touched.password && fieldErrors.password && (
                           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
@@ -694,23 +694,23 @@ export default function AdminsPage() {
                 <div className="p-6 space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
-                    <input value={auditorForm.nombres} onChange={(e) => setAuditorForm({ ...auditorForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={auditorForm.nombres} onChange={(e) => setAuditorForm({ ...auditorForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos</label>
-                    <input value={auditorForm.apellidos} onChange={(e) => setAuditorForm({ ...auditorForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={auditorForm.apellidos} onChange={(e) => setAuditorForm({ ...auditorForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
-                    <input value={auditorForm.numeroIdentificacion} onChange={(e) => setAuditorForm({ ...auditorForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={auditorForm.numeroIdentificacion} onChange={(e) => setAuditorForm({ ...auditorForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                    <input type="email" value={auditorForm.email} onChange={(e) => setAuditorForm({ ...auditorForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput type="email" value={auditorForm.email} onChange={(e) => setAuditorForm({ ...auditorForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
-                    <input type="password" value={auditorForm.password} onChange={(e) => { setAuditorForm({ ...auditorForm, password: e.target.value }); setAuditorPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput type="password" value={auditorForm.password} onChange={(e) => { setAuditorForm({ ...auditorForm, password: e.target.value }); setAuditorPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
                     <PasswordStrengthBar score={auditorPwStrength.score} label={auditorPwStrength.label} />
                   </div>
                 </div>
@@ -772,23 +772,23 @@ export default function AdminsPage() {
                 <div className="p-6 space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
-                    <input value={enfermeroForm.nombres} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={enfermeroForm.nombres} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos</label>
-                    <input value={enfermeroForm.apellidos} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={enfermeroForm.apellidos} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
-                    <input value={enfermeroForm.numeroIdentificacion} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={enfermeroForm.numeroIdentificacion} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                    <input type="email" value={enfermeroForm.email} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput type="email" value={enfermeroForm.email} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
-                    <input type="password" value={enfermeroForm.password} onChange={(e) => { setEnfermeroForm({ ...enfermeroForm, password: e.target.value }); setEnfermeroPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput type="password" value={enfermeroForm.password} onChange={(e) => { setEnfermeroForm({ ...enfermeroForm, password: e.target.value }); setEnfermeroPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
                     <PasswordStrengthBar score={enfermeroPwStrength.score} label={enfermeroPwStrength.label} />
                   </div>
                 </div>
@@ -850,23 +850,23 @@ export default function AdminsPage() {
                 <div className="p-6 space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
-                    <input value={porteroForm.nombres} onChange={(e) => setPorteroForm({ ...porteroForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={porteroForm.nombres} onChange={(e) => setPorteroForm({ ...porteroForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos</label>
-                    <input value={porteroForm.apellidos} onChange={(e) => setPorteroForm({ ...porteroForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={porteroForm.apellidos} onChange={(e) => setPorteroForm({ ...porteroForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
-                    <input value={porteroForm.numeroIdentificacion} onChange={(e) => setPorteroForm({ ...porteroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput value={porteroForm.numeroIdentificacion} onChange={(e) => setPorteroForm({ ...porteroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                    <input type="email" value={porteroForm.email} onChange={(e) => setPorteroForm({ ...porteroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput type="email" value={porteroForm.email} onChange={(e) => setPorteroForm({ ...porteroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
-                    <input type="password" value={porteroForm.password} onChange={(e) => { setPorteroForm({ ...porteroForm, password: e.target.value }); setPorteroPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                    <TextoInput type="password" value={porteroForm.password} onChange={(e) => { setPorteroForm({ ...porteroForm, password: e.target.value }); setPorteroPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
                     <PasswordStrengthBar score={porteroPwStrength.score} label={porteroPwStrength.label} />
                   </div>
                 </div>

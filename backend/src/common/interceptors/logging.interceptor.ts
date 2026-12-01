@@ -15,7 +15,8 @@ export class LoggingInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
     const response = context.switchToHttp().getResponse();
-    const { method, url } = request;
+    const { method } = request;
+    const route = request.route?.path ?? '<sin ruta>';
     const ip = request.ip || request.headers?.['x-forwarded-for'] || 'unknown';
     const userAgent = request.headers['user-agent'];
 
@@ -26,20 +27,20 @@ export class LoggingInterceptor implements NestInterceptor {
     const startTime = Date.now();
 
     return next.handle().pipe(
-      tap((data) => {
+      tap(() => {
         const duration = Date.now() - startTime;
         const statusCode = response.statusCode;
 
         // Log de request exitoso
         this.logger.log(
-          `[${statusCode}] ${method} ${url} - ${duration}ms - User: ${userId} - IP: ${ip}`,
+          `[${statusCode}] ${method} ${route} - ${duration}ms - User: ${userId}`,
           'HTTP:SUCCESS',
         );
 
         // Log de requests lentas (> 1000ms)
         if (duration > 1000) {
           this.logger.warn(
-            `SLOW REQUEST: ${method} ${url} took ${duration}ms`,
+            `SLOW REQUEST: ${method} ${route} took ${duration}ms`,
             'HTTP:PERFORMANCE',
           );
         }
@@ -49,8 +50,7 @@ export class LoggingInterceptor implements NestInterceptor {
         const statusCode = error.status || 500;
 
         this.logger.error(
-          `[${statusCode}] ${method} ${url} - ${duration}ms - User: ${userId} - Error: ${error.message}`,
-          error.stack,
+          `[${statusCode}] ${method} ${route} - ${duration}ms - User: ${userId}`,
           'HTTP:ERROR',
         );
 

@@ -1,35 +1,31 @@
+import type { LoginResponse } from '@/types/auth';
+import {
+  getSession, getSessionGeneration, replaceSession, updateSession, withRefreshCookieLock,
+} from '../session';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
-let accessToken: string | null = null;
-
-if (typeof window !== 'undefined') {
-  accessToken = localStorage.getItem('accessToken');
-}
-
 export function setTokens(access: string) {
-  accessToken = access;
-  localStorage.setItem('accessToken', access);
+  replaceSession({ accessToken: access, user: null });
 }
 
 export function clearTokens() {
-  accessToken = null;
-  localStorage.removeItem('accessToken');
-  localStorage.removeItem('user');
+  replaceSession();
 }
 
 export function getAccessToken() {
-  return accessToken;
+  return getSession().accessToken;
 }
 
-let inflightRefresh: Promise<boolean> | null = null;
+let inflightRefresh: { generation: number; promise: Promise<boolean> } | null = null;
 
-export async function refreshSession(): Promise<boolean> {
-  return refreshAccessToken();
-}
-
-async function refreshAccessToken(): Promise<boolean> {
-  if (inflightRefresh) return inflightRefresh;
-  inflightRefresh = (async () => {
+export async function refreshSession(rejectedToken = getAccessToken()): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  const generation = getSessionGeneration();
+  if (inflightRefresh?.generation === generation) return inflightRefresh.promise;
+  if (getAccessToken() && getAccessToken() !== rejectedToken) return true;
+  const promise = withRefreshCookieLock(async () => {
+    if (generation !== getSessionGeneration()) return false;
     try {
       const res = await fetch(`${API_URL}/auth/refresh`, {
         method: 'POST',
@@ -37,17 +33,22 @@ async function refreshAccessToken(): Promise<boolean> {
         headers: { 'Content-Type': 'application/json' },
       });
       if (!res.ok) return false;
-      const data = await res.json();
-      accessToken = data.accessToken;
-      localStorage.setItem('accessToken', data.accessToken);
+      const data: LoginResponse = await res.json();
+      if (generation !== getSessionGeneration() || !data.accessToken || !data.user?.id) return false;
+      const currentUser = getSession().user;
+      if (currentUser && currentUser.id !== data.user.id) return false;
+      updateSession({ accessToken: data.accessToken, user: data.user });
       return true;
     } catch {
       return false;
-    } finally {
-      inflightRefresh = null;
     }
-  })();
-  return inflightRefresh;
+  }).catch(() => false);
+  inflightRefresh = { generation, promise };
+  try {
+    return await promise;
+  } finally {
+    if (inflightRefresh?.promise === promise) inflightRefresh = null;
+  }
 }
 
 export class ApiError extends Error {
@@ -68,6 +69,11 @@ const BACKOFF_DELAYS = [300, 800, 2000];
 const RETRYABLE_STATUSES = new Set([500, 502, 503, 504]);
 const RETRYABLE_5XX_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+function shouldSkipRefresh(endpoint: string): boolean {
+  const path = endpoint.split('?')[0];
+  return ['/auth/login', '/auth/refresh', '/auth/logout'].some((suffix) => path.endsWith(suffix));
+}
+
 async function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
@@ -82,39 +88,45 @@ function stripAuthHeaders(incoming: Record<string, string>): Record<string, stri
   return cleaned;
 }
 
-export async function apiClient<T = unknown>(
-  endpoint: string,
-  options: RequestInit = {},
-  retryCount = 0,
-): Promise<T> {
+export async function authenticatedFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
   const url = endpoint.startsWith('http') ? endpoint : `${API_URL}${endpoint}`;
-
   const callerHeaders = stripAuthHeaders((options.headers as Record<string, string>) || {});
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...callerHeaders,
   };
 
-  const token = accessToken || (typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null);
+  const generation = getSessionGeneration();
+  const token = getAccessToken();
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
   let res = await fetch(url, { ...options, headers, credentials: 'include' });
+  if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
 
-  if (res.status === 401) {
-    const refreshed = await refreshAccessToken();
+  if (res.status === 401 && !shouldSkipRefresh(endpoint)) {
+    const refreshed = await refreshSession(token);
+    if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
     if (refreshed) {
-      headers['Authorization'] = `Bearer ${accessToken}`;
+      headers['Authorization'] = `Bearer ${getAccessToken()}`;
       res = await fetch(url, { ...options, headers, credentials: 'include' });
     } else {
       clearTokens();
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
       throw new Error('Sesion expirada');
     }
   }
+  if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
+  return res;
+}
+
+export async function apiClient<T = unknown>(
+  endpoint: string,
+  options: RequestInit = {},
+  retryCount = 0,
+): Promise<T> {
+  const generation = getSessionGeneration();
+  const res = await authenticatedFetch(endpoint, options);
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({ message: 'Error desconocido' }));
@@ -125,14 +137,15 @@ export async function apiClient<T = unknown>(
       retryCount < BACKOFF_DELAYS.length
     ) {
       await sleep(BACKOFF_DELAYS[retryCount]);
-      const cleanOptions = { ...options, headers: callerHeaders };
-      return apiClient<T>(endpoint, cleanOptions, retryCount + 1);
+      if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
+      return apiClient<T>(endpoint, options, retryCount + 1);
     }
 
     throw new ApiError({ ...errorBody, statusCode: res.status });
   }
 
   const text = await res.text();
+  if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
   if (!text) return null as T;
   return JSON.parse(text) as T;
 }

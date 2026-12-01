@@ -243,10 +243,13 @@ export class AddProblemaActivoDto {
 }
 
 export class UpdateConsultaDto {
+  @IsOptional() @IsArray() @IsIn(['Cardiovascular', 'Respiratorio', 'Abdomen', 'Neurológico', 'Extremidades', 'Piel', 'Cabeza/Cuello'], { each: true }) efAreas?: string[];
   @IsOptional() @IsString() motivoConsulta?: string;
   @IsOptional() @IsString() enfermedadActual?: string;
+  @IsOptional() @IsString() evaluacionClinica?: string;
   @IsOptional() @IsString() tiempoEvolucion?: string;
   @IsOptional() @IsString() tratamientosPrevios?: string;
+  @IsOptional() @IsString() observaciones?: string;
   @IsOptional() @IsString() tipoConsulta?: string;
   @IsOptional() @IsString() condicionConsulta?: string;
   @IsOptional() @IsString() formaConsulta?: string;

@@ -4,26 +4,32 @@ import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Briefcase, Plus, Trash2 } from 'lucide-react';
-import { hceApi } from '@/lib/api-client';
-import type { OcupacionEscolaridad } from '@/types/historia-clinica';
+import { Plus, Trash2 } from 'lucide-react';
+import { historialOcupacionalApi } from '@/lib/api/modulos-funcionales.api';
+import { EntradasOcupacionales } from './EntradasOcupacionales';
 import {
   ETIQUETAS_DEFAULT,
   cargarEtiquetas,
   type EtiquetasModulos,
 } from './modulos-funcionales.helpers';
 import { Chips } from './fields/Chips';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 
 type ResponsableLocal = { nombre: string; contacto: string; parentesco: string };
 
 export function OcupacionEscolaridadForm({
   pacienteId,
   especialidad,
+  editable = true,
 }: {
   pacienteId: string;
   especialidad?: string;
+  editable?: boolean;
 }) {
-  const [registro, setRegistro] = useState<OcupacionEscolaridad | null>(null);
+  const [registro, setRegistro] = useState<Awaited<ReturnType<typeof historialOcupacionalApi.consultar>> | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [historial, setHistorial] = useState('');
+  const [perfil, setPerfil] = useState('');
   const [ocupacionTexto, setOcupacionTexto] = useState('');
   const [ocupacionEtiquetas, setOcupacionEtiquetas] = useState<string[]>([]);
   const [nivelAcademico, setNivelAcademico] = useState('');
@@ -37,28 +43,17 @@ export function OcupacionEscolaridadForm({
 
   useEffect(() => {
     let activo = true;
-    Promise.all([
-      hceApi.getOcupacionEscolaridad(pacienteId),
-      cargarEtiquetas(especialidad),
-    ])
-      .then(([data, ets]) => {
+    setLoading(true);
+    historialOcupacionalApi.consultar(pacienteId)
+      .then(async (resultado) => {
+        const ets = await cargarEtiquetas(especialidad, resultado.grupo === 'NINO');
         if (!activo) return;
-        setRegistro(data);
-        setOcupacionTexto(data?.ocupacionTexto ?? '');
-        setOcupacionEtiquetas(data?.ocupacionEtiquetas ?? []);
-        setNivelAcademico(data?.nivelAcademico ?? '');
-        setEscolaridadTexto(data?.escolaridadTexto ?? '');
-        setEscolaridadEtiquetas(data?.escolaridadEtiquetas ?? []);
-        setResponsables(
-          (data?.responsables ?? []).map((r) => ({
-            nombre: r.nombre,
-            contacto: r.contacto ?? '',
-            parentesco: r.parentesco ?? '',
-          })),
-        );
+        setRegistro(resultado);
+        limpiarEntrada();
+        setEditando(false);
         setEtiquetas(ets);
       })
-      .catch((e: any) => toast.error(e.message))
+      .catch((e: any) => { if (activo) { setRegistro(null); toast.error(e.message); } })
       .finally(() => { if (activo) setLoading(false); });
     return () => { activo = false; };
   }, [pacienteId, especialidad]);
@@ -67,14 +62,34 @@ export function OcupacionEscolaridadForm({
     setter(lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor]);
   };
 
+  function limpiarEntrada() {
+    setHistorial('');
+    setPerfil('');
+    setOcupacionTexto('');
+    setOcupacionEtiquetas([]);
+    setNivelAcademico('');
+    setEscolaridadTexto('');
+    setEscolaridadEtiquetas([]);
+    setResponsables([]);
+    setMotivo('');
+  }
+
+  const tieneContenido = [historial, perfil, ocupacionTexto, nivelAcademico, escolaridadTexto].some((valor) => valor.trim())
+    || ocupacionEtiquetas.length > 0 || escolaridadEtiquetas.length > 0 || responsables.some((r) => r.nombre.trim());
+
   const handleGuardar = async () => {
+    if (!registro || !editable || saving || !tieneContenido) return;
     setSaving(true);
     try {
-      const resp = await hceApi.saveOcupacionEscolaridad(pacienteId, {
-        ocupacionTexto: ocupacionTexto.trim() || undefined,
+      const resp = await historialOcupacionalApi.guardar(pacienteId, {
+        version: registro.version,
+        agregarEntrada: true,
+        historialOcupacional: historial.trim(),
+        perfilOcupacional: perfil.trim(),
+        ocupacionTexto: ocupacionTexto.trim(),
         ocupacionEtiquetas,
-        nivelAcademico: nivelAcademico || undefined,
-        escolaridadTexto: escolaridadTexto.trim() || undefined,
+        nivelAcademico,
+        escolaridadTexto: escolaridadTexto.trim(),
         escolaridadEtiquetas,
         responsables: responsables
           .filter((r) => r.nombre.trim())
@@ -86,7 +101,9 @@ export function OcupacionEscolaridadForm({
         motivo: motivo.trim() || undefined,
       });
       setRegistro(resp);
-      toast.success('Modulo guardado');
+      setEditando(false);
+      limpiarEntrada();
+      toast.success('Historial ocupacional guardado');
     } catch (e: any) {
       toast.error(e.message || 'No se pudo guardar el modulo');
     } finally {
@@ -94,33 +111,35 @@ export function OcupacionEscolaridadForm({
     }
   };
 
-  const agregarAntecedente = async (categoria: 'OCUPACION' | 'ESCOLARIDAD', descripcion: string) => {
-    if (!descripcion.trim()) {
-      toast.error('Escriba primero el texto que desea registrar como antecedente');
-      return;
-    }
-    try {
-      await hceApi.addAntecedente(pacienteId, {
-        ambito: 'PERSONAL',
-        categoria,
-        descripcion: descripcion.trim(),
-      });
-      toast.success('Registrado en el modulo Antecedentes');
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo registrar el antecedente');
-    }
-  };
-
   if (loading) {
     return <Card className="p-5 text-sm text-gray-400">Cargando modulo...</Card>;
   }
+  if (!registro) return <p role="alert" className="text-sm">No se pudo cargar el historial ocupacional.</p>;
+  const nino = registro.grupo === 'NINO';
 
   return (
     <Card className="p-5 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="rounded-full bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-800">{nino ? 'Niño' : 'Adulto'}</span>
+        {editable && !editando && <Button type="button" variant="outline" size="sm" icon={<Plus size={14} />} onClick={() => setEditando(true)}>Agregar registro</Button>}
+      </div>
+      <EntradasOcupacionales entradas={registro.historial ?? []} />
+      {editable && editando && <fieldset disabled={saving} className="space-y-5 border-t pt-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Historial ocupacional
+          <TextoArea value={historial} onChange={(e) => setHistorial(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border p-2"
+            placeholder={nino ? 'Historia escolar, juego y rutinas' : 'Trayectoria laboral, roles y rutinas'} />
+        </label>
+        <label className="text-sm">Perfil ocupacional
+          <TextoArea value={perfil} onChange={(e) => setPerfil(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border p-2"
+            placeholder={nino ? 'Intereses, participación y apoyos' : 'Intereses, participación y prioridades'} />
+        </label>
+      </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-medium text-gray-600">Ocupacion - descripcion</label>
-        <textarea
+        <label htmlFor={`ocupacion-${pacienteId}`} className="text-xs font-medium text-gray-600">{nino ? 'Ocupación infantil y juego' : 'Ocupación actual o anterior'}</label>
+        <TextoArea
+          id={`ocupacion-${pacienteId}`}
           value={ocupacionTexto}
           onChange={(e) => setOcupacionTexto(e.target.value)}
           rows={2}
@@ -133,13 +152,6 @@ export function OcupacionEscolaridadForm({
           seleccionadas={ocupacionEtiquetas}
           onToggle={(v) => toggle(v, ocupacionEtiquetas, setOcupacionEtiquetas)}
         />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => agregarAntecedente('OCUPACION', ocupacionTexto || ocupacionEtiquetas.join(', '))}
-        >
-          Agregar como antecedente (ocupacion)
-        </Button>
       </div>
 
       <div className="border-t pt-4 space-y-2">
@@ -152,8 +164,9 @@ export function OcupacionEscolaridadForm({
           <option value="">Seleccione...</option>
           {etiquetas.nivelAcademico.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
-        <label className="text-xs font-medium text-gray-600 block pt-1">Escolaridad - descripcion</label>
-        <textarea
+        <label htmlFor={`escolaridad-${pacienteId}`} className="text-xs font-medium text-gray-600 block pt-1">{nino ? 'Escolaridad y participación en el aula' : 'Escolaridad y formación'}</label>
+        <TextoArea
+          id={`escolaridad-${pacienteId}`}
           value={escolaridadTexto}
           onChange={(e) => setEscolaridadTexto(e.target.value)}
           rows={2}
@@ -165,18 +178,11 @@ export function OcupacionEscolaridadForm({
           seleccionadas={escolaridadEtiquetas}
           onToggle={(v) => toggle(v, escolaridadEtiquetas, setEscolaridadEtiquetas)}
         />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => agregarAntecedente('ESCOLARIDAD', escolaridadTexto || escolaridadEtiquetas.join(', '))}
-        >
-          Agregar como antecedente (escolaridad)
-        </Button>
       </div>
 
       <div className="border-t pt-4 space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-gray-600">Personas responsables del cuidado</p>
+          <p className="text-xs font-medium text-gray-600">{nino ? 'Personas responsables del cuidado' : 'Personas de apoyo o cuidado'}</p>
           <Button
             variant="outline"
             size="sm"
@@ -191,19 +197,19 @@ export function OcupacionEscolaridadForm({
         )}
         {responsables.map((r, i) => (
           <div key={i} className="grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 items-start rounded-lg border border-gray-100 p-2">
-            <input
+            <TextoInput
               value={r.nombre}
               onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, nombre: e.target.value } : x))}
               placeholder="Nombre"
               className="rounded-lg border border-gray-200 p-2 text-sm"
             />
-            <input
+            <TextoInput
               value={r.contacto}
               onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, contacto: e.target.value } : x))}
               placeholder="Contacto"
               className="rounded-lg border border-gray-200 p-2 text-sm"
             />
-            <input
+            <TextoInput
               value={r.parentesco}
               onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, parentesco: e.target.value } : x))}
               placeholder="Parentesco"
@@ -221,21 +227,18 @@ export function OcupacionEscolaridadForm({
 
       <div className="border-t pt-4 space-y-2">
         <label className="text-xs font-medium text-gray-600">Motivo del cambio (auditoria)</label>
-        <input
+        <TextoInput
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
           placeholder="Opcional"
           className="w-full rounded-lg border border-gray-200 p-2 text-sm"
         />
         <div className="flex items-center gap-3">
-          <Button onClick={handleGuardar} loading={saving}>Guardar modulo</Button>
-          {registro && (
-            <span className="text-xs text-gray-400">
-              Ultima actualizacion: {new Date(registro.updatedAt).toLocaleString('es-EC')}
-            </span>
-          )}
+          <Button type="button" onClick={handleGuardar} loading={saving} disabled={!tieneContenido}>Guardar registro</Button>
+          <Button type="button" variant="outline" onClick={() => { limpiarEntrada(); setEditando(false); }}>Cancelar</Button>
         </div>
       </div>
+      </fieldset>}
     </Card>
   );
 }

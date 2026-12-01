@@ -1,3 +1,4 @@
+import { HceExamenesController } from './hce-examenes.controller';
 import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
 import { HceController } from './hce.controller';
@@ -6,12 +7,20 @@ import { HcePatientGuard } from './hce-patient.guard';
 import { HceService } from './hce.service';
 import { HceConfigService } from './hce-config.service';
 import { HceTemplatesService } from './hce-templates.service';
+import { MedicamentosCatalogoController } from './medicamentos-catalogo.controller';
+import { MedicamentosCatalogoService } from './medicamentos-catalogo.service';
 import { NotificacionesModule } from '../notificaciones/notificaciones.module';
+import { PlantillaModulosHceController } from './plantilla-modulos-hce.controller';
+import { PlantillaModulosHceService } from './plantilla-modulos-hce.service';
+import { ModulosFuncionalesUnificadosController } from './modulos-funcionales-unificados.controller';
+import { ModulosFuncionalesUnificadosService } from './modulos-funcionales-unificados.service';
+
+import { EvaluacionEspecializadaController } from './evaluacion-especializada.controller';
 
 @Module({
   imports: [MulterModule.register({}), NotificacionesModule],
-  controllers: [HceController, HcePdfRetryController],
-  providers: [HceService, HceConfigService, HceTemplatesService, HcePatientGuard],
-  exports: [HceService, HceConfigService],
+  controllers: [HceController, HceExamenesController, HcePdfRetryController, MedicamentosCatalogoController, PlantillaModulosHceController, ModulosFuncionalesUnificadosController, EvaluacionEspecializadaController],
+  providers: [HceService, HceConfigService, HceTemplatesService, HcePatientGuard, MedicamentosCatalogoService, PlantillaModulosHceService, ModulosFuncionalesUnificadosService],
+  exports: [HceService, HceConfigService, PlantillaModulosHceService],
 })
 export class HceModule {}

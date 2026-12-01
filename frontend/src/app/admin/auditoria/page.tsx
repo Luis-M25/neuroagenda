@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function AuditoriaPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -97,7 +98,7 @@ export default function AuditoriaPage() {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Acción</label>
-            <input
+            <TextoInput
               type="text"
               value={filtros.accion}
               onChange={(e) => setFiltros({ ...filtros, accion: e.target.value })}

@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { hceApi } from '@/lib/api-client';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 type Campo = { name: string; label: string };
+const SIN_CAMPOS: Campo[] = [];
 
 const CATALOGOS: Record<string, Campo[]> = {
   ocupacion_escolaridad: [
@@ -46,7 +48,7 @@ interface Props {
 }
 
 export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Props) {
-  const campos = CATALOGOS[formName] ?? [];
+  const campos = CATALOGOS[formName] ?? SIN_CAMPOS;
   const [config, setConfig] = useState<any>(null);
   const [opciones, setOpciones] = useState<Record<string, string[]>>({});
   const [categoria, setCategoria] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
       .catch(() => { if (activo) defaults(); })
       .finally(() => { if (activo) setLoading(false); });
     return () => { activo = false; };
-  }, [isOpen, especialidad, formName]);
+  }, [isOpen, especialidad, formName, campos]);
 
   if (!isOpen) return null;
 
@@ -232,7 +234,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
                   <div key={`${op}-${idx}`} className="flex flex-col gap-1">
                     <div className="flex items-center gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2">
                       {editando === idx ? (
-                        <input
+                        <TextoInput
                           autoFocus
                           value={editValor}
                           onChange={(e) => { setEditValor(e.target.value); if (editError) setEditError(''); }}
@@ -263,7 +265,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
 
               <div className="space-y-1">
                 <div className="flex gap-2">
-                  <input
+                  <TextoInput
                     value={nueva}
                     onChange={(e) => { setNueva(e.target.value); if (nuevaError) setNuevaError(''); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') agregar(); }}

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   FileArchive,
+  FileText,
   Search,
   ShieldCheck,
   UserRound,
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { PacienteConHc, ResumenHcPaciente } from '@/types/reportes';
 import { fieldClass, formatFechaEc } from './reportes.utils';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export function DescargaHcPacienteTab() {
   const [query, setQuery] = useState('');
@@ -23,11 +25,12 @@ export function DescargaHcPacienteTab() {
   const [searching, setSearching] = useState(false);
   const [summary, setSummary] = useState<ResumenHcPaciente | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   useEffect(() => {
     const value = query.trim();
-    if (summary) {
+    if (summary || loadingSummary) {
       setResults([]);
       setSearching(false);
       return;
@@ -38,27 +41,27 @@ export function DescargaHcPacienteTab() {
       return;
     }
 
-    let active = true;
+    const controller = new AbortController();
+    setSearching(true);
     const timer = setTimeout(async () => {
-      setSearching(true);
       try {
-        const data = await reportesApi.buscarPacientesConHc(value);
-        if (active) setResults(data);
+        const data = await reportesApi.buscarPacientesConHc(value, 15, controller.signal);
+        if (!controller.signal.aborted) setResults(data);
       } catch (error: any) {
-        if (active) {
+        if (!controller.signal.aborted) {
           setResults([]);
           toast.error(error.message);
         }
       } finally {
-        if (active) setSearching(false);
+        if (!controller.signal.aborted) setSearching(false);
       }
-    }, 300);
+    }, 180);
 
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
-  }, [query, summary]);
+  }, [query, summary, loadingSummary]);
 
   const seleccionar = async (paciente: PacienteConHc) => {
     setQuery(`${paciente.nombres} ${paciente.apellidos} — ${paciente.numeroIdentificacion}`);
@@ -74,27 +77,50 @@ export function DescargaHcPacienteTab() {
     }
   };
 
-  const descargar = async () => {
+  const notificarResultado = (
+    formato: 'ZIP' | 'PDF unificado',
+    result: { incluidas: number; excluidas: number; noDisponibles: number },
+  ) => {
+    if (result.excluidas > 0 || result.noDisponibles > 0) {
+      const detalles = [
+        result.excluidas > 0 ? `${result.excluidas} sin firmar` : '',
+        result.noDisponibles > 0 ? `${result.noDisponibles} PDF no disponibles` : '',
+      ].filter(Boolean).join(' y ');
+      toast.warning(`${formato} descargado con ${result.incluidas} HC; se excluyeron ${detalles}.`);
+    } else {
+      toast.success(`${formato} descargado con ${result.incluidas} HC en orden cronológico.`);
+    }
+  };
+
+  const descargarZip = async () => {
     if (!summary) return;
-    setDownloading(true);
+    setDownloadingZip(true);
     try {
       const result = await reportesApi.descargarHcPacienteZip(
         summary.paciente.id,
         summary.paciente.numeroIdentificacion,
       );
-      if (result.excluidas > 0 || result.noDisponibles > 0) {
-        const detalles = [
-          result.excluidas > 0 ? `${result.excluidas} sin firmar` : '',
-          result.noDisponibles > 0 ? `${result.noDisponibles} PDF no disponibles` : '',
-        ].filter(Boolean).join(' y ');
-        toast.warning(`ZIP descargado con ${result.incluidas} HC; se excluyeron ${detalles}.`);
-      } else {
-        toast.success(`ZIP descargado con ${result.incluidas} HC en orden cronológico.`);
-      }
+      notificarResultado('ZIP', result);
     } catch (error: any) {
       toast.error(error.message);
     } finally {
-      setDownloading(false);
+      setDownloadingZip(false);
+    }
+  };
+
+  const descargarPdfUnificado = async () => {
+    if (!summary) return;
+    setDownloadingPdf(true);
+    try {
+      const result = await reportesApi.descargarHcPacientePdfUnificado(
+        summary.paciente.id,
+        summary.paciente.numeroIdentificacion,
+      );
+      notificarResultado('PDF unificado', result);
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -105,8 +131,10 @@ export function DescargaHcPacienteTab() {
           <label className="mb-1 block text-sm font-medium text-neutral-700">Buscar paciente</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-            <input
+            <TextoInput
+              maxLength={120}
               value={query}
+              disabled={loadingSummary}
               onChange={(event) => {
                 setQuery(event.target.value);
                 setSummary(null);
@@ -115,7 +143,10 @@ export function DescargaHcPacienteTab() {
               className={`${fieldClass} pl-10`}
             />
             {searching && (
-              <div className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center" role="status">
+                <span aria-hidden="true" className="size-4 rounded-full border-2 border-primary-500 border-t-transparent motion-safe:animate-spin" />
+                <span className="sr-only">Buscando pacientes…</span>
+              </div>
             )}
           </div>
 
@@ -125,6 +156,7 @@ export function DescargaHcPacienteTab() {
                 <button
                   key={paciente.id}
                   type="button"
+                  disabled={searching}
                   onClick={() => seleccionar(paciente)}
                   className="flex w-full items-center gap-3 border-b border-neutral-100 px-4 py-3 text-left last:border-b-0 hover:bg-neutral-50"
                 >
@@ -183,7 +215,7 @@ export function DescargaHcPacienteTab() {
               <div className="space-y-2 text-sm">
                 <p className="flex items-start gap-2 text-neutral-600">
                   <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success-600" />
-                  El ZIP incluirá únicamente documentos firmados, numerados de la HC más antigua a la más reciente.
+                  El ZIP o PDF unificado incluirá únicamente documentos firmados, en orden cronológico de la HC más antigua a la más reciente.
                 </p>
                 {summary.pendientes > 0 && (
                   <p className="flex items-start gap-2 text-warning-700">
@@ -200,16 +232,27 @@ export function DescargaHcPacienteTab() {
               </div>
             </div>
 
-            <Button
-              onClick={descargar}
-              loading={downloading}
-              disabled={summary.firmadas === 0}
-              icon={<FileArchive size={18} />}
-              size="lg"
-              className="shrink-0"
-            >
-              Descargar ZIP cronológico
-            </Button>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button
+                onClick={descargarZip}
+                loading={downloadingZip}
+                disabled={summary.firmadas === 0 || downloadingPdf}
+                icon={<FileArchive size={18} />}
+                size="lg"
+              >
+                Descargar ZIP cronológico
+              </Button>
+              <Button
+                onClick={descargarPdfUnificado}
+                loading={downloadingPdf}
+                disabled={summary.firmadas === 0 || downloadingZip}
+                icon={<FileText size={18} />}
+                variant="outline"
+                size="lg"
+              >
+                Descargar PDF unificado
+              </Button>
+            </div>
           </div>
         </Card>
       )}

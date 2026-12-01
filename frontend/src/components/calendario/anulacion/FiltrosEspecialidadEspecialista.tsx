@@ -1,9 +1,11 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Search, CheckSquare, Square, X } from 'lucide-react';
 import { getSpecialistVisuals } from './specialistColors';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export interface EspecialistaConCitas {
   id: string;
@@ -48,15 +50,7 @@ export default function FiltrosEspecialidadEspecialista({
     if (selectedEspecialidades.size > 0) {
       list = list.filter((e) => selectedEspecialidades.has(e.especialidad));
     }
-    if (searchEsp) {
-      const q = searchEsp.toLowerCase();
-      list = list.filter(
-        (e) =>
-          e.nombre.toLowerCase().includes(q) ||
-          (e.numeroIdentificacion && e.numeroIdentificacion.includes(q)),
-      );
-    }
-    return list;
+    return list.filter((e) => coincidePersona({ nombres: e.nombre, numeroIdentificacion: e.numeroIdentificacion }, searchEsp));
   }, [especialistas, selectedEspecialidades, searchEsp]);
 
   const todosEspMarcados =
@@ -88,7 +82,7 @@ export default function FiltrosEspecialidadEspecialista({
           </div>
           <div className="relative mb-2">
             <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input
+            <TextoInput
               type="text"
               placeholder="Buscar especialidad..."
               value={searchEspecialidad}
@@ -144,7 +138,7 @@ export default function FiltrosEspecialidadEspecialista({
         {mostrarBusquedaEsp && (
           <div className="relative mb-2">
             <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input
+            <TextoInput
               type="text"
               placeholder="Buscar por nombre o cédula..."
               value={searchEsp}
