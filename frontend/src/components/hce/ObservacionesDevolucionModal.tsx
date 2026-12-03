@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Loader2, MessageSquare, X } from 'lucide-react';
+import { TextoArea } from '@/components/forms/CampoConContador';
 
 interface ObservacionesDevolucionModalProps {
   isOpen: boolean;
@@ -80,9 +81,9 @@ export function ObservacionesDevolucionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
+    <div className="hce-modal hce-textos-compactos">
+      <div className="hce-dialogo" role="dialog" aria-label="Observaciones de devolución">
+        <div className="hce-dialogo-cabecera">
           <div className="flex items-center gap-2">
             <MessageSquare size={18} className="text-primary-600" />
             <div>
@@ -95,12 +96,12 @@ export function ObservacionesDevolucionModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-3">
+        <div className="hce-dialogo-cuerpo space-y-2">
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">
               Observaciones / recomendaciones adicionales *
             </label>
-            <textarea
+            <TextoArea
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               rows={6}
@@ -123,7 +124,7 @@ export function ObservacionesDevolucionModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 px-6 py-4 border-t bg-gray-50 rounded-b-2xl">
+        <div className="hce-dialogo-pie">
           <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">
             {editable ? 'Cancelar' : 'Cerrar'}
           </button>

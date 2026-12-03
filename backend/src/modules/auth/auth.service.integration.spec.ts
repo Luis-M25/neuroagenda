@@ -3,7 +3,7 @@
  * Usa PrismaService, JwtService, AuditoriaService y PermisosService reales, y limpia
  * los usuarios creados al finalizar.
  */
-import { UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
@@ -20,7 +20,9 @@ const TEST_EMAIL_PREFIX = 'test-auth-spec-';
 
 describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
   let prisma: PrismaService;
+  let otherPrisma: PrismaService;
   let authService: AuthService;
+  let otherAuthService: AuthService;
   let emailCounter = 0;
   const createdUserIds: string[] = [];
 
@@ -63,19 +65,30 @@ describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
     createdUserIds.length = 0;
   }
 
+  function buildAuthService(client: PrismaService) {
+    return new AuthService(
+      client,
+      new JwtService({ secret: process.env.JWT_SECRET }),
+      new AuditoriaService(client),
+      new PermisosService(client),
+    );
+  }
+
   beforeAll(async () => {
     prisma = new PrismaService();
-    await prisma.$connect();
-    const jwtService = new JwtService({ secret: process.env.JWT_SECRET });
-    const auditoriaService = new AuditoriaService(prisma);
-    const permisosService = new PermisosService(prisma);
-    authService = new AuthService(prisma, jwtService, auditoriaService, permisosService);
+    otherPrisma = new PrismaService();
+    await Promise.all([prisma.$connect(), otherPrisma.$connect()]);
+    authService = buildAuthService(prisma);
+    otherAuthService = buildAuthService(otherPrisma);
     await cleanupTestData();
   });
 
   afterAll(async () => {
-    await cleanupTestData();
-    await prisma.$disconnect();
+    try {
+      await cleanupTestData();
+    } finally {
+      await Promise.all([prisma.$disconnect(), otherPrisma.$disconnect()]);
+    }
   });
 
   describe('login', () => {
@@ -141,13 +154,50 @@ describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
       expect(refreshed.refreshToken).toBeDefined();
       expect(refreshed.refreshToken).not.toBe(login.refreshToken);
 
-      // El token anterior fue revocado en DB — reusarlo falla
-      await expect(authService.refresh(login.refreshToken)).rejects.toThrow(UnauthorizedException);
-
-      // La sesion anterior quedo revocada y existe una nueva activa
       const sesiones = await prisma.sesion.findMany({ where: { usuarioId: user.id } });
       expect(sesiones.some((s) => s.revoked)).toBe(true);
       expect(sesiones.some((s) => !s.revoked)).toBe(true);
+
+      await expect(authService.refresh(login.refreshToken)).rejects.toThrow(/reutilizado/);
+      await expect(authService.refresh(refreshed.refreshToken)).rejects.toThrow(UnauthorizedException);
+      expect(await prisma.sesion.count({ where: { usuarioId: user.id, revoked: false } })).toBe(0);
+    });
+
+    it('dos instancias con conexiones independientes dejan un único sucesor utilizable', async () => {
+      const email = nextEmail('concurrent');
+      const user = await createTestUser({ email, password: 'Password1!' });
+      const login = await authService.login({ email, password: 'Password1!' });
+
+      let arrivals = 0;
+      let release!: () => void;
+      const ready = new Promise<void>((resolve) => { release = resolve; });
+      // Ambos clientes leen la sesión activa en PostgreSQL antes de competir por escribir.
+      const lookups = [prisma, otherPrisma].map(({ sesion }) => {
+        const findFirst = sesion.findFirst.bind(sesion);
+        return jest.spyOn(sesion, 'findFirst').mockImplementation((args) =>
+          findFirst(args).then(async (session) => {
+            if (++arrivals === 2) release();
+            await ready;
+            return session;
+          }, (error) => {
+            release();
+            throw error;
+          }) as ReturnType<typeof findFirst>,
+        );
+      });
+      const [first, second] = await Promise.allSettled([
+        authService.refresh(login.refreshToken),
+        otherAuthService.refresh(login.refreshToken),
+      ]).finally(() => lookups.forEach((lookup) => lookup.mockRestore()));
+      const winner = first.status === 'fulfilled' ? first : second;
+      const loser = first.status === 'rejected' ? first : second;
+      if (winner.status !== 'fulfilled' || loser.status !== 'rejected') {
+        throw new Error('Debe haber exactamente una rotación exitosa');
+      }
+      expect(loser.reason).toBeInstanceOf(ConflictException);
+      expect(await prisma.sesion.count({ where: { usuarioId: user.id, revoked: false } })).toBe(1);
+      expect(await prisma.refreshToken.count({ where: { usuarioId: user.id, revokedAt: null } })).toBe(1);
+      await expect(authService.refresh(winner.value.refreshToken)).resolves.toHaveProperty('accessToken');
     });
   });
 
@@ -184,37 +234,23 @@ describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
       expect(families.size).toBe(1);
     });
 
-    it('refresh con token revocado lanza y revoca family', async () => {
+    it('un token reutilizado revoca su familia sin afectar otra sesión del usuario', async () => {
       const email = nextEmail('reuse-detected');
       const user = await createTestUser({ email, password: 'Password1!' });
       const login = await authService.login({ email, password: 'Password1!' });
-
-      // Revocar manualmente el refresh token
-      const firstToken = await prisma.refreshToken.findFirst({
-        where: { usuarioId: user.id },
-        orderBy: { createdAt: 'desc' },
-      });
-      await prisma.refreshToken.update({
-        where: { id: firstToken!.id },
-        data: { revokedAt: new Date() },
-      });
-
-      // Reusar el token original debe detectar la reutilización
+      const firstToken = await prisma.refreshToken.findFirstOrThrow({ where: { usuarioId: user.id } });
+      const successor = await authService.refresh(login.refreshToken);
+      const otherLogin = await authService.login({ email, password: 'Password1!' });
       await expect(
         authService.refresh(login.refreshToken),
       ).rejects.toThrow(/reutilizado/);
 
-      // Verificar que se revocó toda la family
       const familyTokens = await prisma.refreshToken.findMany({
-        where: { family: firstToken!.family },
+        where: { family: firstToken.family },
       });
       expect(familyTokens.every((t) => t.revokedAt !== null)).toBe(true);
-
-      // Verificar que todas las sesiones del usuario quedaron revocadas
-      const sesiones = await prisma.sesion.findMany({
-        where: { usuarioId: user.id, revoked: false },
-      });
-      expect(sesiones.length).toBe(0);
+      await expect(authService.refresh(successor.refreshToken)).rejects.toThrow(UnauthorizedException);
+      await expect(authService.refresh(otherLogin.refreshToken)).resolves.toHaveProperty('accessToken');
     });
 
   describe('changePassword', () => {

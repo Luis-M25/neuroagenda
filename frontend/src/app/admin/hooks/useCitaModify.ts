@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { citasApi, horariosApi, feriadosApi } from '@/lib/api-client';
 import { toast } from 'sonner';
+import { todayStr, toDateInputValue } from '@/lib/utils';
 
 export function useCitaModify() {
   const [showModify, setShowModify] = useState<any>(null);
@@ -17,21 +18,22 @@ export function useCitaModify() {
   const openModifyModal = useCallback(async (c: any) => {
     setShowModify(c);
     setModifyErrors({});
+    const fecha = toDateInputValue(c.fecha);
+    const [anio, mes] = fecha.split('-').map(Number);
     setModifyData({
-      fecha: c.fecha?.split('T')[0] || '',
+      fecha,
       horaInicio: c.horaInicio,
       horaFin: c.horaFin,
       notasModificacion: c.notasModificacion || '',
     });
-    const d = new Date(c.fecha);
-    setModCalMonth(d.getMonth());
-    setModCalYear(d.getFullYear());
+    setModCalMonth(mes - 1);
+    setModCalYear(anio);
     setModSlots([]);
     const espId = c.especialistaId || c.especialista?.id;
     if (espId) {
-      const inicio = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      const fin = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      const inicio = `${anio}-${String(mes).padStart(2, '0')}-01`;
+      const lastDay = new Date(anio, mes, 0).getDate();
+      const fin = `${anio}-${String(mes).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
       const [citas, fer, hor] = await Promise.all([
         citasApi.getAll({ fechaInicio: inicio, fechaFin: fin, especialistaId: espId }).catch(() => []),
         feriadosApi.getAll().catch(() => []),
@@ -58,7 +60,7 @@ export function useCitaModify() {
   const validateModify = useCallback((): boolean => {
     const errs: Record<string, string> = {};
     if (!modifyData.fecha) errs.fecha = 'La fecha es obligatoria';
-    else if (modifyData.fecha < new Date().toISOString().split('T')[0]) errs.fecha = 'La fecha no puede ser pasada';
+    else if (modifyData.fecha < todayStr()) errs.fecha = 'La fecha no puede ser pasada';
     if (!modifyData.horaInicio) errs.horaInicio = 'La hora de inicio es obligatoria';
     if (!modifyData.horaFin) errs.horaFin = 'La hora de fin es obligatoria';
     if (modifyData.horaInicio && modifyData.horaFin && modifyData.horaInicio >= modifyData.horaFin) {
@@ -73,7 +75,7 @@ export function useCitaModify() {
     if (!validateModify()) return;
     try {
       const cambios: string[] = [];
-      if (modifyData.fecha !== showModify.fecha?.split('T')[0]) cambios.push('fecha');
+      if (modifyData.fecha !== toDateInputValue(showModify.fecha)) cambios.push('fecha');
       if (modifyData.horaInicio !== showModify.horaInicio || modifyData.horaFin !== showModify.horaFin) cambios.push('horario');
       const nota = modifyData.notasModificacion.trim() || `Cambio de ${cambios.join(' y ')}`;
       const payload: any = {

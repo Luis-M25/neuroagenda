@@ -10,7 +10,7 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 const MODULOS_OPTOMETRIA = [
-  'consulta', 'motivo_consulta', 'datos_generales', 'antecedentes', 'historial_enfermedad',
+  'consulta', 'antecedentes', 'historial_enfermedad',
   'signos_vitales', 'examen_fisico', 'pedidos', 'optometria', 'examenes', 'diagnosticos', 'tratamiento', 'evolucion', 'observaciones', 'indicaciones',
 ];
 

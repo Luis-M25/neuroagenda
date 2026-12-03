@@ -1,71 +1,179 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
-import { Plus, Trash2 } from 'lucide-react';
+import { apiClient } from '@/lib/api/client';
+import { FileDown, FileText, Paperclip, Plus, Trash2 } from 'lucide-react';
+import { pedidosApi, type PedidoExamen } from '@/lib/api/pedidos.api';
 
-const TIPOS_PEDIDO = ['LABORATORIO', 'IMAGEN', 'ECOGRAFIA', 'TOMOGRAFIA', 'RESONANCIA', 'INTERCONSULTA', 'PROCEDIMIENTO', 'OTRO'];
+const TIPOS_PEDIDO = [
+  'LABORATORIO', 'IMAGEN', 'ECOGRAFIA', 'TOMOGRAFIA',
+  'RESONANCIA', 'INTERCONSULTA', 'PROCEDIMIENTO', 'OTRO',
+];
+
+const ETIQUETA_ESTADO: Record<string, string> = {
+  PENDIENTE: 'Pendiente',
+  REALIZADO: 'Realizado',
+  ANULADO: 'Anulado',
+};
+
+const COLOR_ESTADO: Record<string, string> = {
+  PENDIENTE: 'bg-amber-100 text-amber-700',
+  REALIZADO: 'bg-green-100 text-green-700',
+  ANULADO: 'bg-gray-200 text-gray-600',
+};
 
 export default function TabPedidos({ consultaId, editable }: { consultaId: string | null; editable: boolean }) {
-  const [pedidos, setPedidos] = useState<any[]>([]);
+  const [pedidos, setPedidos] = useState<PedidoExamen[]>([]);
   const [form, setForm] = useState({ tipo: 'LABORATORIO', descripcion: '', urgente: false });
   const [saving, setSaving] = useState(false);
+  const [subiendo, setSubiendo] = useState<string | null>(null);
 
   useEffect(() => {
     if (!consultaId) return;
-    apiClient<any>(`/hce/consulta/${consultaId}`).then(c => setPedidos(c.pedidos || [])).catch((e) => console.error('Error:', e));
+    let activo = true;
+    apiClient<any>(`/hce/consulta/${consultaId}`).then((c) => {
+      if (activo) setPedidos(c.pedidos || []);
+    }).catch((e: any) => toast.error(e.message || 'No se pudieron cargar los pedidos'));
+    return () => { activo = false; };
   }, [consultaId]);
 
   const add = async () => {
-    if (!form.descripcion) { toast.error('Descripción requerida'); return; }
+    if (!form.descripcion.trim()) { toast.error('La descripción es requerida'); return; }
     if (!consultaId) return;
     setSaving(true);
     try {
-      const d = await apiClient(`/hce/consulta/${consultaId}/pedido`, { method: 'POST', body: JSON.stringify(form) });
-      setPedidos([...pedidos, d]);
+      const pedido = await pedidosApi.crear(consultaId, form);
+      setPedidos((prev) => [...prev, pedido]);
       setForm({ tipo: 'LABORATORIO', descripcion: '', urgente: false });
-    } catch (e: any) { toast.error(e.message); }
+      toast.success('Pedido agregado');
+    } catch (e: any) { toast.error(e.message || 'No se pudo agregar el pedido'); }
     finally { setSaving(false); }
+  };
+
+  const eliminar = async (id: string) => {
+    try {
+      await pedidosApi.eliminar(id);
+      setPedidos((prev) => prev.filter((p) => p.id !== id));
+    } catch (e: any) { toast.error(e.message || 'No se pudo eliminar el pedido'); }
+  };
+
+  const subir = async (id: string, archivo?: File | null) => {
+    if (!archivo) return;
+    setSubiendo(id);
+    try {
+      const actualizado = await pedidosApi.subirResultado(id, archivo);
+      setPedidos((prev) => prev.map((p) => (p.id === id ? actualizado : p)));
+      toast.success('Resultado adjuntado');
+    } catch (e: any) { toast.error(e.message || 'No se pudo adjuntar el resultado'); }
+    finally { setSubiendo(null); }
+  };
+
+  const marcarAnulado = async (id: string) => {
+    try {
+      const actualizado = await pedidosApi.actualizarResultado(id, { estado: 'ANULADO' });
+      setPedidos((prev) => prev.map((p) => (p.id === id ? actualizado : p)));
+    } catch (e: any) { toast.error(e.message || 'No se pudo actualizar el pedido'); }
   };
 
   return (
     <div className="space-y-4">
       {pedidos.length > 0 && (
-        <div className="space-y-2">
-          {pedidos.map((p: any) => (
-            <div key={p.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 border">
-              <div className="flex items-center gap-2">
+        <ul className="space-y-2">
+          {pedidos.map((p) => (
+            <li key={p.id} className="hce-grupo flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <span className="text-xs font-medium bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{p.tipo}</span>
-                <span className="text-sm">{p.descripcion}</span>
-                {p.urgente && <span className="text-xs font-bold text-red-500">URGENTE</span>}
+                <span className="min-w-0 break-words text-sm">{p.descripcion}</span>
+                {p.urgente && <span className="text-xs font-bold text-red-600">URGENTE</span>}
+                <span className={`text-xs px-2 py-0.5 rounded ${COLOR_ESTADO[p.estado] || COLOR_ESTADO.PENDIENTE}`}>
+                  {ETIQUETA_ESTADO[p.estado] || p.estado}
+                </span>
               </div>
-              {editable && <button onClick={async () => { try { await apiClient(`/hce/pedidoExamen/${p.id}`, { method: 'DELETE' }); setPedidos(d => d.filter(x => x.id !== p.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={14} /></button>}
-            </div>
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => pedidosApi.descargarOrdenPdf(p.id).catch((e: any) => toast.error(e.message))}
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs text-primary-700 hover:bg-primary-50 rounded"
+                  aria-label={`Descargar orden de ${p.tipo}`}
+                >
+                  <FileDown size={14} /> Orden PDF
+                </button>
+                {p.resultadoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => pedidosApi.descargarResultado(p.id).catch((e: any) => toast.error(e.message))}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs text-green-700 hover:bg-green-50 rounded"
+                    aria-label="Descargar resultado del pedido"
+                  >
+                    <Paperclip size={14} /> Resultado
+                  </button>
+                )}
+                {editable && p.estado !== 'ANULADO' && (
+                  <>
+                    <label className="inline-flex items-center gap-1 px-2 py-1 text-xs text-primary-700 hover:bg-primary-50 rounded cursor-pointer">
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.tiff"
+                        className="hidden"
+                        disabled={subiendo === p.id}
+                        onChange={(e) => {
+                          void subir(p.id, e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                        aria-label={`Adjuntar resultado de ${p.tipo}`}
+                      />
+                      <FileText size={14} /> {subiendo === p.id ? 'Subiendo…' : 'Adjuntar resultado'}
+                    </label>
+                    <button type="button" onClick={() => marcarAnulado(p.id)} className="text-xs text-gray-500 hover:text-gray-700 px-1">
+                      Anular
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => eliminar(p.id)}
+                      className="p-1 text-red-500 hover:bg-red-50 rounded"
+                      aria-label={`Eliminar pedido de ${p.tipo}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </>
+                )}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+
       {editable && (
-        <div className="bg-white rounded-lg border p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Tipo</label>
-              <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm">
-                {TIPOS_PEDIDO.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </div>
-            <div className="flex items-end pb-2">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={form.urgente} onChange={(e) => setForm({ ...form, urgente: e.target.checked })} className="rounded" />
-                <span className="text-sm text-red-600 font-medium">Urgente</span>
-              </label>
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Descripción</label>
-            <textarea value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Detalle del pedido..." />
-          </div>
-          <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar Pedido</button>
+        <div className="hce-grupo grid items-end gap-3 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)]">
+          <label className="hce-etiqueta">
+            Tipo de orden
+            <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+              {TIPOS_PEDIDO.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <label className="hce-etiqueta">
+            Descripción
+            <input
+              type="text"
+              value={form.descripcion}
+              onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
+              placeholder="Detalle de lo solicitado"
+              maxLength={500}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.urgente} onChange={(e) => setForm({ ...form, urgente: e.target.checked })} />
+            Urgente
+          </label>
+          <button
+            type="button"
+            onClick={add}
+            disabled={saving}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-800 px-3 py-2 text-sm font-medium text-white sm:justify-self-end"
+          >
+            <Plus size={16} /> {saving ? 'Agregando…' : 'Agregar orden'}
+          </button>
         </div>
       )}
     </div>

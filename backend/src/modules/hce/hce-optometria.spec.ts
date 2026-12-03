@@ -28,6 +28,7 @@ describe('HceService - Optometría', () => {
     mockPrisma = {
       consultaHCE: {
         findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -127,13 +128,14 @@ describe('HceService - Optometría', () => {
       id: 'consulta-1',
       firmada: false,
       motivoConsulta: 'Control visual',
-      enfermedadActual: null,
+      enfermedadActual: 'Visión borrosa al leer',
       tipoConsulta: 'Control',
       condicionConsulta: 'Subsecuente',
       formaConsulta: 'Presencial',
       tipoAtencion: 'Consulta externa',
       pacienteId: 'pac-1',
       especialistaId: 'esp-1',
+      createdAt: new Date(),
       updatedAt: new Date(),
       diagnosticos: [],
       prescripciones: [],
@@ -189,6 +191,12 @@ describe('HceService - Optometría', () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaFirma(true));
 
       await expect(service.firmarConsulta('consulta-1', 'incorrecta', 'user-1')).rejects.toThrow();
+      expect(mockPrisma.firma.create).not.toHaveBeenCalled();
+    });
+
+    it('exige Enfermedad actual si no hay consulta previa, incluso en Control', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue({ ...consultaFirma(false), enfermedadActual: '  ' });
+      await expect(service.firmarConsulta('consulta-1', 'secreta', 'user-1')).rejects.toThrow('Enfermedad actual');
       expect(mockPrisma.firma.create).not.toHaveBeenCalled();
     });
   });

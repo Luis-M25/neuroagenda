@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ROUTES } from '@/lib/routes';
-import { getEstadoCitaColor, cn, todayStr, addDaysStr, isValidDate, formatDateEs } from '@/lib/utils';
+import { getEstadoCitaColor, cn, todayStr, formatDate, formatDateEs } from '@/lib/utils';
 import { useEspecialistaDashboard } from '@/hooks/useEspecialistaDashboard';
 import Link from 'next/link';
 import {
@@ -12,45 +12,23 @@ import {
   XCircle,
   Activity,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Eye,
 } from 'lucide-react';
+import { FiltroFechasDashboard, type RangoDashboard } from '@/components/shared/FiltroFechasDashboard';
 
 export default function EspecialistaDashboard() {
-  const [selectedDate, setSelectedDate] = useState<string>(todayStr());
-  const [dateText, setDateText] = useState<string>(todayStr());
-
-  // Hook que maneja toda la lógica de citas y procesamiento de datos
-  const { data, loading } = useEspecialistaDashboard(selectedDate);
-
-  const handleDateInputChange = (value: string) => {
-    setSelectedDate(value);
-    setDateText(value);
-  };
-
-  const handleDateTextChange = (value: string) => {
-    setDateText(value);
-    if (isValidDate(value)) {
-      setSelectedDate(value);
-    }
-  };
-
-  const navigateDay = (dias: number) => {
-    const nueva = addDaysStr(selectedDate, dias);
-    setSelectedDate(nueva);
-    setDateText(nueva);
-  };
-
-  const goToday = () => {
+  const [rango, setRango] = useState<RangoDashboard>(() => {
     const hoy = todayStr();
-    setSelectedDate(hoy);
-    setDateText(hoy);
-  };
+    return { fechaInicio: hoy, fechaFin: hoy };
+  });
+  const [revision, setRevision] = useState(0);
+  const { fechaInicio, fechaFin } = rango;
+  const { data, loading, error, citasPeriodo } = useEspecialistaDashboard(fechaInicio, fechaFin, revision);
+  const variosDias = fechaInicio !== fechaFin;
 
   const mainCards = [
     {
-      label: 'Citas del día',
+      label: variosDias ? 'Citas del período' : 'Citas del día',
       value: data?.total ?? 0,
       icon: CalendarDays,
       iconBg: 'bg-primary-100',
@@ -86,87 +64,25 @@ export default function EspecialistaDashboard() {
     { label: 'Canceladas', valueKey: 'canceladas' as const, color: 'text-red-600', estado: 'CANCELADA' },
   ];
 
-  const totalCitas =
-    (data?.anteriores?.length ?? 0) +
-    (data?.enCurso?.length ?? 0) +
-    (data?.proximas?.length ?? 0);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">Mis Citas del Día</h1>
-          <p className="text-sm text-neutral-500 mt-1">Resumen de mis citas programadas</p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigateDay(-1)}
-              className="p-2 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-600 transition-colors"
-              aria-label="Día anterior"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <div className="flex items-center gap-2 px-3 py-2 bg-white border border-neutral-200 rounded-lg">
-              <CalendarDays size={16} className="text-primary-600" />
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => handleDateInputChange(e.target.value)}
-                className="text-sm font-medium text-neutral-700 outline-none bg-transparent"
-              />
-            </div>
-
-            <input
-              type="text"
-              value={dateText}
-              onChange={(e) => handleDateTextChange(e.target.value)}
-              placeholder="yyyy-mm-dd"
-              className={cn(
-                'w-32 px-3 py-2 text-sm font-medium border rounded-lg outline-none transition-colors',
-                isValidDate(dateText)
-                  ? 'border-neutral-200 text-neutral-700 bg-white'
-                  : 'border-danger-300 text-danger-600 bg-danger-50',
-              )}
-            />
-
-            <button
-              onClick={() => navigateDay(1)}
-              className="p-2 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-600 transition-colors"
-              aria-label="Día siguiente"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-
-          <button
-            onClick={goToday}
-            className="px-3 py-2 text-sm font-medium text-primary-600 bg-primary-50 hover:bg-primary-100 rounded-lg transition-colors"
-          >
-            Hoy
-          </button>
-        </div>
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">Mis citas</h1>
+        <p className="text-sm text-neutral-500 mt-1">
+          {formatDateEs(fechaInicio)}{variosDias && ` – ${formatDateEs(fechaFin)}`}
+        </p>
       </div>
-
-      <div className="text-sm font-medium text-neutral-700">
-        {formatDateEs(selectedDate)}
-        {data?.esHoy && (
-          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary-100 text-primary-600">
-            Hoy
-          </span>
-        )}
-      </div>
+      <FiltroFechasDashboard rango={rango} onChange={(nuevo) => {
+        setRango(nuevo);
+        setRevision((actual) => actual + 1);
+      }} />
+      {loading ? (
+        <div role="status" aria-label="Cargando citas" className="flex h-64 items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary-500" />
+        </div>
+      ) : error ? (
+        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulsa Filtrar para reintentar.</p>
+      ) : <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -230,15 +146,15 @@ export default function EspecialistaDashboard() {
         </div>
       )}
 
-      {/* Citas del día agrupadas por horario */}
-      {totalCitas === 0 ? (
+      {data.total === 0 ? (
         <div className="bg-white rounded-xl border border-neutral-100 shadow-sm p-12 text-center">
           <div className="w-14 h-14 rounded-2xl bg-neutral-50 flex items-center justify-center mx-auto mb-4">
             <CalendarDays className="w-7 h-7 text-neutral-300" />
           </div>
-          <p className="text-neutral-600 font-medium">No tienes citas programadas para este día</p>
-          <p className="text-sm text-neutral-500 mt-1">Selecciona otra fecha para ver tus citas</p>
+          <p className="text-neutral-600 font-medium">No tienes citas programadas en el período seleccionado</p>
         </div>
+      ) : variosDias ? (
+        <CitasSection title="Citas del período" icon={CalendarDays} citas={citasPeriodo} mostrarFecha />
       ) : (
         <div className="space-y-4">
           <CitasSection
@@ -263,6 +179,7 @@ export default function EspecialistaDashboard() {
           />
         </div>
       )}
+      </>}
     </div>
   );
 }
@@ -272,11 +189,13 @@ function CitasSection({
   icon: Icon,
   citas,
   highlight,
+  mostrarFecha,
 }: {
   title: string;
   icon: React.ElementType;
   citas: any[];
   highlight?: boolean;
+  mostrarFecha?: boolean;
 }) {
   if (!citas || citas.length === 0) return null;
 
@@ -302,7 +221,7 @@ function CitasSection({
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left bg-neutral-50">
-              <th className="px-4 sm:px-6 py-2.5 sm:py-3 font-semibold text-neutral-700 text-xs uppercase tracking-wider">Hora</th>
+              <th className="px-4 sm:px-6 py-2.5 sm:py-3 font-semibold text-neutral-700 text-xs uppercase tracking-wider">{mostrarFecha ? 'Fecha y hora' : 'Hora'}</th>
               <th className="px-4 sm:px-6 py-2.5 sm:py-3 font-semibold text-neutral-700 text-xs uppercase tracking-wider">Paciente</th>
               <th className="px-4 sm:px-6 py-2.5 sm:py-3 font-semibold text-neutral-700 text-xs uppercase tracking-wider">Estado</th>
               <th className="px-4 sm:px-6 py-2.5 sm:py-3 font-semibold text-neutral-700 text-xs uppercase tracking-wider">Motivo</th>
@@ -312,7 +231,9 @@ function CitasSection({
           <tbody>
             {citas.map((cita: any) => (
               <tr key={cita.id} className="border-t border-neutral-100 hover:bg-primary-50/50 transition-colors duration-100">
-                <td className="px-4 sm:px-6 py-3 sm:py-3.5 font-semibold text-neutral-800">{cita.horaInicio}</td>
+                <td className="px-4 sm:px-6 py-3 sm:py-3.5 font-semibold text-neutral-800">
+                  {mostrarFecha && <span className="block">{formatDate(cita.fecha)}</span>}{cita.horaInicio}
+                </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5 text-neutral-800">
                   {cita.paciente?.nombres} {cita.paciente?.apellidos}
                 </td>

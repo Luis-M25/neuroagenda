@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useReducer } from 'react';
 import { auditorApi } from '@/lib/api-client';
 import { cn, formatDate } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
@@ -10,11 +10,11 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import {
-  FileText, Search, Filter, CheckCircle, AlertTriangle,
-  X, Eye, ThumbsUp, MessageSquare, User, Stethoscope, Calendar,
+  FileText, Filter, CheckCircle, AlertTriangle,
+  Eye, ThumbsUp, MessageSquare, User, Stethoscope, Calendar,
   ChevronLeft, ChevronRight, BarChart3, History,
 } from 'lucide-react';
-
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 export default function AuditorDashboard() {
 
   const [tab, setTab] = useState<'lista' | 'detalle'>('lista');
@@ -31,6 +31,7 @@ export default function AuditorDashboard() {
   const [pagina, setPagina] = useState(1);
   const [total, setTotal] = useState(0);
   const [items, setItems] = useState<any[]>([]);
+  const [listaRevision, actualizarListaRevision] = useReducer((revision: number) => revision + 1, 0);
   const limite = 20;
 
   // Modal de revisión
@@ -39,14 +40,13 @@ export default function AuditorDashboard() {
   const [revisionObs, setRevisionObs] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const loadEstadisticas = useCallback(async () => {
-    try {
-      const data = await auditorApi.getEstadisticas();
-      setEstadisticas(data);
-    } catch {}
-  }, []);
+  const loadEstadisticas = useCallback(() => auditorApi.getEstadisticas().then(setEstadisticas).catch(() => {}), []);
+  useEffect(() => {
+    loadEstadisticas();
+    auditorApi.listarEspecialistas().then((data) => setEspecialistas(data || [])).catch((error) => toast.error(error.message));
+  }, [loadEstadisticas]);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     try {
       const params: Record<string, string> = {
@@ -54,31 +54,27 @@ export default function AuditorDashboard() {
         limite: String(limite),
       };
       if (filterEsp) params.especialistaId = filterEsp;
+      if (filterPaciente.trim()) params.q = filterPaciente.trim();
       if (filterEspecialidad) params.especialidad = filterEspecialidad;
       if (filterEstadoRev) params.estadoRevision = filterEstadoRev;
 
-      const [hcData, espData] = await Promise.all([
-        auditorApi.listarHc(params),
-        auditorApi.listarEspecialistas(),
-      ]);
+      const hcData = await auditorApi.listarHc(params, { signal });
+      if (signal.aborted) return;
       setItems(hcData.items || []);
       setTotal(hcData.total || 0);
-      setEspecialistas(espData || []);
     } catch (e: any) {
-      toast.error(e.message);
+      if (!signal.aborted) toast.error(e.message);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [filterEsp, filterEspecialidad, filterEstadoRev, pagina]);
+  }, [filterEsp, filterPaciente, filterEspecialidad, filterEstadoRev, pagina]);
 
   useEffect(() => {
-    loadData();
-    loadEstadisticas();
-  }, [loadData, loadEstadisticas]);
-
-  useEffect(() => {
-    if (tab === 'lista') loadData();
-  }, [loadData, tab]);
+    if (tab !== 'lista') return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => loadData(controller.signal), 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [loadData, tab, listaRevision]);
 
   const totalPaginas = Math.ceil(total / limite);
 
@@ -116,11 +112,6 @@ export default function AuditorDashboard() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleAplicarFiltros = () => {
-    setPagina(1);
-    loadData();
   };
 
   if (tab === 'detalle' && consultaActual) {
@@ -370,8 +361,8 @@ export default function AuditorDashboard() {
         </div>
 
         {showRevisionModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <Card className="w-full max-w-md p-6 mx-4">
+          <div className="hce-modal hce-textos-compactos">
+            <div className="hce-dialogo hce-dialogo-cuerpo" role="dialog" aria-label="Revisión de historia clínica">
               <h2 className="text-lg font-semibold text-neutral-900 mb-2">
                 {revisionEstado === 'REVISADO' ? 'Marcar como Revisado' : 'Marcar con Observaciones'}
               </h2>
@@ -384,7 +375,7 @@ export default function AuditorDashboard() {
                 <label className="block text-sm font-medium text-neutral-700 mb-1">
                   Observaciones {revisionEstado === 'REVISADO_CON_OBSERVACIONES' ? '(requerido)' : '(opcional)'}
                 </label>
-                <textarea
+                <TextoArea
                   value={revisionObs}
                   onChange={(e) => setRevisionObs(e.target.value)}
                   rows={3}
@@ -403,7 +394,7 @@ export default function AuditorDashboard() {
                   {saving ? 'Guardando...' : 'Confirmar'}
                 </Button>
               </div>
-            </Card>
+            </div>
           </div>
         )}
       </div>
@@ -468,6 +459,9 @@ export default function AuditorDashboard() {
 
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
+          <TextoInput aria-label="Buscar paciente" placeholder="Nombre, cédula o pasaporte..." value={filterPaciente}
+            onChange={(e) => { setFilterPaciente(e.target.value); setPagina(1); }}
+            className="flex-1 min-w-[200px] px-3 py-2 border border-neutral-200 rounded-lg text-sm" />
           <div className="flex-1 min-w-[200px]">
             <label className="block text-sm font-medium text-neutral-700 mb-1">Especialista</label>
             <select
@@ -507,7 +501,7 @@ export default function AuditorDashboard() {
               <option value="REVISADO_CON_OBSERVACIONES">Con observaciones</option>
             </select>
           </div>
-          <Button onClick={handleAplicarFiltros} size="sm">
+          <Button onClick={() => { setPagina(1); actualizarListaRevision(); }} size="sm">
             <Filter size={16} className="mr-1" />
             Filtrar
           </Button>

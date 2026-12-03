@@ -76,10 +76,10 @@ const emptyForm: EspecialistaForm = {
   colorCalendario: '#3B82F6',
   codigoAlfabetico: '',
 };
-
 export const GENERO_OPTS = ['MASCULINO', 'FEMENINO', 'OTRO'];
 export const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 export const ESTADO_CIVIL_OPTS = ['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'UNION_LIBRE'];
+export const DOMINIO_CORREO_INSTITUCIONAL = '@uleam.edu.ec';
 
 function joinFirst(...parts: Array<string | undefined | null>): string {
   return parts.filter((p) => !!p && String(p).trim().length > 0).map((p) => String(p).trim()).join(' ');
@@ -215,11 +215,11 @@ export const useEspecialistaForm = () => {
       validateField(name, value, !!editingId, newForm);
     }
   };
-
   const openCreate = () => {
     setEditingId(null);
     setForm({
       ...emptyForm,
+      emailInstitucional: DOMINIO_CORREO_INSTITUCIONAL,
       password: generatePassword(14),
     });
     setShowPassword(false);

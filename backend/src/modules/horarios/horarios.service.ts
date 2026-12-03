@@ -1,8 +1,17 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreateHorarioDto, BatchHorariosDto } from './dto/create-horario.dto';
 import { timeToMinutes, normalizeTime } from '../../common/utils/time.utils';
+import { DURACION_CITA_MINUTOS, exigirDuracionCita } from '../../common/utils/duracion-cita';
+import { ecDateRange } from '../../common/utils/date-ec.utils';
+import type { Prisma } from '@prisma/client';
+
+function validarBloque(horaInicio: string, horaFin: string) {
+  if (!(timeToMinutes(horaFin) - timeToMinutes(horaInicio) >= DURACION_CITA_MINUTOS)) {
+    throw new BadRequestException('El bloque debe permitir al menos una cita de 60 minutos');
+  }
+}
 
 @Injectable()
 export class HorariosService {
@@ -12,6 +21,8 @@ export class HorariosService {
   ) {}
 
   async create(dto: CreateHorarioDto, usuarioId: string) {
+    exigirDuracionCita(dto.duracionMinutos);
+    validarBloque(dto.horaInicio, dto.horaFin);
     const especialista = await this.prisma.especialista.findUnique({
       where: { id: dto.especialistaId },
     });
@@ -82,7 +93,9 @@ export class HorariosService {
     const data: any = {};
     if (dto.horaInicio) data.horaInicio = normalizeTime(dto.horaInicio);
     if (dto.horaFin) data.horaFin = normalizeTime(dto.horaFin);
-    if (dto.duracionMinutos) data.duracionMinutos = dto.duracionMinutos;
+    if (dto.duracionMinutos !== undefined) exigirDuracionCita(dto.duracionMinutos);
+    if (dto.horaInicio || dto.horaFin) validarBloque(data.horaInicio ?? horario.horaInicio, data.horaFin ?? horario.horaFin);
+    data.duracionMinutos = DURACION_CITA_MINUTOS;
     if (dto.observaciones !== undefined) data.observaciones = dto.observaciones;
     if (dto.diaSemana !== undefined) data.diaSemana = dto.diaSemana;
 
@@ -135,10 +148,14 @@ export class HorariosService {
   }
 
   async getAvailableSlots(especialistaId: string, fechaStr: string, pacienteId?: string, tienePasantes?: boolean, pasanteCedula?: string) {
-    const [y, m, d] = fechaStr.split('-').map(Number);
-    const year = y, month = m - 1, day = d;
-    const fecha = new Date(year, month, day);
-    const diaSemana = fecha.getDay();
+    const rango = ecDateRange(fechaStr);
+    const fecha = rango.gte;
+    const diaSemana = fecha.getUTCDay();
+    const citaOcupante: Prisma.CitaWhereInput = {
+      fecha: rango,
+      estado: { not: 'REAGENDADA' },
+      NOT: { estado: 'CANCELADA', slotLiberado: true },
+    };
     const feriado = await this.prisma.feriado.findUnique({
       where: { fecha: new Date(fechaStr) },
     });
@@ -175,11 +192,7 @@ export class HorariosService {
       where: {
         especialistaId,
         atendidaPorId: null,
-        fecha: {
-          gte: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()),
-          lt: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + 1),
-        },
-        NOT: { estado: 'CANCELADA', slotLiberado: true },
+        ...citaOcupante,
       },
       select: { horaInicio: true, horaFin: true },
     });
@@ -194,11 +207,7 @@ export class HorariosService {
         const citasPasante = await this.prisma.cita.findMany({
           where: {
             atendidaPorId: pasante.id,
-            fecha: {
-              gte: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()),
-              lt: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + 1),
-            },
-            NOT: { estado: 'CANCELADA', slotLiberado: true },
+            ...citaOcupante,
           },
           select: { horaInicio: true, horaFin: true },
         });
@@ -212,11 +221,7 @@ export class HorariosService {
     const citasPaciente = pacienteId ? await this.prisma.cita.findMany({
       where: {
         pacienteId,
-        fecha: {
-          gte: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()),
-          lt: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + 1),
-        },
-        NOT: { estado: 'CANCELADA', slotLiberado: true },
+        ...citaOcupante,
       },
       select: { horaInicio: true, horaFin: true },
     }) : [];
@@ -238,8 +243,8 @@ export class HorariosService {
       const startMinutes = timeToMinutes(horario.horaInicio);
       const endMinutes = timeToMinutes(horario.horaFin);
 
-      for (let m = startMinutes; m + (horario.duracionMinutos || 60) <= endMinutes; m += (horario.duracionMinutos || 60)) {
-        const slotDuration = horario.duracionMinutos || 60;
+      const slotDuration = DURACION_CITA_MINUTOS;
+      for (let m = startMinutes; m + slotDuration <= endMinutes; m += slotDuration) {
         const slotStart = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
         const slotEnd = `${String(Math.floor((m + slotDuration) / 60)).padStart(2, '0')}:${String((m + slotDuration) % 60).padStart(2, '0')}`;
         const slotStartMin = m;

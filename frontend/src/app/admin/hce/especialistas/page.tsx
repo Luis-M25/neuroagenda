@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { Search, Stethoscope } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function HceEspecialistasPage() {
   const [especialistas, setEspecialistas] = useState<any[]>([]);
@@ -35,7 +36,7 @@ export default function HceEspecialistasPage() {
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-        <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+        <TextoInput type="text" value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar especialista..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500" />
       </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -7,6 +8,7 @@ import { apiClient } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
 import { toast } from 'sonner';
 import { Search, User, ArrowLeft, CalendarDays } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 function calcEdad(fecha: string) {
   const hoy = new Date();
@@ -37,11 +39,7 @@ export default function HcePacientesPorEspecialistaPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const filtered = data.filter((d: any) => {
-    const p = d.paciente;
-    const full = `${p.nombres} ${p.apellidos} ${p.numeroIdentificacion}`.toLowerCase();
-    return full.includes(search.toLowerCase());
-  });
+  const filtered = data.filter((d: any) => coincidePersona(d.paciente, search));
 
   return (
     <div className="space-y-6">
@@ -55,7 +53,7 @@ export default function HcePacientesPorEspecialistaPage() {
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-        <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+        <TextoInput type="text" value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar paciente..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500" />
       </div>
 

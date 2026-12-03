@@ -17,12 +17,31 @@ const WARN_MISSING = [
 ];
 
 export function validateRequiredEnv(): void {
-  const missing: string[] = [];
+  const missing = REQUIRED_ENV.filter((key) => !process.env[key]?.trim());
+  if (missing.length > 0) {
+    throw new Error(`Variables de entorno requeridas faltantes: ${missing.join(', ')}.`);
+  }
+  if (process.env.NODE_ENV === 'production') {
+    const [jwt, refresh] = REQUIRED_ENV.map((key) => process.env[key]!.trim());
+    if ([jwt, refresh].some((secret) => secret.length < 32 || secret.startsWith('change-me-')) || jwt === refresh) {
+      throw new Error('JWT_SECRET y JWT_REFRESH_SECRET deben ser distintos, sin valores de ejemplo y de al menos 32 caracteres.');
+    }
+    if (!process.env.FRONTEND_URL?.trim() && !process.env.SOCKET_CORS_ORIGIN?.trim()) {
+      throw new Error('Configura FRONTEND_URL o SOCKET_CORS_ORIGIN para CORS en producción.');
+    }
+  }
 
-  for (const key of REQUIRED_ENV) {
-    if (!process.env[key]) {
-      missing.push(key);
-      logger.error(`Falta variable de entorno requerida: ${key}`);
+  for (const key of ['FRONTEND_URL', 'SOCKET_CORS_ORIGIN']) {
+    const value = process.env[key];
+    if (!value) continue;
+    let parsed: URL;
+    try {
+      parsed = new URL(value);
+    } catch {
+      throw new Error(`${key} debe ser un origen HTTP(S) válido.`);
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== value) {
+      throw new Error(`${key} debe ser un origen HTTP(S) sin ruta ni barra final.`);
     }
   }
 
@@ -34,13 +53,6 @@ export function validateRequiredEnv(): void {
 
   if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
     logger.warn('JWT_SECRET es muy corto. Se recomienda al menos 32 caracteres.');
-  }
-
-  if (missing.length > 0) {
-    throw new Error(
-      `Variables de entorno requeridas faltantes: ${missing.join(', ')}. ` +
-      'Configuralas en el archivo .env antes de iniciar la aplicacion.',
-    );
   }
 
   logger.log('Variables de entorno validadas correctamente');

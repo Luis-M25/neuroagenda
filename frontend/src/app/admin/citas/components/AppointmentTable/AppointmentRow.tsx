@@ -57,10 +57,11 @@ export default function AppointmentRow({
   return (
     <React.Fragment>
       <tr
+        role="row"
         className={cn('border-b transition-colors', estadoColorMap[cita.estado] || '', cita.estado === 'ATENDIDA' ? 'bg-neutral-50/60' : 'hover:bg-neutral-50')}
         onClick={() => onOpenDetail(cita)}
       >
-        <td className="p-3 truncate">
+        <td role="cell" data-label="Paciente" className="p-3">
           <div className="flex items-center gap-2 min-w-0">
             {cita.citaOrigenId && <span className="text-[10px] text-purple-500 bg-purple-50 px-1 rounded shrink-0">↳</span>}
             {isRecurrente && (
@@ -68,19 +69,19 @@ export default function AppointmentRow({
                 <ChevronRight size={14} className={cn('transition-transform text-neutral-400', isExpanded && 'rotate-90')} />
               </button>
             )}
-            <span className="font-medium text-neutral-900 truncate" title={`${cita.paciente?.nombres} ${cita.paciente?.apellidos}`}>
+            <span className="break-words font-medium text-neutral-900" title={`${cita.paciente?.nombres} ${cita.paciente?.apellidos}`}>
               {cita.paciente?.nombres} {cita.paciente?.apellidos}
             </span>
           </div>
         </td>
-        <td className="p-3 text-neutral-600 truncate" title={`${cita.especialista?.nombres} ${cita.especialista?.apellidos}`}>
+        <td role="cell" data-label="Especialista" className="p-3 text-neutral-600" title={`${cita.especialista?.nombres} ${cita.especialista?.apellidos}`}>
           {cita.especialista?.nombres} {cita.especialista?.apellidos}
         </td>
-        <td className="p-3 text-neutral-600 whitespace-nowrap font-mono text-xs">{cita.horaInicio}</td>
-        <td className="p-3 text-neutral-600 truncate" title={cita.especialidad}>{cita.especialidad}</td>
-        <td className="p-3 whitespace-nowrap">
+        <td role="cell" data-label="Hora" className="p-3 text-neutral-600 whitespace-nowrap font-mono text-xs">{cita.horaInicio}</td>
+        <td role="cell" data-label="Especialidad" className="p-3 text-neutral-600" title={cita.especialidad}>{cita.especialidad}</td>
+        <td role="cell" data-label="Estado" className="p-3">
           {isRecurrente ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', getEstadoCitaColor(cita.estado))}>
                 {ESTADOS_CITA.find((e) => e.value === cita.estado)?.label || cita.estado}
               </span>
@@ -90,7 +91,7 @@ export default function AppointmentRow({
               {cita.notasModificacion && <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 flex items-center gap-0.5"><RotateCcw size={9} /> Modificada</span>}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', getEstadoCitaColor(cita.estado))}>
                 {ESTADOS_CITA.find((e) => e.value === cita.estado)?.label || cita.estado}
               </span>
@@ -99,7 +100,7 @@ export default function AppointmentRow({
             </div>
           )}
         </td>
-        <td className="p-3 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
+        <td role="cell" data-wide="" className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
           <AppointmentActions
             cita={cita}
             isRecurrente={isRecurrente}
@@ -112,19 +113,19 @@ export default function AppointmentRow({
         </td>
       </tr>
       {isRecurrente && isExpanded && (
-        <tr>
-          <td colSpan={6} className="p-0 bg-purple-50/30">
-            <div className="px-6 py-4 space-y-2">
+        <tr role="row">
+          <td role="cell" data-wide="" colSpan={6} className="p-0 bg-purple-50/30">
+            <div className="space-y-2 px-2 py-3 sm:px-6 sm:py-4">
               <p className="text-xs font-semibold text-purple-700 mb-2">Citas derivadas — acciones individuales</p>
               {derivadas.map((d: any) => (
                 <div key={d.id} className={cn(
-                  'flex items-center gap-3 px-3 py-2 rounded-lg border text-sm',
+                   'flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border text-sm',
                   d.estado === 'ATENDIDA' ? 'bg-green-50 border-green-200' :
                   d.estado === 'CANCELADA' ? 'bg-red-50 border-red-200' :
                   d.estado === 'NO_ASISTIO' ? 'bg-orange-50 border-orange-200' :
                   'bg-white border-gray-200'
                 )}>
-                  <div className="flex-1 flex items-center gap-4">
+                   <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1">
                     <span className="font-semibold text-gray-800 min-w-[90px]">{formatDate(d.fecha)}</span>
                     <span className="text-gray-600 min-w-[60px]">{d.horaInicio}</span>
                     <span className={cn(

@@ -11,8 +11,8 @@ import PDFDocument from 'pdfkit';
 export const PAGE = { width: 595.28, height: 841.89 };
 
 export const LAYOUT = {
-  header: { x: 52.8, y: 54.1, width: 489.1, height: 34.6 },
-  footer: { x: 0, y: 773.6, width: 202.4, height: 67.6 },
+  header: { x: 72, y: 19.8, width: 462, height: 44 },
+  footer: { x: 72, y: 781.8, width: 171, height: 57.6 },
   devolucion: {
     left: 97.8,
     width: 412.5,
@@ -59,7 +59,7 @@ export function createPdf(options: {
 }
 
 export function drawInstitutionalHeader(doc: PDFKit.PDFDocument): void {
-  const asset = resolveAsset('membrete-instituto.jpeg');
+  const asset = resolveAsset('informe-membrete.png') ?? resolveAsset('membrete-instituto.jpeg');
   if (asset) {
     doc.image(asset, LAYOUT.header.x, LAYOUT.header.y, {
       width: LAYOUT.header.width,
@@ -78,7 +78,7 @@ export function drawInstitutionalHeader(doc: PDFKit.PDFDocument): void {
 }
 
 export function drawInstitutionalFooter(doc: PDFKit.PDFDocument): void {
-  const asset = resolveAsset('pie-instituto.png');
+  const asset = resolveAsset('informe-pie.png') ?? resolveAsset('pie-instituto.png');
   if (asset) {
     doc.image(asset, LAYOUT.footer.x, LAYOUT.footer.y, {
       width: LAYOUT.footer.width,
@@ -90,32 +90,21 @@ export function drawInstitutionalFooter(doc: PDFKit.PDFDocument): void {
     .font('Helvetica')
     .fontSize(8)
     .fillColor(MUTED_COLOR)
-    .text('Instituto de Neurociencias — Ecuador', LAYOUT.footer.x + 20, 800, {
-      width: LAYOUT.footer.width,
-      align: 'left',
-    });
+    .text('Instituto de Neurociencias — Ecuador', LAYOUT.footer.x, 800, { lineBreak: false });
 }
 
 /** Dibuja membrete y pie en la página actual. */
 export function drawInstitutionalPage(doc: PDFKit.PDFDocument): void {
+  const { x, y } = doc;
   drawInstitutionalHeader(doc);
   drawInstitutionalFooter(doc);
+  doc.x = x;
+  doc.y = y;
 }
 
 /** Repite membrete y pie en cada página nueva. */
 export function attachInstitutionalPage(doc: PDFKit.PDFDocument): void {
   doc.on('pageAdded', () => drawInstitutionalPage(doc));
-}
-
-export function savePdf(doc: PDFKit.PDFDocument, outputPath: string): Promise<string> {
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  return new Promise((resolve, reject) => {
-    const stream = fs.createWriteStream(outputPath);
-    stream.on('error', reject);
-    stream.on('finish', () => resolve(outputPath));
-    doc.pipe(stream);
-    doc.end();
-  });
 }
 
 // ── Formato de datos ───────────────────────────────────────────────
@@ -287,6 +276,29 @@ export function siNo(value: unknown): string {
 
 // ── Flujo de contenido para la Historia Clínica ────────────────────
 
+/** Fila de configuración de módulos HCE de una especialidad. */
+export interface ModuloHcePdf {
+  modulo: string;
+  habilitado: boolean;
+  orden?: number;
+}
+
+const MODULOS_HCE_COMPATIBLES = new Set(['historial_enfermedad', 'indicaciones', 'habitos']);
+
+/**
+ * Indica si un módulo debe imprimirse aunque no tenga datos. Sin configuración
+ * (especialidad aún sin filas) se mantiene el comportamiento histórico: todas
+ * las secciones disponibles. Un módulo explícitamente deshabilitado se omite,
+ * salvo que la consulta ya tenga datos: la HC nunca debe perder información.
+ */
+export function moduloHceActivo(modulos: ModuloHcePdf[] | undefined, key: string): boolean {
+  if (!modulos || modulos.length === 0) return true;
+  const fila = modulos.find((m) => m.modulo === key);
+  if (fila) return fila.habilitado;
+  const tieneConsulta = modulos.find((m) => m.modulo === 'consulta')?.habilitado ?? false;
+  return tieneConsulta && MODULOS_HCE_COMPATIBLES.has(key);
+}
+
 export interface PdfFlow {
   doc: PDFKit.PDFDocument;
   x: number;
@@ -445,7 +457,7 @@ export function flowTable(
     flow.y += rowHeight;
   };
 
-  drawHeader();
+  let encabezado = false;
 
   rows.forEach((row) => {
     doc.font('Helvetica').fontSize(fontSize);
@@ -459,9 +471,18 @@ export function flowTable(
       rowHeight = Math.max(rowHeight, height + pad * 2 + 1);
     });
 
-    if (flow.y + rowHeight > flow.bottom) {
+    if (rowHeight + 15 > flow.bottom - flow.top) {
+      flowParagraph(flow, row.map((cell, index) => `${columns[index].label}: ${toText(cell) || '—'}`).join('\n'));
+      encabezado = false;
+      return;
+    }
+    if (flow.y + rowHeight + (encabezado ? 0 : 15) > flow.bottom) {
       flowNewPage(flow);
+      encabezado = false;
+    }
+    if (!encabezado) {
       drawHeader();
+      encabezado = true;
     }
 
     let cellX = x;

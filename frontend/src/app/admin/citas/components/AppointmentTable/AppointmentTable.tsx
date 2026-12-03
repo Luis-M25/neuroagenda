@@ -72,7 +72,7 @@ export default function AppointmentTable({
               <span className="text-xs text-primary-500 ml-auto">{group.items.length} cita{group.items.length !== 1 ? 's' : ''}</span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm table-fixed">
+              <table className="responsive-list-table w-full text-sm" role="table" aria-label={`Citas: ${group.label}`}>
                 <colgroup>
                   <col className="w-[22%]" />
                   <col className="w-[19%]" />
@@ -81,8 +81,8 @@ export default function AppointmentTable({
                   <col className="w-[15%]" />
                   <col className="w-[13%]" />
                 </colgroup>
-                <thead>
-                  <tr className="text-left text-neutral-400 border-b bg-neutral-50/50">
+                <thead role="rowgroup">
+                  <tr role="row" className="text-left text-neutral-600 border-b bg-neutral-50/50">
                     <th className="p-3 font-medium text-xs uppercase tracking-wider">Paciente</th>
                     <th className="p-3 font-medium text-xs uppercase tracking-wider">Especialista</th>
                     <th className="p-3 font-medium text-xs uppercase tracking-wider">Hora</th>
@@ -91,7 +91,7 @@ export default function AppointmentTable({
                     <th className="p-3 font-medium text-xs uppercase tracking-wider text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {group.items.map((c: any) => (
                     <AppointmentRow
                       key={c.id}

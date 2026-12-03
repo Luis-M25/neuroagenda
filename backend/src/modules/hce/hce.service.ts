@@ -1,13 +1,19 @@
 import { buildRecetaPdf } from './receta-pdf.builder';
+import { emitirRecetaUnica } from './emision-receta';
+import type { Prisma } from '@prisma/client';
+import { resolverMedicamentosReceta } from './receta-medicamentos';
 import {
   buildDevolucionOptometriaPdf,
-  buildHistoriaClinicaOptometriaPdf,
+  buildHistoriaClinicaPdf,
+  optometriaConsultaInclude,
 } from './optometry-pdf.builder';
-import { esOptometria } from './optometry-pdf.utils';
+import { attachInstitutionalPage, createPdf, drawInstitutionalPage } from './optometry-pdf.utils';
 import { HceCierreService } from './hce-cierre.service';
+import { ModulosFuncionalesUnificadosService } from './modulos-funcionales-unificados.service';
+import { validarDatosConsulta, validarEnfermedadActual } from './hce-consulta.validation';
+import { actualizarConsultaConHistorial, consultarHistorialEnfermedadActual } from './historial-enfermedad-actual';
 import {
-  assertPuedeVerPaciente,
-  assertPuedeDescargarConsulta,
+  assertPuedeVerPaciente, assertPuedeDescargarConsulta, bloquearConsultaEditable,
   filtrarConsulta,
   filtrarHistorial,
 } from './hce-access.policy';
@@ -40,37 +46,8 @@ import { SaveOptometriaDto } from './dto/optometria.dto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID, createHash } from 'crypto';
-import PDFDocument from 'pdfkit';
-
-export const MODULOS_HCE = [
-  { key: 'consulta', label: 'Consulta', orden: 0 },
-  { key: 'antecedentes', label: 'Antecedentes', orden: 1 },
-  { key: 'alergias', label: 'Alergias', orden: 2 },
-  { key: 'signos_vitales', label: 'Signos Vitales', orden: 3 },
-  { key: 'examen_fisico', label: 'Examen Físico', orden: 4 },
-  { key: 'diagnosticos', label: 'Diagnósticos', orden: 5 },
-  { key: 'examenes', label: 'Exámenes', orden: 6 },
-  { key: 'pedidos', label: 'Pedidos', orden: 7 },
-  { key: 'prescripcion', label: 'Receta', orden: 8 },
-  { key: 'tratamiento', label: 'Tratamiento', orden: 9 },
-  { key: 'evolucion', label: 'Evolución', orden: 10 },
-  { key: 'vacunas', label: 'Vacunas', orden: 11 },
-  { key: 'consentimientos', label: 'Consentimientos', orden: 12 },
-  { key: 'proxima_cita', label: 'Próxima Cita', orden: 13 },
-  { key: 'observaciones', label: 'Observaciones', orden: 14 },
-  { key: 'motivo_consulta', label: 'Motivo de Consulta', orden: 15 },
-  { key: 'datos_generales', label: 'Datos Generales', orden: 16 },
-  { key: 'historial_enfermedad', label: 'Enfermedad Actual', orden: 17 },
-  { key: 'eval_neuroconductual', label: 'Evaluación Neuroconductual', orden: 18 },
-  { key: 'eval_neuropsicometrica', label: 'Evaluación Neuropsicométrica', orden: 19 },
-  { key: 'diagnostico_discusion', label: 'Diagnóstico - Discusión Diagnóstica', orden: 20 },
-  { key: 'optometria', label: 'Historia Clínica Optometría', orden: 21 },
-  { key: 'indicaciones', label: 'Indicaciones', orden: 22 },
-  { key: 'ocupacion_escolaridad', label: 'Ocupación, Escolaridad y Responsables del Cuidado', orden: 23 },
-  { key: 'actividad_funcional', label: 'Actividad y Funcionalidad', orden: 24 },
-  { key: 'ocupacion_escolaridad_nino', label: 'Ocupación, Escolaridad y Responsables del Cuidado (Niño)', orden: 25 },
-  { key: 'actividad_funcional_nino', label: 'Actividad y Funcionalidad (Niño)', orden: 26 },
-];
+import { MODULOS_HCE, MODULOS_OBLIGATORIOS, MODULO_DIAGNOSTICO, MODULO_DISCUSION_ANTERIOR, modulosConfiguradosHce, momentoDiagnosticoUnificado } from './modulos-hce';
+import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 
 // ── Módulos HCE de la especialidad Neuropsicología (orden de pestañas) ──
 export const MODULOS_NEUROPSICOLOGIA = [
@@ -247,10 +224,6 @@ export class HceService {
       paciente: { select: { id: true, nombres: true, apellidos: true, numeroIdentificacion: true } },
     };
 
-    if (['consulta', 'antecedentes', 'alergias', 'examen_fisico', 'tratamiento', 'observaciones', 'proxima_cita'].includes(modulo)) {
-      // Datos propios de la consulta
-    }
-    if (modulo === 'diagnosticos') includeMap.diagnosticos = true;
     if (modulo === 'prescripcion') includeMap.prescripciones = true;
     if (modulo === 'evolucion') includeMap.evoluciones = true;
     if (modulo === 'pedidos') includeMap.pedidos = true;
@@ -259,7 +232,7 @@ export class HceService {
     if (modulo === 'eval_neuroconductual') includeMap.evaluacionNeuroconductual = true;
     if (modulo === 'eval_neuropsicometrica') includeMap.evaluacionNeuropsicometrica = true;
     if (modulo === 'optometria') includeMap.optometriaInforme = true;
-    if (modulo === 'diagnostico_discusion') {
+    if (modulo === MODULO_DIAGNOSTICO || modulo === MODULO_DISCUSION_ANTERIOR) {
       includeMap.diagnosticos = true;
       includeMap.discusionDiagnostica = true;
     }
@@ -277,8 +250,9 @@ export class HceService {
         case 'consulta': return !!c.motivoConsulta;
         case 'motivo_consulta': return !!c.motivoConsulta;
         case 'historial_enfermedad': return !!c.enfermedadActual;
-        case 'diagnosticos': return c.diagnosticos?.length > 0;
-        case 'diagnostico_discusion': return c.diagnosticos?.length > 0 || !!(c as any).discusionDiagnostica;
+        case 'evaluacion': return !!c.evaluacionClinica;
+        case MODULO_DIAGNOSTICO:
+        case MODULO_DISCUSION_ANTERIOR: return c.diagnosticos?.length > 0 || !!c.discusionDiagnostica;
         case 'eval_neuroconductual': return !!(c as any).evaluacionNeuroconductual;
         case 'eval_neuropsicometrica': return !!(c as any).evaluacionNeuropsicometrica;
         case 'optometria': return !!(c as any).optometriaInforme;
@@ -327,7 +301,41 @@ export class HceService {
     });
     if (!consulta) throw new NotFoundException('Consulta no encontrada');
 
-    return filtrarConsulta(consulta, userId, userRol);
+    const resultado = filtrarConsulta(consulta, userId, userRol);
+    if (userRol === 'ESPECIALISTA') {
+      const [previa, enfermedad, historialEnfermedadActual] = await Promise.all([
+        this.tieneConsultaPrevia(consulta),
+        !consulta.firmada && !consulta.enfermedadActual?.trim() ? this.enfermedadActualPrevia(consulta) : null,
+        consultarHistorialEnfermedadActual(this.prisma, consulta.id),
+      ]);
+      Object.assign(resultado, { tieneConsultaPrevia: previa, enfermedadActualPrevia: enfermedad, historialEnfermedadActual });
+    }
+    return resultado;
+  }
+
+  private async tieneConsultaPrevia(consulta: { pacienteId: string; createdAt: Date }) {
+    return !!await this.prisma.consultaHCE.findFirst({
+      where: { pacienteId: consulta.pacienteId, createdAt: { lt: consulta.createdAt } },
+      select: { id: true },
+    });
+  }
+
+  private async enfermedadActualPrevia(consulta: { id: string; pacienteId: string; especialistaId: string; especialista: { especialidad: string }; cita?: { fecha: Date; horaInicio: string } | null; createdAt: Date }) {
+    const especialidad = consulta.especialista.especialidad;
+    const cita = consulta.cita;
+    const previa = await this.prisma.consultaHCE.findFirst({
+      where: { id: { not: consulta.id }, pacienteId: consulta.pacienteId,
+        ...(especialidad ? { especialista: { especialidad } } : { especialistaId: consulta.especialistaId }),
+        OR: cita ? [
+          { cita: { fecha: { lt: cita.fecha } } },
+          { cita: { fecha: cita.fecha, horaInicio: { lt: cita.horaInicio } } },
+          { citaId: null, createdAt: { lt: consulta.createdAt } },
+        ] : [{ createdAt: { lt: consulta.createdAt } }],
+        AND: [{ enfermedadActual: { not: null } }, { enfermedadActual: { not: '' } }] },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { enfermedadActual: true },
+    });
+    return previa?.enfermedadActual?.trim() || null;
   }
 
   // ── Admin: módulos de una especialidad (busca por especialista o directo por nombre) ──
@@ -339,61 +347,31 @@ export class HceService {
     const esp = await this.prisma.especialista.findUnique({ where: { id: especialistaId } });
     if (!esp) throw new NotFoundException('Especialista no encontrado');
 
-    const existing = await this.prisma.especialidadModuloHCE.findMany({
-      where: { especialidad: esp.especialidad },
-    });
-
-    if (existing.length === 0) {
-      await this.prisma.especialidadModuloHCE.createMany({
-        data: MODULOS_HCE.map(m => ({
-          especialidad: esp.especialidad,
-          modulo: m.key,
-          habilitado: false,
-          orden: m.orden,
-        })),
-      });
-      return MODULOS_HCE
-        .map(m => ({ modulo: m.key, habilitado: false, label: m.label, orden: m.orden, configurado: true }))
-        .sort((a, b) => a.orden - b.orden);
-    }
-
-    return MODULOS_HCE.map(m => {
-      const mod = existing.find(e => e.modulo === m.key);
-      const tieneConsulta = existing.find(e => e.modulo === 'consulta')?.habilitado ?? false;
-      // Compatibilidad: módulos que antes eran parte del flujo estándar se muestran
-      // habilitados si la especialidad no tiene fila propia (un false explícito se respeta).
-      const habilitado = mod
-        ? mod.habilitado
-        : (['historial_enfermedad', 'indicaciones'].includes(m.key) && tieneConsulta);
-      return { modulo: m.key, habilitado, label: m.label, orden: mod?.orden ?? m.orden, configurado: !!mod };
-    }).sort((a, b) => a.orden - b.orden);
+    return modulosConfiguradosHce(await this.inicializarModulos(esp.especialidad));
   }
 
   // ── Admin: actualizar módulos de una especialidad ──
   async updateModulos(especialidad: string, dto: UpdateModulosDto) {
-    for (const m of dto.modulos) {
-      await this.prisma.especialidadModuloHCE.upsert({
-        where: { especialidad_modulo: { especialidad, modulo: m.modulo } },
-        update: { habilitado: m.habilitado, orden: m.orden ?? MODULOS_HCE.findIndex(x => x.key === m.modulo) },
-        create: {
-          especialidad,
-          modulo: m.modulo,
-          habilitado: m.habilitado,
-          orden: m.orden ?? MODULOS_HCE.findIndex(x => x.key === m.modulo),
-        },
-      });
-    }
-
-    const modulos = await this.prisma.especialidadModuloHCE.findMany({
-      where: { especialidad },
+    return this.prisma.$transaction(async (tx) => {
+      const cambios = new Map(dto.modulos.map((m) => [m.modulo, m]));
+      const diagnostico = cambios.get(MODULO_DIAGNOSTICO) ?? cambios.get(MODULO_DISCUSION_ANTERIOR);
+      cambios.delete(MODULO_DISCUSION_ANTERIOR);
+      if (diagnostico) cambios.set(MODULO_DIAGNOSTICO, { ...diagnostico, modulo: MODULO_DIAGNOSTICO });
+      MODULOS_OBLIGATORIOS.forEach((modulo, orden) => cambios.set(modulo, { modulo, habilitado: true, orden }));
+      for (const { modulo, orden, habilitado } of cambios.values()) {
+        const valores = { habilitado, orden: orden ?? MODULOS_HCE.findIndex((m) => m.key === modulo) };
+        const momento = MODULOS_OBLIGATORIOS.some((fijo) => fijo === modulo) ? { momento: 'SIEMPRE' } :
+          modulo === MODULO_DIAGNOSTICO ? { momento: await momentoDiagnosticoUnificado(tx, especialidad) } : {};
+        await tx.especialidadModuloHCE.upsert({
+          where: { especialidad_modulo: { especialidad, modulo } },
+          update: { ...valores, ...momento },
+          create: { especialidad, modulo, ...valores, ...momento },
+        });
+      }
+      return modulosConfiguradosHce(await tx.especialidadModuloHCE.findMany({ where: { especialidad } }));
     });
-    return MODULOS_HCE.map(m => {
-      const mod = modulos.find(e => e.modulo === m.key);
-      return { modulo: m.key, habilitado: mod?.habilitado || false, label: m.label, orden: mod?.orden ?? m.orden };
-    }).sort((a, b) => a.orden - b.orden);
   }
 
-  // ── Admin: listar todas las especialidades con sus módulos ──
   async getEspecialidadesModulos() {
     const especialidades = await this.prisma.especialidad.findMany({
       orderBy: { nombre: 'asc' },
@@ -404,21 +382,7 @@ export class HceService {
       const modulos = await this.prisma.especialidadModuloHCE.findMany({
         where: { especialidad: esp.nombre },
       });
-      const tieneConsulta = modulos.find(e => e.modulo === 'consulta')?.habilitado ?? false;
-      result.push({
-        especialidad: esp.nombre,
-        modulos: MODULOS_HCE.map(m => {
-          const mod = modulos.find(e => e.modulo === m.key);
-          // Compatibilidad: "Enfermedad actual" e "Indicaciones" antes formaban parte
-          // del flujo estándar (Consulta / siempre visibles). Si la especialidad ya tiene
-          // Consulta pero no una fila propia del módulo, se muestran habilitados por
-          // defecto (una fila explícita false sí se respeta).
-          const habilitado = mod
-            ? mod.habilitado
-            : (['historial_enfermedad', 'indicaciones'].includes(m.key) && tieneConsulta);
-          return { modulo: m.key, label: m.label, orden: mod?.orden ?? m.orden, habilitado };
-        }).sort((a, b) => a.orden - b.orden),
-      });
+      result.push({ especialidad: esp.nombre, modulos: modulosConfiguradosHce(modulos) });
     }
     return result;
   }
@@ -446,7 +410,7 @@ export class HceService {
         where: { citaId: dto.citaId },
       });
       if (existing) {
-        return this.getConsulta(existing.id);
+        return { ...await this.getConsulta(existing.id), tieneConsultaPrevia: await this.tieneConsultaPrevia(existing) };
       }
     }
     // Numeración secuencial por (paciente + especialista): #001, #002, ...
@@ -466,7 +430,7 @@ export class HceService {
         tratamientosPrevios: dto.tratamientosPrevios,
       },
     });
-    return consulta;
+    return { ...consulta, tieneConsultaPrevia: await this.tieneConsultaPrevia(consulta) };
   }
 
   async updateConsulta(id: string, data: UpdateConsultaDto, userId?: string, userRol?: string) {
@@ -475,63 +439,13 @@ export class HceService {
       throw new ConflictException({ code: 'HC_CERRADA', message: 'La consulta ya fue firmada y no se puede modificar' });
     }
     await this.assertTitularConsulta(consulta, userId, userRol);
-    const camposConsulta = ['tipoConsulta', 'condicionConsulta', 'formaConsulta', 'tipoAtencion'] as const;
-    if (camposConsulta.some((campo) => data[campo] !== undefined)) {
-      this.validarDatosConsulta({ ...consulta, ...data });
-    }
-    const actualizada = await this.prisma.consultaHCE.updateMany({ where: { id, firmada: false, updatedAt: consulta.updatedAt }, data });
-    if (!actualizada.count) throw new ConflictException('La consulta se cerró o cambió. Recárgala antes de editar.');
+    const camposConsulta = ['tipoConsulta', 'condicionConsulta', 'formaConsulta', 'tipoAtencion', 'motivoConsulta'] as const;
+    const cambiaDatosConsulta = camposConsulta.some((campo) => data[campo] !== undefined);
+    if (cambiaDatosConsulta) validarDatosConsulta({ ...consulta, ...data });
+    if (data.enfermedadActual !== undefined) validarEnfermedadActual(data);
+    if (typeof data.enfermedadActual === 'string') data = { ...data, enfermedadActual: data.enfermedadActual.trim() };
+    await actualizarConsultaConHistorial(this.prisma, consulta, data, userId);
     return this.getConsulta(id, userId, userRol);
-  }
-
-  private validarDatosConsulta(data: {
-    tipoConsulta?: string | null;
-    condicionConsulta?: string | null;
-    formaConsulta?: string | null;
-    tipoAtencion?: string | null;
-  }) {
-    const tipoConsulta = data.tipoConsulta?.trim() || '';
-    const condicionConsulta = data.condicionConsulta?.trim() || '';
-    const formaConsulta = data.formaConsulta?.trim() || '';
-    const tipoAtencion = data.tipoAtencion?.trim() || '';
-
-    const faltantes: string[] = [];
-    if (!tipoConsulta) faltantes.push('tipo de consulta');
-    if (!condicionConsulta) faltantes.push('condición');
-    if (!formaConsulta) faltantes.push('forma');
-    if (!tipoAtencion) faltantes.push('tipo de atención');
-    if (faltantes.length > 0) {
-      throw new BadRequestException(`Complete los datos de la consulta: ${faltantes.join(', ')}`);
-    }
-
-    if (!['Llamada telefónica', 'Evaluación', 'Tratamiento', 'Control'].includes(tipoConsulta)) {
-      throw new BadRequestException('Tipo de consulta no válido');
-    }
-    if (!['Primera vez', 'Subsecuente'].includes(condicionConsulta)) {
-      throw new BadRequestException('Condición de consulta no válida');
-    }
-    if (!['Presencial', 'Virtual'].includes(formaConsulta)) {
-      throw new BadRequestException('Forma de consulta no válida');
-    }
-    if (!['Consulta externa', 'Emergencia', 'Hospitalizacion', 'Domiciliaria'].includes(tipoAtencion)) {
-      throw new BadRequestException('Tipo de atención no válido');
-    }
-
-    if (tipoConsulta === 'Llamada telefónica' && formaConsulta !== 'Virtual') {
-      throw new BadRequestException('Una llamada telefónica debe registrarse con forma Virtual');
-    }
-    if (tipoConsulta === 'Llamada telefónica' && tipoAtencion !== 'Consulta externa') {
-      throw new BadRequestException('Una llamada telefónica solo puede ser de tipo Consulta externa');
-    }
-    if (formaConsulta === 'Virtual' && tipoAtencion !== 'Consulta externa') {
-      throw new BadRequestException('Una atención virtual solo puede ser de tipo Consulta externa');
-    }
-    if (
-      ['Emergencia', 'Hospitalizacion', 'Domiciliaria'].includes(tipoAtencion)
-      && formaConsulta !== 'Presencial'
-    ) {
-      throw new BadRequestException('Emergencia, Hospitalización y Domiciliaria requieren forma Presencial');
-    }
   }
 
   async firmarConsulta(id: string, password: string, userId: string) {
@@ -541,7 +455,7 @@ export class HceService {
         especialista: { include: { usuario: { select: { id: true, passwordHash: true } } } },
         diagnosticos: true,
         prescripciones: true,
-        paciente: true,
+        paciente: true, historiaFamiliar: true, evaluacionEspecializada: true,
         evaluacionNeuroconductual: true,
         evaluacionNeuropsicometrica: true,
         discusionDiagnostica: true,
@@ -569,14 +483,17 @@ export class HceService {
     const ok = await bcrypt.compare(password, passwordHash);
     if (!ok) throw new UnauthorizedException('Contrasena incorrecta');
 
-    this.validarDatosConsulta(consulta);
+    validarDatosConsulta(consulta);
+    validarEnfermedadActual(consulta);
 
     const snapshot = JSON.stringify({
       id: consulta.id,
       motivoConsulta: consulta.motivoConsulta,
       enfermedadActual: consulta.enfermedadActual,
-      diagnosticos: consulta.diagnosticos,
-      prescripciones: consulta.prescripciones,
+      evaluacionClinica: consulta.evaluacionClinica,
+      observaciones: consulta.observaciones,
+      diagnosticos: consulta.diagnosticos, prescripciones: consulta.prescripciones,
+      historiaFamiliar: consulta.historiaFamiliar, evaluacionEspecializada: consulta.evaluacionEspecializada?.datos,
       evaluacionNeuroconductual: (consulta as any).evaluacionNeuroconductual ?? null,
       evaluacionNeuropsicometrica: (consulta as any).evaluacionNeuropsicometrica ?? null,
       discusionDiagnostica: (consulta as any).discusionDiagnostica ?? null,
@@ -711,21 +628,17 @@ export class HceService {
     const fechaEmision = new Date().toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
 
     return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ size: 'A4', margin: 60 });
+      const doc = createPdf({ margins: { top: 98, bottom: 78, left: 60, right: 60 } });
+      attachInstitutionalPage(doc);
+      drawInstitutionalPage(doc);
       const stream = fs.createWriteStream(pdfPath);
       doc.pipe(stream);
 
-      // Membrete
-      doc.fontSize(16).text('Instituto de Neurociencias — Ecuador', { align: 'center' });
-      doc.moveDown(0.3);
-      doc.fontSize(9).fillColor('#666666').text('Dirección: Quito, Ecuador | Teléfono: (02) 000-0000', { align: 'center' });
-      doc.moveDown(1.5);
-
-      doc.fillColor('#000000').fontSize(15).text('CERTIFICADO MÉDICO DE ASISTENCIA', { align: 'center', underline: true });
+      doc.font('Helvetica-Bold').fillColor('#1f4e79').fontSize(15).text('CERTIFICADO MÉDICO DE ASISTENCIA', { align: 'center' });
       doc.moveDown(1.5);
 
       // Cuerpo
-      doc.fontSize(11).text(
+      doc.font('Helvetica').fillColor('#111111').fontSize(11).text(
         `El suscrito, Dr./Dra. ${espNombre}, especialista en ${esp.especialidad || 'Medicina'}, ` +
         `CERTIFICA que el/la paciente ${pacienteNombre}, identificado(a) con cédula N.° ${consulta.paciente.numeroIdentificacion}, ` +
         `asistió a consulta médica el día ${fechaCita}${horaCita ? ` a las ${horaCita}` : ''}.`,
@@ -878,33 +791,7 @@ export class HceService {
   private async generateConsultaPdf(consultaId: string): Promise<string> {
     const consulta = await this.prisma.consultaHCE.findUnique({
       where: { id: consultaId },
-      include: {
-        paciente: {
-          include: {
-            antecedentes: {
-              where: { activo: true },
-              orderBy: [{ ambito: 'asc' }, { fecha: 'desc' }],
-            },
-            historialAlergias: { where: { activa: true } },
-            habitos: true,
-          },
-        },
-        especialista: true,
-        cita: { select: { fecha: true, horaInicio: true, horaFin: true, lugar: true } },
-        diagnosticos: true,
-        prescripciones: true,
-        evoluciones: true,
-        pedidos: true,
-        examenes: true,
-        indicaciones: true,
-        signosVitales: { orderBy: { createdAt: 'desc' } },
-        firmas: { where: { tipo: 'CIERRE_HC' }, orderBy: { fechaFirma: 'desc' }, take: 1 },
-        evaluacionNeuroconductual: true,
-        evaluacionNeuropsicometrica: true,
-        discusionDiagnostica: true,
-        planTratamiento: { include: { objetivos: { orderBy: { numero: 'asc' } } } },
-        optometriaInforme: true,
-      },
+      include: optometriaConsultaInclude,
     });
     if (!consulta) throw new NotFoundException('Consulta no encontrada');
 
@@ -912,192 +799,9 @@ export class HceService {
     if (!fs.existsSync(pdfDir)) fs.mkdirSync(pdfDir, { recursive: true });
     const pdfPath = path.join(pdfDir, `${consultaId}.pdf`);
 
-    // Optometría: Historia Clínica completa con el formato institucional.
-    // El resto de especialidades conserva el PDF genérico.
-    if (esOptometria(consulta.especialista?.especialidad)) {
-      return buildHistoriaClinicaOptometriaPdf(
-        { consulta, hashDocumento: consulta.firmas[0]?.hashDocumento },
-        pdfPath,
-      );
-    }
-
-    return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ size: 'A4', margin: 50 });
-      const stream = fs.createWriteStream(pdfPath);
-      doc.pipe(stream);
-
-      doc.fontSize(18).text('Historia Clinica Electronica', { align: 'center' });
-      doc.moveDown(0.5);
-      doc.fontSize(12).text(`Instituto de Neurociencias — Ecuador`, { align: 'center' });
-      if (consulta.numeroConsulta) {
-        doc.fontSize(11).text(`Consulta #${String(consulta.numeroConsulta).padStart(3, '0')}`, { align: 'center' });
-      }
-      doc.moveDown(1);
-
-      doc.fontSize(10);
-      doc.text(`Paciente: ${consulta.paciente.nombres} ${consulta.paciente.apellidos}`);
-      doc.text(`Identificacion: ${consulta.paciente.numeroIdentificacion}`);
-      doc.text(`Especialista: ${consulta.especialista.primerNombre || ''} ${consulta.especialista.primerApellido || ''}`);
-      doc.text(`Especialidad: ${consulta.especialista.especialidad || ''}`);
-      const firma = consulta.firmas[0];
-      if (firma) doc.text(`Firmado: ${new Date(firma.fechaFirma).toLocaleString('es-EC')}`);
-      doc.moveDown(1);
-
-      doc.fontSize(12).text('Datos de la Consulta', { underline: true });
-      doc.moveDown(0.5);
-      doc.fontSize(10);
-      if (consulta.tipoConsulta) doc.text(`Tipo de consulta: ${consulta.tipoConsulta}`);
-      if (consulta.condicionConsulta) doc.text(`Condicion: ${consulta.condicionConsulta}`);
-      if (consulta.formaConsulta) doc.text(`Forma: ${consulta.formaConsulta}`);
-      if (consulta.tipoAtencion) doc.text(`Tipo de atencion: ${consulta.tipoAtencion}`);
-      doc.text(`Motivo de consulta: ${consulta.motivoConsulta || '—'}`);
-      doc.text(`Enfermedad actual: ${consulta.enfermedadActual || '—'}`);
-      doc.moveDown(0.5);
-
-      if (consulta.signosVitales.length > 0) {
-        doc.fontSize(12).text('Signos Vitales', { underline: true });
-        doc.moveDown(0.3);
-        doc.fontSize(10);
-        const sv = consulta.signosVitales[0];
-        doc.text(`PA: ${sv.presionArterial || '—'} | FC: ${sv.frecuenciaCardiaca || '—'} | Temp: ${sv.temperatura || '—'} | SpO2: ${sv.saturacionOxigeno || '—'}%`);
-        doc.text(`Peso: ${sv.peso || '—'} | Talla: ${sv.talla || '—'} | Dolor EVA: ${sv.dolorEVA || '—'}`);
-        doc.moveDown(0.5);
-      }
-
-      if (consulta.diagnosticos.length > 0) {
-        doc.fontSize(12).text('Diagnosticos', { underline: true });
-        doc.moveDown(0.3);
-        consulta.diagnosticos.forEach((d) => {
-          const estado = d.estado === 'PRESUNTIVO' ? ' (presuntivo)' : '';
-          doc.fontSize(10).text(`${d.sistema || 'CIE10'} ${d.codigo || d.codigoCIE10}: ${d.descripcion}${estado}`);
-        });
-        doc.moveDown(0.5);
-      }
-
-      if (consulta.prescripciones.length > 0) {
-        doc.fontSize(12).text('Prescripciones', { underline: true });
-        doc.moveDown(0.3);
-        consulta.prescripciones.forEach((p) => {
-          doc.fontSize(10).text(`${p.medicamento} — ${p.dosis} ${p.via || ''}, ${p.frecuencia}, ${p.duracion || ''}`);
-          if (p.indicaciones) doc.text(`  Indicaciones: ${p.indicaciones}`);
-        });
-        doc.moveDown(0.5);
-      }
-
-      if (consulta.evoluciones.length > 0) {
-        doc.fontSize(12).text('Evolucion', { underline: true });
-        doc.moveDown(0.3);
-        consulta.evoluciones.forEach((ev) => {
-          doc.fontSize(10);
-          const texto = ev.nota
-            || [ev.subjetivo, ev.objetivo, ev.analisis, ev.plan].filter(Boolean).join('\n');
-          if (texto) doc.text(texto);
-          doc.text(`Registrada: ${new Date(ev.createdAt).toLocaleString('es-EC')}`);
-        });
-        doc.moveDown(0.5);
-      }
-
-      const enc: any = (consulta as any).evaluacionNeuroconductual;
-      if (enc) {
-        doc.fontSize(12).text('Evaluacion Neuroconductual', { underline: true });
-        doc.moveDown(0.3);
-        doc.fontSize(10);
-        const camposEnc: Array<[string, any]> = [
-          ['Funcion motora', enc.funcionMotora],
-          ['Juicio e insight', enc.juicioInsight],
-          ['Aprendizaje y memoria', enc.aprendizajeMemoria],
-          ['Conciencia', enc.conciencia],
-          ['Lenguaje', enc.lenguaje],
-          ['Vision espacial y construccional', enc.visionEspacialConstruccional],
-          ['Atencion y memoria de trabajo', enc.atencionMemoriaTrabajo],
-          ['Habilidades aritmeticas', enc.habilidadesAritmeticas],
-          ['Abstraccion y razonamiento', enc.abstraccionRazonamiento],
-          ['Afectividad', enc.afectividad],
-          ['Percepcion y pensamiento', enc.percepcionPensamiento],
-          ['Descripcion general', enc.descripcionGeneral],
-          ['Orientacion', enc.orientacion],
-          ['Funciones cognitivas y relacion', enc.funcionesCognitivasRelacion],
-        ];
-        camposEnc.forEach(([label, v]) => { if (v) doc.text(`${label}: ${v}`); });
-        doc.moveDown(0.5);
-      }
-
-      const enp: any = (consulta as any).evaluacionNeuropsicometrica;
-      if (enp) {
-        doc.fontSize(12).text('Evaluacion Neuropsicometrica', { underline: true });
-        doc.moveDown(0.3);
-        doc.fontSize(10);
-        const camposEnp: Array<[string, any]> = [
-          ['Alerta', enp.alerta],
-          ['Funciones motoras', enp.funcionesMotoras],
-          ['Orientacion', enp.orientacion],
-          ['Atencion y concentracion', enp.atencionConcentracion],
-          ['Memoria', enp.memoria],
-          ['Lenguaje', enp.lenguaje],
-          ['Lectura', enp.lectura],
-          ['Escritura', enp.escritura],
-          ['Calculo', enp.calculo],
-          ['Habilidades motoras complejas', enp.habilidadesMotorasComplejas],
-          ['Habilidades visoperceptuales', enp.habilidadesVisoperceptuales],
-          ['Problemas afectivos', enp.problemasAfectivos],
-          ['Otras valoraciones', enp.otrasValoraciones],
-        ];
-        camposEnp.forEach(([label, v]) => { if (v) doc.text(`${label}: ${v}`); });
-        doc.moveDown(0.5);
-      }
-
-      const dd: any = (consulta as any).discusionDiagnostica;
-      if (dd && (dd.diagnosticoClinico || dd.discusionGeneral)) {
-        doc.fontSize(12).text('Discusion Diagnostica', { underline: true });
-        doc.moveDown(0.3);
-        doc.fontSize(10);
-        if (dd.diagnosticoClinico) doc.text(`Diagnostico clinico: ${dd.diagnosticoClinico}`);
-        if (dd.discusionGeneral) doc.text(`Discusion: ${dd.discusionGeneral}`);
-        doc.moveDown(0.5);
-      }
-
-      const plan: any = (consulta as any).planTratamiento;
-      if (plan) {
-        doc.fontSize(12).text('Plan de Tratamiento Neuropsicologico', { underline: true });
-        doc.moveDown(0.3);
-        doc.fontSize(10);
-        doc.text(`Numero de citas asignadas: ${plan.numeroCitas}`);
-        doc.text(`Estado: ${plan.estado}`);
-        if (plan.motivoExtension) {
-          doc.text(`Extension (+${plan.citasExtension ?? ''} citas): ${plan.motivoExtension}`);
-        }
-        (plan.objetivos || []).forEach((o: any) => {
-          doc.text(`Objetivo ${o.numero}: ${o.descripcion}`);
-          if (plan.estado === 'FINALIZADO') {
-            doc.text(`  Resultado escala: ${o.resultadoFinal ?? '—'} (+2 a -2)`);
-          }
-          const niveles: Array<[string, any, any]> = [
-            ['+2', o.escalaMas2, o.obsMas2],
-            ['+1', o.escalaMas1, o.obsMas1],
-            ['0', o.escalaCero, o.obsCero],
-            ['-1', o.escalaMenos1, o.obsMenos1],
-            ['-2', o.escalaMenos2, o.obsMenos2],
-          ];
-          niveles.forEach(([esc, obj, obs]) => {
-            if (obj || obs) {
-              doc.text(`  Escala ${esc} — Objetivo: ${obj || '—'} | Observación: ${obs || '—'}`);
-            }
-          });
-          if (o.observacion) doc.text(`  Observación general: ${o.observacion}`);
-        });
-        doc.moveDown(0.5);
-      }
-
-      if (firma) {
-        doc.moveDown(1);
-        doc.text(`Hash del documento (SHA-256):`, { align: 'center' });
-        doc.fontSize(8).text(firma.hashDocumento ?? '-', { align: 'center' });
-      }
-
-      doc.end();
-      stream.on('finish', () => resolve(pdfPath));
-      stream.on('error', reject);
-    });
+    const modulosFuncionales = await new ModulosFuncionalesUnificadosService(this.prisma)
+      .cargarParaPdf(consulta.pacienteId, consulta.especialista.especialidad);
+    return buildHistoriaClinicaPdf({ consulta: { ...consulta, modulosFuncionales } }, pdfPath);
   }
   async addDiagnostico(consultaId: string, dto: AddDiagnosticoDto) {
     await this.assertConsultaEditable(consultaId);
@@ -1279,11 +983,16 @@ export class HceService {
   }
 
   async addVacuna(pacienteId: string, dto: AddVacunaDto) {
+    const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
+    const fecha = new Date(`${dto.fecha}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dto.fecha) || Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== dto.fecha || dto.fecha < hoy) {
+      throw new BadRequestException('Seleccione una fecha válida de vacunación, desde hoy en adelante');
+    }
     return this.prisma.vacuna.create({
       data: {
         pacienteId,
         nombre: dto.nombre,
-        fecha: new Date(dto.fecha),
+        fecha,
         dosis: dto.dosis,
         lote: dto.lote,
         aplicadoPor: dto.aplicadoPor,
@@ -1326,12 +1035,13 @@ export class HceService {
     if (existing.length > 0) return existing;
 
     await this.prisma.especialidadModuloHCE.createMany({
-      data: MODULOS_HCE.map(m => ({
+      data: modulosConfiguradosHce([]).map(({ modulo, orden, habilitado }) => ({
         especialidad,
-        modulo: m.key,
-        habilitado: false,
-        orden: m.orden,
+        modulo,
+        habilitado,
+        orden,
       })),
+      skipDuplicates: true,
     });
 
     return this.prisma.especialidadModuloHCE.findMany({ where: { especialidad } });
@@ -1353,17 +1063,16 @@ export class HceService {
   }
 
   // ── Historia Familiar ──
-  async saveHistoriaFamiliar(consultaId: string, dto: HistoriaFamiliarDto) {
-    await this.findConsultaOrFail(consultaId);
-
-    return this.prisma.historiaFamiliar.upsert({
-      where: { consultaId },
-      create: { consultaId, ...dto },
-      update: dto,
+  async saveHistoriaFamiliar(consultaId: string, dto: HistoriaFamiliarDto, userId: string, rol: string) {
+    await assertPuedeDescargarConsulta(this.prisma, consultaId, userId, rol);
+    return this.prisma.$transaction(async (tx) => {
+      await bloquearConsultaEditable(tx, consultaId);
+      return tx.historiaFamiliar.upsert({ where: { consultaId }, create: { consultaId, ...dto }, update: dto });
     });
   }
 
-  async getHistoriaFamiliar(consultaId: string) {
+  async getHistoriaFamiliar(consultaId: string, userId: string, rol: string) {
+    await assertPuedeDescargarConsulta(this.prisma, consultaId, userId, rol);
     return this.prisma.historiaFamiliar.findUnique({ where: { consultaId } });
   }
 
@@ -1399,7 +1108,7 @@ export class HceService {
 
   // ── Neuropsicología: Discusión Diagnóstica ──
   async saveDiscusionDiagnostica(consultaId: string, dto: SaveDiscusionDiagnosticaDto) {
-    await this.findConsultaOrFail(consultaId);
+    await this.assertConsultaEditable(consultaId);
 
     return this.prisma.discusionDiagnostica.upsert({
       where: { consultaId },
@@ -1642,6 +1351,19 @@ export class HceService {
   }
 
   // ── Examenes complementarios con archivo local ──
+  async registrarExamenes(consultaId: string, userId: string, nombres: string[]) {
+    const consulta = await this.assertConsultaEditable(consultaId);
+    await this.assertTitularConsulta(consulta, userId, 'ESPECIALISTA');
+    return this.prisma.$transaction(async (tx) => {
+      const abierta = await tx.consultaHCE.updateMany({
+        where: { id: consultaId, firmada: false }, data: { updatedAt: new Date() },
+      });
+      if (!abierta.count) throw new ConflictException('La consulta ya fue firmada');
+      const data = nombres.map((nombre) => ({ consultaId, pacienteId: consulta.pacienteId, nombre: nombre.trim(), tipo: 'LAB' }));
+      return tx.examenComplementario.createManyAndReturn({ data });
+    });
+  }
+
   async uploadExamen(
     consultaId: string,
     pacienteId: string,
@@ -2245,12 +1967,6 @@ export class HceService {
     const ok = await bcrypt.compare(dto.password, passwordHash);
     if (!ok) throw new UnauthorizedException('Contraseña incorrecta');
 
-    const max = await this.prisma.receta.aggregate({
-      where: { especialistaId: consulta.especialistaId },
-      _max: { numeroReceta: true },
-    });
-    const numeroReceta = (max._max.numeroReceta ?? 0) + 1;
-
     const sv = consulta.signosVitales?.[0];
     const pesoCalc = dto.peso || (sv?.peso != null ? String(sv.peso) : undefined);
     const tallaCalc = dto.talla || (sv?.talla != null ? String(sv.talla) : undefined);
@@ -2279,9 +1995,9 @@ export class HceService {
       ? diagnosticosReceta.join('; ')
       : (String(dto.diagnostico || '').trim() || undefined);
 
-    const faltantes: string[] = [];
-    if (!diagCalc || diagCalc.trim().length < 3) faltantes.push('diagnóstico CIE-10/DSM-5');
-    dto.items.forEach((item, index) => {
+    const items = await resolverMedicamentosReceta(this.prisma, dto.items);
+    const faltantes = !diagCalc || diagCalc.trim().length < 3 ? ['diagnóstico CIE-10/DSM-5'] : [];
+    items.forEach((item, index) => {
       const obligatorios: Array<[string, string | null | undefined]> = [
         ['forma farmacéutica', item.formaFarmaceutica || item.presentacion],
         ['concentración', item.concentracion],
@@ -2300,73 +2016,36 @@ export class HceService {
       throw new BadRequestException(`Complete los datos de la receta: ${faltantes.join(', ')}`);
     }
 
-    const receta = await this.prisma.receta.create({
-      data: {
-        consultaId,
-        pacienteId: consulta.pacienteId,
-        especialistaId: consulta.especialistaId,
-        numeroReceta,
-        indicaciones: dto.indicaciones,
-        estadoEnfermedad: dto.estadoEnfermedad || 'AGUDO',
-        diagnostico: diagCalc,
-        signosAlarma: dto.signosAlarma,
-        recomendacionesNoFarmacologicas: dto.recomendacionesNoFarmacologicas || dto.indicaciones,
-        peso: pesoCalc,
-        talla: tallaCalc,
-        alergias: alergiasCalc,
-        validezDias: dto.validezDias ?? 3,
-        items: {
-          create: dto.items.map((item, index) => ({
-            medicamento: item.medicamento,
-            presentacion: item.presentacion,
-            formaFarmaceutica: item.formaFarmaceutica,
-            concentracion: item.concentracion,
-            dosis: item.dosis,
-            via: item.via,
-            frecuencia: item.frecuencia,
-            duracion: item.duracion,
-            cantidad: item.cantidad,
-            cantidadLetras: item.cantidadLetras,
-            indicaciones: item.indicaciones,
-            orden: index,
-          })),
-        },
-      },
-      include: { items: { orderBy: { orden: 'asc' } }, paciente: true, especialista: true },
-    });
-
-    const snapshot = JSON.stringify({
-      tipo: 'RECETA_MEDICA',
-      recetaId: receta.id,
+    return emitirRecetaUnica(this.prisma, {
       consultaId,
       pacienteId: consulta.pacienteId,
       especialistaId: consulta.especialistaId,
-      numeroReceta,
-      items: (receta as any).items,
-      indicaciones: receta.indicaciones,
-    });
-    const hashDocumento = createHash('sha256').update(snapshot).digest('hex');
-
-    await this.prisma.firma.create({
-      data: {
-        consultaId,
-        usuarioId: userId,
-        tipo: 'RECETA',
-        hashDocumento,
-        algoritmoHash: 'sha256',
+      indicaciones: dto.indicaciones,
+      estadoEnfermedad: dto.estadoEnfermedad || 'AGUDO',
+      diagnostico: diagCalc,
+      signosAlarma: dto.signosAlarma,
+      recomendacionesNoFarmacologicas: dto.recomendacionesNoFarmacologicas,
+      peso: pesoCalc,
+      talla: tallaCalc,
+      alergias: alergiasCalc,
+      validezDias: dto.validezDias ?? 3,
+      items: {
+        create: items.map((item, index) => ({
+          medicamento: item.medicamento,
+          presentacion: item.presentacion,
+          formaFarmaceutica: item.formaFarmaceutica,
+          concentracion: item.concentracion,
+          dosis: item.dosis,
+          via: item.via,
+          frecuencia: item.frecuencia,
+          duracion: item.duracion,
+          cantidad: item.cantidad,
+          cantidadLetras: item.cantidadLetras,
+          indicaciones: item.indicaciones,
+          orden: index,
+        })),
       },
-    });
-
-    const pdfPath = await this.generateRecetaPdf(receta.id, hashDocumento);
-    await this.prisma.receta.update({
-      where: { id: receta.id },
-      data: { firmada: true, firmadaEn: new Date(), archivoPdfUrl: pdfPath, hashDocumento },
-    });
-
-    return this.prisma.receta.findUnique({
-      where: { id: receta.id },
-      include: { items: { orderBy: { orden: 'asc' } }, paciente: true, especialista: true },
-    });
+    }, userId, (id, hash, tx) => this.generateRecetaPdf(id, hash, tx));
   }
 
   async getRecetasConsulta(consultaId: string) {
@@ -2410,17 +2089,14 @@ export class HceService {
     const q = this.normalizarBusqueda(rawQ);
     const terminos = Array.from(new Set([rawQ, q].filter(Boolean)));
     if (terminos.length) {
-      const insensitive = /^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL || '');
-      const contains = (value: string) =>
-        insensitive ? { contains: value, mode: 'insensitive' as const } : { contains: value };
-      where.OR = terminos.flatMap((term) => [
-        { paciente: { nombres: contains(term) } },
-        { paciente: { apellidos: contains(term) } },
-        { paciente: { numeroIdentificacion: contains(term) } },
-        { especialista: { nombres: contains(term) } },
-        { especialista: { apellidos: contains(term) } },
-        { diagnostico: contains(term) },
-      ]);
+      where.OR = [
+        { paciente: filtroNombrePaciente(rawQ, true) },
+        ...terminos.flatMap((term) => [
+          { especialista: { nombres: contieneBusqueda(term) } },
+          { especialista: { apellidos: contieneBusqueda(term) } },
+          { diagnostico: contieneBusqueda(term) },
+        ]),
+      ];
     }
 
     const desde = filters.desde ? new Date(filters.desde) : null;
@@ -2495,8 +2171,8 @@ export class HceService {
     return pdfPath;
   }
 
-  private async generateRecetaPdf(recetaId: string, hashDocumento: string): Promise<string> {
-    const receta = await this.prisma.receta.findUnique({
+  private async generateRecetaPdf(recetaId: string, hashDocumento: string, db: Pick<Prisma.TransactionClient, 'receta'> = this.prisma): Promise<string> {
+    const receta = await db.receta.findUnique({
       where: { id: recetaId },
       include: { items: { orderBy: { orden: 'asc' } }, paciente: true, especialista: true },
     });
@@ -2513,7 +2189,7 @@ export class HceService {
       estadoEnfermedad: (receta as any).estadoEnfermedad,
       diagnostico: (receta as any).diagnostico,
       signosAlarma: (receta as any).signosAlarma,
-      recomendacionesNoFarmacologicas: (receta as any).recomendacionesNoFarmacologicas || receta.indicaciones,
+      recomendacionesNoFarmacologicas: (receta as any).recomendacionesNoFarmacologicas,
       peso: (receta as any).peso,
       talla: (receta as any).talla,
       alergias: (receta as any).alergias,
@@ -2645,19 +2321,16 @@ export class HceService {
     const fechaEmision = fmt(new Date());
 
     return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ size: 'A4', margin: 60 });
+      const doc = createPdf({ margins: { top: 98, bottom: 78, left: 60, right: 60 } });
+      attachInstitutionalPage(doc);
+      drawInstitutionalPage(doc);
       const stream = fs.createWriteStream(pdfPath);
       doc.pipe(stream);
 
-      doc.fontSize(16).text('Instituto de Neurociencias — Ecuador', { align: 'center' });
-      doc.moveDown(0.3);
-      doc.fontSize(9).fillColor('#666666').text('Dirección: Quito, Ecuador | Teléfono: (02) 000-0000', { align: 'center' });
-      doc.moveDown(1.5);
-
       const titulo = cert.tipo === 'REPOSO' ? 'CERTIFICADO MÉDICO DE REPOSO' : 'CERTIFICADO MÉDICO DE ASISTENCIA';
-      doc.fillColor('#000000').fontSize(15).text(titulo, { align: 'center', underline: true });
+      doc.font('Helvetica-Bold').fillColor('#1f4e79').fontSize(15).text(titulo, { align: 'center' });
       doc.moveDown(1.5);
-      doc.fontSize(11);
+      doc.font('Helvetica').fillColor('#111111').fontSize(11);
 
       if (cert.tipo === 'REPOSO') {
         const desde = cert.fechaInicio ? fmt(cert.fechaInicio) : '—';

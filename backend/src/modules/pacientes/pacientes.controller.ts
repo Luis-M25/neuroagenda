@@ -40,11 +40,12 @@ export class PacientesController {
   @ApiResponse({ status: 200, description: 'Listado de pacientes' })
   findAll(
     @Query('nombre') nombre?: string,
+    @Query('q') q?: string,
     @Query('identificacion') identificacion?: string,
     @Query('bloqueado') bloqueado?: string,
   ) {
     return this.svc.findAll({
-      nombre,
+      nombre, q,
       identificacion,
       bloqueado: bloqueado !== undefined ? bloqueado === 'true' : undefined,
     });

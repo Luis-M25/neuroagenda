@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsIn,
+  IsDateString,
   IsInt,
   IsOptional,
   IsString,
@@ -11,6 +12,23 @@ import {
 } from 'class-validator';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export class DashboardQueryDto {
+  @IsOptional()
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  fecha?: string;
+
+  @IsOptional()
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  fechaInicio?: string;
+
+  @IsOptional()
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  fechaFin?: string;
+}
 
 export class PaginacionReporteDto {
   @IsOptional()
@@ -25,6 +43,33 @@ export class PaginacionReporteDto {
   @Min(1)
   @Max(100)
   limit = 50;
+}
+
+class RangoDiagnosticosDto {
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  fechaInicio: string;
+
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  fechaFin: string;
+}
+
+export class DiagnosticosPacienteQueryDto extends PaginacionReporteDto {
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  fechaInicio: string;
+
+  @Matches(DATE_PATTERN)
+  @IsDateString({ strict: true })
+  fechaFin: string;
+}
+
+export class DiagnosticosPdfQueryDto extends RangoDiagnosticosDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  pacienteId?: string;
 }
 
 export class AsistenciasQueryDto extends PaginacionReporteDto {

@@ -1,36 +1,50 @@
-import { authApi, setTokens, clearTokens, apiClient } from './api-client';
+import { ApiError, authApi, apiClient, getAccessToken } from './api-client';
+import { refreshSession } from './api/client';
+import { getSession, replaceSession, updateSession, withRefreshCookieLock } from './session';
 import type { User } from '@/types/auth';
 
 export type { User };
 
 export function getUser(): User | null {
-  if (typeof window === 'undefined') return null;
-  const stored = localStorage.getItem('user');
-  return stored ? JSON.parse(stored) : null;
+  return getSession().user;
 }
 
 export function setUser(user: User) {
-  localStorage.setItem('user', JSON.stringify(user));
+  updateSession({ user });
 }
 
 export async function login(email: string, password: string) {
-  const data = await authApi.login(email, password);
-  setTokens(data.accessToken);
-  setUser(data.user);
-  return data;
+  return withRefreshCookieLock(async () => {
+    const data = await authApi.login(email, password);
+    replaceSession({ accessToken: data.accessToken, user: data.user });
+    return data;
+  });
 }
 
 export async function logout() {
-  try { await apiClient('/auth/logout', { method: 'POST' }); } catch {}
-  clearTokens();
-  if (typeof window !== 'undefined') {
-    window.location.href = '/login';
+  const close = () => withRefreshCookieLock(async () => {
+    await apiClient('/auth/logout', { method: 'POST' });
+    replaceSession();
+  });
+  try {
+    try {
+      await close();
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.data.statusCode !== 401 || !await refreshSession()) throw error;
+      await close();
+    }
+  } catch {
+    // También se limpia la sesión local cuando el servidor no responde.
+    replaceSession();
   }
 }
 
 export function isAuthenticated(): boolean {
-  if (typeof window === 'undefined') return false;
-  return !!localStorage.getItem('accessToken');
+  return !!getAccessToken();
+}
+
+export async function restoreSession() {
+  return isAuthenticated() || await refreshSession();
 }
 
 export function hasPermission(permiso: string): boolean {

@@ -1,5 +1,6 @@
-import { Injectable, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes, createHmac } from 'crypto';
 import { PrismaService } from '../../common/prisma.service';
@@ -14,7 +15,9 @@ const LOGIN_THROTTLE_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
 
 function computeRefreshHmac(token: string): string {
-  return createHmac('sha256', process.env.JWT_REFRESH_SECRET || 'fallback-secret')
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (!secret) throw new Error('JWT_REFRESH_SECRET no está configurado');
+  return createHmac('sha256', secret)
     .update(token)
     .digest('hex');
 }
@@ -27,6 +30,16 @@ function computeExpiry(): Date {
   const d = new Date();
   d.setDate(d.getDate() + REFRESH_TOKEN_EXPIRY_DAYS);
   return d;
+}
+
+async function lockRefreshFamily(tx: Prisma.TransactionClient, family: string) {
+  // La rotación y la revocación se serializan incluso en instancias distintas.
+  await tx.$queryRaw`
+    SELECT id FROM "RefreshToken"
+    WHERE family = ${family}
+    ORDER BY "createdAt", id
+    LIMIT 1 FOR UPDATE
+  `;
 }
 
 function parseJwtExpiresIn(value: string | number | undefined): number {
@@ -69,7 +82,7 @@ export class AuthService {
 
   private async issueTokens(userId: string, email: string, rol: string) {
     const payload = await this.buildAuthPayload(userId, email, rol);
-    const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '60m';
+    const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '15m';
     const accessToken = this.jwtService.sign(payload, { expiresIn: jwtExpiresIn });
     const opaqueToken = generateOpaqueToken();
     const tokenHash = await bcrypt.hash(opaqueToken, 10);
@@ -145,7 +158,7 @@ export class AuthService {
     const refreshHmac = computeRefreshHmac(refreshToken);
 
     const sesion = await this.prisma.sesion.findFirst({
-      where: { refreshHash: refreshHmac, revoked: false, expiresAt: { gt: new Date() } },
+      where: { refreshHash: refreshHmac, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
     });
     if (!sesion) throw new UnauthorizedException('Refresh token invalido');
@@ -179,15 +192,24 @@ export class AuthService {
 
     // Reuso: token ya revocado de la misma family
     if (matchedRecord.revokedAt) {
-      await this.prisma.refreshToken.updateMany({
-        where: { family: matchedRecord.family, revokedAt: null },
-        data: { revokedAt: new Date() },
+      if (!sesion.revoked && matchedRecord.replacedById) {
+        throw new ConflictException('La sesión ya se renovó en otra solicitud');
+      }
+      const revokedAt = new Date();
+      if (!matchedRecord.replacedById) {
+        if (!sesion.revoked) await this.prisma.sesion.updateMany({
+          where: { id: sesion.id, revoked: false }, data: { revoked: true, revokedAt },
+        });
+        throw new UnauthorizedException('Refresh token invalido');
+      }
+      const affected = await this.prisma.$transaction(async (tx) => {
+        await lockRefreshFamily(tx, matchedRecord.family);
+        return tx.refreshToken.updateMany({
+          where: { family: matchedRecord.family, revokedAt: null },
+          data: { revokedAt },
+        });
       });
-      await this.prisma.sesion.updateMany({
-        where: { usuarioId: matchedRecord.usuarioId, revoked: false },
-        data: { revoked: true, revokedAt: new Date() },
-      });
-      await this.auditoriaService.registrar({
+      if (affected.count) await this.auditoriaService.registrar({
         usuarioId: matchedRecord.usuarioId,
         accion: 'TOKEN_REUSE_DETECTED',
         entidad: 'RefreshToken',
@@ -199,41 +221,43 @@ export class AuthService {
       );
     }
 
-    const user = await this.prisma.usuario.findUnique({ where: { id: matchedRecord.usuarioId } });
+    const user = await this.prisma.usuario.findUnique({
+      where: { id: matchedRecord.usuarioId },
+      include: { administracion: { include: { permisos: true } } },
+    });
     if (!user || !user.activo) throw new UnauthorizedException('Usuario invalido');
 
     // Rotación en LA MISMA family — NO llamar issueTokens()
     const newOpaqueToken = generateOpaqueToken();
     const newTokenHash = await bcrypt.hash(newOpaqueToken, 10);
-    const newRecord = await this.prisma.refreshToken.create({
-      data: {
-        usuarioId: user.id,
-        family: matchedRecord.family,
-        tokenHash: newTokenHash,
-        expiresAt: computeExpiry(),
-      },
-    });
-    await this.prisma.refreshToken.update({
-      where: { id: matchedRecord.id },
-      data: { revokedAt: new Date(), replacedById: newRecord.id },
-    });
-
-    await this.prisma.sesion.update({
-      where: { id: sesion.id },
-      data: { revoked: true, revokedAt: new Date() },
-    });
-    const newRefreshHmac = computeRefreshHmac(newOpaqueToken);
-    await this.prisma.sesion.create({
-      data: {
-        usuarioId: user.id,
-        refreshHash: newRefreshHmac,
-        expiresAt: computeExpiry(),
-      },
-    });
-
     const payload = await this.buildAuthPayload(user.id, user.email, user.rol);
-    const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '60m';
+    const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '15m';
     const accessToken = this.jwtService.sign(payload, { expiresIn: jwtExpiresIn });
+    const expiresAt = computeExpiry();
+    await this.prisma.$transaction(async (tx) => {
+      await lockRefreshFamily(tx, matchedRecord.family);
+      const now = new Date();
+      const claimed = await tx.sesion.updateMany({
+        where: { id: sesion.id, revoked: false, expiresAt: { gt: now } },
+        data: { revoked: true, revokedAt: now },
+      });
+      if (!claimed.count) throw new ConflictException('La sesión ya no se puede renovar');
+      const consumed = await tx.refreshToken.updateMany({
+        where: { id: matchedRecord.id, revokedAt: null, expiresAt: { gt: now } },
+        data: { revokedAt: now },
+      });
+      if (!consumed.count) throw new UnauthorizedException('Refresh token invalido');
+      const successor = await tx.refreshToken.create({
+        data: { usuarioId: user.id, family: matchedRecord.family, tokenHash: newTokenHash, expiresAt },
+      });
+      await tx.refreshToken.update({
+        where: { id: matchedRecord.id },
+        data: { replacedById: successor.id },
+      });
+      await tx.sesion.create({
+        data: { usuarioId: user.id, refreshHash: computeRefreshHmac(newOpaqueToken), expiresAt },
+      });
+    });
 
     return {
       accessToken,
@@ -245,6 +269,7 @@ export class AuthService {
         rol: user.rol,
         roles: payload.roles,
         permisos: payload.permisos,
+        administracion: user.administracion ? { permisos: user.administracion.permisos } : undefined,
       },
     };
   }

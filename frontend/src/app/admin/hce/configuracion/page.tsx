@@ -2,38 +2,51 @@
 
 import { useEffect, useState } from 'react';
 import { hceApi } from '@/lib/api-client';
+import { plantillaModulosHceApi, type ModuloPlantillaHce } from '@/lib/api/plantilla-modulos-hce.api';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EtiquetasModal } from '@/components/hce/EtiquetasModal';
+import { ConfiguracionMedicamentos } from '@/components/hce/ConfiguracionMedicamentos';
+import { useAuth } from '@/lib/auth-context';
+import { hashColor } from '@/lib/hash-color';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { Save, ArrowLeft, ShieldCheck, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
+import { Save, ArrowLeft, ShieldCheck, ArrowUp, ArrowDown, GripVertical, Lock, PanelsTopLeft, Pill } from 'lucide-react';
 
-type ModuloCfg = { modulo: string; habilitado: boolean; label: string; orden: number };
+type ModuloCfg = ModuloPlantillaHce;
 type Grupo = 'hab' | 'des';
 
-const COLOR_MAP: Record<string, string> = {
-  'Medicina General': '#10b981',
-  'Pediatría': '#06b6d4',
-  'Cardiología': '#ef4444',
-  'Traumatología': '#3b82f6',
-  'Psicología': '#8b5cf6',
-  'Nutrición': '#f97316',
-  'Dermatología': '#ec4899',
-  'Neurología': '#6366f1',
-  'Oftalmología': '#14b8a6',
-  'Optometría': '#0ea5e9',
-};
+const VISTAS = [
+  { id: 'modulos', titulo: 'Módulos HC', detalle: 'Activación y orden', icono: PanelsTopLeft },
+  { id: 'plantilla', titulo: 'HC por defecto', detalle: 'Para nuevas especialidades', icono: PanelsTopLeft },
+  { id: 'diagnosticos', titulo: 'Privacidad de diagnósticos', detalle: 'Quién ve los códigos', icono: ShieldCheck },
+  { id: 'medicamentos', titulo: 'Medicamentos', detalle: 'Catálogo compartido', icono: Pill },
+] as const;
+type Vista = (typeof VISTAS)[number]['id'];
 
-const MODULOS_CON_ETIQUETAS = new Set([
-  'ocupacion_escolaridad', 'actividad_funcional',
-  'ocupacion_escolaridad_nino', 'actividad_funcional_nino',
+const COLORES_ESPECIALIDADES = new Map([
+  ['medicina general', '#10b981'], ['pediatría', '#06b6d4'], ['cardiología', '#ef4444'],
+  ['traumatología', '#3b82f6'], ['psicología', '#8b5cf6'], ['nutrición', '#f97316'],
+  ['dermatología', '#ec4899'], ['neurología', '#6366f1'], ['oftalmología', '#14b8a6'],
+  ['optometría', '#0ea5e9'],
 ]);
+
+function colorEspecialidad(nombre: string): string {
+  const clave = nombre.trim().normalize('NFC').toLowerCase();
+  return COLORES_ESPECIALIDADES.get(clave) ?? hashColor(clave);
+}
+
+const MODULOS_CON_ETIQUETAS = new Set(['ocupacion_escolaridad']);
 
 const reasignar = (lista: ModuloCfg[], offset: number): ModuloCfg[] =>
   lista.map((m, i) => ({ ...m, orden: offset + i }));
 
 export default function HceConfiguracionPage() {
+  const { user } = useAuth();
+  const esAdmision = [user?.rol, ...(user?.roles ?? [])].some((rol) => rol === 'ADMISION' || rol === 'ADMISION_PRINCIPAL');
+  const puedeEditarPlantilla = [user?.rol, ...(user?.roles ?? [])].some((rol) => rol === 'ADMIN' || rol === 'ADMISION_PRINCIPAL');
+  const [vista, setVista] = useState<Vista>('modulos');
   const [especialidades, setEspecialidades] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEsp, setSelectedEsp] = useState<any>(null);
@@ -69,6 +82,15 @@ export default function HceConfiguracionPage() {
     setModulos(lista.sort((a, b) => a.orden - b.orden));
   }, [selectedEsp]);
 
+  useEffect(() => {
+    if (vista !== 'plantilla' || !puedeEditarPlantilla) return;
+    let activa = true;
+    plantillaModulosHceApi.consultar()
+      .then((lista) => { if (activa) setModulos(lista); })
+      .catch(() => { if (activa) toast.error('No se pudo cargar la plantilla HC'); });
+    return () => { activa = false; };
+  }, [vista, puedeEditarPlantilla]);
+
   const habilitados = modulos.filter((m) => m.habilitado);
   const deshabilitados = modulos.filter((m) => !m.habilitado);
 
@@ -79,6 +101,7 @@ export default function HceConfiguracionPage() {
       const arr = grupo === 'hab' ? hab : des;
       const from = arr.findIndex((m) => m.modulo === modulo);
       if (from < 0 || destino < 0 || destino >= arr.length || from === destino) return prev;
+      if (arr[from].obligatorio || arr[destino].obligatorio) return prev;
       const copia = [...arr];
       const [item] = copia.splice(from, 1);
       copia.splice(destino, 0, item);
@@ -97,7 +120,7 @@ export default function HceConfiguracionPage() {
   const toggleModulo = (modulo: string) => {
     setModulos((prev) => {
       const actual = prev.find((m) => m.modulo === modulo);
-      if (!actual) return prev;
+      if (!actual || actual.obligatorio) return prev;
       const hab = prev.filter((m) => m.habilitado && m.modulo !== modulo);
       const des = prev.filter((m) => !m.habilitado && m.modulo !== modulo);
       const nuevo = { ...actual, habilitado: !actual.habilitado };
@@ -121,6 +144,11 @@ export default function HceConfiguracionPage() {
   const handleSave = async () => {
     setSaving(true);
     try {
+      if (vista === 'plantilla') {
+        await plantillaModulosHceApi.guardar(habilitados.map(({ modulo }) => modulo));
+        toast.success('Plantilla HC actualizada');
+        return;
+      }
       await hceApi.updateModulosEspecialidad(
         selectedEsp.especialidad,
         modulos.map((m) => ({ modulo: m.modulo, habilitado: m.habilitado, orden: m.orden })),
@@ -139,22 +167,25 @@ export default function HceConfiguracionPage() {
       {lista.map((m, idx) => (
         <div key={m.modulo}>
           <div
-            draggable
-            onDragStart={() => setDragging(m.modulo)}
-            onDragOver={(e) => e.preventDefault()}
+            draggable={!m.obligatorio}
+            onDragStart={(e) => { e.dataTransfer.setData('text/plain', m.modulo); e.dataTransfer.effectAllowed = 'move'; setDragging(m.modulo); }}
+            onDragEnd={() => setDragging(null)}
+            onDragOver={(e) => { if (!m.obligatorio) e.preventDefault(); }}
             onDrop={() => { if (dragging) moverEnGrupo(dragging, grupo, idx); setDragging(null); }}
-            className={`flex items-center gap-2 p-2.5 rounded-lg border border-gray-100 bg-white hover:bg-gray-50 cursor-grab ${dragging === m.modulo ? 'opacity-50 border-primary-400' : ''}`}
+            className={cn('flex items-center gap-2 p-2.5 rounded-lg border border-gray-100 bg-white', !m.obligatorio && 'cursor-grab hover:bg-gray-50', dragging === m.modulo && 'opacity-50 border-primary-400')}
           >
-            <GripVertical size={14} className="text-gray-300 shrink-0" />
+            {m.obligatorio ? <Lock size={14} aria-hidden="true" className="text-neutral-600 shrink-0" /> : <GripVertical size={14} aria-hidden="true" className="text-gray-300 shrink-0" />}
             <span className="w-6 text-xs font-bold text-primary-600 shrink-0">{idx + 1}.</span>
             <input
               type="checkbox"
+              aria-label={m.obligatorio ? `${m.label} (obligatorio)` : m.label}
               checked={m.habilitado}
+              disabled={m.obligatorio}
               onChange={() => toggleModulo(m.modulo)}
               className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 shrink-0"
             />
-            <span className="text-sm text-gray-700 flex-1">{m.label}</span>
-            {MODULOS_CON_ETIQUETAS.has(m.modulo) && (
+            <span className="text-sm text-gray-700 flex-1">{m.label}{m.obligatorio && ' · Obligatorio'}{m.momento === 'PRIMERA_VEZ' && ' · Primera vez'}{m.momento === 'SUBSECUENTE' && ' · Subsecuente'}</span>
+            {vista !== 'plantilla' && MODULOS_CON_ETIQUETAS.has(m.modulo) && (
               <button
                 type="button"
                 onClick={() => setModalFormName(m.modulo)}
@@ -163,10 +194,10 @@ export default function HceConfiguracionPage() {
                 Editar etiquetas
               </button>
             )}
-            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, -1)} title="Subir" className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === 0}>
+            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, -1)} title="Subir" className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === 0 || m.obligatorio || lista[idx - 1]?.obligatorio}>
               <ArrowUp size={14} />
             </button>
-            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, 1)} title="Bajar" className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === lista.length - 1}>
+            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, 1)} title="Bajar" className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === lista.length - 1 || m.obligatorio || lista[idx + 1]?.obligatorio}>
               <ArrowDown size={14} />
             </button>
           </div>
@@ -177,9 +208,39 @@ export default function HceConfiguracionPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Configuración HC" description="Habilita, deshabilita y ordena los módulos por especialidad" />
+      <PageHeader title="Configuración HC" description="Elige qué quieres configurar en la historia clínica." />
+      <nav aria-label="Secciones de configuración HC" className="grid grid-cols-2 gap-2 rounded-2xl border border-neutral-200 bg-neutral-100/60 p-2 xl:grid-cols-5">
+        {VISTAS.filter(({ id }) => id === 'plantilla' ? puedeEditarPlantilla : esAdmision || id === 'modulos' || id === 'diagnosticos')
+          .map(({ id, titulo, detalle, icono: Icono }) => (
+            <button key={id} type="button" aria-pressed={vista === id} disabled={saving} onClick={() => {
+              if (id === 'plantilla' && vista !== id) { setSelectedEsp(null); setModulos([]); }
+              setVista(id);
+            }}
+              className={cn(
+                'flex min-w-0 items-start gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600',
+                vista === id ? 'border-primary-300 bg-white text-primary-800 shadow-sm' :
+                  'border-transparent text-neutral-700 hover:bg-white/80',
+              )}>
+              <Icono aria-hidden="true" size={18} className="mt-0.5 shrink-0" />
+              <span>
+                <span className="block text-sm font-semibold leading-tight">{titulo}</span>
+                <span className="mt-1 block text-xs text-neutral-600">{detalle}</span>
+              </span>
+            </button>
+          ))}
+      </nav>
+      {esAdmision && vista === 'medicamentos' && <ConfiguracionMedicamentos />}
 
-      <Card className="p-5">
+      {vista === 'plantilla' && puedeEditarPlantilla && <Card className="space-y-4 p-5">
+        <h2 className="text-lg font-semibold">Módulos HC por defecto</h2>
+        <p className="text-sm text-neutral-600">Antecedentes y Consulta son obligatorios y ocupan las dos primeras posiciones. Puedes activar y ordenar los demás módulos para nuevas especialidades.</p>
+        {modulos.length > 0 ? <fieldset disabled={saving} className="space-y-4">
+          {renderGrupo('hab', habilitados, 'Habilitados')}
+          {renderGrupo('des', deshabilitados, 'Deshabilitados')}
+          <Button onClick={handleSave} disabled={saving} icon={<Save size={14} />}>{saving ? 'Guardando...' : 'Guardar plantilla'}</Button>
+        </fieldset> : <p role="status" className="text-sm text-neutral-600">Plantilla aún no disponible.</p>}
+      </Card>}
+      {vista === 'diagnosticos' && <Card className="p-5">
         <div className="flex items-start gap-2 mb-3">
           <ShieldCheck size={18} className="text-primary-600 mt-0.5" />
           <div>
@@ -211,8 +272,13 @@ export default function HceConfiguracionPage() {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
 
+      <section hidden={vista !== 'modulos'} aria-label="Módulos HC" className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-900">Módulos por especialidad</h2>
+          <p className="text-sm text-neutral-600">Antecedentes y Consulta ocupan las dos primeras posiciones en todas las especialidades.</p>
+        </div>
       {!selectedEsp ? (
         loading ? (
           <div className="flex justify-center py-12"><div className="animate-spin h-8 w-8 border-2 border-primary-500 border-t-transparent rounded-full" /></div>
@@ -227,7 +293,7 @@ export default function HceConfiguracionPage() {
                 <button key={e.especialidad} onClick={() => setSelectedEsp(e)}
                   className="bg-white rounded-xl border p-4 hover:shadow-md transition-shadow text-left">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: COLOR_MAP[e.especialidad] || '#6b7280' }} />
+                     <div aria-hidden="true" className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: colorEspecialidad(e.especialidad) }} />
                     <p className="font-semibold text-gray-900">{e.especialidad}</p>
                   </div>
                   <p className="text-sm text-gray-500">{habilitadosCount} de {totalModulos} módulos habilitados</p>
@@ -246,11 +312,11 @@ export default function HceConfiguracionPage() {
           </button>
           <div className="bg-white rounded-xl border p-6 space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-4 h-4 rounded-full" style={{ backgroundColor: COLOR_MAP[selectedEsp.especialidad] || '#6b7280' }} />
+               <div aria-hidden="true" className="w-4 h-4 rounded-full" style={{ backgroundColor: colorEspecialidad(selectedEsp.especialidad) }} />
               <h2 className="font-semibold text-gray-900 text-lg">{selectedEsp.especialidad}</h2>
             </div>
             <p className="text-xs text-gray-500">
-              Arrastra un módulo (o usa las flechas) para cambiar el orden. El orden se aplica también a la vista del especialista.
+              Arrastra los módulos opcionales o usa las flechas para cambiar su orden. Antecedentes y Consulta permanecen fijos.
             </p>
             {renderGrupo('hab', habilitados, 'Habilitados')}
             {renderGrupo('des', deshabilitados, 'Deshabilitados')}
@@ -265,6 +331,7 @@ export default function HceConfiguracionPage() {
         formName={modalFormName ?? ''}
         onClose={() => setModalFormName(null)}
       />
+      </section>
     </div>
   );
 }

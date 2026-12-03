@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { citasApi, feriadosApi, especialistasApi } from '@/lib/api-client';
-import { toast } from 'sonner';
-import type { ESTADOS_CITA } from '@/lib/utils';
+import { toDateInputValue } from '@/lib/utils';
+import { permiteTurnoCompleto } from '@/lib/duracion-cita';
 
 export interface DayStatus {
   label: string;
@@ -75,58 +75,34 @@ export function useCitaCalendar({
     if (dateObj < today) return { label: 'Pasado', color: 'bg-gray-100 text-gray-300 line-through', clickable: false, title: 'Fecha ya pasada' };
 
     const diaSemana = dateObj.getDay();
-    const trabaja = horarioSemanal.some((h: any) => h.diaSemana === diaSemana && h.activo === true);
+    const trabaja = horarioSemanal.some((horario) => permiteTurnoCompleto(horario, diaSemana));
     if (!trabaja) return { label: 'No laboral', color: 'bg-gray-50 text-gray-300 line-through', clickable: false, title: 'El especialista no trabaja este día' };
 
-    const esFeriado = feriadosState.find((f: any) => {
-      const fd = new Date(f.fecha);
-      return fd.getFullYear() === calYear && fd.getMonth() === calMonth && fd.getDate() === day && f.activo;
-    });
+    const esFeriado = feriadosState.find((f: any) =>
+      toDateInputValue(f.fecha) === dateStr && f.activo !== false,
+    );
     if (esFeriado) return { label: 'Feriado', color: 'bg-orange-100 text-orange-700 border border-orange-300', clickable: false, title: `Feriado: ${esFeriado.nombre}` };
 
     const espId = wizardEspecialistaId;
     const diaBloqueado = espId ? bloqueosState.filter((b: any) => {
-      const inicio = new Date(b.fechaInicio);
-      const fin = b.fechaFin ? new Date(b.fechaFin) : new Date(8640000000000000);
-      return dateObj >= inicio && dateObj <= fin && b.especialistas?.some((e: any) => e.especialistaId === espId || e.especialista?.id === espId);
+      const inicio = toDateInputValue(b.fechaInicio);
+      const fin = b.fechaFin ? toDateInputValue(b.fechaFin) : '9999-12-31';
+      return dateStr >= inicio && dateStr <= fin && b.especialistas?.some((e: any) => e.especialistaId === espId || e.especialista?.id === espId);
     }) : [];
     if (diaBloqueado.length > 0) return { label: 'Bloqueado', color: 'bg-purple-100 text-purple-700 border border-purple-300', clickable: false, title: `Bloqueado: ${diaBloqueado[0].nombre}` };
 
     const citasDia = citasDelMesState.filter((c: any) => {
-      const fechaStr = typeof c.fecha === 'string' ? c.fecha.slice(0, 10) : c.fecha.toISOString().slice(0, 10);
-      const [fy, fm, fd] = fechaStr.split('-').map(Number);
-      return fm === calMonth + 1 && fd === day && !['CANCELADA'].includes(c.estado);
+      return toDateInputValue(c.fecha) === dateStr && !['CANCELADA', 'REAGENDADA'].includes(c.estado);
     });
-
-    // Calcular capacidad maxima del dia segun el horario del especialista
-    const horariosDia = horarioSemanal.filter((h: any) => h.diaSemana === diaSemana && h.activo === true);
-    let capacidadTotal = 0;
-    for (const h of horariosDia) {
-      const duracion = h.duracionMinutos || 60;
-      const [hIni, mIni] = h.horaInicio.split(':').map(Number);
-      const [hFin, mFin] = h.horaFin.split(':').map(Number);
-      const totalMinutos = (hFin * 60 + mFin) - (hIni * 60 + mIni);
-      capacidadTotal += Math.floor(totalMinutos / duracion);
-    }
 
     const numCitas = citasDia.length;
 
     if (numCitas > 0) {
-      // Si la cantidad de citas es >= a la capacidad calculada: dia lleno (rojo)
-      const diaLleno = capacidadTotal > 0 && numCitas >= capacidadTotal;
-      if (diaLleno) {
-        return {
-          label: 'Lleno',
-          color: 'bg-red-100 text-red-700 border border-red-400 cursor-not-allowed',
-          clickable: false,
-          title: `Dia completo: ${numCitas}/${capacidadTotal} cita(s) agendadas`,
-        };
-      }
       return {
         label: `${numCitas} cita${numCitas > 1 ? 's' : ''}`,
         color: 'bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer',
         clickable: true,
-        title: `${numCitas} cita(s) agendada(s). Quedan ${capacidadTotal - numCitas} slot(s). Click para ver horarios disponibles`,
+        title: `${numCitas} cita(s) agendada(s). Selecciona el día para consultar la disponibilidad.`,
       };
     }
 

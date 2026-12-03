@@ -7,16 +7,19 @@ import {
   CalendarCheck,
   ClipboardList,
   FileArchive,
+  Stethoscope,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/lib/auth-context';
 import { AsistenciasPacienteTab } from './components/AsistenciasPacienteTab';
 import { CitasEspecialistaTab } from './components/CitasEspecialistaTab';
 import { DescargaHcPacienteTab } from './components/DescargaHcPacienteTab';
 import { InasistenciasTab } from './components/InasistenciasTab';
 import { RegistroHcTab } from './components/RegistroHcTab';
+import { DiagnosticosPacienteTab } from './components/DiagnosticosPacienteTab';
 
-type TabId = 'inasistencias' | 'citas' | 'asistencias' | 'registro-hc' | 'hc-paciente';
+type TabId = 'inasistencias' | 'citas' | 'asistencias' | 'registro-hc' | 'hc-paciente' | 'diagnosticos';
 
 const tabs: Array<{
   id: TabId;
@@ -28,10 +31,14 @@ const tabs: Array<{
   { id: 'asistencias', label: 'Asistencias por paciente', icon: CalendarCheck },
   { id: 'registro-hc', label: 'Registro de HC', icon: ClipboardList },
   { id: 'hc-paciente', label: 'HC por paciente', icon: FileArchive },
+  { id: 'diagnosticos', label: 'Diagnósticos por paciente', icon: Stethoscope },
 ];
 
 export default function ReportesPage() {
   const [tab, setTab] = useState<TabId>('inasistencias');
+  const { user } = useAuth();
+  const puedeVerDiagnosticos = [user?.rol, ...(user?.roles ?? [])]
+    .some((rol) => rol === 'ADMIN' || rol === 'ADMISION_PRINCIPAL' || rol === 'AUDITOR');
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -42,12 +49,13 @@ export default function ReportesPage() {
 
       <div className="overflow-x-auto pb-1">
         <div className="flex w-max gap-1 rounded-xl bg-neutral-100 p-1">
-          {tabs.map((item) => {
+          {tabs.filter((item) => item.id !== 'diagnosticos' || puedeVerDiagnosticos).map((item) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={tab === item.id}
                 onClick={() => setTab(item.id)}
                 className={cn(
                   'flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all',
@@ -69,6 +77,7 @@ export default function ReportesPage() {
       {tab === 'asistencias' && <AsistenciasPacienteTab />}
       {tab === 'registro-hc' && <RegistroHcTab />}
       {tab === 'hc-paciente' && <DescargaHcPacienteTab />}
+      {tab === 'diagnosticos' && puedeVerDiagnosticos && <DiagnosticosPacienteTab />}
     </div>
   );
 }

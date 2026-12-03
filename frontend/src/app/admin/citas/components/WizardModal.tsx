@@ -1,19 +1,16 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { cn } from '@/lib/utils';
+import { cn, toDateInputValue } from '@/lib/utils';
+import { permiteTurnoCompleto } from '@/lib/duracion-cita';
 import { PROTOCOLOS } from '../hooks/useAppointmentWizard';
 import type { WizardState, CitaFecha } from '../hooks/useAppointmentWizard';
 import { horariosApi, feriadosApi, especialistasApi, citasApi } from '@/lib/api-client';
 import {
   X, Search, User, ChevronLeft, ChevronRight, Plus,
-  CalendarDays, Clock,
+  CalendarDays, Clock, CircleCheck as CheckCircle,
 } from 'lucide-react';
-
-function CheckCircle({ className, size }: { className?: string; size?: number }) {
-  return <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>;
-}
-
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 interface WizardModalProps {
   wizard: WizardState;
   setWizard: (updater: WizardState | ((prev: WizardState) => WizardState)) => void;
@@ -22,9 +19,7 @@ interface WizardModalProps {
   saving: boolean;
   totalCitasAgendadas: number;
   validateStep2: () => boolean;
-  validateStep3: () => boolean;
   handleSaveAll: (onSuccess: () => void) => Promise<void>;
-  INITIAL_WIZARD: WizardState;
   onClose: () => void;
   onSuccess: () => void;
   especialistas: any[];
@@ -36,7 +31,7 @@ interface WizardModalProps {
 
 export function WizardModal({
   wizard, setWizard, wizardErrors, setWizardErrors, saving, totalCitasAgendadas,
-  validateStep2, validateStep3, handleSaveAll, INITIAL_WIZARD,
+  validateStep2, handleSaveAll,
   onClose, onSuccess, especialistas, especialidades,
   pacienteSearch, pacienteQuick, pacienteData,
 }: WizardModalProps) {
@@ -141,16 +136,16 @@ export function WizardModal({
   const totalAsignadas = wizard.especialistas.reduce((s, e) => s + e.citasCount, 0);
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-4 pb-4 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl mx-4 flex overflow-hidden" style={{ minHeight: '600px', maxHeight: '90vh' }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 sm:p-4 lg:p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="nueva-cita-titulo" className="flex h-dvh w-full max-w-screen-2xl overflow-hidden bg-white shadow-2xl sm:h-[calc(100dvh-2rem)] sm:rounded-xl lg:h-[calc(100dvh-3rem)]">
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center justify-between p-4 border-b shrink-0">
-            <div><h2 className="text-lg font-bold">Nueva Cita</h2>
+            <div><h2 id="nueva-cita-titulo" className="text-lg font-bold">Nueva Cita</h2>
               <p className="text-xs text-gray-500 mt-0.5">
                 {step === 1 && 'Buscar paciente'}{step === 2 && 'Protocolo y especialistas'}{step === 3 && `Agendar ${wizard.totalCitas} cita(s)`}
               </p>
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+            <button type="button" aria-label="Cerrar nueva cita" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
           </div>
 
           <div className="flex px-4 pt-3 gap-1.5 shrink-0">
@@ -162,12 +157,12 @@ export function WizardModal({
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
             {step === 1 && (
               <div className="space-y-3">
                 <div className="relative">
                   <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input type="text" placeholder="Nombre o identificación..." value={pacienteSearch.busquedaPaciente} onChange={(e) => pacienteSearch.setBusquedaPaciente(e.target.value)} autoFocus className="w-full pl-10 pr-4 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+                  <TextoInput type="text" aria-label="Buscar paciente" placeholder="Nombre, cédula o pasaporte..." value={pacienteSearch.busquedaPaciente} onChange={(e) => pacienteSearch.setBusquedaPaciente(e.target.value)} autoFocus className="w-full pl-10 pr-4 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
                   {pacienteSearch.searchingPaciente && <div className="absolute right-3 top-1/2 -translate-y-1/2"><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-600" /></div>}
                 </div>
                 {pacienteSearch.pacientesResult.length > 0 && (
@@ -193,7 +188,7 @@ export function WizardModal({
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-800 mb-2">Protocolo de atención</label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                     {PROTOCOLOS.map((p) => (
                       <button key={p.value} onClick={() => selectProtocolo(p.value)}
                         className={cn('text-left p-3 rounded-lg border-2 transition-all', wizard.tipo === p.value ? 'border-primary-500 bg-primary-50 shadow-sm' : 'border-gray-200 bg-white hover:border-primary-200')}>
@@ -226,7 +221,7 @@ export function WizardModal({
                       <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Cita única: solo se permite 1 especialista</p>
                     ) : (
                       <div className="relative">
-                        <input type="text" value={busquedaEspecialista} onChange={(e) => { setBusquedaEspecialista(e.target.value); setShowEspecialistaList(true); }} onFocus={() => setShowEspecialistaList(true)} onBlur={() => setTimeout(() => setShowEspecialistaList(false), 200)}
+                        <TextoInput type="text" value={busquedaEspecialista} onChange={(e) => { setBusquedaEspecialista(e.target.value); setShowEspecialistaList(true); }} onFocus={() => setShowEspecialistaList(true)} onBlur={() => setTimeout(() => setShowEspecialistaList(false), 200)}
                           placeholder="Escriba para buscar especialista..." className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
                         {showEspecialistaList && (
                           <div className="absolute z-10 top-full mt-1 w-full border rounded-lg bg-white shadow-lg max-h-40 overflow-y-auto">
@@ -292,7 +287,7 @@ export function WizardModal({
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Motivo de la consulta (opcional)</label>
-                  <textarea value={wizard.motivo} onChange={(e) => setWizard((prev) => ({ ...prev, motivo: e.target.value }))} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Describa el motivo de la consulta..." />
+                  <TextoArea value={wizard.motivo} onChange={(e) => setWizard((prev) => ({ ...prev, motivo: e.target.value }))} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Describa el motivo de la consulta..." />
                 </div>
 
                 <label className="flex items-center gap-2 cursor-pointer text-sm">
@@ -338,9 +333,9 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
   const data = detail || pacienteData;
 
   const formatFecha = (f?: string) => {
-    if (!f) return '-';
-    const d = new Date(f);
-    return d.toLocaleDateString('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const valor = toDateInputValue(f); if (!valor) return '-';
+    const [y, m, d] = valor.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric' });
   };
 
   const calcEdad = (f?: string) => {
@@ -389,7 +384,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
                   <div key={i} className="text-[10px] bg-white rounded p-1.5 border space-y-0.5">
                     <div className="flex items-center gap-1 flex-wrap">
                       <CalendarDays size={10} className="text-gray-400 shrink-0" />
-                      <span className="text-gray-600">{c.fecha ? new Date(c.fecha).toLocaleDateString('es-EC') : '-'}</span>
+                      <span className="text-gray-600">{formatFecha(c.fecha)}</span>
                       {c.horaInicio && <span className="text-gray-400">{c.horaInicio.slice(0, 5)}</span>}
                       <span className="text-gray-300">·</span>
                       <span className="font-medium text-gray-700 truncate">{c.especialidad || '-'}</span>
@@ -423,12 +418,6 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
   );
 }
 
-const ESTADOS_COLOR: Record<string, string> = {
-  PENDIENTE: 'text-blue-600', CONFIRMADA: 'text-green-600', EN_ESPERA: 'text-yellow-600',
-  EN_ATENCION: 'text-purple-600', ATENDIDA: 'text-green-700', NO_ASISTIO: 'text-orange-600',
-  CANCELADA: 'text-red-500', REAGENDADA: 'text-cyan-600',
-};
-
 function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalCalMonth, setGlobalCalYear, addFecha, removeFecha }: any) {
   const [fechaSel, setFechaSel] = useState('');
   const [horaInicio, setHoraInicio] = useState('');
@@ -461,7 +450,7 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
     if (dateObj < today) return { label: 'Pasado', color: 'bg-gray-100 text-gray-300 cursor-not-allowed', clickable: false, title: 'Fecha pasada' };
 
     const diaSemana = dateObj.getDay();
-    const trabaja = horarioLocal.some((h: any) => h.diaSemana === diaSemana && h.activo === true);
+    const trabaja = horarioLocal.some((horario) => permiteTurnoCompleto(horario, diaSemana));
     if (!trabaja) return { label: 'No laboral', color: 'bg-gray-50 text-gray-300 cursor-not-allowed', clickable: false, title: 'No laboral' };
 
     const esFeriado = feriados.find((f: any) => {
@@ -478,41 +467,18 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
     if (diaBloqueado.length > 0) return { label: 'Bloqueado', color: 'bg-red-100 text-red-600 border border-red-300 cursor-not-allowed', clickable: false, title: `Bloqueado: ${diaBloqueado[0].motivo || diaBloqueado[0].nombre || '—'}` };
 
     const citasDia = citasMes.filter((c: any) => {
-      const cf = typeof c.fecha === 'string' ? c.fecha.slice(0, 10) : new Date(c.fecha).toISOString().slice(0, 10);
-      const [fy, fm, fd] = cf.split('-').map(Number);
-      return fm === globalCalMonth + 1 && fd === day && c.estado !== 'CANCELADA';
+      return toDateInputValue(c.fecha) === dateStr && !['CANCELADA', 'REAGENDADA'].includes(c.estado);
     });
     const tieneCitaPaciente = citasDia.some((c: any) => c.pacienteId === wizardId);
-
-    // Calcular capacidad maxima del dia segun el horario del especialista
-    const horariosDia = horarioLocal.filter((h: any) => h.diaSemana === diaSemana && h.activo === true);
-    let capacidadTotal = 0;
-    for (const h of horariosDia) {
-      const duracion = h.duracionMinutos || 60;
-      const [hIni, mIni] = h.horaInicio.split(':').map(Number);
-      const [hFin, mFin] = h.horaFin.split(':').map(Number);
-      const totalMinutos = (hFin * 60 + mFin) - (hIni * 60 + mIni);
-      capacidadTotal += Math.floor(totalMinutos / duracion);
-    }
 
     const numCitas = citasDia.length;
 
     if (numCitas > 0) {
-      // Si la cantidad de citas es >= a la capacidad calculada: dia lleno (rojo)
-      const diaLleno = capacidadTotal > 0 && numCitas >= capacidadTotal;
-      if (diaLleno && !tieneCitaPaciente) {
-        return {
-          label: 'Lleno',
-          color: 'bg-red-100 text-red-700 border border-red-400 cursor-not-allowed',
-          clickable: false,
-          title: `Dia completo: ${numCitas}/${capacidadTotal} cita(s) agendadas`,
-        };
-      }
       const label = tieneCitaPaciente ? 'Paciente' : `${numCitas} cita${numCitas > 1 ? 's' : ''}`;
       const color = tieneCitaPaciente
         ? 'bg-orange-100 text-orange-700 border border-orange-400 hover:bg-orange-200 cursor-pointer'
         : 'bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer';
-      return { label, color, clickable: true, title: tieneCitaPaciente ? 'El paciente ya tiene cita este dia — click para ver horarios' : `${numCitas} cita(s) agendada(s). Quedan ${capacidadTotal - numCitas} slot(s). Click para ver horarios disponibles` };
+      return { label, color, clickable: true, title: tieneCitaPaciente ? 'El paciente ya tiene una cita este día. Selecciona el día para ver horarios.' : `${numCitas} cita(s) agendada(s). Selecciona el día para consultar la disponibilidad.` };
     }
 
     return { label: 'Libre', color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: 'Disponible — click para ver horarios' };
@@ -520,18 +486,21 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
 
   const handleDayClick = (day: number) => {
     const fechaStr = `${globalCalYear}-${String(globalCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (fechaSel === fechaStr) return;
     setFechaSel(fechaStr);
     setHoraInicio('');
-    setLoadingSlots(true);
     setSlots([]);
-    horariosApi.getDisponibles(esp.id, fechaStr, wizardId)
-      .then(setSlots)
-      .catch((e) => {
-        console.error('Error al cargar horarios:', e?.message || e);
-        setSlots([]);
-      })
-      .finally(() => setLoadingSlots(false));
   };
+  useEffect(() => {
+    if (!fechaSel) return;
+    let vigente = true;
+    setLoadingSlots(true);
+    horariosApi.getDisponibles(esp.id, fechaSel, wizardId)
+      .then((turnos) => { if (vigente) setSlots(turnos); })
+      .catch(() => { if (vigente) setSlots([]); })
+      .finally(() => { if (vigente) setLoadingSlots(false); });
+    return () => { vigente = false; };
+  }, [esp.id, fechaSel, wizardId]);
 
   return (
     <div className="space-y-2">
@@ -573,12 +542,14 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
 
       {fechaSel && (
         <div>
+          <p className="mb-1 text-xs font-medium text-neutral-700">Turnos de 1 hora</p>
           {loadingSlots ? (
             <div className="text-[10px] text-gray-400 flex items-center gap-1"><div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary-600" /> Cargando horarios...</div>
           ) : slots.length > 0 ? (
-            <div className="grid grid-cols-7 gap-0.5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1">
               {slots.filter((s: any) => s.estado === 'DISPONIBLE').map((s: any, i: number) => (
-                <button key={i} onClick={() => setHoraInicio(s.horaInicio)}
+                 <button key={i} onClick={() => setHoraInicio(s.horaInicio)}
+                   aria-label={`Disponible de ${s.horaInicio} a ${s.horaFin}`} aria-pressed={horaInicio === s.horaInicio}
                   className={cn('py-0.5 px-0.5 rounded text-[10px] font-semibold border text-center', horaInicio === s.horaInicio ? 'bg-primary-600 text-white' : 'bg-white text-gray-700 border-gray-300 hover:border-primary-400')}>
                   {s.horaInicio.slice(0, 5)}
                 </button>
@@ -602,8 +573,9 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
 
       {fechaSel && horaInicio && esp.fechas.length < esp.citasCount && (
         <button onClick={() => {
-          const slot = slots.find((s: any) => s.horaInicio === horaInicio);
-          addFecha(esp.id, { fecha: fechaSel, horaInicio, horaFin: slot?.horaFin || horaInicio, duracionMinutos: slot?.duracionMinutos || 30, consultorio: esp.consultorio });
+          const slot = slots.find((s: any) => s.horaInicio === horaInicio && s.estado === 'DISPONIBLE');
+          if (!slot) return;
+          addFecha(esp.id, { fecha: fechaSel, horaInicio, horaFin: slot.horaFin, duracionMinutos: slot.duracionMinutos, consultorio: esp.consultorio });
           setFechaSel(''); setHoraInicio('');
         }}
           className="px-2.5 py-1 bg-primary-600 text-white rounded text-xs hover:bg-primary-700">Agendar {new Date(fechaSel + 'T00:00:00').toLocaleDateString('es-EC', { day: 'numeric', month: 'short' })} {horaInicio.slice(0, 5)}</button>

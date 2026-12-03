@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 
 @Injectable()
@@ -16,8 +17,8 @@ export class AuditoriaService {
     userAgent?: string;
     antes?: any;
     despues?: any;
-  }) {
-    return this.prisma.auditoria.create({
+  }, client: Pick<Prisma.TransactionClient, 'auditoria'> = this.prisma) {
+    return client.auditoria.create({
       data: {
         usuarioId: params.usuarioId === 'SISTEMA' ? null : params.usuarioId,
         accion: params.accion,

@@ -2,6 +2,7 @@
 
 import { useState, KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface ChipsInputProps {
   label: string;
@@ -90,7 +91,7 @@ export function ChipsInput({
             </button>
           </span>
         ))}
-        <input
+        <TextoInput
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}

@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, UseGuards, Patch, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Get, Body, UseGuards, Patch, Req, Res, UnauthorizedException, Header } from '@nestjs/common';
 import { Request, Response } from 'express';
 import {
   ApiTags,
@@ -31,6 +31,7 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post('login')
+  @Header('Cache-Control', 'no-store')
   @Throttle({ default: { ttl: 60000, limit: 5 } })
   @ApiOperation({
     summary: 'Login de usuario',
@@ -50,6 +51,8 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   @ApiOperation({
     summary: 'Refrescar token de acceso',
     description: 'Genera un nuevo accessToken usando el refreshToken de la cookie',

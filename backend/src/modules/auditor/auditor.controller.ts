@@ -16,6 +16,7 @@ export class AuditorController {
   listarHc(
     @Query('especialistaId') especialistaId?: string,
     @Query('pacienteId') pacienteId?: string,
+    @Query('q') q?: string,
     @Query('especialidad') especialidad?: string,
     @Query('estadoRevision') estadoRevision?: string,
     @Query('desde') desde?: string,
@@ -24,7 +25,7 @@ export class AuditorController {
     @Query('limite') limite?: string,
   ) {
     return this.auditorService.listarHc({
-      especialistaId, pacienteId, especialidad, estadoRevision, desde, hasta,
+      especialistaId, pacienteId, q, especialidad, estadoRevision, desde, hasta,
       pagina: pagina ? parseInt(pagina) : 1,
       limite: limite ? parseInt(limite) : 50,
     });

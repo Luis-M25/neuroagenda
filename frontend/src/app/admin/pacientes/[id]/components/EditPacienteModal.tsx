@@ -9,6 +9,7 @@ import { ChipsInput } from '../../components/ChipsInput';
 import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
 import { X, User, Phone, Stethoscope, AlertTriangle, FileText, AlertCircle } from 'lucide-react';
 import { usePermisos } from '@/lib/use-permisos';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface EditPacienteModalProps {
   paciente: any;
@@ -241,7 +242,7 @@ function EditField({ type = 'text', label, required, name, value, onChange, onBl
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
-        <input type={type} name={name} value={value ?? ''} onChange={onChange} onBlur={onBlur}
+        <TextoInput type={type} name={name} value={value ?? ''} onChange={onChange} onBlur={onBlur}
           className={cn('w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500', touched && error ? 'border-red-400 bg-red-50 pr-10' : '')} />
         {touched && error && (
           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">

@@ -73,6 +73,26 @@ describe('FormInput Component', () => {
     expect(input.value).toBe('nuevo valor');
   });
 
+  it('muestra el contador, aplica el límite y lo restablece con el formulario', async () => {
+    const user = userEvent.setup();
+    render(<form><FormInput label="Código" maxLength={3} defaultValue="A" /><button type="reset">Restablecer</button></form>);
+    const input = screen.getByRole('textbox', { name: 'Código' });
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+    await user.type(input, 'BCD');
+    expect(input).toHaveValue('ABC');
+    expect(input).toHaveAccessibleDescription('3 de 3 caracteres');
+    await user.click(screen.getByRole('button', { name: 'Restablecer' }));
+    expect(input).toHaveValue('A');
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+  });
+
+  it('no recorta datos precargados ni agrega contador a un valor numérico', () => {
+    render(<><FormInput label="Código" value="ABCDE" maxLength={3} onChange={() => {}} /><FormInput label="Edad" type="number" /></>);
+    expect(screen.getByRole('textbox', { name: 'Código' })).toHaveValue('ABCDE');
+    expect(screen.getByText('5/3')).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Edad' })).not.toHaveAttribute('maxlength');
+  });
+
   it('debe soportar diferentes tipos de input', () => {
     const { container: containerEmail } = render(
       <FormInput label="Email" type="email" />,

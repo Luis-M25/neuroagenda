@@ -412,7 +412,7 @@ async function main() {
 
   console.log(`\nTOTAL: ${totalCitas} citas creadas + 8 recurrentes`);
   // ── HCE: Inicializar módulos para todas las especialidades ──
-  const MODULOS = ['consulta', 'antecedentes', 'alergias', 'signos_vitales', 'examen_fisico', 'diagnosticos', 'examenes', 'pedidos', 'prescripcion', 'tratamiento', 'evolucion', 'vacunas', 'consentimientos', 'proxima_cita', 'observaciones'];
+  const MODULOS = ['consulta', 'antecedentes', 'alergias', 'signos_vitales', 'examen_fisico', 'diagnosticos', 'examenes', 'pedidos', 'prescripcion', 'tratamiento', 'evolucion', 'vacunas', 'consentimientos', 'observaciones'];
   const especialidades = await prisma.especialidad.findMany();
   for (const esp of especialidades) {
     for (let i = 0; i < MODULOS.length; i++) {

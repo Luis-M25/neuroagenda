@@ -3,7 +3,8 @@ import { PrismaService } from '../../../../common/prisma.service';
 import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { ReagendarCitaDto } from '../../dto/actions.dto';
-import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
+import { normalizeTime } from '../../../../common/utils/time.utils';
+import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 
@@ -18,8 +19,7 @@ export class CitaReagendarService {
   async reagendar(id: string, dto: ReagendarCitaDto, userId: string) {
     dto.horaInicio = normalizeTime(dto.horaInicio);
     dto.horaFin = normalizeTime(dto.horaFin);
-    const duracionMinutos = timeToMinutes(dto.horaFin) - timeToMinutes(dto.horaInicio);
-    if (!(duracionMinutos > 0)) throw new BadRequestException('El horario de la cita no es válido');
+    const duracionMinutos = validarIntervaloCita(dto.horaInicio, dto.horaFin);
 
     const nuevaCita = await transaccionAgenda(this.prisma, async (tx) => {
       const citaOriginal = await tx.cita.findUnique({ where: { id } });

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { reportesApi, citasApi, hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { ROUTES } from '@/lib/routes';
 import { getUser } from '@/lib/auth';
-import { cn } from '@/lib/utils';
+import { cn, formatDate, formatDateEs, todayStr } from '@/lib/utils';
+import type { DashboardData } from '@/types/api';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card } from '@/components/ui/card';
@@ -14,35 +15,13 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageSkeleton } from '@/components/ui/skeleton';
+import { FiltroFechasDashboard, type RangoDashboard } from '@/components/shared/FiltroFechasDashboard';
+import { ReagendarModal } from './components/ReagendarModal';
 import {
-  CalendarDays, Users, Activity, Clock, ChevronLeft, ChevronRight,
+  CalendarDays, Users, Activity, Clock,
   Eye, X, CalendarClock, XCircle, UserX, Unlock, FileText, Stethoscope,
   ArrowRight, RotateCcw,
 } from 'lucide-react';
-
-function formatDateEs(fechaStr: string): string {
-  const [y, m, d] = fechaStr.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function todayStr(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function addDaysStr(fechaStr: string, dias: number): string {
-  const [y, m, d] = fechaStr.split('-').map(Number);
-  const fecha = new Date(y, m - 1, d);
-  fecha.setDate(fecha.getDate() + dias);
-  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
-}
-
-function isValidDate(str: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
-  const [y, m, d] = str.split('-').map(Number);
-  const fecha = new Date(y, m - 1, d);
-  return fecha.getFullYear() === y && fecha.getMonth() === m - 1 && fecha.getDate() === d;
-}
 
 const STATUS_MAP: Record<string, { variant: 'warning' | 'info' | 'purple' | 'success' | 'neutral' | 'danger' | 'orange' }> = {
   PENDIENTE: { variant: 'warning' },
@@ -63,53 +42,30 @@ export default function AdminDashboard() {
     }
   }, [user, router]);
 
-  const [fecha, setFecha] = useState(todayStr());
-  const [fechaInput, setFechaInput] = useState(todayStr());
-  const [stats, setStats] = useState<any>(null);
+  const [rango, setRango] = useState<RangoDashboard>(() => {
+    const hoy = todayStr();
+    return { fechaInicio: hoy, fechaFin: hoy };
+  });
+  const { fechaInicio, fechaFin } = rango;
+  const [revision, setRevision] = useState(0);
+  const [stats, setStats] = useState<DashboardData | null>(null);
   const [citas, setCitas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [detailCita, setDetailCita] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'estado' | 'hce'>('estado');
   const [hceData, setHceData] = useState<any>(null);
   const [loadingHce, setLoadingHce] = useState(false);
-  const [reagendarTarget, setReagendarTarget] = useState<any | null>(null);
-  const [reagendarFecha, setReagendarFecha] = useState('');
-  const [reagendarHoraInicio, setReagendarHoraInicio] = useState('');
-  const [reagendarHoraFin, setReagendarHoraFin] = useState('');
-  const [reagendarSaving, setReagendarSaving] = useState(false);
+  const [reagendarCita, setReagendarCita] = useState<any | null>(null);
+  const recargar = () => setRevision((actual) => actual + 1);
 
-  const handleReagendar = (cita: any) => {
-    setReagendarTarget(cita);
-    setReagendarFecha(cita.fecha?.split('T')[0] || '');
-    setReagendarHoraInicio(cita.horaInicio || '');
-    setReagendarHoraFin(cita.horaFin || '');
-  };
-
-  async function submitReagendar() {
-    if (!reagendarTarget) return;
-    setReagendarSaving(true);
-    try {
-      await citasApi.reagendar(reagendarTarget.id, {
-        fecha: reagendarFecha,
-        horaInicio: reagendarHoraInicio,
-        horaFin: reagendarHoraFin,
-      });
-      toast.success('Cita reagendada');
-      setReagendarTarget(null);
-      loadData(fecha);
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo reagendar');
-    } finally {
-      setReagendarSaving(false);
-    }
-  }
   const handleCancelar = async (cita: any) => {
     if (!window.confirm('Cancelar esta cita?')) return;
     try {
       await citasApi.updateEstado(cita.id, { estado: 'CANCELADA' });
       toast.success('Cita cancelada');
       setDetailCita(null);
-      loadData(fecha);
+      recargar();
     } catch (e: any) { toast.error(e.message); }
   };
   const handleNoAsistio = async (cita: any) => {
@@ -117,7 +73,7 @@ export default function AdminDashboard() {
     try {
       await citasApi.updateEstado(cita.id, { estado: 'NO_ASISTIO' });
       toast.success('Cita marcada como no asistio');
-      loadData(fecha);
+      recargar();
     } catch (e: any) { toast.error(e.message); }
   };
   const handleLiberar = async (cita: any) => {
@@ -125,35 +81,25 @@ export default function AdminDashboard() {
     try {
       await citasApi.liberarHorario(cita.id);
       toast.success('Horario liberado');
-      loadData(fecha);
+      recargar();
     } catch (e: any) { toast.error(e.message); }
   };
 
-  const loadData = useCallback(async (f: string) => {
+  useEffect(() => {
+    let vigente = true;
     setLoading(true);
-    try {
-      const qs = new URLSearchParams({ fechaInicio: f, fechaFin: f });
-      // Las dos llamadas en PARALELO: en serie costaban 2 round-trips (bajo el
-      // tunel ~250 ms cada uno -> el dashboard tardaba el doble en cargar).
-      const [dash, c] = await Promise.all([
-        reportesApi.getDashboard(qs as any),
-        citasApi.getAll({ fechaInicio: f, fechaFin: f }),
-      ]);
-      setStats(dash);
-      setCitas(Array.isArray(c) ? c : []);
-    } catch (e: any) { toast.error(e.message); }
-    finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => { loadData(fecha); }, [fecha, loadData]);
-
-  const handlePrev = () => { const prev = addDaysStr(fecha, -1); setFecha(prev); setFechaInput(prev); };
-  const handleNext = () => { const next = addDaysStr(fecha, 1); setFecha(next); setFechaInput(next); };
-  const handleHoy = () => { const hoy = todayStr(); setFecha(hoy); setFechaInput(hoy); };
-  const handleDateInput = (val: string) => {
-    setFechaInput(val);
-    if (isValidDate(val)) setFecha(val);
-  };
+    setError(false);
+    const filtros = { fechaInicio, fechaFin };
+    Promise.all([reportesApi.getDashboard(filtros), citasApi.getAll(filtros)])
+      .then(([dash, lista]) => {
+        if (!vigente) return;
+        setStats(dash);
+        setCitas(Array.isArray(lista) ? lista : []);
+      })
+      .catch(() => { if (vigente) setError(true); })
+      .finally(() => { if (vigente) setLoading(false); });
+    return () => { vigente = false; };
+  }, [fechaInicio, fechaFin, revision]);
 
   const openDetail = async (cita: any) => {
     setDetailCita(cita);
@@ -171,45 +117,32 @@ export default function AdminDashboard() {
   const groupedByEstado: Record<string, any[]> = {};
   for (const est of estados) groupedByEstado[est] = citas.filter((c: any) => c.estado === est);
 
-  const hoyStr = todayStr();
-  const isToday = fecha === hoyStr;
-
-  if (loading) {
-    return <PageSkeleton />;
-  }
+  const variosDias = fechaInicio !== fechaFin;
+  const periodo = variosDias ? `${formatDateEs(fechaInicio)} – ${formatDateEs(fechaFin)}` : formatDateEs(fechaInicio);
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title={isToday ? 'Dashboard' : formatDateEs(fecha)} description="Resumen del dia seleccionado" />
-
-      {/* Date picker */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center bg-white border border-neutral-200 rounded-xl overflow-hidden">
-          <button onClick={handlePrev} className="p-2 hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"><ChevronLeft size={18} /></button>
-          <input type="date" value={fechaInput} onChange={(e) => handleDateInput(e.target.value)}
-            className="px-3 py-2 text-sm border-x border-neutral-200 bg-transparent outline-none text-neutral-700 [color-scheme:light]"
-          />
-          <button onClick={handleNext} className="p-2 hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700 transition-colors"><ChevronRight size={18} /></button>
-        </div>
-        <Button variant="outline" size="sm" onClick={handleHoy} disabled={isToday}>Hoy</Button>
-        <span className="text-xs text-neutral-400">{citas.length} citas</span>
-      </div>
+      <PageHeader title="Dashboard" description={periodo} />
+      <FiltroFechasDashboard rango={rango} onChange={(nuevo) => { setRango(nuevo); recargar(); }} />
+      {loading ? <div role="status" aria-label="Cargando citas"><PageSkeleton /></div> : error ? (
+        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulsa Filtrar para reintentar.</p>
+      ) : <>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         {[
-          { icon: CalendarDays, label: 'Citas del dia', value: stats?.totalCitas || 0 },
+          { icon: CalendarDays, label: variosDias ? 'Citas del período' : 'Citas del día', value: stats?.total || 0 },
           { icon: Stethoscope, label: 'Especialistas con citas', value: stats?.especialistasConCitas || 0 },
           { icon: Users, label: 'Total especialistas', value: stats?.totalEspecialistas || 0 },
           { icon: Activity, label: 'Pacientes con citas', value: stats?.pacientesConCitas || 0 },
           { icon: Users, label: 'Total pacientes', value: stats?.totalPacientes || 0 },
-          { icon: Clock, label: 'Atendidas', value: stats?.citasAtendidas || 0 },
+          { icon: Clock, label: 'Atendidas', value: stats?.atendidas || 0 },
         ].map((kpi, i) => (
-          <Card key={i} className="flex items-center gap-3" padding="sm" hover>
+          <Card key={i} className="flex min-w-0 flex-col items-start gap-1 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-3" padding="sm" hover>
             <div className="w-9 h-9 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
               <kpi.icon size={18} className="text-primary-500" />
             </div>
-            <div>
+            <div className="min-w-0 break-words">
               <p className="text-lg font-bold text-neutral-900">{kpi.value}</p>
               <p className="text-[11px] text-neutral-500 leading-tight">{kpi.label}</p>
             </div>
@@ -230,7 +163,7 @@ export default function AdminDashboard() {
                 <span className="text-xs text-neutral-500">({items.length})</span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm table-fixed">
+                <table className="responsive-list-table w-full text-sm" role="table" aria-label={`Citas: ${est}`}>
                   <colgroup>
                     <col className="w-[9%]" />
                     <col className="w-[21%]" />
@@ -239,9 +172,9 @@ export default function AdminDashboard() {
                     <col className="w-[18%]" />
                     <col className="w-[13%]" />
                   </colgroup>
-                  <thead>
-                    <tr className="text-left border-b border-neutral-100 bg-neutral-50/50">
-                      <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Hora</th>
+                  <thead role="rowgroup">
+                    <tr role="row" className="text-left border-b border-neutral-100 bg-neutral-50/50">
+                      <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500 uppercase tracking-wider">{variosDias ? 'Fecha y hora' : 'Hora'}</th>
                       <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Paciente</th>
                       <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Especialista</th>
                       <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Especialidad</th>
@@ -249,19 +182,21 @@ export default function AdminDashboard() {
                       <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500 uppercase tracking-wider text-right">Acciones</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {items.map((cita: any) => (
-                      <tr key={cita.id} onClick={() => openDetail(cita)} className="border-t border-neutral-50 hover:bg-primary-50/30 cursor-pointer transition-colors">
-                        <td className="px-4 py-3 font-medium text-neutral-800 whitespace-nowrap font-mono text-xs">{cita.horaInicio}</td>
-                        <td className="px-4 py-3 text-neutral-800 truncate" title={`${cita.paciente?.nombres} ${cita.paciente?.apellidos}`}>{cita.paciente?.nombres} {cita.paciente?.apellidos}</td>
-                        <td className="px-4 py-3 text-neutral-700 truncate" title={`${cita.especialista?.nombres} ${cita.especialista?.apellidos}`}>{cita.especialista?.nombres?.split(' ')[0]} {cita.especialista?.apellidos?.split(' ')[0]}</td>
-                        <td className="px-4 py-3 text-neutral-500 truncate" title={cita.especialidad}>{cita.especialidad}</td>
-                        <td className="px-4 py-3 text-neutral-500 truncate max-w-0" title={cita.motivo}>{cita.motivo || '-'}</td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-0.5">
+                      <tr role="row" key={cita.id} onClick={() => openDetail(cita)} className="border-t border-neutral-100 hover:bg-primary-50/30 cursor-pointer transition-colors">
+                        <td role="cell" data-label={variosDias ? 'Fecha y hora' : 'Hora'} className="px-4 py-3 font-medium text-neutral-800 font-mono text-xs">
+                          {variosDias && <span className="block">{formatDate(cita.fecha)}</span>}{cita.horaInicio}
+                        </td>
+                        <td role="cell" data-label="Paciente" className="px-4 py-3 text-neutral-800">{cita.paciente?.nombres} {cita.paciente?.apellidos}</td>
+                        <td role="cell" data-label="Especialista" className="px-4 py-3 text-neutral-700">{cita.especialista?.nombres} {cita.especialista?.apellidos}</td>
+                        <td role="cell" data-label="Especialidad" className="px-4 py-3 text-neutral-600">{cita.especialidad}</td>
+                        <td role="cell" data-label="Motivo" data-wide="" className="px-4 py-3 text-neutral-600">{cita.motivo || '-'}</td>
+                        <td role="cell" data-wide="" className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex flex-wrap items-center justify-end gap-0.5">
                             {cita.estado !== 'CANCELADA' && (
                               <>
-                                <button onClick={() => handleReagendar(cita)} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="Reagendar"><CalendarClock size={14} /></button>
+                                <button onClick={() => setReagendarCita(cita)} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="Reagendar"><CalendarClock size={14} /></button>
                                 <button onClick={() => handleCancelar(cita)} className="p-1.5 text-danger-500 hover:bg-danger-50 rounded-lg" title="Cancelar"><XCircle size={14} /></button>
                                 {cita.estado !== 'ATENDIDA' && <button onClick={() => handleNoAsistio(cita)} className="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg" title="No Asistio"><UserX size={14} /></button>}
                               </>
@@ -281,8 +216,9 @@ export default function AdminDashboard() {
       </div>
 
       {citas.length === 0 && (
-        <EmptyState icon={<CalendarDays size={24} />} title="Sin citas para este dia" description="No hay citas registradas para la fecha seleccionada." />
+        <EmptyState icon={<CalendarDays size={24} />} title="Sin citas en el período" description="No hay citas registradas entre las fechas seleccionadas." />
       )}
+      </>}
 
       {/* Detail Modal */}
       {detailCita && (
@@ -318,7 +254,7 @@ export default function AdminDashboard() {
                   <div className="flex flex-wrap gap-2">
                     {detailCita.estado !== 'CANCELADA' && detailCita.estado !== 'ATENDIDA' && (
                       <>
-                        <Button variant="outline" size="sm" icon={<CalendarClock size={14} />} onClick={() => handleReagendar(detailCita)}>Reagendar</Button>
+                        <Button variant="outline" size="sm" icon={<CalendarClock size={14} />} onClick={() => { setDetailCita(null); setReagendarCita(detailCita); }}>Reagendar</Button>
                         <Button variant="danger" size="sm" icon={<XCircle size={14} />} onClick={() => handleCancelar(detailCita)}>Cancelar</Button>
                         <Button variant="outline" size="sm" icon={<UserX size={14} />} onClick={() => handleNoAsistio(detailCita)}>No Asistio</Button>
                       </>
@@ -368,39 +304,12 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {reagendarTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setReagendarTarget(null)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" />
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 animate-scale-in" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-bold text-neutral-900">Reagendar Cita</h3>
-            <p className="text-sm text-neutral-500">{reagendarTarget.paciente?.nombres} {reagendarTarget.paciente?.apellidos} · {reagendarTarget.horaInicio} - {reagendarTarget.horaFin}</p>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha</label>
-                <input type="date" value={reagendarFecha} onChange={(e) => setReagendarFecha(e.target.value)}
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Hora inicio</label>
-                  <input type="time" value={reagendarHoraInicio} onChange={(e) => setReagendarHoraInicio(e.target.value)}
-                    className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Hora fin</label>
-                  <input type="time" value={reagendarHoraFin} onChange={(e) => setReagendarHoraFin(e.target.value)}
-                    className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="secondary" onClick={() => setReagendarTarget(null)}>Cancelar</Button>
-              <Button onClick={submitReagendar} disabled={reagendarSaving}>
-                {reagendarSaving ? 'Guardando...' : 'Guardar'}
-              </Button>
-            </div>
-          </div>
-        </div>
+      {reagendarCita && (
+        <ReagendarModal
+          cita={reagendarCita}
+          onClose={() => setReagendarCita(null)}
+          onSuccess={recargar}
+        />
       )}
     </div>
   );

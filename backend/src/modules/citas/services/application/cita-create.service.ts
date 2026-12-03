@@ -4,6 +4,7 @@ import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
 import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
+import { exigirDuracionCita, validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate, ecStartOfDay } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 
@@ -18,6 +19,8 @@ export class CitaCreateService {
   async create(dto: CreateCitaDto, creadoPorId: string) {
     dto.horaInicio = normalizeTime(dto.horaInicio);
     dto.horaFin = normalizeTime(dto.horaFin);
+    const duracionMinutos = validarIntervaloCita(dto.horaInicio, dto.horaFin);
+    exigirDuracionCita(dto.duracionMinutos);
 
     const fechaConsulta = parseEcDate(dto.fecha);
 
@@ -71,7 +74,7 @@ export class CitaCreateService {
         }
       }
 
-      const diaSemana = fechaConsulta.getDay();
+      const diaSemana = fechaConsulta.getUTCDay();
       const horariosDia = await tx.horarioEspecialista.findMany({
         where: { especialistaId: dto.especialistaId, diaSemana, activo: true },
       });
@@ -129,7 +132,7 @@ export class CitaCreateService {
           fecha: fechaConsulta,
           horaInicio: dto.horaInicio,
           horaFin: dto.horaFin,
-          duracionMinutos: dto.duracionMinutos,
+          duracionMinutos,
           especialidad: dto.especialidad,
           lugar: dto.lugar,
           motivo: dto.motivo || '',

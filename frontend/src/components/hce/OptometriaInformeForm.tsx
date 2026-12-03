@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
-
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 type Fila = { key: string; label: string };
 type Col = { key: string; label: string };
 type TablaCfg = { titulo: string; prefijo: string; filas: Fila[]; cols: Col[] };
@@ -183,7 +183,7 @@ export default function OptometriaInformeForm({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="hce-textos-compactos space-y-4">
       {!existente && editable && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] text-amber-600">Aún no guardado</span>
@@ -323,7 +323,7 @@ function Campo({
   return (
     <div>
       <label className="block text-[11px] font-medium text-gray-500 mb-0.5">{label}</label>
-      <input
+      <TextoInput
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
@@ -349,7 +349,7 @@ function CampoArea({
   return (
     <div>
       <label className="block text-[11px] font-medium text-gray-500 mb-0.5">{label}</label>
-      <textarea
+      <TextoArea
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={2}
@@ -395,7 +395,7 @@ function TablaOptometria({
                   return (
                     <td key={c.key} className="border border-gray-200 p-0.5 align-middle">
                       {editable ? (
-                        <input
+                        <TextoInput
                           value={data[key] || ''}
                           onChange={(e) => set(key, e.target.value)}
                           className="w-full min-w-[70px] px-2 py-1 text-xs outline-none"
@@ -428,7 +428,7 @@ function EntradaCelda({
     return <span className="block px-2 py-1 min-h-[24px] text-gray-700">{value || '—'}</span>;
   }
   return (
-    <input
+    <TextoInput
       value={value}
       onChange={(e) => onChange(e.target.value)}
       list="opto-quick"
