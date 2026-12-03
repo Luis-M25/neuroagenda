@@ -38,8 +38,8 @@ export function CertificadoModal({ isOpen, onClose, onGenerar }: CertificadoModa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+    <div className="hce-modal hce-textos-compactos">
+      <div className="hce-dialogo hce-dialogo-cuerpo" role="dialog" aria-label="Certificado de asistencia">
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
             <FileText className="w-6 h-6 text-green-600" />
@@ -50,7 +50,7 @@ export function CertificadoModal({ isOpen, onClose, onGenerar }: CertificadoModa
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-2">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
             <TextoInput

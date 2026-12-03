@@ -4,6 +4,7 @@ import type {
   AsistenciaPacienteReporte,
   AsistenciasFiltros,
   CitasPorEspecialistaReporte,
+  DiagnosticoPacienteReporte,
   PacienteConHc,
   RegistroHcFiltros,
   RegistroHcReporte,
@@ -99,6 +100,18 @@ export const reportesApi = {
       `/reportes/historias-clinicas${query ? `?${query}` : ''}`, { signal },
     );
   },
+
+  getDiagnosticosPorPaciente: (
+    pacienteId: string, params: { fechaInicio: string; fechaFin: string; page: number }, signal?: AbortSignal,
+  ) => apiClient<ReportePaginado<DiagnosticoPacienteReporte>>(
+    `/reportes/diagnosticos-por-paciente/${encodeURIComponent(pacienteId)}?${buildQuery(params)}`, { signal, cache: 'no-store' },
+  ),
+
+  descargarDiagnosticosPdf: (params: { fechaInicio: string; fechaFin: string; pacienteId?: string }) =>
+    fetchAuthenticatedFile(
+      `/reportes/diagnosticos/pdf?${buildQuery(params)}`,
+      `Diagnosticos_${params.fechaInicio}_${params.fechaFin}.pdf`,
+    ),
 
   descargarRegistroHcPacientePdf: async (
     pacienteId: string,

@@ -77,9 +77,9 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
+    <div className="hce-modal hce-textos-compactos">
+      <div className="hce-dialogo" role="dialog" aria-label="Certificado médico">
+        <div className="hce-dialogo-cabecera">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Certificado médico</h2>
             <p className="text-xs text-gray-500">Seleccione el tipo de certificado a emitir.</p>
@@ -87,17 +87,17 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="hce-dialogo-cuerpo space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setTipo('ASISTENCIA')}
-              className={`px-4 py-2 rounded-lg text-sm border ${tipo === 'ASISTENCIA' ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700'}`}
+              aria-pressed={tipo === 'ASISTENCIA'} className={`min-h-9 rounded-lg border px-3 py-1.5 text-sm ${tipo === 'ASISTENCIA' ? 'border-primary-800 bg-primary-800 text-white' : 'border-neutral-300 bg-white text-neutral-700'}`}
             >
               Asistencia
             </button>
             <button
               onClick={() => setTipo('REPOSO')}
-              className={`px-4 py-2 rounded-lg text-sm border ${tipo === 'REPOSO' ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700'}`}
+              aria-pressed={tipo === 'REPOSO'} className={`min-h-9 rounded-lg border px-3 py-1.5 text-sm ${tipo === 'REPOSO' ? 'border-primary-800 bg-primary-800 text-white' : 'border-neutral-300 bg-white text-neutral-700'}`}
             >
               Reposo médico
             </button>
@@ -138,7 +138,7 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 px-6 py-4 border-t bg-gray-50 rounded-b-2xl">
+        <div className="hce-dialogo-pie">
           <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
           <button onClick={generar} disabled={saving} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700 disabled:opacity-50">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}

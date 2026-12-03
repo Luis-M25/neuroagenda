@@ -183,7 +183,7 @@ export default function OptometriaInformeForm({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="hce-textos-compactos space-y-4">
       {!existente && editable && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] text-amber-600">Aún no guardado</span>

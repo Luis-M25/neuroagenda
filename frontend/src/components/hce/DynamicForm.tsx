@@ -72,7 +72,7 @@ export default function DynamicForm({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="hce-textos-compactos space-y-4">
       {config.fields.map((field) => {
         const fieldId = `${formName}_${field.name}`;
         const value = formData[field.name];

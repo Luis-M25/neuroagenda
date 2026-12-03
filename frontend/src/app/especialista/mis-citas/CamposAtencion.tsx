@@ -17,9 +17,9 @@ export function Field({ label, value, onChange, disabled, placeholder }: CampoPr
 
 export function FieldArea({ label, value, onChange, disabled, placeholder }: CampoProps & { placeholder?: string }) {
   return (
-    <label className="hce-etiqueta">
-      {label}
-      <TextoArea value={value} onChange={e => onChange(e.target.value)} disabled={disabled} placeholder={placeholder} rows={3} />
+    <label className="hce-textos-compactos hce-linea-texto font-medium">
+      <span>{label}</span>
+      <TextoArea value={value} onChange={e => onChange(e.target.value)} disabled={disabled} placeholder={placeholder} rows={2} />
     </label>
   );
 }

@@ -48,6 +48,19 @@ export interface PacienteConHc extends PacienteReporte {
   pendientes: number;
 }
 
+export interface DiagnosticoPacienteReporte {
+  id: string;
+  fecha: string;
+  codigo: string;
+  sistema: string;
+  descripcion: string;
+  estado: string;
+  tipo: string;
+  firmada: boolean;
+  especialidad: string;
+  especialista: string;
+}
+
 export interface ResumenHcPaciente {
   paciente: PacienteReporte;
   totalHc: number;

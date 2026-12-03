@@ -361,8 +361,8 @@ export default function AuditorDashboard() {
         </div>
 
         {showRevisionModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <Card className="w-full max-w-md p-6 mx-4">
+          <div className="hce-modal hce-textos-compactos">
+            <div className="hce-dialogo hce-dialogo-cuerpo" role="dialog" aria-label="Revisión de historia clínica">
               <h2 className="text-lg font-semibold text-neutral-900 mb-2">
                 {revisionEstado === 'REVISADO' ? 'Marcar como Revisado' : 'Marcar con Observaciones'}
               </h2>
@@ -394,7 +394,7 @@ export default function AuditorDashboard() {
                   {saving ? 'Guardando...' : 'Confirmar'}
                 </Button>
               </div>
-            </Card>
+            </div>
           </div>
         )}
       </div>

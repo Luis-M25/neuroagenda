@@ -45,7 +45,7 @@ export function ActividadFuncionalUnificadaForm({ pacienteId, editable = true }:
   if (!registro) return <p role="alert" className="text-sm">No se pudo cargar actividad y funcionalidad.</p>;
   const nino = registro.grupo === 'NINO';
   return (
-    <div className="space-y-3">
+    <div className="hce-textos-compactos space-y-3">
       <span className="inline-block rounded-full bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-800">{nino ? 'Niño' : 'Adulto'}</span>
       <label className="block text-sm">Actividad y funcionalidad
         <TextoArea className="mt-1 w-full rounded-lg border p-2" rows={4} value={texto}

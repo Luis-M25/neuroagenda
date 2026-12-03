@@ -21,6 +21,7 @@ export const bloquesEvaluacion = [
     dispositivos: 'Uso de dispositivos electrónicos',
     medicamentosPrevios: 'Medicamentos y dosis pasadas',
     proveedores: 'Profesionales o proveedores tratantes previos y actuales',
+    otrosMedicos: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_vocales', titulo: 'Antecedentes vocales', campos: {
     disfonia: 'Disfonía', afonia: 'Afonía', ardor: 'Ardor', globusFaringeo: 'Globus faríngeo',
@@ -36,18 +37,21 @@ export const bloquesEvaluacion = [
     intentosPrevios: 'Intentos de suicidio previos',
     tratamientoPsiquiatrico: 'Tratamiento pasado y actual',
     impactoCotidiano: 'Impacto en la vida cotidiana',
+    otrosPsiquiatricos: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_patologicos_familiares', titulo: 'Antecedentes patológicos familiares', campos: {
     edadEstadoSaludFamiliares: 'Edad, salud o motivo de fallecimiento',
     historialPerdidaVisualAuditiva: 'Historial de pérdida visual o auditiva',
     historialPsiquiatricoFamiliar: 'Historial psiquiátrico familiar',
     historialMedicoNeurologico: 'Historial médico y neurológico familiar',
+    otrosPatologicosFamiliares: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_prenatal', titulo: 'Historia prenatal', campos: {
     complicacionesPrenatales: 'Complicaciones durante el embarazo',
     exposicionPrenatal: 'Exposición a tabaco, alcohol, drogas u otros tóxicos',
     duracionEmbarazo: 'Duración del embarazo',
     edadMaterna: 'Edad de la madre al dar a luz',
+    otrosPrenatales: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_perinatal', titulo: 'Historia perinatal', campos: {
     duracionParto: 'Duración del trabajo de parto',
@@ -55,6 +59,7 @@ export const bloquesEvaluacion = [
     apgar: 'Calificaciones de Apgar',
     pesoNacimiento: 'Peso al nacer',
     problemasNeonatales: 'Problemas neonatales',
+    otrosPerinatales: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_postnatal', titulo: 'Historia postnatal', campos: {
     lactancia: 'Lactancia',
@@ -66,6 +71,7 @@ export const bloquesEvaluacion = [
     complicacionesPostnatales: 'Complicaciones postnatales',
     enfermedadesInfancia: 'Enfermedades y lesiones durante la infancia',
     conductaInfancia: 'Problemas de conducta',
+    otrosPostnatales: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_educativo', titulo: 'Historial educativo', campos: {
     nivelEducativo: 'Nivel de estudios alcanzado',
@@ -76,6 +82,7 @@ export const bloquesEvaluacion = [
     dificultadesAprendizaje: 'Historial de deficiencia de aprendizaje',
     historialTdah: 'Historial de TDAH',
     educacionEspecial: 'Educación especial o apoyos educativos',
+    otrosEducativos: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_vocacional', titulo: 'Historial vocacional', campos: {
     puestosTrabajo: 'Fechas y tipos de puestos de trabajo',
@@ -84,13 +91,17 @@ export const bloquesEvaluacion = [
     logrosLaborales: 'Nivel más alto de logros',
     responsabilidadLaboral: 'Complejidad, responsabilidad e independencia',
     desempenoLaboral: 'Evaluaciones de desempeño',
+    otrosVocacionales: 'Otros',
   } },
   { modulo: 'evaluacion_especializada_familiar', titulo: 'Historia familiar', campos: {
-    estructuraDinamicaFamiliar: 'Estructura y dinámica familiar',
+    estructuraDinamicaFamiliar: 'Estructura y dinámica familiar (registro anterior)',
+    estructuraFamiliar: 'Estructura de la familia actual',
+    dinamicaFamiliar: 'Dinámica de la familia actual',
     subjetividadFamiliar: 'Subjetividad de la familia actual',
     logrosEducativos: 'Logros educativos de familiares',
     logrosOcupacionales: 'Logros ocupacionales de familiares',
     trasfondoCultural: 'Trasfondo cultural',
+    otrosHistoriaFamiliar: 'Otros',
   } },
 ] satisfies Array<{ modulo: string; titulo: string; campos: Record<string, string> }>;
 

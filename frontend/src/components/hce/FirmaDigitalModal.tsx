@@ -37,8 +37,8 @@ export function FirmaDigitalModal({ isOpen, onClose, onFirmar, documentoHash }: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+    <div className="hce-modal">
+      <div className="hce-dialogo hce-dialogo-cuerpo" role="dialog" aria-label="Firma digital">
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-3">
             <Lock className="w-6 h-6 text-primary-600" />
@@ -60,7 +60,7 @@ export function FirmaDigitalModal({ isOpen, onClose, onFirmar, documentoHash }: 
           </div>
         )}
 
-        <div className="space-y-4">
+        <div className="space-y-2">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
             <TextoInput

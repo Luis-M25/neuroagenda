@@ -57,9 +57,9 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
+    <div className="hce-modal hce-textos-compactos">
+      <div className="hce-dialogo" role="dialog" aria-label="Alta por especialidad">
+        <div className="hce-dialogo-cabecera">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Alta por especialidad</h2>
             <p className="text-xs text-gray-500">Se cancelarán y liberarán las citas futuras de esta especialidad.</p>
@@ -68,7 +68,7 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
         </div>
 
         {resultado ? (
-          <div className="p-6 space-y-4">
+          <div className="hce-dialogo-cuerpo space-y-2">
             <div className="rounded-xl bg-green-50 border border-green-200 p-4 text-sm text-green-800">
               <p className="font-semibold">Alta registrada correctamente.</p>
               <p className="mt-1">Especialidad: {resultado.especialidad}</p>
@@ -81,7 +81,7 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
           </div>
         ) : (
           <>
-            <div className="p-6 space-y-4">
+            <div className="hce-dialogo-cuerpo space-y-2">
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex gap-2">
                 <AlertTriangle size={16} className="shrink-0 mt-0.5" />
                 <span>El alta solo afecta a la especialidad seleccionada. No bloquea al paciente ni modifica otras especialidades.</span>
@@ -108,7 +108,7 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 px-6 py-4 border-t bg-gray-50 rounded-b-2xl">
+            <div className="hce-dialogo-pie">
               <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
               <button onClick={confirmar} disabled={saving} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-red-700 disabled:opacity-50">
                 {saving && <Loader2 size={14} className="animate-spin" />}
@@ -212,9 +212,9 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 overflow-y-auto py-8 px-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
+    <div className="hce-modal hce-textos-compactos">
+      <div className="hce-dialogo" role="dialog" aria-label="Derivar paciente">
+        <div className="hce-dialogo-cabecera">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Derivar paciente</h2>
             <p className="text-xs text-gray-500">Seleccione uno o varios especialistas. Solo ellos recibirán la notificación.</p>
@@ -222,7 +222,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
         </div>
 
-        <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div className="hce-dialogo-cuerpo space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">Prioridad</label>
@@ -280,7 +280,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 px-6 py-4 border-t bg-gray-50 rounded-b-2xl">
+        <div className="hce-dialogo-pie">
           <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
           <button onClick={enviar} disabled={saving} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700 disabled:opacity-50">
             {saving && <Loader2 size={14} className="animate-spin" />}

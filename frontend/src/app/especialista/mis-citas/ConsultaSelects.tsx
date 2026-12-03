@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { Info, Stethoscope } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { FieldArea } from './CamposAtencion';
 import { atencionRemota, cambiarConsulta, consultaInicial, esLlamada, guiaConsulta, requierePresencial, requiereSubsecuente, tipoAtencionVisible, tiposAtencion, tiposConsulta, type DatosConsulta } from './consulta-opciones';
 
@@ -25,10 +25,8 @@ export function ConsultaSelects<T extends DatosConsulta & { motivoConsulta: stri
   };
 
   return (
-    <fieldset disabled={disabled} className="hce-grupo grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <legend className="hce-subtitulo flex items-center gap-2 px-1">
-        <Stethoscope aria-hidden="true" size={16} /> Datos de la consulta
-      </legend>
+    <fieldset disabled={disabled} className="hce-panel-compacto grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <legend className="sr-only">Datos de la consulta</legend>
       <label className="hce-etiqueta">Tipo de consulta
         <select value={data.tipoConsulta} onChange={cambiar('tipoConsulta')} required>
           <option value="">Seleccionar</option>
@@ -55,10 +53,10 @@ export function ConsultaSelects<T extends DatosConsulta & { motivoConsulta: stri
           {tiposAtencion.map(({ value, label }) => <option key={value} value={value} disabled={soloRemota ? requierePresencial(value) : data.formaConsulta === 'Presencial' && value === atencionRemota}>{label}</option>)}
         </select>
       </label>
-      <div role="status" className="col-span-full">
+      <div role="status" className="col-span-full empty:hidden">
         {aviso && <p className="flex items-center gap-2 text-sm text-primary-900"><Info aria-hidden="true" size={16} className="shrink-0" />{aviso}</p>}
         {guia && (
-          <dl className="mt-2 grid gap-x-4 gap-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700 sm:grid-cols-2">
+          <dl className="grid gap-x-4 gap-y-1.5 border-y border-neutral-200 py-2 text-sm text-neutral-700 sm:grid-cols-2">
             <div><dt className="font-semibold">Propósito</dt><dd>{guia.proposito}</dd></div>
             <div><dt className="font-semibold">Diagnóstico</dt><dd>{guia.diagnostico}</dd></div>
             <div><dt className="font-semibold">Historia clínica</dt><dd>{guia.historia}</dd></div>

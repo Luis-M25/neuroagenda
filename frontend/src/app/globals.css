@@ -60,10 +60,10 @@ body {
     @apply min-w-0 rounded-xl border border-neutral-200 bg-white;
   }
   .hce-contenido {
-    @apply min-w-0 space-y-4 border-t border-neutral-100 p-3 sm:p-5;
+    @apply min-w-0 space-y-2 border-t border-neutral-200 p-2.5 sm:px-4 sm:py-3;
   }
   .hce-grupo {
-    @apply min-w-0 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 sm:p-4;
+    @apply min-w-0 border-t border-neutral-200 pt-2;
   }
   .hce-subtitulo {
     @apply text-sm font-semibold text-neutral-900;
@@ -71,22 +71,107 @@ body {
   .hce-etiqueta {
     @apply block min-w-0 text-sm font-medium text-neutral-700;
   }
-  .hce-contenido :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select, textarea),
-  :is(.hce-receta, .hce-formulario) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea) {
-    @apply min-w-0 max-w-full rounded-lg border border-neutral-200 bg-white text-sm text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 disabled:bg-neutral-50 disabled:text-neutral-600;
-    padding: .55rem .75rem;
-  }
   .hce-etiqueta > :where(input, select, textarea, .campo-texto) {
     @apply mt-1 block w-full;
+  }
+  .hce-linea-texto {
+    @apply flex min-w-0 flex-wrap items-baseline gap-x-2 py-1 text-sm text-neutral-800;
+  }
+  .hce-linea-texto > .campo-texto {
+    @apply w-full sm:min-w-[min(100%,16rem)] sm:flex-1;
+  }
+}
+
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-formulario, .hce-dialogo)
+  :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select) {
+  @apply h-9 min-w-0 max-w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-0 text-sm text-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-600;
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-formulario, .hce-dialogo)
+  :where(input, select):focus-visible {
+  @apply outline outline-2 outline-primary-700;
+}
+
+.hce-modal {
+  @apply fixed inset-0 z-50 grid place-items-center bg-black/50 p-3 sm:p-4;
+}
+.hce-dialogo {
+  @apply w-full min-w-0 max-w-2xl overflow-y-auto rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-xl;
+  max-height: calc(100dvh - 2rem);
+  overscroll-behavior: contain;
+}
+.hce-dialogo-cabecera,
+.hce-dialogo-pie,
+.hce-dialogo-cuerpo {
+  @apply px-3 py-3 sm:px-4;
+}
+.hce-dialogo-cabecera {
+  @apply flex items-center justify-between gap-2 border-b border-neutral-200;
+}
+.hce-dialogo-cabecera h2 {
+  @apply text-base font-semibold text-neutral-900;
+}
+.hce-dialogo-pie {
+  @apply flex flex-wrap items-center justify-end gap-2 border-t border-neutral-200;
+}
+
+/* Acciones clínicas existentes; pestañas, chips y controles con iconos conservan su función visual. */
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button.rounded-lg:where(:not([aria-expanded], [aria-pressed], [aria-haspopup], [role="tab"])):is(.px-2\.5, .px-3, .px-4, .px-5, .px-6) {
+  @apply min-h-9 text-sm font-medium leading-5 disabled:opacity-50;
+  padding: .375rem .75rem;
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button.rounded-lg:where(:not([aria-pressed], [role="tab"])):is(.bg-primary-500, .bg-primary-600, .bg-primary-700, .bg-primary-800, .bg-green-600, .bg-green-700) {
+  @apply border-primary-800 text-white enabled:hover:bg-primary-900;
+  background-color: var(--color-primary-800);
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button.rounded-lg:is(.bg-danger-500, .bg-red-600, .bg-red-700) {
+  @apply border-red-700 text-white enabled:hover:bg-red-800;
+  background-color: theme('colors.red.700');
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button:focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-primary-700;
+}
+.hce-lista-texto .campo-texto > input {
+  @apply h-8 rounded-none border-0 border-b border-neutral-400 bg-transparent px-1 py-0 text-sm;
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-dialogo)
+  :is(input, select, textarea):is([aria-invalid="true"], .border-red-400) {
+  border-color: theme('colors.red.600');
+  background-color: theme('colors.red.50');
+}
+
+/* Las notas parten de una línea y crecen con el contenido en navegadores compatibles. */
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea {
+  @apply min-w-0 max-w-full resize-y rounded-none border-0 border-b border-neutral-400 bg-transparent px-1 py-0.5 text-sm font-normal text-neutral-900;
+  box-shadow: none;
+  block-size: 1.625rem;
+  min-block-size: 1.625rem;
+  overflow: auto;
+}
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:focus-visible {
+  @apply outline outline-2 outline-primary-700;
+  box-shadow: none;
+}
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:disabled {
+  @apply text-neutral-700;
+}
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:is(:disabled, :read-only) {
+  block-size: auto;
+}
+@supports (field-sizing: content) {
+  :is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea {
+    field-sizing: content;
+    block-size: auto;
+  }
+  :is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:read-write {
+    max-block-size: min(12rem, 35dvh);
   }
 }
 
 @layer utilities {
-  /* Una sola altura para controles de una línea, incluidos los nativos. */
-  :where(.hce-contenido, .hce-receta, .hce-formulario) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select) {
-    height: 2.5rem;
-    padding-block: 0;
-  }
   /* Las listas conservan sus columnas en escritorio y agrupan cada fila en móvil. */
   .responsive-list-table {
     table-layout: fixed;

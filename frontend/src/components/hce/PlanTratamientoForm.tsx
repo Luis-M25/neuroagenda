@@ -271,7 +271,7 @@ export default function PlanTratamientoForm({
         {(plan.objetivos || []).map((o: any) => {
           const d = planToDraft(o, 0);
           return (
-            <div key={o.numero} className="border rounded-lg p-3">
+            <div key={o.numero} className="hce-grupo">
               <p className="text-sm font-semibold">Objetivo {o.numero}: {o.descripcion}</p>
               <TablaEscala draft={d} readOnly resultado={o.resultadoFinal} />
               <p className="text-xs mt-1.5">
@@ -309,7 +309,7 @@ export default function PlanTratamientoForm({
         <label className="block text-sm font-medium mb-1">2. Objetivos generales (máx. 3, obligatorios con su escala completa)</label>
         <div className="space-y-3">
           {objetivos.map((o, idx) => (
-            <div key={idx} className="border rounded-lg p-3 space-y-2">
+            <div key={idx} className="hce-grupo space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-gray-500">Objetivo {idx + 1}</span>
                 {editable && objetivos.length > 1 && (

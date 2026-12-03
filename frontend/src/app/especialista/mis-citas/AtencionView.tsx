@@ -10,13 +10,14 @@ import { AccionGuardadoHce } from '@/components/hce/AccionGuardadoHce';
 import { useGuardadoHce } from '@/components/hce/useGuardadoHce';
 import TabHabitos from './tabs/TabHabitos';
 import { SeccionHce as Section } from '@/components/hce/SeccionHce';
-import { ModulosEvaluacionEspecializada } from '@/components/hce/EvaluacionEspecializadaForm';
+import { AntecedentesEscritura, useAntecedentesEspecializados } from '@/components/hce/AntecedentesEscritura';
+import { AntecedentesVisualizacion } from '@/components/hce/AntecedentesVisualizacion';
 
 import { useEffect, useRef, useState } from 'react';
 import { apiClient, hceApi } from '@/lib/api-client';
 import { avisarPdfPendiente, type EstadoPdfHce } from './avisar-pdf-pendiente';
 import { toast } from 'sonner';
-import { X, Plus, Trash2, Search, ChevronDown, AlertTriangle, Lock, FileDown, FileText, UserMinus, Share2, Check, MessageSquare, ClipboardPlus, FlaskConical, Pill, Save } from 'lucide-react';
+import { X, Plus, Trash2, Search, ChevronDown, AlertTriangle, Lock, FileDown, FileText, UserMinus, Share2, Check, MessageSquare, ClipboardPlus, FlaskConical, Pill, Save, BookOpen, PencilLine } from 'lucide-react';
 import { FirmaDigitalModal } from '@/components/hce/FirmaDigitalModal';
 import { ObservacionesDevolucionModal } from '@/components/hce/ObservacionesDevolucionModal';
 import EvalNeuroconductualForm from '@/components/hce/EvalNeuroconductualForm';
@@ -54,6 +55,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const [estado, setEstado] = useState(cita.estado);
   const [consultaId, setConsultaId] = useState<string | null>(null);
   const [espId, setEspId] = useState<string>('');
+  const antecedentesEspecializados = useAntecedentesEspecializados(consultaId);
   const [especialidad, setEspecialidad] = useState<string>('');
   const [loading, setLoading] = useState(true);
   // Módulos HCE habilitados para la especialidad (configuración del admin)
@@ -67,7 +69,6 @@ export default function AtencionView({ cita, onClose }: Props) {
 
   // ── Datos del paciente (colapsado) ──
   const [paciente, setPaciente] = useState<any>(null);
-  const [antecedentes, setAntecedentes] = useState<any[]>([]);
   const [alergias, setAlergias] = useState<any[]>([]);
   const [enfermedadGuardada, setEnfermedadGuardada] = useState<{ heredada: boolean; historial: VersionEnfermedadActual[] }>({ heredada: false, historial: [] });
   const [areasExamen, setAreasExamen] = useState<string[]>([]);
@@ -140,7 +141,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const recetaBloqueada = estado === 'ATENDIDA';
   const hoyEcuador = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
 
-  const validarConsulta = (): string | null => {
+  const validarConsulta = (paraFirma = false): string | null => {
     if (requiereSubsecuente(consultaData.tipoConsulta) && consultaData.condicionConsulta !== 'Subsecuente') {
       return 'Seleccione la condición Subsecuente para este tipo de consulta';
     }
@@ -153,7 +154,7 @@ export default function AtencionView({ cita, onClose }: Props) {
     if (faltantes.length > 0) {
       return `Complete los datos de la consulta: ${faltantes.join(', ')}`;
     }
-    if (!consultaData.enfermedadActual.trim()) return 'Registre Enfermedad actual antes de guardar o firmar';
+    if (paraFirma && !consultaData.enfermedadActual.trim()) return 'Registre Enfermedad actual antes de firmar';
     if (esLlamada(consultaData) && consultaData.formaConsulta !== 'Virtual') {
       return 'Una llamada telefónica debe registrarse con forma Virtual';
     }
@@ -256,7 +257,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       if (p) {
         const hc = await apiClient<any>(`/hce/paciente/${p.id}/historial`).catch(() => null);
         if (!activa) return;
-        setAntecedentes(Array.isArray(hc?.antecedentes) ? hc.antecedentes : []);
 
         const alergiasRegistradas = await hceApi.getAlergias(p.id).catch(() => []);
         if (!activa) return;
@@ -383,12 +383,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     };
   }, [cieSearch, diagSistema]);
 
-  const refreshAntecedentes = async () => {
-    if (!paciente?.id) return;
-    const list = await hceApi.getAntecedentes(paciente.id).catch(() => []);
-    setAntecedentes(Array.isArray(list) ? list : []);
-  };
-
   const refreshAlergias = async () => {
     if (!paciente?.id) return;
     const list = await hceApi.getAlergias(paciente.id).catch(() => []);
@@ -446,11 +440,10 @@ export default function AtencionView({ cita, onClose }: Props) {
       toast.error(errorConsulta);
       return;
     }
-    const { evaluacionClinica, tratamientosPrevios, ...datos } = datosConsulta;
-    const guardada = await apiClient<typeof consultaData & { historialEnfermedadActual?: VersionEnfermedadActual[] }>(`/hce/consulta/${consultaId}`, { method: 'PATCH', body: JSON.stringify(datos) });
-    setConsultaData((prev) => ({ ...prev, motivoConsulta: guardada.motivoConsulta, enfermedadActual: guardada.enfermedadActual }));
-    setEnfermedadGuardada({ heredada: false, historial: guardada.historialEnfermedadActual ?? [] });
-    registrarGuardado(['consulta', 'enfermedadActual']);
+    const { enfermedadActual, evaluacionClinica, tratamientosPrevios, ...datos } = datosConsulta;
+    const guardada = await apiClient<typeof datos>(`/hce/consulta/${consultaId}`, { method: 'PATCH', body: JSON.stringify(datos) });
+    setConsultaData((prev) => ({ ...prev, motivoConsulta: guardada.motivoConsulta }));
+    registrarGuardado(['consulta']);
     toast.success('Consulta guardada');
   });
   const saveCamposConsulta = async (
@@ -782,16 +775,12 @@ export default function AtencionView({ cita, onClose }: Props) {
   const seccionAntecedentes = (
     <Section
       orden={ord('antecedentes')}
-      titulo={tituloModulo('antecedentes', 'Antecedentes')}
+      titulo={tituloModulo('antecedentes', 'Antecedentes — Visualización')}
+      encabezado="lectura" icono={<BookOpen size={20} />} descripcion="Historial publicado · solo lectura"
       defaultCollapsed={esNeuropsi || esOptometria}
       hidden={!modOn('antecedentes')}
     >
-      <AntecedentesPanel
-        pacienteId={paciente?.id}
-        antecedentes={antecedentes}
-        editable={editable}
-        onChanged={refreshAntecedentes}
-      />
+      <AntecedentesVisualizacion pacienteId={cita.pacienteId || cita.paciente?.id} firmada={firmada} />
     </Section>
   );
 
@@ -1058,9 +1047,9 @@ export default function AtencionView({ cita, onClose }: Props) {
             {true && (
             <Section orden={ord('examenes')} titulo={tituloModulo('examenes', 'Exámenes y Documentos Adjuntos')} defaultCollapsed={esOptometria} hidden={!modOn('examenes')}>
               {documentos.length > 0 && (
-                <div className="space-y-2 mb-3">
+                <div className="hce-lista-texto divide-y divide-neutral-200">
                   {documentos.map((doc: any) => (
-                    <div key={doc.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 border">
+                    <div key={doc.id} className="min-w-0 break-words py-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-medium bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{doc.tipoDocumento || doc.tipo || 'LAB'}</span>
                         <span className="text-sm font-medium">{doc.nombre}</span>
@@ -1072,28 +1061,27 @@ export default function AtencionView({ cita, onClose }: Props) {
                 </div>
               )}
               {editable && (
-                <div className="bg-white rounded-lg border p-4 space-y-3">
-                  <p className="text-xs font-medium text-gray-600">Escriba el nombre de cada examen; se numeran automáticamente A), B), C)…</p>
+                <div className="hce-lista-texto space-y-1.5">
                   {filasExamen.map((valor, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <span className="w-8 text-sm font-bold text-primary-600 shrink-0">{String.fromCharCode(65 + i)})</span>
+                    <div key={i} className="flex items-start gap-2">
+                      <span aria-hidden="true" className="w-6 shrink-0 pt-1.5 text-sm font-semibold text-primary-800">{String.fromCharCode(65 + i)})</span>
                       <TextoInput
                         value={valor}
                         disabled={pendiente === 'documentos'}
                         onChange={(e) => setFilasExamen((prev) => prev.map((v, j) => j === i ? e.target.value : v))}
-                         placeholder={`Examen ${i + 1}`} maxLength={500}
-                        className="flex-1 border rounded-lg px-3 py-2 text-sm"
+                        aria-label={`Examen ${String.fromCharCode(65 + i)}`} placeholder={`Examen ${i + 1}`} maxLength={500}
+                        className="min-w-0 flex-1"
                       />
                       {filasExamen.length > 1 && (
-                         <button type="button" disabled={pendiente === 'documentos'} onClick={() => setFilasExamen((prev) => prev.filter((_, j) => j !== i))} title="Quitar fila" className="p-1 text-red-500 hover:bg-red-50 rounded">
+                         <button type="button" disabled={pendiente === 'documentos'} onClick={() => setFilasExamen((prev) => prev.filter((_, j) => j !== i))} aria-label={`Quitar examen ${String.fromCharCode(65 + i)}`} className="grid min-h-9 min-w-9 place-items-center rounded text-neutral-600 hover:bg-neutral-100">
                           <Trash2 size={14} />
                         </button>
                       )}
                     </div>
                   ))}
-                  <div className="flex gap-2">
-                      <button type="button" disabled={pendiente === 'documentos' || filasExamen.length >= 26} onClick={() => setFilasExamen((prev) => [...prev, ''])} className="inline-flex items-center gap-1 px-3 py-2 border rounded-lg text-sm hover:bg-gray-50"><Plus size={14} /> Agregar fila</button>
-                     <button type="button" disabled={!!pendiente || !filasExamen.some((fila) => fila.trim())} onClick={guardarExamenes} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar exámenes</button>
+                  <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={pendiente === 'documentos' || filasExamen.length >= 26} onClick={() => setFilasExamen((prev) => [...prev, ''])} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-neutral-50 disabled:opacity-50"><Plus size={14} /> Agregar fila</button>
+                     <button type="button" disabled={!!pendiente || !filasExamen.some((fila) => fila.trim())} onClick={guardarExamenes} className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50">Agregar exámenes</button>
                   </div>
                 </div>
               )}
@@ -1166,7 +1154,11 @@ export default function AtencionView({ cita, onClose }: Props) {
               </Section>
             )}
 
-            <ModulosEvaluacionEspecializada modulos={modulosOn} consultaId={consultaId} editable={editable} visible={modOn} titulo={tituloModulo} orden={ord} />
+            <Section orden={ord('antecedentes_escritura')} titulo={tituloModulo('antecedentes_escritura', 'Antecedentes — Escritura')}
+              encabezado="escritura" icono={<PencilLine size={20} />} descripcion={editable ? 'Borrador editable hasta la firma' : 'Registro de esta consulta'}
+              hidden={!modOn('antecedentes_escritura')} defaultCollapsed keepMounted deferMount>
+              <AntecedentesEscritura consultaId={consultaId} editable={editable} estado={antecedentesEspecializados} />
+            </Section>
             {paciente?.id && (
               <>
                 <Section titulo={tituloModulo('ocupacion_escolaridad', 'Historial ocupacional')} defaultCollapsed orden={ord('ocupacion_escolaridad')} hidden={!modOn('ocupacion_escolaridad')}>
@@ -1180,7 +1172,7 @@ export default function AtencionView({ cita, onClose }: Props) {
           </div>
 
           {/* Footer */}
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-3 shadow-md sm:px-5">
+          <div className="hce-acciones sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white p-2 shadow-md sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
               {puedeGestionar && !finalizado && ['PENDIENTE', 'CONFIRMADA', 'REAGENDADA', 'EN_ESPERA'].includes(estado) && (
                 <button
@@ -1228,10 +1220,10 @@ export default function AtencionView({ cita, onClose }: Props) {
                 </>
               )}
             </div>
-            {!puedeGestionar ? (
-              <div className="flex items-center gap-2 text-amber-600 text-sm">
-                <AlertTriangle size={16} />
-                Solo se pueden atender citas del día de hoy ({todayStr()})
+            {estado === 'ATENDIDA' || !puedeGestionar ? (
+              <div role="status" className={`flex items-center gap-2 text-sm ${estado === 'ATENDIDA' ? 'font-medium text-green-700' : 'text-amber-600'}`}>
+                {estado === 'ATENDIDA' ? <Check size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />}
+                {estado === 'ATENDIDA' ? 'Cita atendida' : `Solo se pueden atender citas del día de hoy (${todayStr()})`}
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -1262,7 +1254,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                         toast.error('Complete el motivo de consulta antes de firmar');
                         return;
                       }
-                      const errorConsulta = validarConsulta();
+                       const errorConsulta = validarConsulta(true);
                       if (errorConsulta) {
                         toast.error(errorConsulta);
                         return;
@@ -1331,156 +1323,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     </div>
   );
 }
-
-function AntecedentesPanel({
-  pacienteId,
-  antecedentes,
-  editable,
-  onChanged,
-}: {
-  pacienteId?: string;
-  antecedentes: any[];
-  editable?: boolean;
-  onChanged: () => void;
-}) {
-  const [form, setForm] = useState({
-    ambito: 'PERSONAL' as 'PERSONAL' | 'FAMILIAR',
-    categoria: 'ENFERMEDAD',
-    descripcion: '',
-    parentesco: '',
-    observacion: '',
-  });
-  const [saving, setSaving] = useState(false);
-
-  const categorias = form.ambito === 'FAMILIAR'
-    ? ['ENFERMEDAD', 'CARDIACA', 'DIABETES', 'HIPERTENSION', 'CANCER', 'MENTAL', 'OTRO']
-    : ['ENFERMEDAD', 'QUIRURGICO', 'TRAUMATICO', 'ALERGIA', 'MEDICAMENTO', 'HABITO', 'OTRO'];
-
-  // Los registros antiguos solo guardaban `tipo` (FAMILIAR/PERSONAL); `ambito` quedó
-  // con el valor por defecto. Se usa `tipo` como respaldo para clasificarlos bien.
-  const esFamiliar = (a: any) => a?.ambito === 'FAMILIAR' || a?.tipo === 'FAMILIAR';
-  const personales = antecedentes.filter((a) => !esFamiliar(a));
-  const familiares = antecedentes.filter((a) => esFamiliar(a));
-
-  const agregar = async () => {
-    if (!pacienteId || !form.descripcion.trim()) {
-      toast.error('Escriba la descripción del antecedente');
-      return;
-    }
-    setSaving(true);
-    try {
-      await hceApi.addAntecedente(pacienteId, {
-        ambito: form.ambito,
-        categoria: form.categoria,
-        descripcion: form.descripcion.trim(),
-        parentesco: form.ambito === 'FAMILIAR' ? form.parentesco.trim() || undefined : undefined,
-        observacion: form.observacion.trim() || undefined,
-      });
-      toast.success('Antecedente agregado al historial clínico');
-      setForm({ ...form, descripcion: '', parentesco: '', observacion: '' });
-      onChanged();
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo agregar el antecedente');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const lista = (items: any[], titulo: string, color: string) => (
-    <div>
-      <p className="text-xs font-semibold text-gray-600 mb-1">{titulo}</p>
-      {items.length === 0 ? (
-        <p className="text-xs text-gray-500">Sin antecedentes {titulo.toLowerCase()}{editable ? '. Puedes registrarlos en esta sección.' : '.'}</p>
-      ) : (
-        <div className="space-y-1">
-          {items.map((a) => (
-            <div key={a.id} className="flex items-start gap-2 bg-gray-50 rounded-lg p-2 text-sm">
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${color}`}>{a.categoria || a.tipo}</span>
-              <span className="flex-1">
-                {a.descripcion}
-                {a.parentesco && <span className="text-xs text-gray-500"> — {a.parentesco}</span>}
-                {a.observacion && <span className="block text-[11px] text-gray-400">{a.observacion}</span>}
-              </span>
-              {a.fecha && <span className="text-[10px] text-gray-400">{new Date(a.fecha).toLocaleDateString('es-EC')}</span>}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-
-  return (
-    <div className="space-y-3">
-      {lista(personales, 'Personales', 'bg-orange-50 text-orange-700')}
-      {lista(familiares, 'Familiares', 'bg-purple-50 text-purple-700')}
-
-      {editable && (
-        <div className="border-t pt-3 space-y-2">
-          <p className="text-xs font-semibold text-gray-600">Agregar antecedente</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <select
-              value={form.ambito}
-              onChange={(e) => {
-                const ambito = e.target.value as 'PERSONAL' | 'FAMILIAR';
-                setForm({ ...form, ambito, categoria: 'ENFERMEDAD' });
-              }}
-              className="border rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="PERSONAL">Personal</option>
-              <option value="FAMILIAR">Familiar</option>
-            </select>
-            <select
-              value={form.categoria}
-              onChange={(e) => setForm({ ...form, categoria: e.target.value })}
-              className="border rounded-lg px-3 py-2 text-sm"
-            >
-              {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            {form.ambito === 'FAMILIAR' ? (
-              <TextoInput
-                value={form.parentesco}
-                onChange={(e) => setForm({ ...form, parentesco: e.target.value })}
-                placeholder="Parentesco (madre, padre...)"
-                className="border rounded-lg px-3 py-2 text-sm"
-              />
-            ) : (
-              <TextoInput
-                value={form.observacion}
-                onChange={(e) => setForm({ ...form, observacion: e.target.value })}
-                placeholder="Observación (opcional)"
-                className="border rounded-lg px-3 py-2 text-sm"
-              />
-            )}
-          </div>
-          <div className="flex gap-2">
-            <TextoInput
-              value={form.descripcion}
-              onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-              placeholder="Descripción del antecedente"
-              className="flex-1 border rounded-lg px-3 py-2 text-sm"
-            />
-            <button
-              onClick={agregar}
-              disabled={saving}
-              className="px-3 py-2 bg-green-600 text-white text-sm rounded-lg flex items-center gap-1 disabled:opacity-50"
-            >
-              <Plus size={14} /> {saving ? 'Guardando...' : 'Agregar'}
-            </button>
-          </div>
-          {form.ambito === 'FAMILIAR' && (
-            <TextoInput
-              value={form.observacion}
-              onChange={(e) => setForm({ ...form, observacion: e.target.value })}
-              placeholder="Observación (opcional)"
-              className="w-full border rounded-lg px-3 py-2 text-sm"
-            />
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function AlergiasPanel({
   pacienteId,
   alergias,

@@ -30,7 +30,7 @@ export default function TabConsulta({ consultaId, editable }: { consultaId: stri
   };
 
   return (
-    <div className="space-y-3">
+    <div className="hce-textos-compactos space-y-3">
       <div>
         <label className="block text-sm font-medium mb-1">Motivo de consulta</label>
         <TextoArea value={form.motivoConsulta} onChange={e => setForm({ ...form, motivoConsulta: e.target.value })} rows={2}

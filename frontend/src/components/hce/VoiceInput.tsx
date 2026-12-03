@@ -80,22 +80,22 @@ export default function VoiceInput({ onResult, value, placeholder, className }: 
   }, []);
 
   return (
-    <div className={`relative ${className || ''}`}>
+    <div className={`hce-textos-compactos grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 ${className || ''}`}>
       <TextoArea
         value={value}
         onChange={(e) => onResult(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-y min-h-[80px] text-sm"
+        className="w-full"
       />
       {interim && (
-        <div className="absolute bottom-2 left-3 right-3 bg-primary-50 text-primary-700 px-2 py-1 rounded text-xs italic">
+        <div className="col-start-1 row-start-2 break-words rounded bg-primary-50 px-2 py-1 text-xs italic text-primary-700">
           {interim}
         </div>
       )}
       <button
         type="button"
         onClick={isListening ? stopListening : startListening}
-        className={`absolute top-2 right-2 p-1.5 rounded-full transition-colors ${
+        className={`col-start-2 row-start-1 p-1.5 rounded-full transition-colors ${
           isListening
             ? 'bg-red-500 text-white animate-pulse'
             : 'bg-gray-100 text-gray-500 hover:bg-gray-200'

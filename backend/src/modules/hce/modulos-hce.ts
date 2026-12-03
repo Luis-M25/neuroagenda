@@ -1,11 +1,9 @@
-import { bloquesEvaluacion } from './evaluacion-especializada.campos';
-
 export const MODULOS_OBLIGATORIOS = ['antecedentes', 'consulta'] as const;
 const ordenObligatorio = new Map<string, number>(MODULOS_OBLIGATORIOS.map((modulo, orden) => [modulo, orden]));
 
 export const MODULOS_HCE = [
   { key: 'consulta', label: 'Consulta', orden: 0 },
-  { key: 'antecedentes', label: 'Antecedentes', orden: 1 },
+  { key: 'antecedentes', label: 'Antecedentes — Visualización', orden: 1 },
   { key: 'alergias', label: 'Alergias', orden: 2 },
   { key: 'signos_vitales', label: 'Signos Vitales', orden: 3 },
   { key: 'examen_fisico', label: 'Examen Físico', orden: 4 },
@@ -28,7 +26,7 @@ export const MODULOS_HCE = [
   { key: 'ocupacion_escolaridad', label: 'Historial ocupacional', orden: 23 },
   { key: 'actividad_funcional', label: 'Actividad y Funcionalidad', orden: 24 },
   { key: 'evaluacion', label: 'Evaluación', orden: 27 },
-  ...bloquesEvaluacion.map(({ modulo, titulo }, indice) => ({ key: modulo, label: titulo, orden: 28 + indice })),
+  { key: 'antecedentes_escritura', label: 'Antecedentes — Escritura', orden: 28 },
 ];
 
 export function momentoModuloNuevo(modulo: string) {
@@ -45,7 +43,7 @@ export function modulosConfiguradosHce(filas: ModuloGuardado[]) {
   const modulos = MODULOS_HCE.map(({ key: modulo, label, orden }) => {
     const fila = porModulo.get(modulo);
     const fijo = ordenObligatorio.get(modulo);
-    const heredado = tieneConsulta && ['historial_enfermedad', 'indicaciones', 'habitos'].includes(modulo);
+    const heredado = modulo === 'antecedentes_escritura' || (tieneConsulta && ['historial_enfermedad', 'indicaciones', 'habitos'].includes(modulo));
     return {
       modulo,
       label,

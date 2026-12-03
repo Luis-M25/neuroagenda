@@ -1,11 +1,13 @@
 import * as fs from 'fs';
 import { PDFDocument } from 'pdf-lib';
+import { parseEcDate } from '../../common/utils/date-ec.utils';
 import {
   LAYOUT,
   attachInstitutionalPage,
   createFlow,
   createPdf,
   drawInstitutionalPage,
+  flowEnsure,
   flowKeyValues,
   flowParagraph,
   flowSection,
@@ -54,14 +56,14 @@ function pdfToBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
   });
 }
 
-function initInstitutionalReport(title: string, paciente: PacientePdfHeader): {
+function initInstitutionalReport(title: string, paciente?: PacientePdfHeader | null): {
   doc: PDFKit.PDFDocument;
   flow: PdfFlow;
 } {
   const doc = createPdf({
     margins: { top: LAYOUT.hc.top, bottom: 120, left: LAYOUT.hc.left, right: LAYOUT.hc.left },
     info: {
-      Title: `${title} — ${nombrePaciente(paciente)}`,
+      Title: paciente ? `${title} — ${nombrePaciente(paciente)}` : title,
       Subject: title,
       Creator: 'Instituto de Neurociencias — Ecuador',
       Producer: 'Instituto de Neurociencias — Ecuador',
@@ -86,13 +88,85 @@ function initInstitutionalReport(title: string, paciente: PacientePdfHeader): {
     .font('Helvetica')
     .fontSize(8.5)
     .fillColor('#4b5563')
-    .text(`${nombrePaciente(paciente)}  ·  CI/ID: ${toText(paciente.numeroIdentificacion) || '—'}`, 0, 126, {
+    .text(paciente ? `${nombrePaciente(paciente)}  ·  CI/ID: ${toText(paciente.numeroIdentificacion) || '—'}` : 'Todos los pacientes', 0, 126, {
       width: 595.28,
       align: 'center',
     });
   flow.y = 144;
 
   return { doc, flow };
+}
+
+type DiagnosticoPdf = {
+  fecha: Date; codigo: string; sistema: string; descripcion: string; estado: string;
+  tipo: string; firmada: boolean; especialidad: string; especialista: string;
+};
+
+function imprimirFichaDiagnostico(flow: PdfFlow, d: DiagnosticoPdf, numero: number, fecha: string, tituloGrupo?: string) {
+  const { doc, x, width } = flow;
+  const interior = 9;
+  const anchoFecha = 82;
+  const anchoTitulo = width - interior * 3 - anchoFecha;
+  const anchoTexto = width - interior * 2;
+  const titulo = `${String(numero).padStart(2, '0')}  ·  ${d.sistema} ${d.codigo}`;
+  const especialidad = `${d.especialidad} · ${d.especialista}`;
+  const estado = `${humanizarEnum(d.estado)} · ${humanizarEnum(d.tipo)} · ${d.firmada ? 'HC firmada' : 'HC sin firmar'}`;
+  const descripcion = toText(d.descripcion) || 'Sin descripción registrada.';
+
+  doc.font('Helvetica-Bold').fontSize(10);
+  const altoFranja = Math.max(23, doc.heightOfString(titulo, { width: anchoTitulo }) + 12);
+  doc.font('Helvetica').fontSize(8.5);
+  const altoDatos = doc.heightOfString(`${especialidad}\n${estado}`, { width: anchoTexto, lineGap: 2 });
+  doc.font('Helvetica').fontSize(9.5);
+  const altoDescripcion = doc.heightOfString(descripcion, { width: anchoTexto, lineGap: 2 });
+  const altoGrupo = tituloGrupo ? 18 : 0;
+  flowEnsure(flow, Math.min(altoGrupo + altoFranja + altoDatos + altoDescripcion + 25, flow.bottom - flow.top));
+  if (tituloGrupo) flowSection(flow, tituloGrupo);
+
+  const y = flow.y;
+  doc.rect(x, y, width, altoFranja).fill('#eef4fa');
+  doc.rect(x, y, 3, altoFranja).fill('#1f4e79');
+  doc.font('Helvetica-Bold').fontSize(10).fillColor('#1f4e79')
+    .text(titulo, x + interior, y + 6, { width: anchoTitulo });
+  doc.font('Helvetica-Bold').fontSize(9).fillColor('#1f4e79')
+    .text(fecha, x + width - anchoFecha - interior, y + 7, { width: anchoFecha, align: 'right' });
+  doc.font('Helvetica').fontSize(8.5).fillColor('#4b5563')
+    .text(`${especialidad}\n${estado}`, x + interior, y + altoFranja + 6, { width: anchoTexto, lineGap: 2 });
+  doc.font('Helvetica').fontSize(9.5).fillColor('#111111')
+    .text(descripcion, x + interior, doc.y + 4, { width: anchoTexto, lineGap: 2 });
+
+  const borde = doc.y + 6;
+  if (borde < flow.bottom) {
+    doc.moveTo(x, borde).lineTo(x + width, borde).lineWidth(0.5).strokeColor('#cbd5e1').stroke();
+  }
+  flow.y = borde + 11;
+}
+
+export async function buildDiagnosticosPdf({ paciente, grupos, fechaInicio, fechaFin, total }: {
+  paciente: PacientePdfHeader | null;
+  grupos: Array<{ paciente: PacientePdfHeader; diagnosticos: DiagnosticoPdf[] }>;
+  fechaInicio: string;
+  fechaFin: string;
+  total: number;
+}): Promise<Buffer> {
+  const { doc, flow } = initInstitutionalReport('Reporte de diagnósticos por paciente', paciente);
+  flow.bottom = doc.page.height - doc.page.margins.bottom;
+  const formato = new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil', day: '2-digit', month: '2-digit', year: 'numeric' });
+  flowSection(flow, 'Resumen del período');
+  flowKeyValues(flow, [
+    { label: 'Desde', value: formato.format(parseEcDate(fechaInicio)) },
+    { label: 'Hasta', value: formato.format(parseEcDate(fechaFin)) },
+    { label: 'Fecha de emisión', value: formatLongDate(new Date()) },
+    { label: 'Diagnósticos activos', value: String(total) },
+    ...(paciente ? [] : [{ label: 'Pacientes con diagnósticos', value: String(grupos.length) }]),
+  ]);
+  if (!grupos.length) flowParagraph(flow, 'Sin diagnósticos activos para las fechas seleccionadas.', { italic: true });
+
+  for (const { paciente: titular, diagnosticos } of grupos) {
+    const titulo = paciente ? 'Detalle cronológico de diagnósticos' : `${nombrePaciente(titular)} · CI/ID: ${titular.numeroIdentificacion}`;
+    diagnosticos.forEach((d, indice) => imprimirFichaDiagnostico(flow, d, indice + 1, formato.format(d.fecha), indice === 0 ? titulo : undefined));
+  }
+  return pdfToBuffer(doc);
 }
 
 /** Genera el PDF cronológico de asistencias/citas para un paciente. */

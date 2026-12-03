@@ -6,7 +6,7 @@ export function EntradasOcupacionales({ entradas }: {
   if (!entradas.length) return <p className="text-sm text-neutral-600">Sin registros ocupacionales.</p>;
 
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-neutral-200">
       {entradas.map(({ version, fecha, datos }, indice) => {
         const campos = [
           ['Historial ocupacional', datos.historialOcupacional],
@@ -20,11 +20,11 @@ export function EntradasOcupacionales({ entradas }: {
         ];
         return (
           <li key={version}>
-            <details className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-              <summary className="cursor-pointer text-sm font-semibold">
+            <details className="py-1.5">
+              <summary className="cursor-pointer break-words text-sm font-semibold">
                 Registro {entradas.length - indice} · {fecha ? new Date(fecha).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }) : 'Sin fecha registrada'}
               </summary>
-              <dl className="mt-3 space-y-2 text-sm">
+              <dl className="mt-1.5 space-y-1 text-sm">
                 {campos.filter(([, valor]) => valor).map(([campo, valor]) => (
                   <div key={campo}><dt className="font-medium">{campo}</dt><dd className="whitespace-pre-wrap break-words text-neutral-700">{valor}</dd></div>
                 ))}

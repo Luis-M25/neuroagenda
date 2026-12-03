@@ -441,7 +441,7 @@ export class HceService {
     const camposConsulta = ['tipoConsulta', 'condicionConsulta', 'formaConsulta', 'tipoAtencion', 'motivoConsulta'] as const;
     const cambiaDatosConsulta = camposConsulta.some((campo) => data[campo] !== undefined);
     if (cambiaDatosConsulta) validarDatosConsulta({ ...consulta, ...data });
-    if (data.enfermedadActual !== undefined || cambiaDatosConsulta) validarEnfermedadActual({ ...consulta, ...data });
+    if (data.enfermedadActual !== undefined) validarEnfermedadActual(data);
     if (typeof data.enfermedadActual === 'string') data = { ...data, enfermedadActual: data.enfermedadActual.trim() };
     await actualizarConsultaConHistorial(this.prisma, consulta, data, userId);
     return this.getConsulta(id, userId, userRol);

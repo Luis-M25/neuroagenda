@@ -1,7 +1,6 @@
 ﻿'use client';
 
 import { useEffect, useState } from 'react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
@@ -112,20 +111,20 @@ export function OcupacionEscolaridadForm({
   };
 
   if (loading) {
-    return <Card className="p-5 text-sm text-gray-400">Cargando modulo...</Card>;
+    return <p role="status" className="text-sm text-neutral-600">Cargando historial ocupacional…</p>;
   }
   if (!registro) return <p role="alert" className="text-sm">No se pudo cargar el historial ocupacional.</p>;
   const nino = registro.grupo === 'NINO';
 
   return (
-    <Card className="p-5 space-y-5">
+    <div className="hce-panel-compacto hce-textos-compactos min-w-0 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="rounded-full bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-800">{nino ? 'Niño' : 'Adulto'}</span>
         {editable && !editando && <Button type="button" variant="outline" size="sm" icon={<Plus size={14} />} onClick={() => setEditando(true)}>Agregar registro</Button>}
       </div>
       <EntradasOcupacionales entradas={registro.historial ?? []} />
-      {editable && editando && <fieldset disabled={saving} className="space-y-5 border-t pt-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      {editable && editando && <fieldset disabled={saving} className="min-w-0 space-y-2 border-t border-neutral-200 pt-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">Historial ocupacional
           <TextoArea value={historial} onChange={(e) => setHistorial(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border p-2"
             placeholder={nino ? 'Historia escolar, juego y rutinas' : 'Trayectoria laboral, roles y rutinas'} />
@@ -154,7 +153,7 @@ export function OcupacionEscolaridadForm({
         />
       </div>
 
-      <div className="border-t pt-4 space-y-2">
+      <div className="space-y-1.5 border-t border-neutral-200 pt-2">
         <label className="text-xs font-medium text-gray-600">Nivel academico</label>
         <select
           value={nivelAcademico}
@@ -180,7 +179,7 @@ export function OcupacionEscolaridadForm({
         />
       </div>
 
-      <div className="border-t pt-4 space-y-2">
+      <div className="space-y-1.5 border-t border-neutral-200 pt-2">
         <div className="flex items-center justify-between">
           <p className="text-xs font-medium text-gray-600">{nino ? 'Personas responsables del cuidado' : 'Personas de apoyo o cuidado'}</p>
           <Button
@@ -196,7 +195,7 @@ export function OcupacionEscolaridadForm({
           <p className="text-xs text-gray-400">Sin responsables registrados.</p>
         )}
         {responsables.map((r, i) => (
-          <div key={i} className="grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 items-start rounded-lg border border-gray-100 p-2">
+          <div key={i} className="grid min-w-0 items-start gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
             <TextoInput
               value={r.nombre}
               onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, nombre: e.target.value } : x))}
@@ -239,6 +238,6 @@ export function OcupacionEscolaridadForm({
         </div>
       </div>
       </fieldset>}
-    </Card>
+    </div>
   );
 }

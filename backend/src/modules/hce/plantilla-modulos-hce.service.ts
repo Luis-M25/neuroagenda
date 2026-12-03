@@ -2,16 +2,19 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { MODULOS_HCE, MODULOS_OBLIGATORIOS, momentoModuloNuevo } from './modulos-hce';
+import { bloquesEvaluacion } from './evaluacion-especializada.campos';
 
 const PLANTILLA_GLOBAL = 1;
 const obligatorios = new Set<string>(MODULOS_OBLIGATORIOS);
 const MODULOS_INICIALES = [
   'alergias', 'habitos', 'historial_enfermedad', 'evaluacion', 'examenes',
-  'ocupacion_escolaridad',
+  'ocupacion_escolaridad', 'antecedentes_escritura',
 ];
+const modulosAnteriores = new Set(bloquesEvaluacion.map(({ modulo }) => modulo));
 
 function fijarModulosObligatorios(modulos: string[]) {
-  return [...new Set([...MODULOS_OBLIGATORIOS, ...modulos])];
+  return [...new Set([...MODULOS_OBLIGATORIOS, ...modulos.map((modulo) =>
+    modulosAnteriores.has(modulo) ? 'antecedentes_escritura' : modulo)])];
 }
 
 function obtenerModulos(seleccion: string[]) {
@@ -41,7 +44,7 @@ export class PlantillaModulosHceService {
 
   async guardar(modulos: string[]) {
     const disponibles = new Set(MODULOS_HCE.map(({ key }) => key));
-    if (modulos.some((modulo) => !disponibles.has(modulo))) {
+    if (modulos.some((modulo) => !disponibles.has(modulo) && !modulosAnteriores.has(modulo))) {
       throw new BadRequestException('La plantilla contiene módulos HC desconocidos');
     }
     const seleccion = fijarModulosObligatorios(modulos);

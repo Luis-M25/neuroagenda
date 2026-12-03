@@ -183,9 +183,9 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-xl flex flex-col">
-        <div className="flex items-center justify-between border-b px-5 py-4">
+    <div className="hce-modal" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="hce-dialogo" role="dialog" aria-label="Etiquetas de módulos funcionales">
+        <div className="hce-dialogo-cabecera">
           <div>
             <h2 className="text-base font-bold text-gray-900">Etiquetas de los modulos funcionales</h2>
             <p className="text-xs text-gray-500">{especialidad} - {formName.replace(/_/g, ' ')}</p>
@@ -195,7 +195,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="hce-dialogo-cuerpo">
           {loading ? (
             <p className="text-sm text-gray-400">Cargando opciones...</p>
           ) : !categoria ? (

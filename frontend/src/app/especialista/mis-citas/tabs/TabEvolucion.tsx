@@ -31,7 +31,7 @@ export default function TabEvolucion({ consultaId, pacienteId, especialistaId, e
   };
 
   return (
-    <div className="space-y-3">
+    <div className="hce-textos-compactos space-y-3">
       {evoluciones.length > 0 && (
         <div className="space-y-2 mb-4">
           {evoluciones.map((ev, i) => (

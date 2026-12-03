@@ -1,7 +1,8 @@
-import { Controller, Get, Query, Param, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Query, Param, Req, Res, UseGuards } from '@nestjs/common';
 import { Request, Response } from 'express';
 import * as yazl from 'yazl';
 import { ReportesService } from './reportes.service';
+import { DiagnosticosPacienteService } from './diagnosticos-paciente.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -11,6 +12,8 @@ import {
   AsistenciasQueryDto,
   BuscarPacientesHcQueryDto,
   DashboardQueryDto,
+  DiagnosticosPacienteQueryDto,
+  DiagnosticosPdfQueryDto,
   ExportarReporteQueryDto,
   RegistroHcQueryDto,
 } from './dto/reportes-query.dto';
@@ -22,6 +25,7 @@ export class ReportesController {
   constructor(
     private reportesService: ReportesService,
     private auditoriaService: AuditoriaService,
+    private diagnosticosPaciente: DiagnosticosPacienteService,
   ) {}
 
   @Get('dashboard')
@@ -49,6 +53,49 @@ export class ReportesController {
   @Get('asistencias-por-paciente')
   getAsistenciasPorPaciente(@Query() query: AsistenciasQueryDto) {
     return this.reportesService.getAsistencias(query);
+  }
+
+  @Get('diagnosticos-por-paciente/:id')
+  @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
+  @Header('Cache-Control', 'no-store')
+  async getDiagnosticosPorPaciente(
+    @Param('id') pacienteId: string,
+    @Query() query: DiagnosticosPacienteQueryDto,
+    @CurrentUser('sub') usuarioId: string,
+  ) {
+    const resultado = await this.diagnosticosPaciente.consultar(pacienteId, query);
+    await this.auditoriaService.registrar({
+      usuarioId,
+      accion: 'CONSULTAR_REPORTE_DIAGNOSTICOS',
+      entidad: 'Paciente',
+      entidadId: pacienteId,
+      detalle: { fechaInicio: query.fechaInicio, fechaFin: query.fechaFin, pagina: query.page },
+    });
+    return resultado;
+  }
+
+  @Get('diagnosticos/pdf')
+  @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
+  @Header('Cache-Control', 'no-store')
+  async descargarDiagnosticosPdf(
+    @Query() query: DiagnosticosPdfQueryDto,
+    @CurrentUser('sub') usuarioId: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const data = await this.diagnosticosPaciente.generarPdf(query);
+    await this.auditoriaService.registrar({
+      usuarioId,
+      accion: 'DESCARGAR_REPORTE_DIAGNOSTICOS_PDF',
+      entidad: query.pacienteId ? 'Paciente' : 'Reporte',
+      entidadId: query.pacienteId ?? 'diagnosticos',
+      detalle: { fechaInicio: query.fechaInicio, fechaFin: query.fechaFin, total: data.total, pacientes: data.pacientes },
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${data.filename}"`);
+    res.send(data.buffer);
   }
 
   @Get('asistencias-por-paciente/:id/pdf')

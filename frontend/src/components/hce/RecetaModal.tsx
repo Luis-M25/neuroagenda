@@ -77,11 +77,11 @@ function buildDiagnosticoTexto(diagnosticos: any[], discusion?: string) {
   return items.join('; ');
 }
 
-function DatoPaciente({ label, value }: { label: string; value?: string | null }) {
+function DatoReceta({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="min-w-0 rounded-lg border border-neutral-200 bg-white px-3 py-2.5">
-      <p className="text-xs font-medium text-neutral-600">{label}</p>
-      <p className="mt-0.5 break-words text-sm font-semibold text-neutral-900">{value || '—'}</p>
+    <div className="min-w-0 break-words text-xs">
+      <dt className="inline text-neutral-600">{label}: </dt>
+      <dd className="inline font-medium text-neutral-900">{value || '—'}</dd>
     </div>
   );
 }
@@ -287,10 +287,9 @@ export function RecetaModal({
   };
 
   return (
-    <div className={inline ? 'w-full min-w-0' : 'fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-2 sm:p-6'}>
-      <div className={`hce-receta min-w-0 w-full ${inline ? '' : 'max-h-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl'}`}>
-        {/* Cabecera del modal */}
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-primary-50 px-3 py-4 text-primary-900 sm:px-5">
+    <div className={inline ? 'hce-panel-compacto w-full min-w-0' : 'hce-modal'}>
+      <div className={`hce-receta min-w-0 w-full ${inline ? '' : 'hce-dialogo hce-textos-compactos'}`} role={inline ? undefined : 'dialog'} aria-label={inline ? undefined : 'Receta médica oficial'}>
+        {!inline && <div className="hce-dialogo-cabecera">
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-primary-800">
               <Pill size={21} aria-hidden="true" />
@@ -302,24 +301,22 @@ export function RecetaModal({
               </p>
             </div>
           </div>
-          {!inline && (
-            <button type="button" onClick={onClose} aria-label="Cerrar receta" className="shrink-0 rounded-lg p-2 hover:bg-white">
-              <X size={20} />
-            </button>
-          )}
-        </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar receta" className="shrink-0 rounded-lg p-2 hover:bg-white">
+            <X size={20} />
+          </button>
+        </div>}
 
-        <div className={inline ? 'space-y-4 py-4' : 'space-y-4 p-3 sm:p-5'}>
+        <div className={`space-y-2 ${inline ? '' : 'hce-dialogo-cuerpo'}`}>
           {/* Historial de recetas emitidas en esta consulta */}
-          <div className="hce-grupo space-y-2">
-            <div className="hce-subtitulo flex items-center gap-2">
-              {loadingPrevias ? <Loader2 size={16} className="animate-spin text-primary-800" /> : <History size={16} className="text-primary-800" />}
-              <span>Historial de recetas de esta consulta ({recetasPrevias.length})</span>
-            </div>
-            {recetasPrevias.length === 0 ? (
-              <p className="text-sm text-neutral-600">Aún no se ha emitido ninguna receta en esta consulta.</p>
+          <details open={citaAtendida || undefined} className="border-b border-neutral-200 pb-1.5">
+            <summary className="w-fit cursor-pointer rounded text-sm font-medium text-primary-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">
+              {loadingPrevias ? <Loader2 size={14} aria-hidden="true" className="mx-1 inline animate-spin" /> : <History size={14} aria-hidden="true" className="mx-1 inline" />}
+              Recetas emitidas ({recetasPrevias.length})
+            </summary>
+            {loadingPrevias || recetasPrevias.length === 0 ? (
+              <p role="status" className="mt-1 text-xs text-neutral-600">{loadingPrevias ? 'Cargando recetas…' : 'Aún no hay recetas emitidas en esta consulta.'}</p>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <div className="mt-1 flex flex-wrap gap-1.5">
                 {recetasPrevias.map((r) => (
                   <button
                     key={r.id}
@@ -332,7 +329,7 @@ export function RecetaModal({
                 ))}
               </div>
             )}
-          </div>
+          </details>
 
           {citaAtendida && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
@@ -347,32 +344,25 @@ export function RecetaModal({
           {!citaAtendida && (
             <>
               {/* Sección 1: Datos del Paciente y Parámetros Clínicos */}
-              <div className="hce-grupo space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
-              <h3 className="hce-subtitulo flex items-center gap-2">
-                <span aria-hidden="true" className="rounded-md bg-primary-100 px-2 py-1 text-xs text-primary-900">1</span>
-                Paciente y datos clínicos
-              </h3>
-            </div>
+               <div className="space-y-2">
+             <h3 className="hce-subtitulo break-words">{`${paciente?.apellidos || ''} ${paciente?.nombres || ''}`.trim() || 'Paciente'}</h3>
+             <dl aria-label="Datos del paciente" className="flex flex-wrap gap-x-4 gap-y-0.5">
+               <DatoReceta label="Documento" value={paciente?.numeroIdentificacion} />
+               <DatoReceta label="HC" value={historiaClinica} />
+               <DatoReceta label="Sexo" value={sexoPaciente(paciente)} />
+               <DatoReceta label="Fecha de nacimiento" value={paciente?.fechaNacimiento ? new Date(paciente.fechaNacimiento).toLocaleDateString('es-EC') : ''} />
+               <DatoReceta label="Edad" value={edadPaciente} />
+             </dl>
 
-            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 lg:grid-cols-3">
-              <DatoPaciente label="Apellidos y nombres" value={`${paciente?.apellidos || ''} ${paciente?.nombres || ''}`.trim()} />
-              <DatoPaciente label="Documento de identidad" value={paciente?.numeroIdentificacion} />
-              <DatoPaciente label="Historia clínica" value={historiaClinica} />
-              <DatoPaciente label="Sexo" value={sexoPaciente(paciente)} />
-              <DatoPaciente label="Fecha de nacimiento" value={paciente?.fechaNacimiento ? new Date(paciente.fechaNacimiento).toLocaleDateString('es-EC') : ''} />
-              <DatoPaciente label="Edad" value={edadPaciente} />
-            </div>
-
-             <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-              <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Estado de enfermedad *</label>
-                 <div className="flex h-10 rounded-lg border overflow-hidden bg-white">
+             <div className="grid grid-cols-2 items-start gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1.45fr)_repeat(3,minmax(0,1fr))]">
+               <fieldset className="col-span-2 min-w-0 min-[420px]:col-span-1">
+                 <legend className="mb-0.5 text-xs font-medium text-neutral-700">Estado de enfermedad *</legend>
+                 <div className="flex min-h-9 divide-x divide-neutral-300 rounded-lg border border-neutral-300 bg-white">
                   <button
                     type="button"
                     onClick={() => setEstadoEnfermedad('AGUDO')}
                      aria-pressed={estadoEnfermedad === 'AGUDO'}
-                     className={`flex-1 px-2 py-2 text-sm font-semibold ${estadoEnfermedad === 'AGUDO' ? 'bg-primary-800 text-white' : 'text-neutral-700 hover:bg-primary-50'}`}
+                      className={`min-w-0 flex-1 rounded-l-lg px-1.5 py-1 text-sm font-medium ${estadoEnfermedad === 'AGUDO' ? 'bg-primary-800 text-white' : 'text-neutral-700 hover:bg-primary-50'}`}
                   >
                     Agudo
                   </button>
@@ -380,16 +370,15 @@ export function RecetaModal({
                     type="button"
                     onClick={() => setEstadoEnfermedad('CRONICO')}
                      aria-pressed={estadoEnfermedad === 'CRONICO'}
-                     className={`flex-1 px-2 py-2 text-sm font-semibold ${estadoEnfermedad === 'CRONICO' ? 'bg-primary-800 text-white' : 'text-neutral-700 hover:bg-primary-50'}`}
+                      className={`min-w-0 flex-1 rounded-r-lg px-1.5 py-1 text-sm font-medium ${estadoEnfermedad === 'CRONICO' ? 'bg-primary-800 text-white' : 'text-neutral-700 hover:bg-primary-50'}`}
                   >
                     Crónico
                   </button>
-                </div>
-              </div>
+                 </div>
+               </fieldset>
 
-              <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Validez de la receta</label>
-                <div className="flex items-center gap-1">
+               <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
+                 <span className="block">Validez (días)</span>
                   <input
                     type="number"
                     min={1}
@@ -398,12 +387,10 @@ export function RecetaModal({
                     onChange={(e) => setValidezDias(Number(e.target.value) || 3)}
                      className="w-full"
                   />
-                  <span className="text-xs text-neutral-500 whitespace-nowrap">días</span>
-                </div>
-              </div>
+               </label>
 
-              <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Peso (kg)</label>
+               <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
+                 <span className="block">Peso (kg)</span>
                 <TextoInput
                   type="text"
                   value={peso}
@@ -411,10 +398,10 @@ export function RecetaModal({
                   placeholder="Ej: 68"
                    className="w-full"
                 />
-              </div>
+               </label>
 
-              <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Talla (cm)</label>
+               <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
+                 <span className="block">Talla (cm)</span>
                 <TextoInput
                   type="text"
                   value={talla}
@@ -422,20 +409,20 @@ export function RecetaModal({
                   placeholder="Ej: 170"
                    className="w-full"
                 />
-              </div>
+               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">
-                  Diagnóstico registrado (CIE-10/DSM-5 o discusión) *
-                </label>
+             <div className="grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+               <div className="min-w-0">
+                 <p className="mb-0.5 text-xs font-medium text-neutral-700">
+                   Diagnóstico registrado (CIE-10/DSM-5 o discusión) *
+                 </p>
                 {!tieneDiagnostico ? (
                   <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     No hay diagnóstico registrado. Búscalo y agrégalo en el módulo <b>Diagnóstico</b> (CIE-10/DSM-5) o guárdalo en la discusión diagnóstica.
                   </div>
                 ) : (
-                  <div className="rounded-lg border bg-neutral-50 px-3 py-2 text-xs text-neutral-700 space-y-1">
+                   <div className="space-y-1 break-words text-xs text-neutral-700">
                     {(diagnostico || (diagDiscusion ? `Discusión diagnóstica: ${diagDiscusion}` : ''))
                       .split(/;\s*/)
                       .filter(Boolean)
@@ -444,19 +431,10 @@ export function RecetaModal({
                       ))}
                   </div>
                 )}
-                {diagnosticos.length > 0 ? (
-                  <p className="mt-1 text-[11px] text-neutral-500">
-                    Se incluyen todos los diagnósticos registrados, con su sistema CIE-10/DSM-5 y el principal marcado.
-                  </p>
-                ) : diagDiscusion ? (
-                  <p className="mt-1 text-[11px] text-neutral-500">
-                    Tomado del campo Diagnóstico de la discusión diagnóstica. Agrega un CIE-10/DSM-5 para codificarlo.
-                  </p>
-                ) : null}
-              </div>
+               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Alergias conocidas</label>
+               <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
+                 <span className="block">Alergias conocidas</span>
                 <TextoInput
                   type="text"
                   value={alergias}
@@ -464,21 +442,17 @@ export function RecetaModal({
                   placeholder="Ej: Penicilina, AINEs (o 'No refiere')"
                    className="w-full"
                 />
-              </div>
+               </label>
             </div>
           </div>
 
           {/* Sección 2: Medicamentos e Indicaciones */}
-          <div className="hce-grupo space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-3">
+          <div className="space-y-2 border-t border-neutral-200 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="hce-subtitulo flex items-center gap-2">
-                  <span aria-hidden="true" className="rounded-md bg-primary-100 px-2 py-1 text-xs text-primary-900">2</span>
-                  2. Medicamentos e Indicaciones (DCI)
-                </h3>
-                <p className="text-[11px] text-neutral-500">
-                  Al elegir del catálogo se cargan solo los datos del medicamento; complete la posología de esta receta. {items.length}/6 medicamentos.
-                </p>
+                 <h3 className="hce-subtitulo flex flex-wrap items-baseline gap-x-2">
+                   Medicamentos <span className="text-xs font-normal tabular-nums text-neutral-600">{items.length} de 6</span>
+                 </h3>
                 {avisoAgregar && <p className="mt-1 text-xs text-neutral-600">{avisoAgregar}</p>}
               </div>
               <button
@@ -493,10 +467,10 @@ export function RecetaModal({
             </div>
 
             {errorCatalogo && <p role="status" className="text-sm text-neutral-600">Catálogo no disponible. Puede elegir «Otro» para continuar.</p>}
-            <div className="space-y-3">
+            <div className="divide-y divide-neutral-200">
               {items.map((it, index) => (
-                <div key={index} className="min-w-0 space-y-3 rounded-xl border border-neutral-200 bg-white p-3 sm:p-4">
-                  <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-2">
+                <div key={index} className="min-w-0 space-y-2 py-2">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="hce-subtitulo">Medicamento #{index + 1}</span>
                     {items.length > 1 && (
                       <button
@@ -519,15 +493,14 @@ export function RecetaModal({
                         return item ? { ...datosParaReceta(item), catalogoId: item.id, catalogoVersion: item.version } : { ...ITEM_VACIO };
                        }))} />
                   {it.catalogoId && it.catalogoId !== 'manual' && (
-                    <dl className="hce-grupo grid gap-2 text-sm sm:grid-cols-2">
-                      <div><dt className="font-medium">Medicamento</dt><dd>{it.medicamento}</dd></div>
-                      <div><dt className="font-medium">Presentación</dt><dd>{it.concentracion} · {it.formaFarmaceutica}</dd></div>
-                      <div><dt className="font-medium">Vía</dt><dd>{it.via}</dd></div>
+                     <dl className="flex flex-wrap gap-x-4 gap-y-0.5">
+                       <DatoReceta label="Presentación" value={[it.concentracion, it.formaFarmaceutica].filter(Boolean).join(' · ')} />
+                       <DatoReceta label="Vía" value={it.via} />
                     </dl>
                   )}
                   {it.medicamento.trim() && <>
                   {(it.catalogoId === 'manual' || !it.catalogoId) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                   <div className="grid grid-cols-2 gap-2 min-[950px]:grid-cols-4">
                     <label className="block text-[11px] font-medium text-neutral-500">
                       Presentación
                       <TextoInput maxLength={LIMITE_MEDICAMENTO.presentacion} value={it.presentacion} onChange={(e) => updateItem(index, 'presentacion', e.target.value)}
@@ -583,24 +556,20 @@ export function RecetaModal({
 
                   </div>
                   )}
-                  <h4 className="hce-subtitulo">Indicaciones para esta receta</h4>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <label className="hce-etiqueta">
-                      Cantidad en números *
+                   <div className="grid grid-cols-2 gap-2 min-[950px]:grid-cols-4">
+                     <div className="min-w-0 text-xs font-medium text-neutral-700">
+                       <label className="block">
+                         <span className="mb-0.5 block">Cantidad en números *</span>
                       <TextoInput
                         value={it.cantidad} maxLength={16} inputMode="decimal"
                         onChange={(e) => updateItem(index, 'cantidad', e.target.value)}
-                        placeholder="Ej: 30" autoComplete="off"
-                      />
-                    </label>
-                    <label className="hce-etiqueta">
-                      Cantidad en letras
-                      <input value={it.cantidadLetras} readOnly className="bg-neutral-50" />
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                    <div>
-                      <label className="block text-[11px] font-medium text-neutral-500">Dosis / Posología *</label>
+                         placeholder="Ej: 30" autoComplete="off" className="w-full"
+                       />
+                       </label>
+                       {it.cantidadLetras && <p className="break-words font-normal text-neutral-600">En letras: {it.cantidadLetras}</p>}
+                     </div>
+                     <label className="min-w-0 text-xs font-medium text-neutral-700">
+                       <span className="mb-0.5 block">Dosis / Posología *</span>
                       <TextoInput
                         value={it.dosis} maxLength={LIMITE_MEDICAMENTO.dosis}
                         onChange={(e) => updateItem(index, 'dosis', e.target.value)}
@@ -608,9 +577,9 @@ export function RecetaModal({
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-medium text-neutral-500">Frecuencia *</label>
+                     </label>
+                     <label className="min-w-0 text-xs font-medium text-neutral-700">
+                       <span className="mb-0.5 block">Frecuencia *</span>
                       <TextoInput
                         value={it.frecuencia} maxLength={LIMITE_MEDICAMENTO.frecuencia}
                         onChange={(e) => updateItem(index, 'frecuencia', e.target.value)}
@@ -618,9 +587,9 @@ export function RecetaModal({
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-medium text-neutral-500">Duración *</label>
+                     </label>
+                     <label className="min-w-0 text-xs font-medium text-neutral-700">
+                       <span className="mb-0.5 block">Duración *</span>
                       <TextoInput
                         value={it.duracion} maxLength={LIMITE_MEDICAMENTO.duracion}
                         onChange={(e) => updateItem(index, 'duracion', e.target.value)}
@@ -628,7 +597,7 @@ export function RecetaModal({
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
-                    </div>
+                     </label>
                   </div>
 
                   <div>
@@ -649,12 +618,13 @@ export function RecetaModal({
           </div>
 
           {/* Sección 3: Signos de Alarma y Recomendaciones */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="hce-grupo space-y-1">
-              <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wide">
+          <div className="grid grid-cols-1 gap-2 border-t border-neutral-200 pt-2 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="receta-signos-alarma" className="block text-xs font-semibold text-neutral-700">
                 Signos de Alarma
               </label>
               <TextoArea
+                id="receta-signos-alarma"
                 value={signosAlarma}
                 onChange={(e) => setSignosAlarma(e.target.value)}
                 rows={2}
@@ -662,11 +632,12 @@ export function RecetaModal({
               />
             </div>
 
-            <div className="hce-grupo space-y-1">
-              <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wide">
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="receta-recomendaciones" className="block text-xs font-semibold text-neutral-700">
                 Recomendaciones no farmacológicas
               </label>
               <TextoArea
+                id="receta-recomendaciones"
                 value={recomendacionesNoFarmacologicas}
                 onChange={(e) => setRecomendacionesNoFarmacologicas(e.target.value)}
                 rows={2}
@@ -675,26 +646,13 @@ export function RecetaModal({
             </div>
           </div>
 
-          {/* Sección 4: Firma del Prescriptor */}
-          <div className="hce-grupo space-y-2">
-            <div className="hce-subtitulo flex items-center gap-2">
-              <ShieldCheck size={17} aria-hidden="true" className="text-primary-800" />
-              <span>Firma digital</span>
-            </div>
-            <p className="text-sm text-neutral-700">
-              La receta médica será firmada digitalmente con su clave y generará el documento oficial con el membrete institucional de la ULEAM.
-            </p>
-            <p className="text-sm text-neutral-700">
-              Ingrese su contraseña en la barra inferior para firmar y emitir.
-            </p>
-          </div>
             </>
           )}
         </div>
 
         {/* Footer */}
         {!citaAtendida && (
-          <div className="hce-grupo">
+          <div className={`border-t border-neutral-200 ${inline ? 'mt-2 pt-2' : 'hce-dialogo-cuerpo'}`}>
             {formError && (
               <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
                 {formError}
@@ -713,8 +671,8 @@ export function RecetaModal({
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <div>
-                  <label htmlFor="receta-password" className="block text-[11px] font-semibold text-neutral-700 mb-1">
-                    Contraseña de firma del Especialista *
+                  <label htmlFor="receta-password" className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-neutral-700">
+                    <ShieldCheck size={14} aria-hidden="true" className="text-primary-800" /> Contraseña de firma *
                   </label>
                   <TextoInput
                     id="receta-password"
@@ -736,7 +694,7 @@ export function RecetaModal({
                   type="button"
                   onClick={generar}
                   disabled={saving}
-                   className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-800 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-900 disabled:opacity-50"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-primary-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-900 disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
                   {saving ? 'Emitiendo receta...' : 'Firmar y Emitir Receta Médica'}
