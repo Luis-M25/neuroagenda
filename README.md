@@ -93,6 +93,16 @@ npm run test:integration
 `TEST_DATABASE_URL` es obligatoria: el setup de Jest falla si falta, si apunta a SQLite,
 si iguala `DATABASE_URL` o si el nombre de la base no contiene `test`.
 
+Para las pruebas de sesión en navegador, exporta la misma `TEST_DATABASE_URL` y ejecuta desde `frontend`:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright aplica las migraciones en la base de pruebas y levanta NestJS y Next.js
+en los puertos locales 3300 y 3301. Usa `E2E_BROWSER_CHANNEL=chrome` si prefieres usar Google Chrome instalado.
+
 ## Estructura del proyecto
 
 ```

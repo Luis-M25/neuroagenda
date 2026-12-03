@@ -27,12 +27,18 @@ async function withMedicamentosFixture(use) {
     especialidadId = especialidad.id;
     await db.especialidadModuloHCE.createMany({
       data: [
+        { modulo: 'examen_fisico', momento: 'SIEMPRE' },
         { modulo: 'consulta', momento: 'SIEMPRE' },
-        { modulo: 'historial_enfermedad', momento: 'PRIMERA_VEZ' },
         { modulo: 'evaluacion', momento: 'SUBSECUENTE' },
+        { modulo: 'historial_enfermedad', momento: 'PRIMERA_VEZ' },
         { modulo: 'prescripcion', momento: 'SIEMPRE' },
+        { modulo: 'vacunas', momento: 'SIEMPRE' },
+        { modulo: 'examenes', momento: 'SIEMPRE' },
         { modulo: 'ocupacion_escolaridad', momento: 'SIEMPRE' },
         { modulo: 'actividad_funcional', momento: 'SIEMPRE' },
+        { modulo: 'signos_vitales', momento: 'SIEMPRE' },
+        { modulo: 'observaciones', momento: 'SIEMPRE' },
+        { modulo: 'proxima_cita', momento: 'SIEMPRE' },
       ].map((modulo, orden) => ({ ...modulo, especialidad: nombreEspecialidad, habilitado: true, orden })),
     });
     await db.sede.create({ data: { nombre: sede } });
@@ -63,7 +69,7 @@ async function withMedicamentosFixture(use) {
         telefono: '0999999999', direccion: 'Quito', especialidad: nombreEspecialidad, sede,
       },
     });
-    await db.especialista.create({
+    const otroEspecialista = await db.especialista.create({
       data: {
         usuarioId: otroUsuario.id, nombres: 'Otro', apellidos: 'Especialista',
         tipoIdentificacion: 'CEDULA', numeroIdentificacion: `${tag}-otro`, genero: 'FEMENINO',
@@ -81,6 +87,10 @@ async function withMedicamentosFixture(use) {
       },
     });
     pacienteId = paciente.id;
+    await db.consultaHCE.createMany({ data: [
+      { pacienteId, especialistaId: especialista.id, enfermedadActual: 'Cuadro previo de prueba', createdAt: new Date('2026-01-01') },
+      { pacienteId, especialistaId: otroEspecialista.id, enfermedadActual: 'Otra especialidad de prueba', createdAt: new Date('2026-01-02') },
+    ] });
     const cita = await db.cita.create({
       data: {
         pacienteId, especialistaId: especialista.id, fecha: new Date(), horaInicio: '10:00', horaFin: '10:30',
@@ -112,10 +122,16 @@ async function withMedicamentosFixture(use) {
           await rm(path.join(__dirname, '../uploads/hce', `receta-${receta.id}.pdf`), { force: true });
         }
         await db.diagnostico.deleteMany({ where: { consultaId } });
+        await db.signoVital.deleteMany({ where: { consultaId } });
+        await db.examenComplementario.deleteMany({ where: { consultaId } });
         await db.consultaHCE.delete({ where: { id: consultaId } });
+        await rm(path.join(__dirname, '../uploads/hce', `${consultaId}.pdf`), { force: true });
       }
       if (citaId) await db.cita.delete({ where: { id: citaId } });
-      if (pacienteId) await db.paciente.delete({ where: { id: pacienteId } });
+      if (pacienteId) {
+        await db.consultaHCE.deleteMany({ where: { pacienteId, citaId: null } });
+        await db.paciente.delete({ where: { id: pacienteId } });
+      }
       await db.medicamentoCatalogo.deleteMany({ where: { medicamento: nombreMedicamento } });
       await db.auditoria.deleteMany({ where: { usuarioId: { in: usuarioIds } } });
       await db.usuario.deleteMany({ where: { id: { in: usuarioIds } } });

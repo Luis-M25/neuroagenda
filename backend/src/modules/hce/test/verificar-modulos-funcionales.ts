@@ -29,6 +29,16 @@ export async function verificarModulosFuncionales(prisma: PrismaService, pacient
     });
     await expect(modulos.guardarOcupacion(pacienteId, { version: 1, perfilOcupacional: 'Edición obsoleta' }, actor))
       .rejects.toThrow(ConflictException);
+    await modulos.guardarOcupacion(pacienteId, { version: 2, agregarEntrada: true, ocupacionTexto: 'Nueva ocupación' }, actor);
+    await modulos.guardarOcupacion(pacienteId, { version: 3, agregarEntrada: true, escolaridadTexto: 'Nueva escolaridad' }, actor);
+    expect(await modulos.consultar(pacienteId, modulo, actor)).toMatchObject({
+      datos: { escolaridadTexto: 'Nueva escolaridad' },
+      historial: [
+        { version: 4, datos: { escolaridadTexto: 'Nueva escolaridad' } },
+        { version: 3, datos: { ocupacionTexto: 'Nueva ocupación' } },
+        { version: 2, datos: { perfilOcupacional: 'Perfil inicial', ocupacionTexto: legado.ocupacionTexto } },
+      ],
+    });
     expect(await prisma.hceModuloFuncional.count({ where: { pacienteId, modulo } })).toBe(1);
   } finally {
     await prisma.paciente.update({ where: { id: pacienteId }, data: original });

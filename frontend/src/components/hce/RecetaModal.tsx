@@ -2,18 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hceApi } from '@/lib/api-client';
+import { ApiError } from '@/lib/api/client';
 import type { RecetaMedica } from '@/lib/api/hce.api';
 import { toast } from 'sonner';
-import { FileDown, Loader2, Plus, Trash2, X, Pill, ShieldCheck, History } from 'lucide-react';
+import { AlertTriangle, FileDown, Loader2, Plus, Trash2, X, Pill, History } from 'lucide-react';
 import type { DatosMedicamento } from '@/lib/api/medicamentos-catalogo.api';
 import { MedicamentoSelect, useCatalogoReceta } from './MedicamentoSelect';
 import { datosParaReceta, faltantesMedicamento, FORMAS_FARMACEUTICAS, LIMITE_MEDICAMENTO, MEDICAMENTO_VACIO as ITEM_VACIO, nombreMedicamento, VIAS_ADMINISTRACION } from './medicamento-catalogo.campos';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { numeroALetras } from '@/lib/numero-a-letras';
+import { FirmaDigitalModal } from './FirmaDigitalModal';
 interface RecetaModalProps {
   isOpen: boolean;
   consultaId: string | null;
   paciente?: any;
+  alergiasClinicas?: { descripcion?: string | null; activa?: boolean }[];
   diagnosticos?: any[];
   diagnosticoDiscusion?: string;
   signosVitales?: any;
@@ -90,6 +93,7 @@ export function RecetaModal({
   isOpen,
   consultaId,
   paciente,
+  alergiasClinicas,
   diagnosticos = [],
   diagnosticoDiscusion = '',
   signosVitales,
@@ -100,41 +104,39 @@ export function RecetaModal({
   citaAtendida = false,
 }: RecetaModalProps) {
   const [items, setItems] = useState<Item[]>([]);
-  const { catalogo, error: errorCatalogo } = useCatalogoReceta(isOpen && !citaAtendida);
   const [estadoEnfermedad, setEstadoEnfermedad] = useState<'AGUDO' | 'CRONICO'>('AGUDO');
   const [diagnostico, setDiagnostico] = useState('');
   const [validezDias, setValidezDias] = useState<number>(3);
   const [peso, setPeso] = useState('');
   const [talla, setTalla] = useState('');
-  const [alergias, setAlergias] = useState('');
   const [signosAlarma, setSignosAlarma] = useState('');
   const [recomendacionesNoFarmacologicas, setRecomendacionesNoFarmacologicas] = useState('');
   const [indicacionesGenerales, setIndicacionesGenerales] = useState('');
-  const [password, setPassword] = useState('');
+  const [mostrarFirma, setMostrarFirma] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  const passwordRef = useRef<HTMLInputElement>(null);
 
-  const initialDataRef = useRef({ paciente, diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones });
+  const initialDataRef = useRef({ diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones });
 
   useEffect(() => {
-    initialDataRef.current = { paciente, diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones };
-  }, [paciente, diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones]);
+    initialDataRef.current = { diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones };
+  }, [diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones]);
 
   // Historial de recetas emitidas en esta consulta
   const [recetasPrevias, setRecetasPrevias] = useState<RecetaMedica[]>([]);
-  const [loadingPrevias, setLoadingPrevias] = useState(false);
+  const [estadoHistorial, setEstadoHistorial] = useState<'cargando' | 'listo' | 'error'>('cargando');
+  const bloqueada = citaAtendida || recetasPrevias.length > 0;
+  const { catalogo, error: errorCatalogo } = useCatalogoReceta(isOpen && !bloqueada && estadoHistorial === 'listo');
 
   const cargarRecetasPrevias = useCallback(async () => {
     if (!consultaId) return;
-    setLoadingPrevias(true);
+    setEstadoHistorial('cargando');
     try {
-      const res = await hceApi.getRecetasConsulta(consultaId).catch(() => []);
-      setRecetasPrevias(Array.isArray(res) ? res : []);
+      const res = await hceApi.getRecetasConsulta(consultaId);
+      setRecetasPrevias(res.filter((receta) => receta.firmada));
+      setEstadoHistorial('listo');
     } catch {
-      setRecetasPrevias([]);
-    } finally {
-      setLoadingPrevias(false);
+      setEstadoHistorial('error');
     }
   }, [consultaId]);
 
@@ -146,7 +148,6 @@ export function RecetaModal({
 
     setPeso(initial.signosVitales?.peso ? String(initial.signosVitales.peso) : '');
     setTalla(initial.signosVitales?.talla ? String(initial.signosVitales.talla) : '');
-    setAlergias(initial.paciente?.alergias ? String(initial.paciente.alergias) : '');
 
     const base = (initial.prescripciones || []).slice(0, 6).map((p: any) => ({
       medicamento: p.medicamento || '',
@@ -168,7 +169,8 @@ export function RecetaModal({
     setSignosAlarma('');
     setRecomendacionesNoFarmacologicas('');
     setIndicacionesGenerales('');
-    setPassword('');
+    setMostrarFirma(false);
+    setRecetasPrevias([]);
 
     cargarRecetasPrevias();
   }, [isOpen, consultaId, cargarRecetasPrevias]);
@@ -184,6 +186,9 @@ export function RecetaModal({
   const tieneDiagnostico = diagnosticos.length > 0 || !!diagDiscusion;
 
   const historiaClinica = paciente?.numeroHistoriaClinica || '';
+  const alergias = Array.from(new Set(alergiasClinicas?.filter((alergia) => alergia.activa !== false)
+    .map((alergia) => alergia.descripcion?.trim()).filter(Boolean))).join(', ')
+    || (typeof paciente?.alergias === 'string' ? paciente.alergias.trim() : '');
   const edadPaciente = calcEdad(paciente?.fechaNacimiento);
   const hayIncompletos = items.some((item) => faltantesMedicamento(item).length > 0);
   const avisoAgregar = items.length >= 6 ? 'Máximo 6 medicamentos por receta.' :
@@ -201,29 +206,16 @@ export function RecetaModal({
     }));
   };
 
-  const generar = async () => {
-    setFormError('');
-    if (citaAtendida) {
-      const mensaje = 'La cita ya está atendida; no se pueden emitir nuevas recetas';
-      setFormError(mensaje);
-      toast.error(mensaje);
-      return;
-    }
-    if (!consultaId) {
-      toast.error('No hay consulta HCE activa');
-      return;
-    }
+  const validarReceta = () => {
+    if (citaAtendida) return 'La cita ya está atendida; no se pueden emitir nuevas recetas';
+    if (bloqueada) return 'Ya se emitió una receta para esta cita';
+    if (estadoHistorial !== 'listo') return 'No se ha podido comprobar si la cita tiene una receta';
+    if (!consultaId) return 'No hay consulta HCE activa';
     if (items.length === 0 || (items.length === 1 && !items[0].medicamento.trim())) {
-      const mensaje = 'Agregue al menos un medicamento con su nombre';
-      setFormError(mensaje);
-      toast.error(mensaje);
-      return;
+      return 'Agregue al menos un medicamento con su nombre';
     }
     if (items.length > 6) {
-      const mensaje = 'La receta permite un máximo de 6 medicamentos';
-      setFormError(mensaje);
-      toast.error(mensaje);
-      return;
+      return 'La receta permite un máximo de 6 medicamentos';
     }
 
     const faltantes: string[] = [];
@@ -236,27 +228,27 @@ export function RecetaModal({
     if (faltantes.length > 0) {
       const detalle = faltantes.slice(0, 4).join(', ');
       const resto = faltantes.length > 4 ? ` y ${faltantes.length - 4} campo(s) más` : '';
-      const mensaje = `Complete la receta: ${detalle}${resto}`;
-      setFormError(mensaje);
-      toast.error(mensaje);
-      return;
+      return `Complete la receta: ${detalle}${resto}`;
     }
 
-    if (!password.trim()) {
-      const mensaje = 'Ingrese su contraseña para validar la firma digital';
-      setFormError(mensaje);
-      toast.error(mensaje);
-      passwordRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      passwordRef.current?.focus({ preventScroll: true });
-      return;
-    }
+    return '';
+  };
 
+  const solicitarFirma = () => {
+    const error = validarReceta();
+    setFormError(error);
+    if (!error) setMostrarFirma(true);
+  };
+
+  const generar = async (password: string) => {
+    const error = validarReceta();
+    if (error || !consultaId) throw new Error(error || 'No hay consulta HCE activa');
     setSaving(true);
     try {
       const receta = await hceApi.generarReceta(consultaId, {
         password,
         estadoEnfermedad,
-        diagnostico: diagFinal || undefined,
+         diagnostico: diagnostico.trim() || undefined,
         signosAlarma: signosAlarma.trim() || undefined,
         recomendacionesNoFarmacologicas: recomendacionesNoFarmacologicas.trim() || undefined,
         peso: peso.trim() || undefined,
@@ -268,6 +260,7 @@ export function RecetaModal({
           catalogoId && catalogoId !== 'manual' ? { ...datos, catalogoId, catalogoVersion } : datos),
       });
 
+      setRecetasPrevias([receta]);
       toast.success(`Receta Médica N.° ${String(receta.numeroReceta).padStart(3, '0')} emitida y firmada`);
 
       await hceApi.descargarRecetaPdf(receta.id).catch(() => {
@@ -275,12 +268,10 @@ export function RecetaModal({
       });
 
       if (onRecetaGenerada) onRecetaGenerada();
-      cargarRecetasPrevias();
-      setItems([{ ...ITEM_VACIO }]);
-      setPassword('');
-      setFormError('');
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo generar la receta médica');
+       setFormError('');
+    } catch (error) {
+      if (error instanceof ApiError && error.data.statusCode === 409) await cargarRecetasPrevias();
+      throw error;
     } finally {
       setSaving(false);
     }
@@ -308,13 +299,16 @@ export function RecetaModal({
 
         <div className={`space-y-2 ${inline ? '' : 'hce-dialogo-cuerpo'}`}>
           {/* Historial de recetas emitidas en esta consulta */}
-          <details open={citaAtendida || undefined} className="border-b border-neutral-200 pb-1.5">
+          {estadoHistorial === 'error' && (
+            <button type="button" onClick={cargarRecetasPrevias} className="rounded-lg border px-3 py-1.5 text-sm">No se pudieron cargar las recetas. Reintentar</button>
+          )}
+          <details open={bloqueada || undefined} className="border-b border-neutral-200 pb-1.5">
             <summary className="w-fit cursor-pointer rounded text-sm font-medium text-primary-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">
-              {loadingPrevias ? <Loader2 size={14} aria-hidden="true" className="mx-1 inline animate-spin" /> : <History size={14} aria-hidden="true" className="mx-1 inline" />}
+              {estadoHistorial === 'cargando' ? <Loader2 size={14} aria-hidden="true" className="mx-1 inline animate-spin" /> : <History size={14} aria-hidden="true" className="mx-1 inline" />}
               Recetas emitidas ({recetasPrevias.length})
             </summary>
-            {loadingPrevias || recetasPrevias.length === 0 ? (
-              <p role="status" className="mt-1 text-xs text-neutral-600">{loadingPrevias ? 'Cargando recetas…' : 'Aún no hay recetas emitidas en esta consulta.'}</p>
+            {recetasPrevias.length === 0 ? (
+              <p role="status" className="mt-1 text-xs text-neutral-600">{estadoHistorial === 'listo' ? 'Aún no hay recetas emitidas en esta consulta.' : estadoHistorial === 'cargando' ? 'Cargando recetas…' : 'Historial no disponible.'}</p>
             ) : (
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {recetasPrevias.map((r) => (
@@ -331,22 +325,16 @@ export function RecetaModal({
             )}
           </details>
 
-          {citaAtendida && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
-              <p className="text-sm font-semibold">La cita ya está atendida.</p>
-              <p className="mt-1 text-xs">
-                No se pueden emitir nuevas recetas. Puede descargar las recetas que ya fueron emitidas
-                en esta consulta antes de cerrar la atención.
-              </p>
-            </div>
-          )}
+          {bloqueada && <p role="status" className="rounded-md bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-800">
+            {recetasPrevias.length > 0 ? 'Esta cita ya tiene una receta emitida. Puedes descargarla arriba.' : 'La cita ya está atendida; no se pueden emitir recetas.'}
+          </p>}
 
-          {!citaAtendida && (
+          {!bloqueada && estadoHistorial === 'listo' && (
             <>
               {/* Sección 1: Datos del Paciente y Parámetros Clínicos */}
                <div className="space-y-2">
-             <h3 className="hce-subtitulo break-words">{`${paciente?.apellidos || ''} ${paciente?.nombres || ''}`.trim() || 'Paciente'}</h3>
              <dl aria-label="Datos del paciente" className="flex flex-wrap gap-x-4 gap-y-0.5">
+               <DatoReceta label="Nombre completo" value={`${paciente?.nombres || ''} ${paciente?.apellidos || ''}`.trim()} />
                <DatoReceta label="Documento" value={paciente?.numeroIdentificacion} />
                <DatoReceta label="HC" value={historiaClinica} />
                <DatoReceta label="Sexo" value={sexoPaciente(paciente)} />
@@ -355,27 +343,13 @@ export function RecetaModal({
              </dl>
 
              <div className="grid grid-cols-2 items-start gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1.45fr)_repeat(3,minmax(0,1fr))]">
-               <fieldset className="col-span-2 min-w-0 min-[420px]:col-span-1">
-                 <legend className="mb-0.5 text-xs font-medium text-neutral-700">Estado de enfermedad *</legend>
-                 <div className="flex min-h-9 divide-x divide-neutral-300 rounded-lg border border-neutral-300 bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setEstadoEnfermedad('AGUDO')}
-                     aria-pressed={estadoEnfermedad === 'AGUDO'}
-                      className={`min-w-0 flex-1 rounded-l-lg px-1.5 py-1 text-sm font-medium ${estadoEnfermedad === 'AGUDO' ? 'bg-primary-800 text-white' : 'text-neutral-700 hover:bg-primary-50'}`}
-                  >
-                    Agudo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEstadoEnfermedad('CRONICO')}
-                     aria-pressed={estadoEnfermedad === 'CRONICO'}
-                      className={`min-w-0 flex-1 rounded-r-lg px-1.5 py-1 text-sm font-medium ${estadoEnfermedad === 'CRONICO' ? 'bg-primary-800 text-white' : 'text-neutral-700 hover:bg-primary-50'}`}
-                  >
-                    Crónico
-                  </button>
-                 </div>
-               </fieldset>
+               <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
+                 <span className="block">Estado *</span>
+                 <select value={estadoEnfermedad} onChange={(e) => setEstadoEnfermedad(e.target.value === 'CRONICO' ? 'CRONICO' : 'AGUDO')} className="w-full max-w-28">
+                   <option value="AGUDO">Agudo</option>
+                   <option value="CRONICO">Crónico</option>
+                 </select>
+               </label>
 
                <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
                  <span className="block">Validez (días)</span>
@@ -412,38 +386,30 @@ export function RecetaModal({
                </label>
             </div>
 
-             <div className="grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-               <div className="min-w-0">
-                 <p className="mb-0.5 text-xs font-medium text-neutral-700">
-                   Diagnóstico registrado (CIE-10/DSM-5 o discusión) *
-                 </p>
-                {!tieneDiagnostico ? (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    No hay diagnóstico registrado. Búscalo y agrégalo en el módulo <b>Diagnóstico</b> (CIE-10/DSM-5) o guárdalo en la discusión diagnóstica.
-                  </div>
-                ) : (
-                   <div className="space-y-1 break-words text-xs text-neutral-700">
-                    {(diagnostico || (diagDiscusion ? `Discusión diagnóstica: ${diagDiscusion}` : ''))
-                      .split(/;\s*/)
-                      .filter(Boolean)
-                      .map((line, index) => (
-                        <div key={`${index}-${line}`}>{line}</div>
-                      ))}
-                  </div>
-                )}
+             {!tieneDiagnostico ? (
+               <div className="flex items-start gap-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+                 <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                 <div>
+                   <p className="font-semibold">Diagnóstico pendiente</p>
+                   <p>No hay un diagnóstico registrado para esta receta.</p>
+                 </div>
                </div>
-
-               <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
-                 <span className="block">Alergias conocidas</span>
-                <TextoInput
-                  type="text"
-                  value={alergias}
-                  onChange={(e) => setAlergias(e.target.value)}
-                  placeholder="Ej: Penicilina, AINEs (o 'No refiere')"
-                   className="w-full"
-                />
-               </label>
-            </div>
+             ) : (
+               <div className="space-y-0.5 border-l-2 border-primary-200 pl-2 text-xs text-neutral-700">
+                 <p className="font-semibold">Diagnóstico registrado</p>
+                 <ul className="break-words">
+                   {(diagnostico || `Discusión diagnóstica: ${diagDiscusion}`).split(/;\s*/).filter(Boolean).map((line, index) => (
+                     <li key={`${index}-${line}`}>{line}</li>
+                   ))}
+                 </ul>
+               </div>
+             )}
+             <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+               <dt className="font-medium text-neutral-700">Alergias en la HC</dt>
+               <dd className={alergias ? 'min-w-0 break-words text-neutral-900' : 'rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-700'}>
+                 {alergias || 'Sin registro'}
+               </dd>
+             </dl>
           </div>
 
           {/* Sección 2: Medicamentos e Indicaciones */}
@@ -651,7 +617,7 @@ export function RecetaModal({
         </div>
 
         {/* Footer */}
-        {!citaAtendida && (
+        {!bloqueada && estadoHistorial === 'listo' && (
           <div className={`border-t border-neutral-200 ${inline ? 'mt-2 pt-2' : 'hce-dialogo-cuerpo'}`}>
             {formError && (
               <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
@@ -669,39 +635,20 @@ export function RecetaModal({
                 </button>
               )}
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                <div>
-                  <label htmlFor="receta-password" className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-neutral-700">
-                    <ShieldCheck size={14} aria-hidden="true" className="text-primary-800" /> Contraseña de firma *
-                  </label>
-                  <TextoInput
-                    id="receta-password"
-                    name="receta-firma-password"
-                    ref={passwordRef}
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !saving) generar();
-                    }}
-                    placeholder="Ingrese su contraseña institucional"
-                    autoComplete="new-password"
-                     className="w-full sm:w-72"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={generar}
+                 <button
+                   type="button"
+                   onClick={solicitarFirma}
                   disabled={saving}
                     className="flex items-center justify-center gap-2 rounded-lg bg-primary-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-900 disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
                   {saving ? 'Emitiendo receta...' : 'Firmar y Emitir Receta Médica'}
-                </button>
-              </div>
-            </div>
-          </div>
+                 </button>
+       </div>
+       {mostrarFirma && !bloqueada && (
+         <FirmaDigitalModal isOpen tipo="receta" onClose={() => setMostrarFirma(false)} onFirmar={generar} />
+       )}
+     </div>
         )}
       </div>
     </div>

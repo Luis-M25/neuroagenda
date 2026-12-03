@@ -1,4 +1,6 @@
 import { buildRecetaPdf } from './receta-pdf.builder';
+import { emitirRecetaUnica } from './emision-receta';
+import type { Prisma } from '@prisma/client';
 import { resolverMedicamentosReceta } from './receta-medicamentos';
 import {
   buildDevolucionOptometriaPdf,
@@ -44,7 +46,7 @@ import { SaveOptometriaDto } from './dto/optometria.dto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID, createHash } from 'crypto';
-import { MODULOS_HCE, MODULOS_OBLIGATORIOS, modulosConfiguradosHce } from './modulos-hce';
+import { MODULOS_HCE, MODULOS_OBLIGATORIOS, MODULO_DIAGNOSTICO, MODULO_DISCUSION_ANTERIOR, modulosConfiguradosHce, momentoDiagnosticoUnificado } from './modulos-hce';
 import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 
 // ── Módulos HCE de la especialidad Neuropsicología (orden de pestañas) ──
@@ -222,10 +224,6 @@ export class HceService {
       paciente: { select: { id: true, nombres: true, apellidos: true, numeroIdentificacion: true } },
     };
 
-    if (['consulta', 'antecedentes', 'alergias', 'examen_fisico', 'tratamiento', 'observaciones'].includes(modulo)) {
-      // Datos propios de la consulta
-    }
-    if (modulo === 'diagnosticos') includeMap.diagnosticos = true;
     if (modulo === 'prescripcion') includeMap.prescripciones = true;
     if (modulo === 'evolucion') includeMap.evoluciones = true;
     if (modulo === 'pedidos') includeMap.pedidos = true;
@@ -234,7 +232,7 @@ export class HceService {
     if (modulo === 'eval_neuroconductual') includeMap.evaluacionNeuroconductual = true;
     if (modulo === 'eval_neuropsicometrica') includeMap.evaluacionNeuropsicometrica = true;
     if (modulo === 'optometria') includeMap.optometriaInforme = true;
-    if (modulo === 'diagnostico_discusion') {
+    if (modulo === MODULO_DIAGNOSTICO || modulo === MODULO_DISCUSION_ANTERIOR) {
       includeMap.diagnosticos = true;
       includeMap.discusionDiagnostica = true;
     }
@@ -253,8 +251,8 @@ export class HceService {
         case 'motivo_consulta': return !!c.motivoConsulta;
         case 'historial_enfermedad': return !!c.enfermedadActual;
         case 'evaluacion': return !!c.evaluacionClinica;
-        case 'diagnosticos': return c.diagnosticos?.length > 0;
-        case 'diagnostico_discusion': return c.diagnosticos?.length > 0 || !!(c as any).discusionDiagnostica;
+        case MODULO_DIAGNOSTICO:
+        case MODULO_DISCUSION_ANTERIOR: return c.diagnosticos?.length > 0 || !!c.discusionDiagnostica;
         case 'eval_neuroconductual': return !!(c as any).evaluacionNeuroconductual;
         case 'eval_neuropsicometrica': return !!(c as any).evaluacionNeuropsicometrica;
         case 'optometria': return !!(c as any).optometriaInforme;
@@ -356,10 +354,14 @@ export class HceService {
   async updateModulos(especialidad: string, dto: UpdateModulosDto) {
     return this.prisma.$transaction(async (tx) => {
       const cambios = new Map(dto.modulos.map((m) => [m.modulo, m]));
+      const diagnostico = cambios.get(MODULO_DIAGNOSTICO) ?? cambios.get(MODULO_DISCUSION_ANTERIOR);
+      cambios.delete(MODULO_DISCUSION_ANTERIOR);
+      if (diagnostico) cambios.set(MODULO_DIAGNOSTICO, { ...diagnostico, modulo: MODULO_DIAGNOSTICO });
       MODULOS_OBLIGATORIOS.forEach((modulo, orden) => cambios.set(modulo, { modulo, habilitado: true, orden }));
       for (const { modulo, orden, habilitado } of cambios.values()) {
         const valores = { habilitado, orden: orden ?? MODULOS_HCE.findIndex((m) => m.key === modulo) };
-        const momento = MODULOS_OBLIGATORIOS.some((fijo) => fijo === modulo) ? { momento: 'SIEMPRE' } : {};
+        const momento = MODULOS_OBLIGATORIOS.some((fijo) => fijo === modulo) ? { momento: 'SIEMPRE' } :
+          modulo === MODULO_DIAGNOSTICO ? { momento: await momentoDiagnosticoUnificado(tx, especialidad) } : {};
         await tx.especialidadModuloHCE.upsert({
           where: { especialidad_modulo: { especialidad, modulo } },
           update: { ...valores, ...momento },
@@ -370,7 +372,6 @@ export class HceService {
     });
   }
 
-  // ── Admin: listar todas las especialidades con sus módulos ──
   async getEspecialidadesModulos() {
     const especialidades = await this.prisma.especialidad.findMany({
       orderBy: { nombre: 'asc' },
@@ -1107,7 +1108,7 @@ export class HceService {
 
   // ── Neuropsicología: Discusión Diagnóstica ──
   async saveDiscusionDiagnostica(consultaId: string, dto: SaveDiscusionDiagnosticaDto) {
-    await this.findConsultaOrFail(consultaId);
+    await this.assertConsultaEditable(consultaId);
 
     return this.prisma.discusionDiagnostica.upsert({
       where: { consultaId },
@@ -1966,12 +1967,6 @@ export class HceService {
     const ok = await bcrypt.compare(dto.password, passwordHash);
     if (!ok) throw new UnauthorizedException('Contraseña incorrecta');
 
-    const max = await this.prisma.receta.aggregate({
-      where: { especialistaId: consulta.especialistaId },
-      _max: { numeroReceta: true },
-    });
-    const numeroReceta = (max._max.numeroReceta ?? 0) + 1;
-
     const sv = consulta.signosVitales?.[0];
     const pesoCalc = dto.peso || (sv?.peso != null ? String(sv.peso) : undefined);
     const tallaCalc = dto.talla || (sv?.talla != null ? String(sv.talla) : undefined);
@@ -2021,73 +2016,36 @@ export class HceService {
       throw new BadRequestException(`Complete los datos de la receta: ${faltantes.join(', ')}`);
     }
 
-    const receta = await this.prisma.receta.create({
-      data: {
-        consultaId,
-        pacienteId: consulta.pacienteId,
-        especialistaId: consulta.especialistaId,
-        numeroReceta,
-        indicaciones: dto.indicaciones,
-        estadoEnfermedad: dto.estadoEnfermedad || 'AGUDO',
-        diagnostico: diagCalc,
-        signosAlarma: dto.signosAlarma,
-        recomendacionesNoFarmacologicas: dto.recomendacionesNoFarmacologicas,
-        peso: pesoCalc,
-        talla: tallaCalc,
-        alergias: alergiasCalc,
-        validezDias: dto.validezDias ?? 3,
-        items: {
-          create: items.map((item, index) => ({
-            medicamento: item.medicamento,
-            presentacion: item.presentacion,
-            formaFarmaceutica: item.formaFarmaceutica,
-            concentracion: item.concentracion,
-            dosis: item.dosis,
-            via: item.via,
-            frecuencia: item.frecuencia,
-            duracion: item.duracion,
-            cantidad: item.cantidad,
-            cantidadLetras: item.cantidadLetras,
-            indicaciones: item.indicaciones,
-            orden: index,
-          })),
-        },
-      },
-      include: { items: { orderBy: { orden: 'asc' } }, paciente: true, especialista: true },
-    });
-
-    const snapshot = JSON.stringify({
-      tipo: 'RECETA_MEDICA',
-      recetaId: receta.id,
+    return emitirRecetaUnica(this.prisma, {
       consultaId,
       pacienteId: consulta.pacienteId,
       especialistaId: consulta.especialistaId,
-      numeroReceta,
-      items: (receta as any).items,
-      indicaciones: receta.indicaciones,
-    });
-    const hashDocumento = createHash('sha256').update(snapshot).digest('hex');
-
-    await this.prisma.firma.create({
-      data: {
-        consultaId,
-        usuarioId: userId,
-        tipo: 'RECETA',
-        hashDocumento,
-        algoritmoHash: 'sha256',
+      indicaciones: dto.indicaciones,
+      estadoEnfermedad: dto.estadoEnfermedad || 'AGUDO',
+      diagnostico: diagCalc,
+      signosAlarma: dto.signosAlarma,
+      recomendacionesNoFarmacologicas: dto.recomendacionesNoFarmacologicas,
+      peso: pesoCalc,
+      talla: tallaCalc,
+      alergias: alergiasCalc,
+      validezDias: dto.validezDias ?? 3,
+      items: {
+        create: items.map((item, index) => ({
+          medicamento: item.medicamento,
+          presentacion: item.presentacion,
+          formaFarmaceutica: item.formaFarmaceutica,
+          concentracion: item.concentracion,
+          dosis: item.dosis,
+          via: item.via,
+          frecuencia: item.frecuencia,
+          duracion: item.duracion,
+          cantidad: item.cantidad,
+          cantidadLetras: item.cantidadLetras,
+          indicaciones: item.indicaciones,
+          orden: index,
+        })),
       },
-    });
-
-    const pdfPath = await this.generateRecetaPdf(receta.id, hashDocumento);
-    await this.prisma.receta.update({
-      where: { id: receta.id },
-      data: { firmada: true, firmadaEn: new Date(), archivoPdfUrl: pdfPath, hashDocumento },
-    });
-
-    return this.prisma.receta.findUnique({
-      where: { id: receta.id },
-      include: { items: { orderBy: { orden: 'asc' } }, paciente: true, especialista: true },
-    });
+    }, userId, (id, hash, tx) => this.generateRecetaPdf(id, hash, tx));
   }
 
   async getRecetasConsulta(consultaId: string) {
@@ -2213,8 +2171,8 @@ export class HceService {
     return pdfPath;
   }
 
-  private async generateRecetaPdf(recetaId: string, hashDocumento: string): Promise<string> {
-    const receta = await this.prisma.receta.findUnique({
+  private async generateRecetaPdf(recetaId: string, hashDocumento: string, db: Pick<Prisma.TransactionClient, 'receta'> = this.prisma): Promise<string> {
+    const receta = await db.receta.findUnique({
       where: { id: recetaId },
       include: { items: { orderBy: { orden: 'asc' } }, paciente: true, especialista: true },
     });

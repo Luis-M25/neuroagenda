@@ -15,6 +15,7 @@ describe('ReportesService', () => {
       findMany: jest.fn(),
     },
     paciente: {
+      count: jest.fn(),
       findMany: jest.fn(),
       findUnique: jest.fn(),
     },
@@ -30,6 +31,26 @@ describe('ReportesService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     service = new ReportesService(prisma, hceService);
+  });
+
+  it('aplica ambos límites inclusivos al dashboard y calcula sus indicadores', async () => {
+    prisma.cita.findMany.mockResolvedValue([
+      { fecha: new Date('2026-01-10T05:00:00Z'), estado: 'ATENDIDA', especialistaId: 'esp-1', pacienteId: 'pac-1' },
+      { fecha: new Date('2026-01-12T05:00:00Z'), estado: 'CONFIRMADA', especialistaId: 'esp-1', pacienteId: 'pac-2' },
+    ]);
+    prisma.especialista.count.mockResolvedValue(4);
+    prisma.paciente.count.mockResolvedValue(20);
+
+    const dashboard = await service.getDashboard('2026-01-10', '2026-01-12');
+
+    expect(prisma.cita.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        fecha: { gte: new Date('2026-01-10T05:00:00Z'), lt: new Date('2026-01-13T05:00:00Z') },
+        NOT: { estado: 'CANCELADA', slotLiberado: true },
+      },
+    }));
+    expect(dashboard).toMatchObject({ total: 2, atendidas: 1, especialistasConCitas: 1, pacientesConCitas: 2 });
+    await expect(service.getDashboard('2026-01-12', '2026-01-10')).rejects.toThrow(/fechaFin/);
   });
 
   it('agrupa las asistencias por paciente en una sola fila por persona', async () => {

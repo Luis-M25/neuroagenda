@@ -50,9 +50,12 @@ export function MedicamentoSelect({ items, nombre, id, seleccionado, onElegir, o
         selectedLabel={id && id !== MANUAL ? seleccionado : undefined}
         ariaLabel="Buscar medicamento del catálogo" placeholder="Buscar por nombre o concentración"
         onChange={(value) => onElegir(value === MANUAL ? MANUAL : items.find((item) => item.id === value))} />
-      {textoLibre && <TextoInput aria-label="Nombre del medicamento (DCI)" maxLength={LIMITE_MEDICAMENTO.medicamento} value={nombre}
-        onChange={(event) => onNombre(event.target.value)} autoComplete="off"
-        className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />}
+      {textoLibre && <label className="block text-xs font-medium text-neutral-700">
+        <span className="mb-0.5 block">Medicamento <span aria-hidden="true">*</span></span>
+        <TextoInput aria-label="Nombre del medicamento (DCI)" maxLength={LIMITE_MEDICAMENTO.medicamento} value={nombre}
+          onChange={(event) => onNombre(event.target.value)} autoComplete="off" placeholder="Escribe el nombre del medicamento"
+          className="w-full" />
+      </label>}
     </div>
   );
 }

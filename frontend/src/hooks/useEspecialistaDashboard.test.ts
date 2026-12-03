@@ -153,4 +153,17 @@ describe('useEspecialistaDashboard Hook', () => {
 
     expect(citasApi.getAll).toHaveBeenCalledTimes(2);
   });
+
+  it('solicita el rango completo y conserva todas las citas para la lista del período', async () => {
+    const citas = Array.from({ length: 12 }, (_, index) => ({ ...mockCita, id: String(index) }));
+    (citasApi.getAll as jest.Mock).mockResolvedValue(citas);
+
+    const { result } = renderHook(() => useEspecialistaDashboard('2026-07-13', '2026-07-20'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(citasApi.getAll).toHaveBeenCalledWith({ fechaInicio: '2026-07-13', fechaFin: '2026-07-20' });
+    expect(result.current.data.total).toBe(12);
+    expect(result.current.citasPeriodo).toEqual(citas);
+    expect(result.current.data.esHoy).toBe(false);
+  });
 });

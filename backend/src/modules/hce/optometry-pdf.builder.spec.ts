@@ -5,6 +5,7 @@ import { PDFDocument as PdfLibDocument } from 'pdf-lib';
 import {
   buildDevolucionOptometriaPdf,
   buildHistoriaClinicaOptometriaPdf,
+  buildHistoriaClinicaPdf,
 } from './optometry-pdf.builder';
 
 const HASH = 'a'.repeat(64);
@@ -300,6 +301,34 @@ describe('PDF de Optometría', () => {
       await expect(
         buildHistoriaClinicaOptometriaPdf({ consulta }, path.join(dir, 'otra.pdf')),
       ).rejects.toThrow('no pertenece a Optometría');
+    });
+  });
+
+  describe('buildHistoriaClinicaPdf', () => {
+    it('imprime todas las secciones adicionales con N/A cuando están vacías', async () => {
+      const consulta = consultaOptometria({
+        especialista: {
+          nombres: 'María',
+          apellidos: 'López',
+          especialidad: 'Terapia Ocupacional',
+          codigoMsp: 'MSP-5678',
+          sede: 'Clínica Central',
+        },
+        optometriaInforme: null,
+        pedidos: [],
+        examenes: [],
+        indicaciones: [],
+        evoluciones: [],
+        prescripciones: [],
+        signosVitales: [],
+      });
+      const output = path.join(dir, 'historia-terapia-vacia.pdf');
+
+      await buildHistoriaClinicaPdf({ consulta, hashDocumento: HASH }, output);
+
+      const pdf = await loadPdf(output);
+      expect(pdf.getPageCount()).toBeGreaterThanOrEqual(2);
+      expect(pdf.getTitle()).toContain('Terapia Ocupacional');
     });
   });
 });

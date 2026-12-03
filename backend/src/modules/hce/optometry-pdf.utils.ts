@@ -276,6 +276,29 @@ export function siNo(value: unknown): string {
 
 // ── Flujo de contenido para la Historia Clínica ────────────────────
 
+/** Fila de configuración de módulos HCE de una especialidad. */
+export interface ModuloHcePdf {
+  modulo: string;
+  habilitado: boolean;
+  orden?: number;
+}
+
+const MODULOS_HCE_COMPATIBLES = new Set(['historial_enfermedad', 'indicaciones', 'habitos']);
+
+/**
+ * Indica si un módulo debe imprimirse aunque no tenga datos. Sin configuración
+ * (especialidad aún sin filas) se mantiene el comportamiento histórico: todas
+ * las secciones disponibles. Un módulo explícitamente deshabilitado se omite,
+ * salvo que la consulta ya tenga datos: la HC nunca debe perder información.
+ */
+export function moduloHceActivo(modulos: ModuloHcePdf[] | undefined, key: string): boolean {
+  if (!modulos || modulos.length === 0) return true;
+  const fila = modulos.find((m) => m.modulo === key);
+  if (fila) return fila.habilitado;
+  const tieneConsulta = modulos.find((m) => m.modulo === 'consulta')?.habilitado ?? false;
+  return tieneConsulta && MODULOS_HCE_COMPATIBLES.has(key);
+}
+
 export interface PdfFlow {
   doc: PDFKit.PDFDocument;
   x: number;

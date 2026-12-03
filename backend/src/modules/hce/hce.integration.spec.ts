@@ -5,6 +5,8 @@ import { PrismaService } from '../../common/prisma.service';
 import { verificarAgenda } from './test/verificar-agenda';
 import { verificarHttpHistorial } from './test/verificar-http-historial';
 import { verificarModulosFuncionales } from './test/verificar-modulos-funcionales';
+import { verificarEvaluacionEspecializada } from './test/verificar-evaluacion-especializada';
+import { verificarHistorialEnfermedad } from './test/verificar-historial-enfermedad';
 
 jest.setTimeout(30000);
 
@@ -44,6 +46,7 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
       await prisma.evolucion.deleteMany({ where: { consultaId: { in: consultaIds } } });
       await prisma.signoVital.deleteMany({ where: { consultaId: { in: consultaIds } } });
       await prisma.firma.deleteMany({ where: { consultaId: { in: consultaIds } } });
+      await prisma.consultaVersion.deleteMany({ where: { consultaId: { in: consultaIds } } });
       await prisma.consultaHCE.deleteMany({ where: { id: { in: consultaIds } } });
     }
 
@@ -200,6 +203,9 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
     await prisma.$disconnect();
   });
 
+  it('guarda la evaluación del titular, conserva datos previos y bloquea la escritura tras la firma', () =>
+    verificarEvaluacionEspecializada(prisma, consultaId, espVinculado.usuarioId, espSinVinculo.usuarioId));
+
   it('el especialista con cita asignada ve datos compartidos y sus consultas', async () => {
     const historial = await service.getHistorialPaciente(
       pacienteId, espVinculado.id, espVinculado.usuarioId, 'ESPECIALISTA',
@@ -302,6 +308,7 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
         pacienteId,
         especialistaId: espVinculado.id,
         motivoConsulta: 'Control concurrente',
+        enfermedadActual: 'Síntomas de seguimiento',
         tipoConsulta: 'Control',
         condicionConsulta: 'Subsecuente',
         formaConsulta: 'Presencial',
@@ -336,5 +343,8 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
 
   it('conserva los datos pediátricos, impide editar versiones obsoletas y reutiliza el registro a los 18 años', async () => {
     await verificarModulosFuncionales(prisma, pacienteId, espVinculado.usuarioId);
+  });
+  it('persiste los textos reemplazados sin exponerlos a Admisión', async () => {
+    await verificarHistorialEnfermedad(prisma, service, pacienteId, espVinculado, usuarios.ADMISION);
   });
 });

@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
 import { LAYOUT, resolveAsset } from './optometry-pdf.utils';
+import { dibujarTablaReceta, lineasReceta, TAMANO_TEXTO_RECETA } from './receta-pdf.tabla';
 
 export interface RecetaPdfData {
   numeroReceta: number;
@@ -116,33 +117,6 @@ function fitText(text: string, maxWidth: number, font: PDFFont, size: number): s
   return `${output}...`;
 }
 
-function wrapText(text: string, maxWidth: number, font: PDFFont, size: number, maxLines: number): string[] {
-  if (!text) return [];
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
-      current = candidate;
-      continue;
-    }
-    if (current) lines.push(current);
-    current = word;
-    if (lines.length === maxLines) break;
-  }
-
-  if (current && lines.length < maxLines) lines.push(current);
-  if (lines.length === maxLines) {
-    const consumed = lines.join(' ').split(/\s+/).length;
-    if (consumed < words.length) {
-      lines[maxLines - 1] = fitText(`${lines[maxLines - 1]} ...`, maxWidth, font, size);
-    }
-  }
-  return lines;
-}
-
 function resolveTemplatePath(): string {
   const candidates = [
     path.join(process.cwd(), 'assets', 'plantilla-receta.pdf'),
@@ -164,12 +138,16 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
   const membrete = resolveAsset('informe-membrete.png');
   const pie = resolveAsset('informe-pie.png');
   if (!membrete || !pie) throw new Error('No se encontraron las imágenes institucionales de la receta');
+  const membretePdf = await pdf.embedPng(await fs.promises.readFile(membrete));
+  const piePdf = await pdf.embedPng(await fs.promises.readFile(pie));
+  const dibujarImagenes = (hoja: typeof page) => {
+    for (const [image, { x, y, width, height }] of [[membretePdf, LAYOUT.header], [piePdf, LAYOUT.footer]] as const) {
+      hoja.drawImage(image, { x, y: hoja.getHeight() - y - height, width, height });
+    }
+  };
   // Reemplaza el logotipo de la plantilla sin cambiar las posiciones del formulario.
   page.drawRectangle({ x: 30, y: page.getHeight() - 53, width: 208, height: 46, color: white });
-  for (const [archivo, { x, y, width, height }] of [[membrete, LAYOUT.header], [pie, LAYOUT.footer]] as const) {
-    const image = await pdf.embedPng(await fs.promises.readFile(archivo));
-    page.drawImage(image, { x, y: page.getHeight() - y - height, width, height });
-  }
+  dibujarImagenes(page);
 
   const draw = (text: string, x: number, y: number, size = 9.96, useBold = false) => {
     const value = clean(text);
@@ -183,23 +161,13 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
     draw(value, x, y, size, useBold);
   };
 
-  // Ajusta el tamaño de fuente para que quepan varios diagnósticos en la línea
-  // del formato antes de recurrir a truncar el texto.
-  const drawAutoFit = (text: string, x: number, y: number, maxWidth: number, maxSize = 9.96, minSize = 5.2) => {
-    const value = clean(text);
-    if (!value) return;
-    let size = maxSize;
-    while (size > minSize && font.widthOfTextAtSize(value, size) > maxWidth) {
-      size = Math.round((size - 0.2) * 10) / 10;
-    }
-    draw(fitText(value, maxWidth, font, size), x, y, size);
-  };
-
-  const drawWrapped = (text: string, x: number, y: number, maxWidth: number, maxLines: number, size = 8) => {
-    const lines = wrapText(clean(text), maxWidth, font, size, maxLines);
-    lines.forEach((line, index) => {
-      page.drawText(line, { x, y: y - index * (size + 1.5), size, font, color: black });
-    });
+  const continuaciones: { titulo: string; texto: string }[] = [];
+  const drawWrapped = (titulo: string, text: string, x: number, y: number, maxWidth: number, maxLines: number) => {
+    const lineas = lineasReceta(clean(text), maxWidth, font);
+    const superaEspacio = lineas.length > maxLines;
+    const visibles = superaEspacio ? [...lineas.slice(0, maxLines - 1), 'Ver continuación al final'] : lineas;
+    visibles.forEach((linea, indice) => draw(linea, x, y - indice * 11.5));
+    if (superaEspacio) continuaciones.push({ titulo: `${titulo} (texto completo)`, texto: clean(text) });
   };
 
   const clear = (x: number, y: number, width: number, height: number) => {
@@ -255,54 +223,10 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
   // neutral porque la receta puede incluir CIE-10 y DSM-5 a la vez.
   clear(32.5, 635.5, 95, 11);
   draw('Diagnóstico:', 31.92, 637.42, 9.96, true);
-  drawAutoFit(data.diagnostico || '', 128, 637.42, 430);
+  drawWrapped('Diagnóstico', data.diagnostico || '', 128, 637.42, 430, 1);
 
-  const tableX = [28.68, 115.82, 180.62, 251.45, 324.67, 391.27];
-  const tableW = [86.904, 64.32, 70.344, 72.744, 66.24, 175.49];
-  const rowHeight = 41.983;
-  const firstRowY = 523.99;
-
-  const items = (data.items || []).slice(0, 6);
-  items.forEach((item, index) => {
-    const y = firstRowY - index * rowHeight;
-    const medicamento = [item.medicamento, item.presentacion].filter(Boolean).join(' ');
-    const cantidad = [item.cantidad, item.cantidadLetras ? `(${item.cantidadLetras})` : '']
-      .filter(Boolean)
-      .join(' ');
-    const posologia = [
-      item.dosis,
-      item.frecuencia,
-      item.duracion,
-      item.indicaciones,
-    ]
-      .filter(Boolean)
-      .join(', ');
-
-    drawWrapped(medicamento, tableX[0] + 4, y, tableW[0] - 8, 3, 7.4);
-    drawWrapped(item.formaFarmaceutica || item.presentacion || '', tableX[1] + 4, y, tableW[1] - 8, 3, 7.4);
-    drawWrapped(item.concentracion || '', tableX[2] + 4, y, tableW[2] - 8, 3, 7.4);
-    drawWrapped(item.via || '', tableX[3] + 4, y, tableW[3] - 8, 3, 7.4);
-    drawWrapped(cantidad, tableX[4] + 4, y, tableW[4] - 8, 3, 7.4);
-    drawWrapped(posologia, tableX[5] + 4, y, tableW[5] - 8, 3, 7.4);
-  });
-
-  drawWrapped(
-    data.signosAlarma || '',
-    119.5,
-    250.01,
-    443,
-    3,
-    8,
-  );
-
-  drawWrapped(
-    data.recomendacionesNoFarmacologicas || '',
-    119.5,
-    225.5,
-    443,
-    3,
-    8,
-  );
+  drawWrapped('Signos de alarma', data.signosAlarma || '', 119.5, 270, 443, 3);
+  drawWrapped('Recomendaciones no farmacológicas', data.recomendacionesNoFarmacologicas || '', 119.5, 225.5, 443, 3);
 
   const especialista = data.especialista;
   const especialistaNombre =
@@ -337,6 +261,23 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
     pdf.setKeywords([`SHA-256:${data.hashDocumento}`, `Receta:${numeroCompleto}`]);
   }
 
+  await dibujarTablaReceta(pdf, font, data.items, clean);
+  const agregarContinuacion = () => {
+    const hoja = pdf.addPage([page.getWidth(), page.getHeight()]);
+    dibujarImagenes(hoja);
+    hoja.drawText(`Receta médica N.° ${numeroCompleto} — Continuación`, { x: 32, y: 755, font: bold, size: 12 });
+    return hoja;
+  };
+  for (const { titulo, texto } of continuaciones) {
+    const lineas = lineasReceta(texto, 525, font);
+    for (let i = 0; i < lineas.length; i += 51) {
+      const hoja = agregarContinuacion();
+      hoja.drawText(titulo, { x: 32, y: 728, font: bold, size: TAMANO_TEXTO_RECETA });
+      lineas.slice(i, i + 51).forEach((linea, indice) => {
+        hoja.drawText(linea, { x: 32, y: 709 - indice * 12, font, size: TAMANO_TEXTO_RECETA });
+      });
+    }
+  }
   const bytes = await pdf.save();
   await fs.promises.writeFile(outputPath, bytes);
   return outputPath;

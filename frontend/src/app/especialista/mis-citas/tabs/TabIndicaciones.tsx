@@ -23,7 +23,7 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
     if (!consultaId) return;
     setSaving(true);
     try {
-      const d = await apiClient(`/hce/consulta/${consultaId}/pedido`, { method: 'POST', body: JSON.stringify(form) });
+      const d = await apiClient(`/hce/consulta/${consultaId}/indicacion`, { method: 'POST', body: JSON.stringify(form) });
       setIndicaciones([...indicaciones, d]);
       setForm({ tipo: 'RECOMENDACION', descripcion: '' });
     } catch (e: any) { toast.error(e.message); }
@@ -40,7 +40,7 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
                 <span className="text-xs font-medium bg-green-100 text-green-700 px-2 py-0.5 rounded">{ind.tipo}</span>
                 <span className="text-sm">{ind.descripcion}</span>
               </div>
-              {editable && <button onClick={async () => { try { await apiClient(`/hce/consulta/${consultaId}/pedido`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={14} /></button>}
+              {editable && <button onClick={async () => { try { await apiClient(`/hce/indicacion/${ind.id}`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={14} /></button>}
             </div>
           ))}
         </div>

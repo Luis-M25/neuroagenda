@@ -92,7 +92,7 @@ export async function authenticatedFetch(endpoint: string, options: RequestInit 
   const url = endpoint.startsWith('http') ? endpoint : `${API_URL}${endpoint}`;
   const callerHeaders = stripAuthHeaders((options.headers as Record<string, string>) || {});
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...callerHeaders,
   };
 

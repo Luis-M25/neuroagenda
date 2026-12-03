@@ -9,6 +9,7 @@ import { calcularImc, prepararSignosVitales } from './signos-vitales';
 import { AccionGuardadoHce } from '@/components/hce/AccionGuardadoHce';
 import { useGuardadoHce } from '@/components/hce/useGuardadoHce';
 import TabHabitos from './tabs/TabHabitos';
+import TabPedidos from './tabs/TabPedidos';
 import { SeccionHce as Section } from '@/components/hce/SeccionHce';
 import { AntecedentesEscritura, useAntecedentesEspecializados } from '@/components/hce/AntecedentesEscritura';
 import { AntecedentesVisualizacion } from '@/components/hce/AntecedentesVisualizacion';
@@ -54,8 +55,8 @@ interface Props {
 export default function AtencionView({ cita, onClose }: Props) {
   const [estado, setEstado] = useState(cita.estado);
   const [consultaId, setConsultaId] = useState<string | null>(null);
-  const [espId, setEspId] = useState<string>('');
   const antecedentesEspecializados = useAntecedentesEspecializados(consultaId);
+  const [espId, setEspId] = useState<string>('');
   const [especialidad, setEspecialidad] = useState<string>('');
   const [loading, setLoading] = useState(true);
   // Módulos HCE habilitados para la especialidad (configuración del admin)
@@ -100,9 +101,6 @@ export default function AtencionView({ cita, onClose }: Props) {
   const [prescripciones, setPrescripciones] = useState<any[]>([]);
 
   // ── Evolución ──
-  const [pedidos, setPedidos] = useState<any[]>([]);
-  const [pedForm, setPedForm] = useState({ tipo: 'LABORATORIO', descripcion: '', urgente: false });
-
   const [evoluciones, setEvoluciones] = useState<any[]>([]);
   const [evolForm, setEvolForm] = useState({ nota: '' });
 
@@ -177,8 +175,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   // Una cita ya iniciada (EN_ATENCION) puede continuarse y firmarse aunque no sea de hoy;
   // solo *iniciar* la atención exige que sea del día actual.
   const puedeGestionar = esHoy || estado === 'EN_ATENCION';
-  // null significa que la configuración no pudo cargarse; un Set vacío significa que
-  // el administrador deshabilitó todos los módulos y debe respetarse como tal.
+  // Una configuración vacía respeta la desactivación explícita de los módulos.
   const modulosConfigurados = modulosOn !== null;
   const modOn = (key: string) => {
     if (!modulosConfigurados) return key !== 'evaluacion' && !key.startsWith('evaluacion_especializada_');
@@ -191,8 +188,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     if (momento === 'SUBSECUENTE') return consultaData.condicionConsulta === 'Subsecuente';
     return modulosOn!.has(key);
   };
-  // Neuropsicología registra el diagnóstico dentro del módulo "Discusión diagnóstica";
-  // el buscador CIE-10/DSM-5 debe estar disponible también en ese flujo.
   const ord = (key: string) => ordenes.get(key) ?? 999;
   const numModulo = (key: string) => ordenes.has(key) ? `${ord(key) + 1}. ` : '';
   const tituloModulo = (key: string, label: string) => `${numModulo(key)}${label}`;
@@ -300,7 +295,6 @@ export default function AtencionView({ cita, onClose }: Props) {
         });
         setDiagnosticos(full.diagnosticos || []);
         setPrescripciones(full.prescripciones || []);
-        setPedidos(full.pedidos || []);
         setEvoluciones(full.evoluciones || []);
         setIndicaciones(full.indicaciones || []);
         setDocumentos(full.examenes || []);
@@ -501,13 +495,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     } catch (e: any) { toast.error(e.message); }
   };
 
-  const addPedido = async () => {
-    if (!consultaId || !pedForm.descripcion) return;
-    const d = await apiClient(`/hce/consulta/${consultaId}/pedido`, { method: 'POST', body: JSON.stringify(pedForm) });
-    setPedidos([...pedidos, d]);
-    setPedForm({ tipo: 'LABORATORIO', descripcion: '', urgente: false });
-  };
-
   const addEvolucion = () => ejecutar('evolucion', async () => {
     if (!consultaId || !evolForm.nota.trim()) return;
     const d = await apiClient(`/hce/consulta/${consultaId}/evolucion`, { method: 'POST', body: JSON.stringify(evolForm) });
@@ -588,10 +575,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const seccionDiagnosticos = (
     <Section
       orden={ord(diagnosticoOrdenKey)}
-      titulo={tituloModulo(
-        diagnosticoOrdenKey,
-        diagnosticoOrdenKey === 'diagnostico_discusion' ? 'Diagnóstico - Discusión Diagnóstica' : 'Diagnósticos',
-      )}
+      titulo={tituloModulo(diagnosticoOrdenKey, 'Diagnóstico y discusión')}
       defaultCollapsed={esOptometria}
       hidden={!diagModuleOn}
     >
@@ -738,9 +722,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                   {d.sistema === 'DSM5' ? 'DSM-5' : 'CIE-10'}
                 </span>
                 <span className="font-mono font-semibold text-gray-700">{d.codigo}</span>
-                <span className="text-gray-700">
-                  {d.descripcion || <span className="italic text-gray-400">Descripción reservada</span>}
-                </span>
+                {d.descripcion && <span className="text-gray-700">{d.descripcion}</span>}
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${d.estado === 'PRESUNTIVO' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>
                   {d.estado === 'PRESUNTIVO' ? 'Presuntivo' : 'Definitivo'}
                 </span>
@@ -752,7 +734,7 @@ export default function AtencionView({ cita, onClose }: Props) {
           </div>
         </div>
       )}
-      {modOn('diagnostico_discusion') && (
+      {diagModuleOn && (
         <div className="mt-3 pt-3 border-t">
           <DiscusionDiagnosticaForm consultaId={consultaId} editable={editable} onSaved={setDiscusionDiagnostica} />
         </div>
@@ -800,7 +782,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       hidden={!evaluacionHabilitada && !modOn(modulo) && !(modulo === 'historial_enfermedad' && (editable || !!consultaData.enfermedadActual || (!consultaData.condicionConsulta && modulosOn?.get(modulo)?.momento === 'PRIMERA_VEZ')))}
     >
       <div className="grid grid-cols-1 gap-3">
-        {campo === 'enfermedadActual' && <HistorialEnfermedadActual heredada={enfermedadGuardada.heredada} versiones={enfermedadGuardada.historial} />}
         {evaluacionHabilitada && !modOn(modulo) && <p className="text-sm text-neutral-600">La evaluación solo se puede llenar cuando la condición de la consulta es «{condicion}».</p>}
         {evaluacionHabilitada && modOn(modulo) && !editable && <p className="text-sm text-neutral-600">{firmada ? 'La consulta firmada es de solo lectura.' : 'La evaluación se puede llenar durante la atención.'}</p>}
         <FieldArea
@@ -812,6 +793,7 @@ export default function AtencionView({ cita, onClose }: Props) {
         <AccionGuardadoHce control={control(campo, permiteEditar)} editable={permiteEditar}
           {...(campo === 'enfermedadActual' ? { accionEditar: 'Cambiar', etiqueta: 'enfermedad actual' } : {})}
           guardar={() => saveCamposConsulta({ [campo]: consultaData[campo] }, `${label}: datos guardados`)} />
+        {campo === 'enfermedadActual' && <HistorialEnfermedadActual heredada={enfermedadGuardada.heredada} versiones={enfermedadGuardada.historial} />}
       </div>
     </Section>
     );
@@ -820,24 +802,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const seccionPedidos = (
     <Section id="atencion-pedidos" descripcion="Exámenes, procedimientos y referencias." icono={<FlaskConical size={20} />}
       orden={ord('pedidos')} titulo={tituloModulo('pedidos', 'Pedidos / Órdenes')} defaultCollapsed hidden={!modOn('pedidos')}>
-      {editable && (
-        <div className="hce-grupo grid items-end gap-3 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)]">
-          <label className="hce-etiqueta">Tipo de orden<select value={pedForm.tipo} onChange={e => setPedForm({...pedForm, tipo: e.target.value})}>
-            {['LABORATORIO','IMAGEN','ECOGRAFIA','TOMOGRAFIA','RESONANCIA','INTERCONSULTA','PROCEDIMIENTO','OTRO'].map(t => <option key={t}>{t}</option>)}
-          </select></label>
-          <label className="hce-etiqueta">Descripción<TextoInput value={pedForm.descripcion} onChange={e => setPedForm({...pedForm, descripcion: e.target.value})} placeholder="Detalle de lo solicitado" /></label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pedForm.urgente} onChange={e => setPedForm({...pedForm, urgente: e.target.checked})} /> Urgente</label>
-          <button type="button" onClick={addPedido} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-800 px-3 py-2 text-sm font-medium text-white sm:justify-self-end"><Plus size={16} />Agregar orden</button>
-        </div>
-      )}
-      {pedidos.map((p: any) => (
-        <div key={p.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-2 mt-1 text-sm">
-          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{p.tipo}</span>
-          <span className="flex-1 ml-2">{p.descripcion}</span>
-          {p.urgente && <span className="text-xs text-red-500 font-bold">URGENTE</span>}
-          {editable && <button onClick={async () => { await apiClient(`/hce/pedido/${p.id}`, { method: 'DELETE' }); setPedidos(d => d.filter(x => x.id !== p.id)); }}><Trash2 size={14} className="text-red-500" /></button>}
-        </div>
-      ))}
+      <TabPedidos consultaId={consultaId} editable={editable} />
     </Section>
   );
 
@@ -848,7 +813,7 @@ export default function AtencionView({ cita, onClose }: Props) {
           <ResumenAtencion paciente={paciente} hora={cita.horaInicio} estado={estado} />
           <div ref={sectionsRef} className="flex min-w-0 flex-col gap-2.5">
             <Section orden={ord('consulta')} titulo={tituloModulo('consulta', 'Consulta y motivo de consulta')}>
-              <ConsultaSelects data={consultaData} setData={setConsultaData} disabled={consultaControl.deshabilitado} />
+               <ConsultaSelects data={consultaData} setData={setConsultaData} disabled={consultaControl.deshabilitado} />
               <AccionGuardadoHce control={consultaControl} editable={editable} guardar={saveConsulta} />
             </Section>
             {seccionesNotasClinicas}
@@ -985,6 +950,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                   inline
                   consultaId={consultaId}
                   paciente={paciente}
+                  alergiasClinicas={alergias}
                   diagnosticos={diagnosticos}
                   diagnosticoDiscusion={discusionDiagnostica?.diagnosticoClinico || ''}
                   signosVitales={signosData}
@@ -1004,7 +970,7 @@ export default function AtencionView({ cita, onClose }: Props) {
 
             {/* ── EVOLUCIÓN ── */}
             <Section orden={ord('evolucion')} titulo={tituloModulo('evolucion', 'Evolución')} defaultCollapsed={esNeuropsi || esOptometria} hidden={!modOn('evolucion')}>
-              {!editable && evoluciones.length === 0 && <p className="text-sm text-neutral-600">{estado === 'PENDIENTE' ? 'Inicie la atenci?n para registrar la evoluci?n.' : 'No hay evoluciones registradas en esta consulta.'}</p>}
+              {!editable && evoluciones.length === 0 && <p className="text-sm text-neutral-600">{estado === 'PENDIENTE' ? 'Inicie la atención para registrar la evolución.' : 'No hay evoluciones registradas en esta consulta.'}</p>}
               {editable && (
                 <div className="space-y-2">
                   <FieldArea label="Evolución del paciente" value={evolForm.nota} onChange={v => setEvolForm({ nota: v })} />
@@ -1435,7 +1401,6 @@ function AlergiasPanel({
     </div>
   );
 }
-
 function ConsentimientosPanel({
   consultaId,
   consentimientos,
