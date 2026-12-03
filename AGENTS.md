@@ -2,7 +2,7 @@
 
 ## Project overview
 
-NestJS 11 (backend) + Next.js 14 App Router (frontend) + Prisma 5 + SQLite dev / Postgres prod. Instituto de Neurociencias, Ecuador.
+NestJS 11 (backend) + Next.js 14 App Router (frontend) + Prisma 5 + PostgreSQL en dev y prod (el schema solo declara provider postgresql). Instituto de Neurociencias, Ecuador.
 
 ## Critical commands
 
@@ -11,8 +11,9 @@ NestJS 11 (backend) + Next.js 14 App Router (frontend) + Prisma 5 + SQLite dev /
 npm run build          # nest build
 npm run start:dev      # dev with watch (port 3000)
 npm test               # jest --passWithNoTests
-npx prisma db push     # sync schema to SQLite dev.db
+npx prisma migrate deploy  # aplica migraciones a DATABASE_URL (PostgreSQL)
 npm run prisma:seed    # ts-node prisma/seed.ts && ts-node prisma/seed-permisos-roles.ts (NOT all seeds!)
+npm run test:integration   # requiere TEST_DATABASE_URL (BD desechable, perfil `test`)
 
 # Frontend (workdir: frontend)
 npm run dev            # next dev (port 3001)
@@ -22,6 +23,12 @@ npm run lint           # next lint
 ```
 
 **Backend has no `lint` script.** Use `npm run typecheck` for tsc.
+
+## Reglas operativas para agentes
+
+- **Terminal:** antes de iniciar `npm run dev`, `npm run start:dev`, un watcher u otro proceso persistente, carga `neuroagenda-terminal`. Ejecuta el servicio en segundo plano o reutiliza una instancia existente del proyecto. Espera una respuesta del puerto o ruta con plazo fijo, no la salida del proceso. Usa un timeout también para tareas finitas.
+- **Arquitectura:** al crear o refactorizar código carga `neuroagenda-calidad-codigo`. Mantén hasta **350 líneas físicas** por archivo JS/TS nuevo. Los archivos existentes que ya superan el límite no deben crecer. Después de editar JS/TS, ejecuta `npm run check:file-lines` desde la raíz.
+- **Depuración y cambios:** si hay un fallo, carga `neuroagenda-depuracion`; si vas a editar varios archivos o refactorizar, carga `neuroagenda-cambios-seguros`. Conserva cambios ajenos y ejecuta las comprobaciones relevantes.
 
 ## Architecture
 
@@ -104,7 +111,7 @@ frontend/src/
 
 | # | Decision |
 |---|----------|
-| D1 | SQLite for local dev, not Postgres |
+| D1 | PostgreSQL en dev y prod; SQLite no es soportado por el schema |
 | D2 | Refactor, don't rebuild |
 | D3 | Remove `historia-clinica-legacy/` after verifying `historia-clinica/` covers all routes |
 | D4 | Remove `users/`, consolidate into `usuarios/` |
@@ -118,3 +125,16 @@ frontend/src/
 | D12 | Consolidate seeds into single `prisma:seed` |
 | D13 | Don't regenerate existing UI |
 | D15 | No microservices / event-bus |
+
+<!-- CODEGRAPH_START -->
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+
+OpenCode puts the MCP server's key in front of each tool's name, so it lists this tool as `codegraph_codegraph_explore` where other agents list `codegraph_explore`; if the server is registered under another key, that key replaces the first `codegraph_`.
+<!-- CODEGRAPH_END -->
