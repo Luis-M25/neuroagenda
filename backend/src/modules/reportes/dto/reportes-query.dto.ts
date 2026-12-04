@@ -45,7 +45,7 @@ export class PaginacionReporteDto {
   limit = 50;
 }
 
-class RangoDiagnosticosDto {
+export class RangoDiagnosticosDto {
   @Matches(DATE_PATTERN)
   @IsDateString({ strict: true })
   fechaInicio: string;
@@ -63,6 +63,16 @@ export class DiagnosticosPacienteQueryDto extends PaginacionReporteDto {
   @Matches(DATE_PATTERN)
   @IsDateString({ strict: true })
   fechaFin: string;
+}
+
+export class PacientesPorDiagnosticoQueryDto extends DiagnosticosPacienteQueryDto {
+  @IsIn(['CIE10', 'DSM5'])
+  sistema: 'CIE10' | 'DSM5';
+
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(100)
+  codigo: string;
 }
 
 export class DiagnosticosPdfQueryDto extends RangoDiagnosticosDto {

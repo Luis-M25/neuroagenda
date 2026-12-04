@@ -2707,7 +2707,7 @@ export class HceService {
     return candidates.find((candidate) => fs.existsSync(candidate)) || null;
   }
 
-  private getDiagnosticosCatalog(sistema = 'CIE10'): Array<{ codigo: string; descripcion: string }> {
+  getDiagnosticosCatalog(sistema = 'CIE10'): Array<{ codigo: string; descripcion: string }> {
     const key = sistema === 'DSM5' ? 'DSM5' : 'CIE10';
     const cached = this.diagnosticosCache.get(key);
     if (cached) return cached;

@@ -18,20 +18,23 @@ import { DescargaHcPacienteTab } from './components/DescargaHcPacienteTab';
 import { InasistenciasTab } from './components/InasistenciasTab';
 import { RegistroHcTab } from './components/RegistroHcTab';
 import { DiagnosticosPacienteTab } from './components/DiagnosticosPacienteTab';
+import { PacientesPorDiagnosticoTab } from './components/PacientesPorDiagnosticoTab';
 
-type TabId = 'inasistencias' | 'citas' | 'asistencias' | 'registro-hc' | 'hc-paciente' | 'diagnosticos';
+type TabId = 'inasistencias' | 'citas' | 'asistencias' | 'registro-hc' | 'hc-paciente' | 'diagnosticos' | 'pacientes-por-diagnostico';
 
 const tabs: Array<{
   id: TabId;
   label: string;
   icon: typeof AlertTriangle;
+  requiereAccesoDiagnosticos?: boolean;
 }> = [
   { id: 'inasistencias', label: 'Inasistencias', icon: AlertTriangle },
   { id: 'citas', label: 'Citas por especialista', icon: BarChart3 },
   { id: 'asistencias', label: 'Asistencias por paciente', icon: CalendarCheck },
   { id: 'registro-hc', label: 'Registro de HC', icon: ClipboardList },
   { id: 'hc-paciente', label: 'HC por paciente', icon: FileArchive },
-  { id: 'diagnosticos', label: 'Diagnósticos por paciente', icon: Stethoscope },
+  { id: 'diagnosticos', label: 'Diagnósticos por paciente', icon: Stethoscope, requiereAccesoDiagnosticos: true },
+  { id: 'pacientes-por-diagnostico', label: 'Pacientes por diagnóstico', icon: Stethoscope, requiereAccesoDiagnosticos: true },
 ];
 
 export default function ReportesPage() {
@@ -49,7 +52,7 @@ export default function ReportesPage() {
 
       <div className="overflow-x-auto pb-1">
         <div className="flex w-max gap-1 rounded-xl bg-neutral-100 p-1">
-          {tabs.filter((item) => item.id !== 'diagnosticos' || puedeVerDiagnosticos).map((item) => {
+          {tabs.filter((item) => !item.requiereAccesoDiagnosticos || puedeVerDiagnosticos).map((item) => {
             const Icon = item.icon;
             return (
               <button
@@ -78,6 +81,7 @@ export default function ReportesPage() {
       {tab === 'registro-hc' && <RegistroHcTab />}
       {tab === 'hc-paciente' && <DescargaHcPacienteTab />}
       {tab === 'diagnosticos' && puedeVerDiagnosticos && <DiagnosticosPacienteTab />}
+      {tab === 'pacientes-por-diagnostico' && puedeVerDiagnosticos && <PacientesPorDiagnosticoTab />}
     </div>
   );
 }

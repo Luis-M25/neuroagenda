@@ -15,6 +15,8 @@ import {
   DiagnosticosPacienteQueryDto,
   DiagnosticosPdfQueryDto,
   ExportarReporteQueryDto,
+  PacientesPorDiagnosticoQueryDto,
+  RangoDiagnosticosDto,
   RegistroHcQueryDto,
 } from './dto/reportes-query.dto';
 
@@ -69,6 +71,31 @@ export class ReportesController {
       accion: 'CONSULTAR_REPORTE_DIAGNOSTICOS',
       entidad: 'Paciente',
       entidadId: pacienteId,
+      detalle: { fechaInicio: query.fechaInicio, fechaFin: query.fechaFin, pagina: query.page },
+    });
+    return resultado;
+  }
+
+  @Get('diagnosticos/codigos')
+  @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
+  @Header('Cache-Control', 'no-store')
+  getCodigosDiagnosticos(@Query() query: RangoDiagnosticosDto) {
+    return this.diagnosticosPaciente.listarCodigos(query);
+  }
+
+  @Get('diagnosticos/pacientes')
+  @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
+  @Header('Cache-Control', 'no-store')
+  async getPacientesPorDiagnostico(
+    @Query() query: PacientesPorDiagnosticoQueryDto,
+    @CurrentUser('sub') usuarioId: string,
+  ) {
+    const resultado = await this.diagnosticosPaciente.consultarPacientesPorDiagnostico(query);
+    await this.auditoriaService.registrar({
+      usuarioId,
+      accion: 'CONSULTAR_PACIENTES_POR_DIAGNOSTICO',
+      entidad: 'Reporte',
+      entidadId: 'pacientes-por-diagnostico',
       detalle: { fechaInicio: query.fechaInicio, fechaFin: query.fechaFin, pagina: query.page },
     });
     return resultado;

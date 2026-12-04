@@ -5,6 +5,17 @@ export interface ReportePaginado<T> {
   items: T[];
 }
 
+export interface CodigoDiagnosticoReporte {
+  sistema: 'CIE10' | 'DSM5';
+  codigo: string;
+  nombre: string | null;
+}
+
+export interface PacientesPorDiagnosticoReporte extends ReportePaginado<PacienteReporte> {
+  totalPeriodo: number;
+  porcentaje: number;
+}
+
 export interface PacienteReporte {
   id: string;
   nombres: string;

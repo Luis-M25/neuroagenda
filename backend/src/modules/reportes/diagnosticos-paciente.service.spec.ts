@@ -1,14 +1,26 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { PDFDocument } from 'pdf-lib';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import type { PrismaService } from '../../common/prisma.service';
+import type { HceService } from '../hce/hce.service';
 import { DiagnosticosPacienteService } from './diagnosticos-paciente.service';
+import { ReportesController } from './reportes.controller';
 
 describe('Reporte de diagnósticos por paciente', () => {
   const count = jest.fn();
   const findMany = jest.fn();
   const findUnique = jest.fn();
-  const prisma = { diagnostico: { count, findMany }, paciente: { findUnique }, $transaction: jest.fn((queries) => Promise.all(queries)) };
-  const servicio = new DiagnosticosPacienteService(prisma as unknown as PrismaService);
+  const groupBy = jest.fn();
+  const contarPacientes = jest.fn();
+  const listarPacientes = jest.fn();
+  const prisma = {
+    diagnostico: { count, findMany, groupBy },
+    paciente: { findUnique, count: contarPacientes, findMany: listarPacientes },
+    $transaction: jest.fn((queries) => Promise.all(queries)),
+  };
+  const catalogo = { getDiagnosticosCatalog: (sistema: string) => sistema === 'CIE10' ? [{ codigo: 'Z00', descripcion: 'Examen general' }] : [] };
+  const servicio = new DiagnosticosPacienteService(prisma as unknown as PrismaService, catalogo as HceService);
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -47,6 +59,55 @@ describe('Reporte de diagnósticos por paciente', () => {
       fechaInicio: '2026-12-03', fechaFin: '2026-12-01', page: 1, limit: 50,
     })).rejects.toBeInstanceOf(BadRequestException);
     expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('agrupa códigos anteriores y actuales por sistema y muestra nombres del catálogo', async () => {
+    groupBy.mockResolvedValue([
+      { sistema: 'CIE10', codigo: 'z00', codigoCIE10: '' },
+      { sistema: 'CIE10', codigo: null, codigoCIE10: 'Z00' },
+      { sistema: 'DSM5', codigo: 'Z00', codigoCIE10: '' },
+      { sistema: 'CIE10', codigo: null, codigoCIE10: '' },
+    ]);
+    await expect(servicio.listarCodigos({ fechaInicio: '2026-12-01', fechaFin: '2026-12-03' })).resolves.toEqual([
+      { sistema: 'CIE10', codigo: 'Z00', nombre: 'Examen general' },
+      { sistema: 'DSM5', codigo: 'Z00', nombre: null },
+    ]);
+  });
+
+  it.each([[100, 25, 25], [0, 0, 0]])('calcula el porcentaje del período (%i) antes de paginar', async (totalPeriodo, total, porcentaje) => {
+    contarPacientes.mockResolvedValueOnce(totalPeriodo).mockResolvedValueOnce(total);
+    listarPacientes.mockResolvedValue([]);
+    const wherePeriodo = {
+      activo: true,
+      createdAt: { gte: new Date('2026-12-01T05:00:00Z'), lt: new Date('2026-12-04T05:00:00Z') },
+    };
+    const codigoExacto = { equals: 'Z00', mode: 'insensitive' };
+    const wherePaciente = (match: object) => ({ consultasHCE: { some: { diagnosticos: { some: match } } } });
+    const where = wherePaciente({
+      ...wherePeriodo,
+      sistema: 'CIE10',
+      OR: [{ codigo: codigoExacto }, { codigoCIE10: codigoExacto, OR: [{ codigo: null }, { codigo: '' }] }],
+    });
+    await expect(servicio.consultarPacientesPorDiagnostico({
+      fechaInicio: '2026-12-01', fechaFin: '2026-12-03', sistema: 'CIE10', codigo: 'Z00', page: 2, limit: 10,
+    })).resolves.toEqual({ totalPeriodo, total, porcentaje, items: [], page: 2, limit: 10 });
+    expect(contarPacientes).toHaveBeenNthCalledWith(1, { where: wherePaciente(wherePeriodo) });
+    expect(contarPacientes).toHaveBeenNthCalledWith(2, { where });
+    expect(listarPacientes).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 10, take: 10 }));
+  });
+
+  it.each(['getCodigosDiagnosticos', 'getPacientesPorDiagnostico'] as const)('conserva los roles del reporte clínico en %s', (metodo) => {
+    const guard = new RolesGuard(new Reflector());
+    const contexto = (rol: string) => ({
+      getHandler: () => ReportesController.prototype[metodo],
+      getClass: () => ReportesController,
+      switchToHttp: () => ({ getRequest: () => ({ user: { rol } }) }),
+    }) as unknown as ExecutionContext;
+    expect(() => guard.canActivate(contexto('ADMISION'))).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(contexto('ESPECIALISTA'))).toThrow(ForbiddenException);
+    expect(guard.canActivate(contexto('ADMISION_PRINCIPAL'))).toBe(true);
+    expect(guard.canActivate(contexto('AUDITOR'))).toBe(true);
+    expect(guard.canActivate(contexto('ADMIN'))).toBe(true);
   });
 
   it.each([false, true])('genera el PDF institucional de todas las coincidencias; paciente individual: %p', async (individual) => {

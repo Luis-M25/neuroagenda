@@ -4,8 +4,10 @@ import type {
   AsistenciaPacienteReporte,
   AsistenciasFiltros,
   CitasPorEspecialistaReporte,
+  CodigoDiagnosticoReporte,
   DiagnosticoPacienteReporte,
   PacienteConHc,
+  PacientesPorDiagnosticoReporte,
   RegistroHcFiltros,
   RegistroHcReporte,
   ReporteNoAsistidos,
@@ -105,6 +107,16 @@ export const reportesApi = {
     pacienteId: string, params: { fechaInicio: string; fechaFin: string; page: number }, signal?: AbortSignal,
   ) => apiClient<ReportePaginado<DiagnosticoPacienteReporte>>(
     `/reportes/diagnosticos-por-paciente/${encodeURIComponent(pacienteId)}?${buildQuery(params)}`, { signal, cache: 'no-store' },
+  ),
+
+  getCodigosDiagnosticos: (params: { fechaInicio: string; fechaFin: string }, signal?: AbortSignal) =>
+    apiClient<CodigoDiagnosticoReporte[]>(`/reportes/diagnosticos/codigos?${buildQuery(params)}`, { signal, cache: 'no-store' }),
+
+  getPacientesPorDiagnostico: (
+    params: { fechaInicio: string; fechaFin: string; page: number } & Pick<CodigoDiagnosticoReporte, 'sistema' | 'codigo'>,
+    signal?: AbortSignal,
+  ) => apiClient<PacientesPorDiagnosticoReporte>(
+    `/reportes/diagnosticos/pacientes?${buildQuery(params)}`, { signal, cache: 'no-store' },
   ),
 
   descargarDiagnosticosPdf: (params: { fechaInicio: string; fechaFin: string; pacienteId?: string }) =>
