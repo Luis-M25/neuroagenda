@@ -148,12 +148,12 @@ export class DiagnosticosPacienteService {
     ));
   }
 
-  async consultarPacientesPorDiagnostico(query: PacientesPorDiagnosticoQueryDto) {
+  async consultarPacientesPorDiagnostico(query: PacientesPorDiagnosticoQueryDto, sql = registrosDiagnosticos(query)) {
     const { page, limit } = query;
     const [resultado] = await this.prisma.$queryRaw<Array<{
       totalPeriodo: number; total: number; items: PacienteReporte[];
     }>>(Prisma.sql`
-      ${registrosDiagnosticos(query)}, pacientes AS (
+      ${sql}, pacientes AS (
         SELECT DISTINCT "pacienteId" FROM coincidencias
       ), pagina AS (
         SELECT p.id, p.nombres, p.apellidos, p."numeroIdentificacion"

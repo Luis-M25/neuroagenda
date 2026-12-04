@@ -67,6 +67,10 @@ export class DiagnosticosPacienteQueryDto extends PaginacionReporteDto {
 
 export class FiltrosDiagnosticosDto extends RangoDiagnosticosDto {
   @IsOptional()
+  @IsIn(['analitica'])
+  modo?: 'analitica';
+
+  @IsOptional()
   @IsString()
   @MaxLength(150)
   especialidad?: string;
@@ -97,9 +101,40 @@ export class FiltrosDiagnosticosDto extends RangoDiagnosticosDto {
   @Matches(/\S/)
   @MaxLength(100)
   codigo?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  variante?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  genero?: string;
+
+  @IsOptional()
+  @IsIn(['0-5', '6-11', '12-17', '18-29', '30-59', '60+', 'sin-dato'])
+  grupoEtario?: string;
+
+  @IsOptional()
+  @IsIn(['PRINCIPAL', 'SECUNDARIO'])
+  tipoDiagnostico?: string;
+
+  @IsOptional()
+  @IsIn(['dia', 'semana', 'mes', 'anio'])
+  agrupacion?: 'dia' | 'semana' | 'mes' | 'anio';
 }
 
 export class PacientesPorDiagnosticoQueryDto extends FiltrosDiagnosticosDto {
+  @IsOptional()
+  @IsIn(['registros'])
+  vista?: 'registros';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  registroId?: string;
+
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -113,7 +148,43 @@ export class PacientesPorDiagnosticoQueryDto extends FiltrosDiagnosticosDto {
   limit = 50;
 }
 
-export class DiagnosticosPdfQueryDto extends RangoDiagnosticosDto {
+export class OpcionesDiagnosticosQueryDto extends RangoDiagnosticosDto {
+  @IsOptional()
+  @IsIn(['filtros', 'buscar'])
+  vista?: 'filtros' | 'buscar';
+
+  @IsOptional()
+  @IsIn(['CIE10', 'DSM5'])
+  sistemaFiltro?: 'CIE10' | 'DSM5';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+}
+
+export class DiagnosticosPdfQueryDto extends FiltrosDiagnosticosDto {
+  @IsOptional()
+  @IsIn(['analitica'])
+  vista?: 'analitica';
+
+  @IsOptional()
+  @IsIn(['pdf', 'csv'])
+  formato?: 'pdf' | 'csv';
+
+  @IsOptional()
+  @IsIn(['resumen', 'clinico', 'demografia', 'registros'])
+  contexto?: 'resumen' | 'clinico' | 'demografia' | 'registros';
+
+  @IsOptional()
+  @IsIn(['edad', 'genero'])
+  dimensionDemografica?: 'edad' | 'genero';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  buscarTabla?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(100)

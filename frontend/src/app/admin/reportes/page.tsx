@@ -34,7 +34,7 @@ const tabs: Array<{
   { id: 'registro-hc', label: 'Registro de HC', icon: ClipboardList },
   { id: 'hc-paciente', label: 'HC por paciente', icon: FileArchive },
   { id: 'diagnosticos', label: 'Diagnósticos por paciente', icon: Stethoscope, requiereAccesoDiagnosticos: true },
-  { id: 'pacientes-por-diagnostico', label: 'Pacientes por diagnóstico', icon: Stethoscope, requiereAccesoDiagnosticos: true },
+  { id: 'pacientes-por-diagnostico', label: 'Reporte de diagnósticos', icon: Stethoscope, requiereAccesoDiagnosticos: true },
 ];
 
 export default function ReportesPage() {
@@ -42,6 +42,10 @@ export default function ReportesPage() {
   const { user } = useAuth();
   const puedeVerDiagnosticos = [user?.rol, ...(user?.roles ?? [])]
     .some((rol) => rol === 'ADMIN' || rol === 'ADMISION_PRINCIPAL' || rol === 'AUDITOR');
+
+  if (tab === 'pacientes-por-diagnostico' && puedeVerDiagnosticos) {
+    return <PacientesPorDiagnosticoTab onVolverReportes={() => setTab('inasistencias')} />;
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -81,7 +85,6 @@ export default function ReportesPage() {
       {tab === 'registro-hc' && <RegistroHcTab />}
       {tab === 'hc-paciente' && <DescargaHcPacienteTab />}
       {tab === 'diagnosticos' && puedeVerDiagnosticos && <DiagnosticosPacienteTab />}
-      {tab === 'pacientes-por-diagnostico' && puedeVerDiagnosticos && <PacientesPorDiagnosticoTab />}
     </div>
   );
 }

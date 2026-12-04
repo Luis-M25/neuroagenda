@@ -3,6 +3,8 @@ import { Request, Response } from 'express';
 import * as yazl from 'yazl';
 import { ReportesService } from './reportes.service';
 import { DiagnosticosPacienteService } from './diagnosticos-paciente.service';
+import { DiagnosticosAnaliticaService } from './diagnosticos-analitica.service';
+import { exportarAnaliticaDiagnosticos } from './diagnosticos-analitica.export';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -16,6 +18,7 @@ import {
   DiagnosticosPdfQueryDto,
   ExportarReporteQueryDto,
   FiltrosDiagnosticosDto,
+  OpcionesDiagnosticosQueryDto,
   PacientesPorDiagnosticoQueryDto,
   RangoDiagnosticosDto,
   RegistroHcQueryDto,
@@ -29,6 +32,7 @@ export class ReportesController {
     private reportesService: ReportesService,
     private auditoriaService: AuditoriaService,
     private diagnosticosPaciente: DiagnosticosPacienteService,
+    private diagnosticosAnalitica: DiagnosticosAnaliticaService,
   ) {}
 
   @Get('dashboard')
@@ -87,15 +91,17 @@ export class ReportesController {
   @Get('diagnosticos/opciones')
   @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
   @Header('Cache-Control', 'no-store')
-  getOpcionesDiagnosticos(@Query() query: RangoDiagnosticosDto) {
-    return this.diagnosticosPaciente.opciones(query);
+  getOpcionesDiagnosticos(@Query() query: OpcionesDiagnosticosQueryDto) {
+    return query.vista ? this.diagnosticosAnalitica.opciones(query) : this.diagnosticosPaciente.opciones(query);
   }
 
   @Get('diagnosticos/resumen')
   @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
   @Header('Cache-Control', 'no-store')
   async getResumenDiagnosticos(@Query() query: FiltrosDiagnosticosDto, @CurrentUser('sub') usuarioId: string) {
-    const resumen = await this.diagnosticosPaciente.resumir(query);
+    const resumen = query.modo === 'analitica'
+      ? await this.diagnosticosAnalitica.resumen(query)
+      : await this.diagnosticosPaciente.resumir(query);
     await this.auditoriaService.registrar({
       usuarioId,
       accion: 'CONSULTAR_RESUMEN_DIAGNOSTICOS',
@@ -113,10 +119,13 @@ export class ReportesController {
     @Query() query: PacientesPorDiagnosticoQueryDto,
     @CurrentUser('sub') usuarioId: string,
   ) {
-    const resultado = await this.diagnosticosPaciente.consultarPacientesPorDiagnostico(query);
+    const resultado = query.vista === 'registros'
+      ? await this.diagnosticosAnalitica.listar(query)
+      : await this.diagnosticosPaciente.consultarPacientesPorDiagnostico(query,
+        query.modo === 'analitica' ? await this.diagnosticosAnalitica.filtroValidado(query) : undefined);
     await this.auditoriaService.registrar({
       usuarioId,
-      accion: 'CONSULTAR_PACIENTES_POR_DIAGNOSTICO',
+      accion: query.vista === 'registros' ? 'CONSULTAR_REGISTROS_DIAGNOSTICOS' : 'CONSULTAR_PACIENTES_POR_DIAGNOSTICO',
       entidad: 'Reporte',
       entidadId: 'pacientes-por-diagnostico',
       detalle: { fechaInicio: query.fechaInicio, fechaFin: query.fechaFin, pagina: query.page },
@@ -133,6 +142,20 @@ export class ReportesController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
+    if (query.vista === 'analitica') {
+      const data = await exportarAnaliticaDiagnosticos(this.diagnosticosAnalitica, query);
+      await this.auditoriaService.registrar({
+        usuarioId,
+        accion: 'EXPORTAR_ANALITICA_DIAGNOSTICOS',
+        entidad: 'Reporte',
+        entidadId: 'analitica-diagnosticos',
+        detalle: { fechaInicio: query.fechaInicio, fechaFin: query.fechaFin, formato: query.formato ?? 'pdf', contexto: query.contexto },
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+      res.type(data.tipo).attachment(data.nombre).send(data.contenido);
+      return;
+    }
     const data = await this.diagnosticosPaciente.generarPdf(query);
     await this.auditoriaService.registrar({
       usuarioId,

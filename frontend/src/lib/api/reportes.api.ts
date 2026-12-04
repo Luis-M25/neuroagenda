@@ -1,4 +1,7 @@
 import { apiClient, authenticatedFetch } from './client';
+import type {
+  AnaliticaDiagnosticos, DimensionDemografica, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica, PestañaDiagnostica, RegistroAnalitica,
+} from '@/types/diagnosticos-analitica';
 import type { DashboardData } from '@/types/api';
 import type {
   AsistenciaPacienteReporte,
@@ -21,7 +24,7 @@ import type {
 function buildQuery(params?: object): string {
   const query = new URLSearchParams();
   Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
+    if (value !== undefined && value !== null && (value !== '' || key === 'variante')) {
       query.set(key, String(value));
     }
   });
@@ -116,6 +119,36 @@ export const reportesApi = {
 
   getResumenDiagnosticos: (params: FiltrosDiagnosticosReporte, signal?: AbortSignal) =>
     apiClient<ResumenDiagnosticosReporte>(`/reportes/diagnosticos/resumen?${buildQuery(params)}`, { signal, cache: 'no-store' }),
+
+  getAnaliticaDiagnosticos: (filtros: FiltrosAnalitica, signal?: AbortSignal) =>
+    apiClient<AnaliticaDiagnosticos>(`/reportes/diagnosticos/resumen?${buildQuery({ ...filtros, modo: 'analitica' })}`, { signal, cache: 'no-store' }),
+
+  getFiltrosAnalitica: (rango: Pick<FiltrosAnalitica, 'fechaInicio' | 'fechaFin'>, signal?: AbortSignal) =>
+    apiClient<OpcionesAnalitica>(`/reportes/diagnosticos/opciones?${buildQuery({ ...rango, vista: 'filtros' })}`, { signal, cache: 'no-store' }),
+
+  buscarDiagnosticosReporte: (
+    filtros: Pick<FiltrosAnalitica, 'fechaInicio' | 'fechaFin' | 'sistemaFiltro'>, q: string, signal?: AbortSignal,
+  ) => apiClient<OpcionDiagnostico[]>(
+    `/reportes/diagnosticos/opciones?${buildQuery({ ...filtros, q, vista: 'buscar' })}`, { signal, cache: 'no-store' },
+  ),
+
+  getRegistrosAnalitica: (filtros: FiltrosAnalitica & { page: number; limit: number }, signal?: AbortSignal) =>
+    apiClient<ReportePaginado<RegistroAnalitica>>(
+      `/reportes/diagnosticos/pacientes?${buildQuery({ ...filtros, vista: 'registros' })}`, { signal, cache: 'no-store' },
+    ),
+
+  getPacientesAnalitica: (filtros: FiltrosAnalitica & { page: number; limit: number }, signal?: AbortSignal) =>
+    apiClient<PacientesPorDiagnosticoReporte>(
+      `/reportes/diagnosticos/pacientes?${buildQuery({ ...filtros, modo: 'analitica' })}`, { signal, cache: 'no-store' },
+    ),
+
+  exportarAnalitica: (
+    filtros: FiltrosAnalitica, formato: 'pdf' | 'csv', contexto: PestañaDiagnostica, buscarTabla: string, dimensionDemografica?: DimensionDemografica,
+  ) =>
+    fetchAuthenticatedFile(
+      `/reportes/diagnosticos/pdf?${buildQuery({ ...filtros, formato, contexto, buscarTabla, dimensionDemografica, vista: 'analitica' })}`,
+      `Diagnosticos_${filtros.fechaInicio}_${filtros.fechaFin}.${formato}`,
+    ),
 
   getPacientesPorDiagnostico: (
     params: FiltrosDiagnosticosReporte & { page: number },
