@@ -194,7 +194,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const diagModuleOn = modOn('diagnosticos') || modOn('diagnostico_discusion');
   const diagnosticoOrdenKey = modOn('diagnosticos') ? 'diagnosticos' : 'diagnostico_discusion';
   const diagnosticosPreviosVisibles = filtrarDiagnosticosPrevios(diagnosticosPrevios, consultaId);
-
+  const informeOptometriaVisible = (modulosConfigurados || esOptometria) && modOn('optometria');
   // Hidrata las secciones de cierre de optometría con lo ya guardado, sin pisar
   // lo que el doctor esté escribiendo en ese momento.
   useEffect(() => {
@@ -210,7 +210,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   // Carga el informe de optometría aunque el acordeón del formulario esté colapsado
   // (lo necesitan las secciones de cierre y el botón de devolución de resultados).
   useEffect(() => {
-    if (!esOptometria || !consultaId) return;
+    if (!informeOptometriaVisible || !consultaId) return;
     let active = true;
     hceApi.getOptometria(consultaId)
       .then((d) => { if (active) {
@@ -219,7 +219,7 @@ export default function AtencionView({ cita, onClose }: Props) {
       } })
       .catch(() => { /* aún no hay informe */ });
     return () => { active = false; };
-  }, [esOptometria, consultaId, setGuardadas]);
+  }, [informeOptometriaVisible, consultaId, setGuardadas]);
 
   // Diagnóstico libre de la discusión diagnóstica (Neuropsicología): sirve como
   // respaldo para la receta cuando aún no se ha agregado un CIE-10/DSM-5.
@@ -907,16 +907,14 @@ export default function AtencionView({ cita, onClose }: Props) {
               </Section>
             )}
 
-            {/* ── OPTOMETRÍA: Historia Clínica Optometría ── */}
-            {esOptometria && modOn('optometria') && (
+            {informeOptometriaVisible && (
+              <Section orden={ord('optometria')} titulo={tituloModulo('optometria', 'Informe optométrico')} defaultCollapsed={esOptometria}>
+                <p className="mb-3 text-xs text-gray-500">Complete los datos y pulse <strong>Agregar Informe</strong>.</p>
+                <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={setInformeOptometria} />
+              </Section>
+            )}
+            {esOptometria && informeOptometriaVisible && (
               <>
-                <Section orden={ord('optometria')} titulo={tituloModulo('optometria', 'Informe optométrico')} defaultCollapsed={esOptometria}>
-                  <p className="text-xs text-gray-500 mb-3">
-                    Flujo de atención: complete los datos y pulse <strong>Agregar Informe</strong>.
-                  </p>
-                  <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={setInformeOptometria} />
-                </Section>
-
                 {seccionDiagnosticos}
 
                 <Section orden={ord('tratamiento')} titulo={tituloModulo('tratamiento', 'Tratamiento')} defaultCollapsed hidden={!modOn('tratamiento')}>
