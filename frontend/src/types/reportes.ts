@@ -11,6 +11,13 @@ export interface CodigoDiagnosticoReporte {
   nombre: string | null;
 }
 
+export interface ResumenDiagnosticosReporte {
+  totalPeriodo: number;
+  diagnosticos: Array<CodigoDiagnosticoReporte & { pacientes: number }>;
+  especialidades: Array<{ nombre: string; pacientes: number }>;
+  estados: Array<{ nombre: string; pacientes: number }>;
+}
+
 export interface PacientesPorDiagnosticoReporte extends ReportePaginado<PacienteReporte> {
   totalPeriodo: number;
   porcentaje: number;

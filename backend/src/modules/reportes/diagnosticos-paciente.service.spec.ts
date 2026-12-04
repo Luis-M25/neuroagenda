@@ -14,9 +14,11 @@ describe('Reporte de diagnósticos por paciente', () => {
   const groupBy = jest.fn();
   const contarPacientes = jest.fn();
   const listarPacientes = jest.fn();
+  const queryRaw = jest.fn();
   const prisma = {
     diagnostico: { count, findMany, groupBy },
     paciente: { findUnique, count: contarPacientes, findMany: listarPacientes },
+    $queryRaw: queryRaw,
     $transaction: jest.fn((queries) => Promise.all(queries)),
   };
   const catalogo = { getDiagnosticosCatalog: (sistema: string) => sistema === 'CIE10' ? [{ codigo: 'Z00', descripcion: 'Examen general' }] : [] };
@@ -96,7 +98,29 @@ describe('Reporte de diagnósticos por paciente', () => {
     expect(listarPacientes).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 10, take: 10 }));
   });
 
-  it.each(['getCodigosDiagnosticos', 'getPacientesPorDiagnostico'] as const)('conserva los roles del reporte clínico en %s', (metodo) => {
+  it('separa los conteos del resumen y mantiene los límites de Ecuador', async () => {
+    const grupo = { sistema: null, codigo: null, especialidad: null, estado: null, esTotal: false };
+    queryRaw.mockResolvedValue([
+      { ...grupo, sistema: 'DSM5', codigo: 'Z00', pacientes: 1 },
+      { ...grupo, sistema: 'CIE10', codigo: 'Z00', pacientes: 2 },
+      { ...grupo, especialidad: 'Neurología', pacientes: 2 },
+      { ...grupo, estado: 'DEFINITIVO', pacientes: 2 },
+      { ...grupo, esTotal: true, pacientes: 3 },
+    ]);
+    await expect(servicio.resumir({ fechaInicio: '2026-12-01', fechaFin: '2026-12-03' })).resolves.toEqual({
+      totalPeriodo: 3,
+      diagnosticos: [
+        { sistema: 'CIE10', codigo: 'Z00', nombre: 'Examen general', pacientes: 2 },
+        { sistema: 'DSM5', codigo: 'Z00', nombre: null, pacientes: 1 },
+      ],
+      especialidades: [{ nombre: 'Neurología', pacientes: 2 }],
+      estados: [{ nombre: 'DEFINITIVO', pacientes: 2 }],
+    });
+    expect(queryRaw).toHaveBeenCalledWith(expect.anything(),
+      '2026-12-01T05:00:00.000Z', '2026-12-04T05:00:00.000Z');
+  });
+
+  it.each(['getCodigosDiagnosticos', 'getPacientesPorDiagnostico', 'getResumenDiagnosticos'] as const)('conserva los roles del reporte clínico en %s', (metodo) => {
     const guard = new RolesGuard(new Reflector());
     const contexto = (rol: string) => ({
       getHandler: () => ReportesController.prototype[metodo],

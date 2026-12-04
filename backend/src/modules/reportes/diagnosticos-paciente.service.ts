@@ -30,7 +30,7 @@ function presentarDiagnostico({ id, createdAt, codigo, codigoCIE10, sistema, des
   };
 }
 
-function filtroDiagnosticos(fechaInicio: string, fechaFin: string, pacienteId?: string): Prisma.DiagnosticoWhereInput {
+function filtroDiagnosticos(fechaInicio: string, fechaFin: string, pacienteId?: string) {
   if (fechaInicio > fechaFin) {
     throw new BadRequestException('La fecha Hasta debe ser igual o posterior a la fecha Desde');
   }
@@ -40,6 +40,15 @@ function filtroDiagnosticos(fechaInicio: string, fechaFin: string, pacienteId?: 
     createdAt: { gte: ecDateRange(fechaInicio).gte, lt: ecDateRange(fechaFin).lt },
   };
 }
+
+type GrupoDiagnosticos = {
+  sistema: string | null;
+  codigo: string | null;
+  especialidad: string | null;
+  estado: string | null;
+  pacientes: number;
+  esTotal: boolean;
+};
 
 const datosPaciente = { id: true, nombres: true, apellidos: true, numeroIdentificacion: true } as const;
 
@@ -69,10 +78,7 @@ export class DiagnosticosPacienteService {
       where: filtroDiagnosticos(fechaInicio, fechaFin),
       orderBy: [{ sistema: 'asc' }, { codigo: 'asc' }, { codigoCIE10: 'asc' }],
     });
-    const catalogo = new Map<string, string>(['CIE10', 'DSM5'].flatMap((sistema) =>
-      this.hce.getDiagnosticosCatalog(sistema)
-        .map(({ codigo, descripcion }) => [`${sistema}:${codigo.toUpperCase()}`, descripcion] as const),
-    ));
+    const catalogo = this.catalogoPorCodigo();
     const codigos = new Map<string, { sistema: string; codigo: string; nombre: string | null }>();
     for (const grupo of grupos) {
       const codigo = (grupo.codigo || grupo.codigoCIE10).toUpperCase();
@@ -82,6 +88,48 @@ export class DiagnosticosPacienteService {
     }
     return [...codigos.values()].sort((a, b) =>
       a.sistema.localeCompare(b.sistema) || a.codigo.localeCompare(b.codigo, 'es', { numeric: true }));
+  }
+
+  async resumir({ fechaInicio, fechaFin }: RangoDiagnosticosDto) {
+    const { createdAt } = filtroDiagnosticos(fechaInicio, fechaFin);
+    const grupos = await this.prisma.$queryRaw<GrupoDiagnosticos[]>`
+      WITH registros AS (
+        SELECT h."pacienteId", d.sistema, UPPER(COALESCE(NULLIF(d.codigo, ''), d."codigoCIE10")) AS codigo,
+               COALESCE(NULLIF(BTRIM(c.especialidad), ''), NULLIF(BTRIM(e.especialidad), ''), 'Sin especialidad') AS especialidad,
+               d.estado
+        FROM "Diagnostico" d
+        JOIN "ConsultaHCE" h ON h.id = d."consultaId"
+        LEFT JOIN "Cita" c ON c.id = h."citaId"
+        JOIN "Especialista" e ON e.id = h."especialistaId"
+        WHERE d.activo
+          AND d."createdAt" >= (${createdAt.gte.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+          AND d."createdAt" < (${createdAt.lt.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+      )
+      SELECT sistema, codigo, especialidad, estado, COUNT(DISTINCT "pacienteId")::int AS pacientes,
+             GROUPING(sistema, codigo, especialidad, estado) = 15 AS "esTotal"
+      FROM registros
+      GROUP BY GROUPING SETS ((), (sistema, codigo), (especialidad), (estado))
+    `;
+    const catalogo = this.catalogoPorCodigo();
+    const diagnosticos = grupos.flatMap(({ sistema, codigo, pacientes }) =>
+      (sistema === 'CIE10' || sistema === 'DSM5') && codigo?.trim()
+        ? [{ sistema, codigo, nombre: catalogo.get(`${sistema}:${codigo}`) ?? null, pacientes }]
+        : [],
+    ).sort((a, b) => b.pacientes - a.pacientes || a.codigo.localeCompare(b.codigo, 'es', { numeric: true })
+      || a.sistema.localeCompare(b.sistema));
+    const agrupar = (campo: 'especialidad' | 'estado') => grupos.flatMap((grupo) => {
+      const nombre = grupo[campo];
+      return nombre === null ? [] : [{ nombre, pacientes: grupo.pacientes }];
+    }).sort((a, b) => b.pacientes - a.pacientes || a.nombre.localeCompare(b.nombre, 'es'));
+    const totalPeriodo = grupos.find((grupo) => grupo.esTotal)?.pacientes ?? 0;
+    return { totalPeriodo, diagnosticos, especialidades: agrupar('especialidad'), estados: agrupar('estado') };
+  }
+
+  private catalogoPorCodigo() {
+    return new Map<string, string>(['CIE10', 'DSM5'].flatMap((sistema) =>
+      this.hce.getDiagnosticosCatalog(sistema)
+        .map(({ codigo, descripcion }) => [`${sistema}:${codigo.toUpperCase()}`, descripcion] as const),
+    ));
   }
 
   async consultarPacientesPorDiagnostico(query: PacientesPorDiagnosticoQueryDto) {

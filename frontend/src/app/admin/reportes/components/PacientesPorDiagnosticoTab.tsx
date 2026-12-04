@@ -5,19 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { reportesApi } from '@/lib/api/reportes.api';
 import { isValidDate } from '@/lib/utils';
-import type { CodigoDiagnosticoReporte, PacientesPorDiagnosticoReporte } from '@/types/reportes';
+import type { CodigoDiagnosticoReporte, PacientesPorDiagnosticoReporte, ResumenDiagnosticosReporte } from '@/types/reportes';
+import { GraficasDiagnosticos, etiquetaDiagnostico, porcentajeEc } from './GraficasDiagnosticos';
 import { ReportPagination } from './ReportPagination';
 import { fieldClass, formatFechaEc } from './reportes.utils';
 
 type Rango = { fechaInicio: string; fechaFin: string };
 type Consulta = { diagnostico: CodigoDiagnosticoReporte; page: number };
-const porcentajeEc = new Intl.NumberFormat('es-EC', { style: 'percent', maximumFractionDigits: 2 });
-const sistemas = { CIE10: 'CIE-10', DSM5: 'DSM-5' };
-
-function etiqueta(diagnostico: CodigoDiagnosticoReporte) {
-  const codigo = `${sistemas[diagnostico.sistema]} · ${diagnostico.codigo}`;
-  return diagnostico.nombre ? `${codigo} — ${diagnostico.nombre}` : codigo;
-}
 
 function clave(diagnostico: CodigoDiagnosticoReporte) {
   return `${diagnostico.sistema}:${diagnostico.codigo}`;
@@ -28,23 +22,22 @@ export function PacientesPorDiagnosticoTab() {
     const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
     return { fechaInicio: `${hoy.slice(0, 7)}-01`, fechaFin: hoy };
   });
-  const [rango, setRango] = useState<Rango>();
-  const [opciones, setOpciones] = useState<CodigoDiagnosticoReporte[] | null>();
+  const [rango, setRango] = useState(fechas);
+  const [resumen, setResumen] = useState<ResumenDiagnosticosReporte | null>();
   const [consulta, setConsulta] = useState<Consulta>();
   const [reporte, setReporte] = useState<PacientesPorDiagnosticoReporte | null>();
   const [errorFechas, setErrorFechas] = useState('');
 
   useEffect(() => {
-    if (!rango) return;
     const controller = new AbortController();
-    reportesApi.getCodigosDiagnosticos(rango, controller.signal)
-      .then((datos) => { if (!controller.signal.aborted) setOpciones(datos); })
-      .catch(() => { if (!controller.signal.aborted) setOpciones(null); });
+    reportesApi.getResumenDiagnosticos(rango, controller.signal)
+      .then((datos) => { if (!controller.signal.aborted) setResumen(datos); })
+      .catch(() => { if (!controller.signal.aborted) setResumen(null); });
     return () => controller.abort();
   }, [rango]);
 
   useEffect(() => {
-    if (!rango || !consulta) return;
+    if (!consulta) return;
     const controller = new AbortController();
     const { sistema, codigo } = consulta.diagnostico;
     reportesApi.getPacientesPorDiagnostico({ ...rango, sistema, codigo, page: consulta.page }, controller.signal)
@@ -56,10 +49,6 @@ export function PacientesPorDiagnosticoTab() {
   function cambiarFecha(campo: keyof Rango, valor: string) {
     setFechas({ ...fechas, [campo]: valor });
     setErrorFechas('');
-    setRango(undefined);
-    setOpciones(undefined);
-    setConsulta(undefined);
-    setReporte(undefined);
   }
 
   function buscar(event: FormEvent) {
@@ -71,7 +60,7 @@ export function PacientesPorDiagnosticoTab() {
       return setErrorFechas('La fecha Hasta debe ser igual o posterior a la fecha Desde.');
     }
     setErrorFechas('');
-    setOpciones(undefined);
+    setResumen(undefined);
     setConsulta(undefined);
     setReporte(undefined);
     setRango({ ...fechas });
@@ -100,24 +89,29 @@ export function PacientesPorDiagnosticoTab() {
               aria-describedby={errorFechas ? 'pacientes-diagnostico-fechas-error' : undefined}
               onChange={(event) => cambiarFecha('fechaFin', event.target.value)} />
           </label>
-          <Button type="submit" disabled={!!rango && opciones === undefined}>Buscar diagnósticos</Button>
+          <Button type="submit">Actualizar reporte</Button>
         </form>
         {errorFechas && <p id="pacientes-diagnostico-fechas-error" role="alert" className="text-sm text-danger-700">{errorFechas}</p>}
-        {rango && opciones === undefined && <p role="status" className="text-sm text-neutral-600">Buscando diagnósticos…</p>}
-        {opciones === null && <p role="alert" className="text-sm text-danger-700">No se pudieron cargar los diagnósticos. Vuelve a pulsar Buscar diagnósticos.</p>}
-        {opciones?.length === 0 && <p role="status" className="text-sm text-neutral-600">No hay diagnósticos activos con código CIE-10 o DSM-5 en este período.</p>}
-        {!!opciones?.length && (
+        {resumen === undefined && <p role="status" className="text-sm text-neutral-600">Cargando resumen de diagnósticos…</p>}
+        {resumen === null && <p role="alert" className="text-sm text-danger-700">No se pudo cargar el resumen. Pulsa Actualizar reporte para reintentar.</p>}
+      </Card>
+      {resumen && (
+        <GraficasDiagnosticos resumen={resumen}
+          periodo={`${formatFechaEc(`${rango.fechaInicio}T12:00:00Z`)} al ${formatFechaEc(`${rango.fechaFin}T12:00:00Z`)}`} />
+      )}
+      {!!resumen?.diagnosticos.length && (
+        <Card>
           <label className="block max-w-2xl space-y-1 text-sm font-medium">Diagnóstico
             <select className={fieldClass} value={consulta ? clave(consulta.diagnostico) : ''} onChange={(event) => {
-              const diagnostico = opciones.find((opcion) => clave(opcion) === event.target.value);
+              const diagnostico = resumen.diagnosticos.find((opcion) => clave(opcion) === event.target.value);
               if (diagnostico) consultar(diagnostico, 1);
             }}>
-              <option value="" disabled>Selecciona un código o diagnóstico</option>
-              {opciones.map((opcion) => <option key={clave(opcion)} value={clave(opcion)}>{etiqueta(opcion)}</option>)}
+              <option value="" disabled>Selecciona un diagnóstico para ver sus pacientes</option>
+              {resumen.diagnosticos.map((opcion) => <option key={clave(opcion)} value={clave(opcion)}>{etiquetaDiagnostico(opcion)}</option>)}
             </select>
           </label>
-        )}
-      </Card>
+        </Card>
+      )}
       {consulta && reporte === undefined && <p role="status" className="text-sm text-neutral-600">Cargando pacientes…</p>}
       {consulta && reporte === null && (
         <div className="flex flex-wrap items-center gap-3">
@@ -125,10 +119,10 @@ export function PacientesPorDiagnosticoTab() {
           <Button type="button" size="sm" variant="outline" onClick={() => consultar(consulta.diagnostico, consulta.page)}>Reintentar</Button>
         </div>
       )}
-      {consulta && reporte && rango && (
+      {consulta && reporte && (
         <Card className="space-y-4">
           <div className="border-l-4 border-primary-500 pl-4">
-            <p className="text-sm font-medium text-neutral-800">{etiqueta(consulta.diagnostico)}</p>
+            <p className="text-sm font-medium text-neutral-800">{etiquetaDiagnostico(consulta.diagnostico)}</p>
             <p className="text-xs text-neutral-600">{formatFechaEc(`${rango.fechaInicio}T12:00:00Z`)} al {formatFechaEc(`${rango.fechaFin}T12:00:00Z`)}</p>
             <p role="status" className="mt-2 text-sm text-neutral-700">
               <strong className="mr-2 text-2xl tabular-nums text-primary-700">

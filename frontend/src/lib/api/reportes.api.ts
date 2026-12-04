@@ -12,6 +12,7 @@ import type {
   RegistroHcReporte,
   ReporteNoAsistidos,
   ReportePaginado,
+  ResumenDiagnosticosReporte,
   ResumenHcPaciente,
   TipoCsvReporte,
 } from '@/types/reportes';
@@ -109,8 +110,8 @@ export const reportesApi = {
     `/reportes/diagnosticos-por-paciente/${encodeURIComponent(pacienteId)}?${buildQuery(params)}`, { signal, cache: 'no-store' },
   ),
 
-  getCodigosDiagnosticos: (params: { fechaInicio: string; fechaFin: string }, signal?: AbortSignal) =>
-    apiClient<CodigoDiagnosticoReporte[]>(`/reportes/diagnosticos/codigos?${buildQuery(params)}`, { signal, cache: 'no-store' }),
+  getResumenDiagnosticos: (params: { fechaInicio: string; fechaFin: string }, signal?: AbortSignal) =>
+    apiClient<ResumenDiagnosticosReporte>(`/reportes/diagnosticos/resumen?${buildQuery(params)}`, { signal, cache: 'no-store' }),
 
   getPacientesPorDiagnostico: (
     params: { fechaInicio: string; fechaFin: string; page: number } & Pick<CodigoDiagnosticoReporte, 'sistema' | 'codigo'>,

@@ -83,6 +83,21 @@ export class ReportesController {
     return this.diagnosticosPaciente.listarCodigos(query);
   }
 
+  @Get('diagnosticos/resumen')
+  @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
+  @Header('Cache-Control', 'no-store')
+  async getResumenDiagnosticos(@Query() query: RangoDiagnosticosDto, @CurrentUser('sub') usuarioId: string) {
+    const resumen = await this.diagnosticosPaciente.resumir(query);
+    await this.auditoriaService.registrar({
+      usuarioId,
+      accion: 'CONSULTAR_RESUMEN_DIAGNOSTICOS',
+      entidad: 'Reporte',
+      entidadId: 'resumen-diagnosticos',
+      detalle: { fechaInicio: query.fechaInicio, fechaFin: query.fechaFin },
+    });
+    return resumen;
+  }
+
   @Get('diagnosticos/pacientes')
   @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
   @Header('Cache-Control', 'no-store')
