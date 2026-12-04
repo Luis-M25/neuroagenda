@@ -3,7 +3,7 @@ import { reportesApi } from '@/lib/api/reportes.api';
 import { PacientesPorDiagnosticoTab } from './PacientesPorDiagnosticoTab';
 
 jest.mock('@/lib/api/reportes.api', () => ({
-  reportesApi: { getResumenDiagnosticos: jest.fn(), getPacientesPorDiagnostico: jest.fn() },
+  reportesApi: { getOpcionesDiagnosticos: jest.fn(), getResumenDiagnosticos: jest.fn(), getPacientesPorDiagnostico: jest.fn() },
 }));
 
 afterEach(() => {
@@ -11,12 +11,21 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('carga el mes de Ecuador al abrir y permite consultar pacientes desde el resumen', async () => {
+it('carga el mes de Ecuador y aplica los mismos filtros al resumen y a los pacientes', async () => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2026-12-01T03:30:00Z'));
   const rango = { fechaInicio: '2026-11-01', fechaFin: '2026-11-30' };
+  jest.mocked(reportesApi.getOpcionesDiagnosticos).mockResolvedValue({
+    especialidades: ['Neurología', 'Laboratorio'],
+    especialistas: [
+      { id: 'esp-1', nombre: 'Especialista A', especialidad: 'Neurología' },
+      { id: 'esp-2', nombre: 'Especialista B', especialidad: 'Laboratorio' },
+    ],
+    diagnosticos: [{ sistema: 'CIE10', codigo: 'Z00', nombre: 'Examen general' }],
+  });
   jest.mocked(reportesApi.getResumenDiagnosticos).mockResolvedValue({
     totalPeriodo: 8,
+    totalCoincidencias: 8,
     diagnosticos: [{ sistema: 'CIE10', codigo: 'Z00', nombre: 'Examen general', pacientes: 2 }],
     especialidades: [{ nombre: 'Neurología', pacientes: 4 }],
     estados: [{ nombre: 'DEFINITIVO', pacientes: 6 }],
@@ -36,9 +45,33 @@ it('carga el mes de Ecuador al abrir y permite consultar pacientes desde el resu
   expect(screen.getByRole('list', { name: 'Por diagnóstico' })).toHaveTextContent(/Examen general.*25\s*%/);
   expect(screen.getByRole('list', { name: 'Por estado del diagnóstico' })).toHaveTextContent(/DEFINITIVO.*75\s*%/);
 
-  fireEvent.change(screen.getByLabelText('Diagnóstico'), { target: { value: 'CIE10:Z00' } });
+  fireEvent.change(screen.getByLabelText('Especialidad'), { target: { value: 'Neurología' } });
+  expect(within(screen.getByLabelText('Especialista')).queryByText('Especialista B')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Especialista'), { target: { value: 'esp-1' } });
+  fireEvent.change(screen.getByLabelText('Sistema diagnóstico'), { target: { value: 'CIE10' } });
+  fireEvent.change(screen.getByLabelText('Buscar diagnóstico'), { target: { value: 'examen' } });
+  fireEvent.change(screen.getByLabelText('Diagnóstico', { exact: true }), { target: { value: 'CIE10:Z00' } });
+  fireEvent.change(screen.getByLabelText('Estado del diagnóstico'), { target: { value: 'DEFINITIVO' } });
+  fireEvent.change(screen.getByLabelText('Firma de la historia clínica'), { target: { value: 'FIRMADA' } });
+  expect(reportesApi.getPacientesPorDiagnostico).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
   expect(await screen.findByRole('cell', { name: 'Prueba, Ana' })).toBeInTheDocument();
+  const filtros = {
+    ...rango, especialidad: 'Neurología', especialistaId: 'esp-1', sistemaFiltro: 'CIE10', sistema: 'CIE10',
+    codigo: 'Z00', estado: 'DEFINITIVO', firma: 'FIRMADA',
+  };
+  expect(reportesApi.getResumenDiagnosticos).toHaveBeenLastCalledWith(filtros, expect.any(AbortSignal));
   expect(reportesApi.getPacientesPorDiagnostico).toHaveBeenCalledWith(
-    { ...rango, sistema: 'CIE10', codigo: 'Z00', page: 1 }, expect.any(AbortSignal),
+    { ...filtros, page: 1 }, expect.any(AbortSignal),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Restablecer' }));
+  expect(reportesApi.getResumenDiagnosticos).toHaveBeenLastCalledWith(rango, expect.any(AbortSignal));
+  expect(await screen.findByRole('button', { name: /Ver pacientes: Neurología/ })).toBeInTheDocument();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Ver pacientes: Neurología/ }));
+  expect(await screen.findByRole('cell', { name: 'Prueba, Ana' })).toBeInTheDocument();
+  expect(reportesApi.getPacientesPorDiagnostico).toHaveBeenLastCalledWith(
+    { ...rango, especialidad: 'Neurología', page: 1 }, expect.any(AbortSignal),
   );
 });

@@ -1,11 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma.service';
-import { ecDateRange } from '../../common/utils/date-ec.utils';
 import { HceService } from '../hce/hce.service';
 import type {
-  DiagnosticosPacienteQueryDto, DiagnosticosPdfQueryDto, PacientesPorDiagnosticoQueryDto, RangoDiagnosticosDto,
+  DiagnosticosPacienteQueryDto, DiagnosticosPdfQueryDto, FiltrosDiagnosticosDto, PacientesPorDiagnosticoQueryDto, RangoDiagnosticosDto,
 } from './dto/reportes-query.dto';
+import { periodoDiagnosticos, registrosDiagnosticos } from './diagnosticos-filtros.sql';
 import { sanitizeFilenamePart } from './reportes-agrupacion.helper';
 import { buildDiagnosticosPdf, type PacientePdfHeader } from './reportes-pdf.builder';
 
@@ -31,13 +31,10 @@ function presentarDiagnostico({ id, createdAt, codigo, codigoCIE10, sistema, des
 }
 
 function filtroDiagnosticos(fechaInicio: string, fechaFin: string, pacienteId?: string) {
-  if (fechaInicio > fechaFin) {
-    throw new BadRequestException('La fecha Hasta debe ser igual o posterior a la fecha Desde');
-  }
   return {
     ...(pacienteId ? { consulta: { pacienteId } } : {}),
     activo: true,
-    createdAt: { gte: ecDateRange(fechaInicio).gte, lt: ecDateRange(fechaFin).lt },
+    createdAt: periodoDiagnosticos(fechaInicio, fechaFin),
   };
 }
 
@@ -48,9 +45,11 @@ type GrupoDiagnosticos = {
   estado: string | null;
   pacientes: number;
   esTotal: boolean;
+  esBase: boolean;
 };
 
 const datosPaciente = { id: true, nombres: true, apellidos: true, numeroIdentificacion: true } as const;
+type PacienteReporte = Prisma.PacienteGetPayload<{ select: typeof datosPaciente }>;
 
 @Injectable()
 export class DiagnosticosPacienteService {
@@ -90,26 +89,42 @@ export class DiagnosticosPacienteService {
       a.sistema.localeCompare(b.sistema) || a.codigo.localeCompare(b.codigo, 'es', { numeric: true }));
   }
 
-  async resumir({ fechaInicio, fechaFin }: RangoDiagnosticosDto) {
-    const { createdAt } = filtroDiagnosticos(fechaInicio, fechaFin);
-    const grupos = await this.prisma.$queryRaw<GrupoDiagnosticos[]>`
-      WITH registros AS (
-        SELECT h."pacienteId", d.sistema, UPPER(COALESCE(NULLIF(d.codigo, ''), d."codigoCIE10")) AS codigo,
-               COALESCE(NULLIF(BTRIM(c.especialidad), ''), NULLIF(BTRIM(e.especialidad), ''), 'Sin especialidad') AS especialidad,
-               d.estado
-        FROM "Diagnostico" d
-        JOIN "ConsultaHCE" h ON h.id = d."consultaId"
-        LEFT JOIN "Cita" c ON c.id = h."citaId"
-        JOIN "Especialista" e ON e.id = h."especialistaId"
-        WHERE d.activo
-          AND d."createdAt" >= (${createdAt.gte.toISOString()}::timestamptz AT TIME ZONE 'UTC')
-          AND d."createdAt" < (${createdAt.lt.toISOString()}::timestamptz AT TIME ZONE 'UTC')
-      )
+  async opciones({ fechaInicio, fechaFin }: RangoDiagnosticosDto) {
+    const filas = await this.prisma.$queryRaw<Array<{
+      especialidad: string | null;
+      especialistaId: string | null;
+      especialista: string | null;
+      sistema: string | null;
+      codigo: string | null;
+    }>>(Prisma.sql`
+      ${registrosDiagnosticos({ fechaInicio, fechaFin })}
+      SELECT especialidad, "especialistaId", especialista, sistema, codigo
+      FROM base
+      GROUP BY GROUPING SETS ((especialidad, "especialistaId", especialista), (sistema, codigo))
+    `);
+    const catalogo = this.catalogoPorCodigo();
+    const especialistas = filas.flatMap(({ especialidad, especialistaId, especialista }) =>
+      especialidad && especialistaId && especialista ? [{ especialidad, id: especialistaId, nombre: especialista }] : [],
+    ).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id.localeCompare(b.id));
+    const especialidades = [...new Set(especialistas.map((fila) => fila.especialidad))].sort((a, b) => a.localeCompare(b, 'es'));
+    const diagnosticos = filas.flatMap(({ sistema, codigo }) =>
+      (sistema === 'CIE10' || sistema === 'DSM5') && codigo
+        ? [{ sistema, codigo, nombre: catalogo.get(`${sistema}:${codigo}`) ?? null }]
+        : [],
+    ).sort((a, b) => a.sistema.localeCompare(b.sistema) || a.codigo.localeCompare(b.codigo, 'es', { numeric: true }));
+    return { especialidades, especialistas, diagnosticos };
+  }
+
+  async resumir(filtros: FiltrosDiagnosticosDto) {
+    const grupos = await this.prisma.$queryRaw<GrupoDiagnosticos[]>(Prisma.sql`
+      ${registrosDiagnosticos(filtros)}
       SELECT sistema, codigo, especialidad, estado, COUNT(DISTINCT "pacienteId")::int AS pacientes,
-             GROUPING(sistema, codigo, especialidad, estado) = 15 AS "esTotal"
-      FROM registros
+             GROUPING(sistema, codigo, especialidad, estado) = 15 AS "esTotal", FALSE AS "esBase"
+      FROM coincidencias
       GROUP BY GROUPING SETS ((), (sistema, codigo), (especialidad), (estado))
-    `;
+      UNION ALL
+      SELECT NULL, NULL, NULL, NULL, COUNT(DISTINCT "pacienteId")::int, FALSE, TRUE FROM base
+    `);
     const catalogo = this.catalogoPorCodigo();
     const diagnosticos = grupos.flatMap(({ sistema, codigo, pacientes }) =>
       (sistema === 'CIE10' || sistema === 'DSM5') && codigo?.trim()
@@ -121,8 +136,9 @@ export class DiagnosticosPacienteService {
       const nombre = grupo[campo];
       return nombre === null ? [] : [{ nombre, pacientes: grupo.pacientes }];
     }).sort((a, b) => b.pacientes - a.pacientes || a.nombre.localeCompare(b.nombre, 'es'));
-    const totalPeriodo = grupos.find((grupo) => grupo.esTotal)?.pacientes ?? 0;
-    return { totalPeriodo, diagnosticos, especialidades: agrupar('especialidad'), estados: agrupar('estado') };
+    const totalPeriodo = grupos.find((grupo) => grupo.esBase)?.pacientes ?? 0;
+    const totalCoincidencias = grupos.find((grupo) => grupo.esTotal)?.pacientes ?? 0;
+    return { totalPeriodo, totalCoincidencias, diagnosticos, especialidades: agrupar('especialidad'), estados: agrupar('estado') };
   }
 
   private catalogoPorCodigo() {
@@ -133,31 +149,23 @@ export class DiagnosticosPacienteService {
   }
 
   async consultarPacientesPorDiagnostico(query: PacientesPorDiagnosticoQueryDto) {
-    const { fechaInicio, fechaFin, codigo, sistema, page, limit } = query;
-    const diagnosticosDelPeriodo = filtroDiagnosticos(fechaInicio, fechaFin);
-    const codigoExacto = { equals: codigo, mode: 'insensitive' } as const;
-    const coincidencia: Prisma.DiagnosticoWhereInput = {
-      ...diagnosticosDelPeriodo,
-      sistema,
-      OR: [
-        { codigo: codigoExacto },
-        { codigoCIE10: codigoExacto, OR: [{ codigo: null }, { codigo: '' }] },
-      ],
-    };
-    const where: Prisma.PacienteWhereInput = {
-      consultasHCE: { some: { diagnosticos: { some: coincidencia } } },
-    };
-    const [totalPeriodo, total, items] = await this.prisma.$transaction([
-      this.prisma.paciente.count({ where: { consultasHCE: { some: { diagnosticos: { some: diagnosticosDelPeriodo } } } } }),
-      this.prisma.paciente.count({ where }),
-      this.prisma.paciente.findMany({
-        where,
-        select: datosPaciente,
-        orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }, { id: 'asc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    const { page, limit } = query;
+    const [resultado] = await this.prisma.$queryRaw<Array<{
+      totalPeriodo: number; total: number; items: PacienteReporte[];
+    }>>(Prisma.sql`
+      ${registrosDiagnosticos(query)}, pacientes AS (
+        SELECT DISTINCT "pacienteId" FROM coincidencias
+      ), pagina AS (
+        SELECT p.id, p.nombres, p.apellidos, p."numeroIdentificacion"
+        FROM pacientes ids JOIN "Paciente" p ON p.id = ids."pacienteId"
+        ORDER BY p.apellidos, p.nombres, p.id
+        LIMIT ${limit} OFFSET ${(page - 1) * limit}
+      )
+      SELECT (SELECT COUNT(DISTINCT "pacienteId")::int FROM base) AS "totalPeriodo",
+             (SELECT COUNT(*)::int FROM pacientes) AS total,
+             COALESCE((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.apellidos, p.nombres, p.id) FROM pagina p), '[]'::jsonb) AS items
+    `);
+    const { totalPeriodo, total, items } = resultado;
     return { totalPeriodo, total, porcentaje: totalPeriodo ? (total / totalPeriodo) * 100 : 0, items, page, limit };
   }
 

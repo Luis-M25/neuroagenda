@@ -5,162 +5,178 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { reportesApi } from '@/lib/api/reportes.api';
 import { isValidDate } from '@/lib/utils';
-import type { CodigoDiagnosticoReporte, PacientesPorDiagnosticoReporte, ResumenDiagnosticosReporte } from '@/types/reportes';
-import { GraficasDiagnosticos, etiquetaDiagnostico, porcentajeEc } from './GraficasDiagnosticos';
+import type {
+  FiltrosDiagnosticosReporte, OpcionesDiagnosticosReporte, PacientesPorDiagnosticoReporte, ResumenDiagnosticosReporte,
+} from '@/types/reportes';
+import { FiltrosPacientesDiagnostico } from './FiltrosPacientesDiagnostico';
+import { GraficasDiagnosticos, porcentajeEc } from './GraficasDiagnosticos';
 import { ReportPagination } from './ReportPagination';
-import { fieldClass, formatFechaEc } from './reportes.utils';
+import { formatFechaEc } from './reportes.utils';
 
-type Rango = { fechaInicio: string; fechaFin: string };
-type Consulta = { diagnostico: CodigoDiagnosticoReporte; page: number };
+type Filtros = FiltrosDiagnosticosReporte;
+type Opciones = OpcionesDiagnosticosReporte;
 
-function clave(diagnostico: CodigoDiagnosticoReporte) {
-  return `${diagnostico.sistema}:${diagnostico.codigo}`;
+function mesActual(): Filtros {
+  const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
+  return { fechaInicio: `${hoy.slice(0, 7)}-01`, fechaFin: hoy };
+}
+
+function validarRango(fechaInicio: string, fechaFin: string) {
+  if (!isValidDate(fechaInicio) || !isValidDate(fechaFin)) return 'Selecciona las fechas Desde y Hasta.';
+  return fechaFin < fechaInicio ? 'La fecha Hasta debe ser igual o posterior a la fecha Desde.' : '';
 }
 
 export function PacientesPorDiagnosticoTab() {
-  const [fechas, setFechas] = useState<Rango>(() => {
-    const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
-    return { fechaInicio: `${hoy.slice(0, 7)}-01`, fechaFin: hoy };
-  });
-  const [rango, setRango] = useState(fechas);
+  const [filtros, setFiltros] = useState(mesActual);
+  const [aplicados, setAplicados] = useState(filtros);
+  const [opciones, setOpciones] = useState<{ periodo: string; datos: Opciones | null }>();
+  const [recargarOpciones, setRecargarOpciones] = useState(0);
   const [resumen, setResumen] = useState<ResumenDiagnosticosReporte | null>();
-  const [consulta, setConsulta] = useState<Consulta>();
+  const [pagina, setPagina] = useState<number>();
   const [reporte, setReporte] = useState<PacientesPorDiagnosticoReporte | null>();
-  const [errorFechas, setErrorFechas] = useState('');
+  const [recargarDetalle, setRecargarDetalle] = useState(0);
+  const [error, setError] = useState('');
+  const { fechaInicio, fechaFin } = filtros;
+  const periodoOpciones = `${fechaInicio}:${fechaFin}`;
+  const fechasValidas = !validarRango(fechaInicio, fechaFin);
+  const pendientes = Object.keys({ ...filtros, ...aplicados }).some((clave) =>
+    filtros[clave as keyof Filtros] !== aplicados[clave as keyof Filtros]);
+
+  useEffect(() => {
+    if (!fechasValidas) return;
+    const controller = new AbortController();
+    reportesApi.getOpcionesDiagnosticos({ fechaInicio, fechaFin }, controller.signal)
+      .then((datos) => { if (!controller.signal.aborted) setOpciones({ periodo: periodoOpciones, datos }); })
+      .catch(() => { if (!controller.signal.aborted) setOpciones({ periodo: periodoOpciones, datos: null }); });
+    return () => controller.abort();
+  }, [fechaInicio, fechaFin, fechasValidas, periodoOpciones, recargarOpciones]);
 
   useEffect(() => {
     const controller = new AbortController();
-    reportesApi.getResumenDiagnosticos(rango, controller.signal)
+    reportesApi.getResumenDiagnosticos(aplicados, controller.signal)
       .then((datos) => { if (!controller.signal.aborted) setResumen(datos); })
       .catch(() => { if (!controller.signal.aborted) setResumen(null); });
     return () => controller.abort();
-  }, [rango]);
+  }, [aplicados]);
 
   useEffect(() => {
-    if (!consulta) return;
+    if (!pagina) return;
     const controller = new AbortController();
-    const { sistema, codigo } = consulta.diagnostico;
-    reportesApi.getPacientesPorDiagnostico({ ...rango, sistema, codigo, page: consulta.page }, controller.signal)
+    reportesApi.getPacientesPorDiagnostico({ ...aplicados, page: pagina }, controller.signal)
       .then((datos) => { if (!controller.signal.aborted) setReporte(datos); })
       .catch(() => { if (!controller.signal.aborted) setReporte(null); });
     return () => controller.abort();
-  }, [rango, consulta]);
+  }, [aplicados, pagina, recargarDetalle]);
 
-  function cambiarFecha(campo: keyof Rango, valor: string) {
-    setFechas({ ...fechas, [campo]: valor });
-    setErrorFechas('');
-  }
-
-  function buscar(event: FormEvent) {
-    event.preventDefault();
-    if (!isValidDate(fechas.fechaInicio) || !isValidDate(fechas.fechaFin)) {
-      return setErrorFechas('Selecciona las fechas Desde y Hasta.');
-    }
-    if (fechas.fechaFin < fechas.fechaInicio) {
-      return setErrorFechas('La fecha Hasta debe ser igual o posterior a la fecha Desde.');
-    }
-    setErrorFechas('');
+  function aplicar(nuevos: Filtros, mostrarPacientes: boolean) {
+    setError('');
+    setFiltros(nuevos);
     setResumen(undefined);
-    setConsulta(undefined);
     setReporte(undefined);
-    setRango({ ...fechas });
+    setAplicados({ ...nuevos });
+    setPagina(mostrarPacientes ? 1 : undefined);
   }
 
-  function consultar(diagnostico: CodigoDiagnosticoReporte, page: number) {
-    setReporte(undefined);
-    setConsulta({ diagnostico, page });
+  function enviar(event: FormEvent) {
+    event.preventDefault();
+    const mensaje = validarRango(fechaInicio, fechaFin);
+    if (mensaje) return setError(mensaje);
+    aplicar(filtros, Boolean(pagina || filtros.codigo || filtros.especialidad || filtros.especialistaId ||
+      filtros.estado || filtros.sistemaFiltro || filtros.firma));
   }
+
+  function cambiarPagina(page: number) {
+    setReporte(undefined);
+    setPagina(page);
+  }
+
+  const periodoAplicado = `${formatFechaEc(`${aplicados.fechaInicio}T12:00:00Z`)} al ${formatFechaEc(`${aplicados.fechaFin}T12:00:00Z`)}`;
 
   return (
     <div className="space-y-4">
-      <Card className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold text-neutral-900">Pacientes por diagnóstico</h2>
-          <p className="text-sm text-neutral-600">Filtra por fecha de registro del diagnóstico. El rango incluye ambos días.</p>
+      <FiltrosPacientesDiagnostico filtros={filtros}
+        opciones={!fechasValidas ? { diagnosticos: [], especialidades: [], especialistas: [] }
+          : opciones?.periodo === periodoOpciones ? opciones.datos : undefined}
+        error={error}
+        onChange={(nuevos) => { setFiltros(nuevos); setError(''); }}
+        onAplicar={enviar}
+        onRestablecer={() => aplicar(mesActual(), false)}
+        onReintentar={() => { setOpciones(undefined); setRecargarOpciones((valor) => valor + 1); }} />
+      {pendientes && <p role="status" className="text-sm text-neutral-700">Hay filtros sin aplicar. Los resultados todavía corresponden a la última búsqueda.</p>}
+      {resumen === undefined && <p role="status" className="text-sm text-neutral-600">Cargando resumen de diagnósticos…</p>}
+      {resumen === null && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-danger-700">No se pudo cargar el resumen de diagnósticos.</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+            setResumen(undefined);
+            if (pagina) setReporte(undefined);
+            setAplicados({ ...aplicados });
+          }}>Reintentar resumen</Button>
         </div>
-        <form onSubmit={buscar} className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1 text-sm font-medium">Desde
-            <input type="date" required className={fieldClass} value={fechas.fechaInicio}
-              aria-describedby={errorFechas ? 'pacientes-diagnostico-fechas-error' : undefined}
-              onChange={(event) => cambiarFecha('fechaInicio', event.target.value)} />
-          </label>
-          <label className="space-y-1 text-sm font-medium">Hasta
-            <input type="date" required className={fieldClass} value={fechas.fechaFin}
-              aria-describedby={errorFechas ? 'pacientes-diagnostico-fechas-error' : undefined}
-              onChange={(event) => cambiarFecha('fechaFin', event.target.value)} />
-          </label>
-          <Button type="submit">Actualizar reporte</Button>
-        </form>
-        {errorFechas && <p id="pacientes-diagnostico-fechas-error" role="alert" className="text-sm text-danger-700">{errorFechas}</p>}
-        {resumen === undefined && <p role="status" className="text-sm text-neutral-600">Cargando resumen de diagnósticos…</p>}
-        {resumen === null && <p role="alert" className="text-sm text-danger-700">No se pudo cargar el resumen. Pulsa Actualizar reporte para reintentar.</p>}
-      </Card>
+      )}
       {resumen && (
-        <GraficasDiagnosticos resumen={resumen}
-          periodo={`${formatFechaEc(`${rango.fechaInicio}T12:00:00Z`)} al ${formatFechaEc(`${rango.fechaFin}T12:00:00Z`)}`} />
+        <GraficasDiagnosticos resumen={resumen} periodo={periodoAplicado}
+          onFiltrar={pendientes ? undefined : (cambio) => aplicar({ ...aplicados, ...cambio }, true)} />
       )}
-      {!!resumen?.diagnosticos.length && (
-        <Card>
-          <label className="block max-w-2xl space-y-1 text-sm font-medium">Diagnóstico
-            <select className={fieldClass} value={consulta ? clave(consulta.diagnostico) : ''} onChange={(event) => {
-              const diagnostico = resumen.diagnosticos.find((opcion) => clave(opcion) === event.target.value);
-              if (diagnostico) consultar(diagnostico, 1);
-            }}>
-              <option value="" disabled>Selecciona un diagnóstico para ver sus pacientes</option>
-              {resumen.diagnosticos.map((opcion) => <option key={clave(opcion)} value={clave(opcion)}>{etiquetaDiagnostico(opcion)}</option>)}
-            </select>
-          </label>
-        </Card>
+      {!pagina && !!resumen?.totalCoincidencias && (
+        <Button type="button" variant="outline" disabled={pendientes} onClick={() => cambiarPagina(1)}>Ver pacientes</Button>
       )}
-      {consulta && reporte === undefined && <p role="status" className="text-sm text-neutral-600">Cargando pacientes…</p>}
-      {consulta && reporte === null && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-danger-700">No se pudo cargar el reporte de pacientes.</p>
-          <Button type="button" size="sm" variant="outline" onClick={() => consultar(consulta.diagnostico, consulta.page)}>Reintentar</Button>
+      {!!pagina && reporte === undefined && <p role="status" className="text-sm text-neutral-600">Cargando pacientes…</p>}
+      {!!pagina && reporte === null && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-danger-700">No se pudo cargar el listado de pacientes.</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+            setReporte(undefined);
+            setRecargarDetalle((valor) => valor + 1);
+          }}>Reintentar listado</Button>
         </div>
       )}
-      {consulta && reporte && (
-        <Card className="space-y-4">
-          <div className="border-l-4 border-primary-500 pl-4">
-            <p className="text-sm font-medium text-neutral-800">{etiquetaDiagnostico(consulta.diagnostico)}</p>
-            <p className="text-xs text-neutral-600">{formatFechaEc(`${rango.fechaInicio}T12:00:00Z`)} al {formatFechaEc(`${rango.fechaFin}T12:00:00Z`)}</p>
-            <p role="status" className="mt-2 text-sm text-neutral-700">
-              <strong className="mr-2 text-2xl tabular-nums text-primary-700">
-                {reporte.totalPeriodo ? porcentajeEc.format(reporte.porcentaje / 100) : '—'}
-              </strong>
-              {reporte.total} de {reporte.totalPeriodo} pacientes con diagnósticos registrados en el período
-            </p>
-            <p className="text-xs text-neutral-600">Cada paciente se cuenta una sola vez. Se incluyen diagnósticos activos, presuntivos y definitivos.</p>
-          </div>
-          {reporte.items.length ? (
-            <div className="overflow-x-auto">
-              <table aria-label="Pacientes con el diagnóstico seleccionado" className="w-full text-left text-sm">
-                <thead className="border-b border-neutral-200 bg-neutral-50">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 font-semibold">Paciente</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Identificación</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {reporte.items.map((paciente) => (
-                    <tr key={paciente.id}>
-                      <td className="px-3 py-2">{paciente.apellidos}, {paciente.nombres}</td>
-                      <td className="px-3 py-2 tabular-nums">{paciente.numeroIdentificacion}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : <p className="text-sm text-neutral-600">{reporte.total ? 'Esta página ya no contiene resultados.' : 'No hay pacientes con este diagnóstico en el período.'}</p>}
-          {reporte.total > reporte.limit && reporte.items.length > 0 && (
-            <ReportPagination page={reporte.page} limit={reporte.limit} total={reporte.total}
-              onPageChange={(page) => consultar(consulta.diagnostico, page)} />
-          )}
-          {!reporte.items.length && reporte.page > 1 && (
-            <Button type="button" variant="outline" onClick={() => consultar(consulta.diagnostico, 1)}>Volver a la primera página</Button>
-          )}
-        </Card>
-      )}
+      {reporte && <ListadoPacientes reporte={reporte} cambiarPagina={cambiarPagina} />}
     </div>
+  );
+}
+
+function ListadoPacientes({ reporte, cambiarPagina }: {
+  reporte: PacientesPorDiagnosticoReporte;
+  cambiarPagina: (pagina: number) => void;
+}) {
+  return (
+    <Card className="space-y-3">
+      <h3 className="font-semibold text-neutral-900">Pacientes que coinciden</h3>
+      <p role="status" className="text-sm text-neutral-700">
+        <strong>{reporte.total} de {reporte.totalPeriodo}</strong> pacientes de la base
+        {reporte.totalPeriodo > 0 && ` · ${porcentajeEc.format(reporte.porcentaje / 100)}`}
+      </p>
+      {reporte.items.length ? (
+        <div className="overflow-x-auto">
+          <table aria-label="Pacientes que coinciden con los filtros" className="w-full text-left text-sm">
+            <thead className="border-b border-neutral-200 bg-neutral-50">
+              <tr>
+                <th scope="col" className="px-3 py-2 font-semibold">Paciente</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Identificación</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {reporte.items.map((paciente) => (
+                <tr key={paciente.id}>
+                  <td className="px-3 py-2">{paciente.apellidos}, {paciente.nombres}</td>
+                  <td className="px-3 py-2 tabular-nums">{paciente.numeroIdentificacion}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-sm text-neutral-600">
+          {reporte.total ? 'Esta página ya no contiene resultados.' : 'No hay pacientes que coincidan con los filtros.'}
+        </p>
+      )}
+      {reporte.total > reporte.limit && reporte.items.length > 0 && (
+        <ReportPagination page={reporte.page} limit={reporte.limit} total={reporte.total} onPageChange={cambiarPagina} />
+      )}
+      {!reporte.items.length && reporte.page > 1 && (
+        <Button type="button" variant="outline" onClick={() => cambiarPagina(1)}>Volver a la primera página</Button>
+      )}
+    </Card>
   );
 }

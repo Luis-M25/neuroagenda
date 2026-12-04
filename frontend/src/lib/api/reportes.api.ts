@@ -4,7 +4,8 @@ import type {
   AsistenciaPacienteReporte,
   AsistenciasFiltros,
   CitasPorEspecialistaReporte,
-  CodigoDiagnosticoReporte,
+  FiltrosDiagnosticosReporte,
+  OpcionesDiagnosticosReporte,
   DiagnosticoPacienteReporte,
   PacienteConHc,
   PacientesPorDiagnosticoReporte,
@@ -110,11 +111,14 @@ export const reportesApi = {
     `/reportes/diagnosticos-por-paciente/${encodeURIComponent(pacienteId)}?${buildQuery(params)}`, { signal, cache: 'no-store' },
   ),
 
-  getResumenDiagnosticos: (params: { fechaInicio: string; fechaFin: string }, signal?: AbortSignal) =>
+  getOpcionesDiagnosticos: (params: Pick<FiltrosDiagnosticosReporte, 'fechaInicio' | 'fechaFin'>, signal?: AbortSignal) =>
+    apiClient<OpcionesDiagnosticosReporte>(`/reportes/diagnosticos/opciones?${buildQuery(params)}`, { signal, cache: 'no-store' }),
+
+  getResumenDiagnosticos: (params: FiltrosDiagnosticosReporte, signal?: AbortSignal) =>
     apiClient<ResumenDiagnosticosReporte>(`/reportes/diagnosticos/resumen?${buildQuery(params)}`, { signal, cache: 'no-store' }),
 
   getPacientesPorDiagnostico: (
-    params: { fechaInicio: string; fechaFin: string; page: number } & Pick<CodigoDiagnosticoReporte, 'sistema' | 'codigo'>,
+    params: FiltrosDiagnosticosReporte & { page: number },
     signal?: AbortSignal,
   ) => apiClient<PacientesPorDiagnosticoReporte>(
     `/reportes/diagnosticos/pacientes?${buildQuery(params)}`, { signal, cache: 'no-store' },

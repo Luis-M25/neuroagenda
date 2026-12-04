@@ -15,6 +15,7 @@ import {
   DiagnosticosPacienteQueryDto,
   DiagnosticosPdfQueryDto,
   ExportarReporteQueryDto,
+  FiltrosDiagnosticosDto,
   PacientesPorDiagnosticoQueryDto,
   RangoDiagnosticosDto,
   RegistroHcQueryDto,
@@ -83,10 +84,17 @@ export class ReportesController {
     return this.diagnosticosPaciente.listarCodigos(query);
   }
 
+  @Get('diagnosticos/opciones')
+  @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
+  @Header('Cache-Control', 'no-store')
+  getOpcionesDiagnosticos(@Query() query: RangoDiagnosticosDto) {
+    return this.diagnosticosPaciente.opciones(query);
+  }
+
   @Get('diagnosticos/resumen')
   @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
   @Header('Cache-Control', 'no-store')
-  async getResumenDiagnosticos(@Query() query: RangoDiagnosticosDto, @CurrentUser('sub') usuarioId: string) {
+  async getResumenDiagnosticos(@Query() query: FiltrosDiagnosticosDto, @CurrentUser('sub') usuarioId: string) {
     const resumen = await this.diagnosticosPaciente.resumir(query);
     await this.auditoriaService.registrar({
       usuarioId,

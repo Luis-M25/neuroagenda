@@ -12,12 +12,10 @@ describe('Reporte de diagnósticos por paciente', () => {
   const findMany = jest.fn();
   const findUnique = jest.fn();
   const groupBy = jest.fn();
-  const contarPacientes = jest.fn();
-  const listarPacientes = jest.fn();
   const queryRaw = jest.fn();
   const prisma = {
     diagnostico: { count, findMany, groupBy },
-    paciente: { findUnique, count: contarPacientes, findMany: listarPacientes },
+    paciente: { findUnique },
     $queryRaw: queryRaw,
     $transaction: jest.fn((queries) => Promise.all(queries)),
   };
@@ -77,38 +75,28 @@ describe('Reporte de diagnósticos por paciente', () => {
   });
 
   it.each([[100, 25, 25], [0, 0, 0]])('calcula el porcentaje del período (%i) antes de paginar', async (totalPeriodo, total, porcentaje) => {
-    contarPacientes.mockResolvedValueOnce(totalPeriodo).mockResolvedValueOnce(total);
-    listarPacientes.mockResolvedValue([]);
-    const wherePeriodo = {
-      activo: true,
-      createdAt: { gte: new Date('2026-12-01T05:00:00Z'), lt: new Date('2026-12-04T05:00:00Z') },
-    };
-    const codigoExacto = { equals: 'Z00', mode: 'insensitive' };
-    const wherePaciente = (match: object) => ({ consultasHCE: { some: { diagnosticos: { some: match } } } });
-    const where = wherePaciente({
-      ...wherePeriodo,
-      sistema: 'CIE10',
-      OR: [{ codigo: codigoExacto }, { codigoCIE10: codigoExacto, OR: [{ codigo: null }, { codigo: '' }] }],
-    });
+    queryRaw.mockResolvedValue([{ totalPeriodo, total, items: [] }]);
     await expect(servicio.consultarPacientesPorDiagnostico({
       fechaInicio: '2026-12-01', fechaFin: '2026-12-03', sistema: 'CIE10', codigo: 'Z00', page: 2, limit: 10,
     })).resolves.toEqual({ totalPeriodo, total, porcentaje, items: [], page: 2, limit: 10 });
-    expect(contarPacientes).toHaveBeenNthCalledWith(1, { where: wherePaciente(wherePeriodo) });
-    expect(contarPacientes).toHaveBeenNthCalledWith(2, { where });
-    expect(listarPacientes).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 10, take: 10 }));
+    expect(queryRaw).toHaveBeenCalledWith(expect.objectContaining({
+      values: ['2026-12-01T05:00:00.000Z', '2026-12-04T05:00:00.000Z', 'CIE10', 'Z00', 10, 10],
+    }));
   });
 
   it('separa los conteos del resumen y mantiene los límites de Ecuador', async () => {
-    const grupo = { sistema: null, codigo: null, especialidad: null, estado: null, esTotal: false };
+    const grupo = { sistema: null, codigo: null, especialidad: null, estado: null, esTotal: false, esBase: false };
     queryRaw.mockResolvedValue([
       { ...grupo, sistema: 'DSM5', codigo: 'Z00', pacientes: 1 },
       { ...grupo, sistema: 'CIE10', codigo: 'Z00', pacientes: 2 },
       { ...grupo, especialidad: 'Neurología', pacientes: 2 },
       { ...grupo, estado: 'DEFINITIVO', pacientes: 2 },
-      { ...grupo, esTotal: true, pacientes: 3 },
+      { ...grupo, esTotal: true, pacientes: 2 },
+      { ...grupo, esBase: true, pacientes: 3 },
     ]);
     await expect(servicio.resumir({ fechaInicio: '2026-12-01', fechaFin: '2026-12-03' })).resolves.toEqual({
       totalPeriodo: 3,
+      totalCoincidencias: 2,
       diagnosticos: [
         { sistema: 'CIE10', codigo: 'Z00', nombre: 'Examen general', pacientes: 2 },
         { sistema: 'DSM5', codigo: 'Z00', nombre: null, pacientes: 1 },
@@ -116,11 +104,35 @@ describe('Reporte de diagnósticos por paciente', () => {
       especialidades: [{ nombre: 'Neurología', pacientes: 2 }],
       estados: [{ nombre: 'DEFINITIVO', pacientes: 2 }],
     });
-    expect(queryRaw).toHaveBeenCalledWith(expect.anything(),
-      '2026-12-01T05:00:00.000Z', '2026-12-04T05:00:00.000Z');
+    expect(queryRaw).toHaveBeenCalledWith(expect.objectContaining({
+      values: ['2026-12-01T05:00:00.000Z', '2026-12-04T05:00:00.000Z'],
+    }));
   });
 
-  it.each(['getCodigosDiagnosticos', 'getPacientesPorDiagnostico', 'getResumenDiagnosticos'] as const)('conserva los roles del reporte clínico en %s', (metodo) => {
+  it('aplica los mismos parámetros al resumen y al listado, incluidos estado y firma', async () => {
+    const filtros = {
+      fechaInicio: '2026-12-01', fechaFin: '2026-12-03', sistemaFiltro: 'DSM5', sistema: 'DSM5', codigo: 'Z00',
+      especialidad: 'Neurología', especialistaId: 'esp-1', estado: 'DEFINITIVO', firma: 'SIN_FIRMAR',
+    } as const;
+    queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ totalPeriodo: 0, total: 0, items: [] }]);
+    await servicio.resumir(filtros);
+    await servicio.consultarPacientesPorDiagnostico({ ...filtros, page: 1, limit: 50 });
+    expect(queryRaw.mock.calls[0][0].values).toEqual([
+      '2026-12-01T05:00:00.000Z', '2026-12-04T05:00:00.000Z',
+      'Neurología', 'esp-1', 'DSM5', 'DEFINITIVO', false, 'DSM5', 'Z00',
+    ]);
+    expect(queryRaw.mock.calls[1][0].values.slice(0, -2)).toEqual(queryRaw.mock.calls[0][0].values);
+  });
+
+  it('rechaza un código sin sistema o con un sistema incompatible', async () => {
+    const fechas = { fechaInicio: '2026-12-01', fechaFin: '2026-12-03' };
+    await expect(servicio.resumir({ ...fechas, codigo: 'Z00' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(servicio.resumir({ ...fechas, codigo: 'Z00', sistema: 'DSM5', sistemaFiltro: 'CIE10' }))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it.each(['getCodigosDiagnosticos', 'getOpcionesDiagnosticos', 'getPacientesPorDiagnostico', 'getResumenDiagnosticos'] as const)('conserva los roles del reporte clínico en %s', (metodo) => {
     const guard = new RolesGuard(new Reflector());
     const contexto = (rol: string) => ({
       getHandler: () => ReportesController.prototype[metodo],

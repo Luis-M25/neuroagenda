@@ -65,14 +65,52 @@ export class DiagnosticosPacienteQueryDto extends PaginacionReporteDto {
   fechaFin: string;
 }
 
-export class PacientesPorDiagnosticoQueryDto extends DiagnosticosPacienteQueryDto {
-  @IsIn(['CIE10', 'DSM5'])
-  sistema: 'CIE10' | 'DSM5';
+export class FiltrosDiagnosticosDto extends RangoDiagnosticosDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  especialidad?: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  especialistaId?: string;
+
+  @IsOptional()
+  @IsIn(['CIE10', 'DSM5'])
+  sistemaFiltro?: 'CIE10' | 'DSM5';
+
+  @IsOptional()
+  @IsIn(['PRESUNTIVO', 'DEFINITIVO'])
+  estado?: 'PRESUNTIVO' | 'DEFINITIVO';
+
+  @IsOptional()
+  @IsIn(['FIRMADA', 'SIN_FIRMAR'])
+  firma?: 'FIRMADA' | 'SIN_FIRMAR';
+
+  @IsOptional()
+  @IsIn(['CIE10', 'DSM5'])
+  sistema?: 'CIE10' | 'DSM5';
+
+  @IsOptional()
   @IsString()
   @Matches(/\S/)
   @MaxLength(100)
-  codigo: string;
+  codigo?: string;
+}
+
+export class PacientesPorDiagnosticoQueryDto extends FiltrosDiagnosticosDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER / 100)
+  page = 1;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit = 50;
 }
 
 export class DiagnosticosPdfQueryDto extends RangoDiagnosticosDto {

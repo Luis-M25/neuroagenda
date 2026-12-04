@@ -13,9 +13,28 @@ export interface CodigoDiagnosticoReporte {
 
 export interface ResumenDiagnosticosReporte {
   totalPeriodo: number;
+  totalCoincidencias: number;
   diagnosticos: Array<CodigoDiagnosticoReporte & { pacientes: number }>;
   especialidades: Array<{ nombre: string; pacientes: number }>;
   estados: Array<{ nombre: string; pacientes: number }>;
+}
+
+export interface FiltrosDiagnosticosReporte {
+  fechaInicio: string;
+  fechaFin: string;
+  especialidad?: string;
+  especialistaId?: string;
+  sistemaFiltro?: CodigoDiagnosticoReporte['sistema'];
+  estado?: 'PRESUNTIVO' | 'DEFINITIVO';
+  firma?: 'FIRMADA' | 'SIN_FIRMAR';
+  sistema?: CodigoDiagnosticoReporte['sistema'];
+  codigo?: string;
+}
+
+export interface OpcionesDiagnosticosReporte {
+  especialidades: string[];
+  especialistas: Array<{ especialidad: string; id: string; nombre: string }>;
+  diagnosticos: CodigoDiagnosticoReporte[];
 }
 
 export interface PacientesPorDiagnosticoReporte extends ReportePaginado<PacienteReporte> {
