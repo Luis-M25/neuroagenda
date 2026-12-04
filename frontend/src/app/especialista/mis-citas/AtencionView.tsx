@@ -24,6 +24,7 @@ import { ObservacionesDevolucionModal } from '@/components/hce/ObservacionesDevo
 import EvalNeuroconductualForm from '@/components/hce/EvalNeuroconductualForm';
 import EvalNeuropsicometricaForm from '@/components/hce/EvalNeuropsicometricaForm';
 import DiscusionDiagnosticaForm from '@/components/hce/DiscusionDiagnosticaForm';
+import { HistorialDiscusionDiagnostica } from '@/components/hce/HistorialDiscusionDiagnostica';
 import PlanTratamientoForm from '@/components/hce/PlanTratamientoForm';
 import TratamientosPublicos from '@/components/hce/TratamientosPublicos';
 import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
@@ -710,11 +711,6 @@ export default function AtencionView({ cita, onClose }: Props) {
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
             Diagnósticos de consultas anteriores
           </p>
-          {diagnosticosPreviosVisibles.some((d) => !d.descripcion) && (
-            <p className="mb-2 text-[11px] text-gray-500">
-              Por privacidad, los diagnósticos de otros especialistas muestran solo el código.
-            </p>
-          )}
           <div className="space-y-1.5">
             {diagnosticosPreviosVisibles.map((d) => (
               <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-lg border bg-gray-50 px-3 py-2 text-xs">
@@ -722,7 +718,6 @@ export default function AtencionView({ cita, onClose }: Props) {
                   {d.sistema === 'DSM5' ? 'DSM-5' : 'CIE-10'}
                 </span>
                 <span className="font-mono font-semibold text-gray-700">{d.codigo}</span>
-                {d.descripcion && <span className="text-gray-700">{d.descripcion}</span>}
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${d.estado === 'PRESUNTIVO' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>
                   {d.estado === 'PRESUNTIVO' ? 'Presuntivo' : 'Definitivo'}
                 </span>
@@ -734,6 +729,7 @@ export default function AtencionView({ cita, onClose }: Props) {
           </div>
         </div>
       )}
+      {diagModuleOn && paciente?.id && <HistorialDiscusionDiagnostica key={paciente.id} pacienteId={paciente.id} consultaId={consultaId} />}
       {diagModuleOn && (
         <div className="mt-3 pt-3 border-t">
           <DiscusionDiagnosticaForm consultaId={consultaId} editable={editable} onSaved={setDiscusionDiagnostica} />

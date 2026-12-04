@@ -17,10 +17,11 @@ import { ModulosFuncionalesUnificadosService } from './modulos-funcionales-unifi
 import { PedidosOrdenesController } from './pedidos-ordenes.controller';
 import { PedidosOrdenesService } from './pedidos-ordenes.service';
 import { EvaluacionEspecializadaController } from './evaluacion-especializada.controller';
+import { HistorialDiscusionController } from './historial-discusion.controller';
 
 @Module({
   imports: [MulterModule.register({}), NotificacionesModule],
-  controllers: [HceController, HceExamenesController, HcePdfRetryController, MedicamentosCatalogoController, PlantillaModulosHceController, ModulosFuncionalesUnificadosController, PedidosOrdenesController, EvaluacionEspecializadaController],
+  controllers: [HceController, HceExamenesController, HcePdfRetryController, MedicamentosCatalogoController, PlantillaModulosHceController, ModulosFuncionalesUnificadosController, PedidosOrdenesController, EvaluacionEspecializadaController, HistorialDiscusionController],
   providers: [HceService, HceConfigService, HceTemplatesService, HcePatientGuard, MedicamentosCatalogoService, PlantillaModulosHceService, ModulosFuncionalesUnificadosService, PedidosOrdenesService],
   exports: [HceService, HceConfigService, PlantillaModulosHceService],
 })
