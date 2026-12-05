@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { reportesApi } from '@/lib/api/reportes.api';
 import type { AnaliticaDiagnosticos, FilaDiagnostico, FiltrosAnalitica, RegistroAnalitica } from '@/types/diagnosticos-analitica';
 import type { PacientesPorDiagnosticoReporte } from '@/types/reportes';
-import { estadoDiagnosticoLabel, numero, porCiento, secundario, sistemaLabel } from './analitica.utils';
+import { conteoSobreTotal, estadoDiagnosticoLabel, numero, secundario, sistemaLabel } from './analitica.utils';
 import { formatFechaEc } from './reportes.utils';
 import { ReportPagination } from './ReportPagination';
 
@@ -70,7 +70,9 @@ export function DetalleDiagnosticoDrawer({ fila, filtros, onClose, onRegistros, 
         <button type="button" className="underline" onClick={() => { setDatos(undefined); setReintento((valor) => valor + 1); }}>Reintentar</button></p>}
       {datos && (
         <>
-          <p className={`text-sm ${secundario}`}>{porCiento(datos.resumen.total.pacientes, datos.resumen.basePacientes)} de los pacientes de la base.</p>
+          <p className={`text-sm ${secundario}`}>
+            Con este diagnóstico: {conteoSobreTotal(datos.resumen.total.pacientes, datos.resumen.basePacientes, 'pacientes')}.
+          </p>
           <section className="space-y-2">
             <PacientesAsociados filtros={consulta} />
           </section>

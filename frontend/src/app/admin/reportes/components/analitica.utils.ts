@@ -5,6 +5,10 @@ export const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 
 const porcentaje = new Intl.NumberFormat('es-EC', { style: 'percent', maximumFractionDigits: 1 });
 export const proporcion = (parte: number, total: number) => total > 0 ? parte / total : 0;
 export const porCiento = (parte: number, total: number) => porcentaje.format(proporcion(parte, total));
+export function conteoSobreTotal(parte: number, total: number, unidad: 'pacientes' | 'registros') {
+  const etiqueta = total === 1 ? (unidad === 'pacientes' ? 'paciente' : 'registro') : unidad;
+  return `${numero.format(parte)} de ${numero.format(total)} ${etiqueta} (${porCiento(parte, total)})`;
+}
 export const sistemaLabel = (valor: string) => ({ CIE10: 'CIE-10', DSM5: 'DSM-5' }[valor] ?? valor);
 export const estadoDiagnosticoLabel = (valor: string) => ({ DEFINITIVO: 'Confirmado', PRESUNTIVO: 'Presuntivo' }[valor] ?? valor);
 export const firmaLabel = (valor: string) => valor === 'FIRMADA' ? 'Firmada' : 'Sin firmar';

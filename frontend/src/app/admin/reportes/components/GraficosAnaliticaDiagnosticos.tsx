@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import type {
   AgrupacionDiagnostica, AnaliticaDiagnosticos, DistribucionDiagnostica, FilaDiagnostico, FiltrosAnalitica,
 } from '@/types/diagnosticos-analitica';
-import { campoAnalitica, estadoDiagnosticoLabel, fechaDia, firmaLabel, numero, porCiento, proporcion, secundario, sistemaLabel, superficie } from './analitica.utils';
+import { campoAnalitica, conteoSobreTotal, estadoDiagnosticoLabel, fechaDia, firmaLabel, numero, porCiento, proporcion, secundario, sistemaLabel, superficie } from './analitica.utils';
 
 export const sinDiagnosticos = 'No existen diagnósticos para los filtros seleccionados.';
 const colores = { CIE10: '#23a5b8', DSM5: '#8b5cf6', DEFINITIVO: '#16a34a', PRESUNTIVO: '#d97706' };
@@ -46,19 +46,19 @@ export function BarrasHorizontales({ datos, metrica, base, vista = 'estandar' }:
   datos: Barra[]; metrica: Metrica; base: number; vista?: 'estandar' | 'ranking' | 'en-linea';
 }) {
   if (!datos.length) return <VacioGrafico />;
-  const escala = vista === 'estandar' ? base : Math.max(...datos.map((fila) => fila[metrica]));
   return (
     <ol className={vista === 'estandar' ? 'space-y-3' : 'space-y-2'}>
       {datos.map(({ id, nombre, pacientes, registros, color, detalle, accion }) => {
         const cantidad = metrica === 'pacientes' ? pacientes : registros;
-        const etiqueta = `${nombre}: ${numero.format(cantidad)} ${metrica === 'pacientes' ? 'pacientes únicos' : 'registros'} · ${porCiento(cantidad, base)}`;
+        const conteo = conteoSobreTotal(cantidad, base, metrica);
+        const etiqueta = `${nombre}: ${conteo}`;
         const barra = <span aria-hidden="true" className="block h-1.5 min-w-0 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-          <span className="block h-full rounded-full" style={{ width: `${100 * proporcion(cantidad, escala)}%`, backgroundColor: color ?? colores.CIE10 }} />
+          <span className="block h-full rounded-full" style={{ width: `${100 * proporcion(cantidad, base)}%`, backgroundColor: color ?? colores.CIE10 }} />
         </span>;
         const cuerpo = vista === 'en-linea' ? (
           <span className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] items-center gap-2 text-xs sm:gap-3">
             <span className="break-words">{nombre}</span>{barra}
-            <span className={`min-w-[3ch] text-right tabular-nums ${secundario}`}>{numero.format(cantidad)}</span>
+            <span className={`min-w-[3ch] text-right tabular-nums ${secundario}`}>{numero.format(cantidad)} de {numero.format(base)}</span>
           </span>
         ) : (
           <>
@@ -68,8 +68,7 @@ export function BarrasHorizontales({ datos, metrica, base, vista = 'estandar' }:
                   {detalle}{vista === 'ranking' ? ' ·' : ''}
                 </span>}{nombre}</span>
               <span className={`whitespace-nowrap tabular-nums ${secundario}`}>
-                {numero.format(cantidad)}{vista === 'ranking' ? (metrica === 'pacientes' ? ' pacientes' : ' registros') : ''}
-                {' · '}{porCiento(cantidad, base)}
+                {conteo}
               </span>
             </span>
             {barra}
@@ -93,7 +92,7 @@ export function RankingDiagnosticos({ data, onDetalle }: { data: AnaliticaDiagno
   const filas = [...data.diagnosticos].sort((a, b) => b[metrica] - a[metrica] || a.id.localeCompare(b.id)).slice(0, top);
   return (
     <TarjetaGrafico titulo="Diagnósticos más frecuentes"
-      nota={metrica === 'pacientes' ? 'Pacientes únicos por diagnóstico · barras relativas al mayor valor' : 'Registros por diagnóstico · barras relativas al mayor valor'}
+      nota={metrica === 'pacientes' ? 'Cuántos pacientes tienen cada diagnóstico, del total que cumple los filtros generales.' : 'Cuántos registros corresponden a cada diagnóstico, del total de registros filtrados.'}
       controles={<div className="flex flex-wrap gap-2">
         <select aria-label="Cantidad del ranking" className={cn(campoAnalitica, 'w-auto px-2 text-xs')} value={top} onChange={(event) => setTop(Number(event.target.value))}>
           {[5, 10, 20].map((limite) => <option key={limite} value={limite}>Top {limite}</option>)}
@@ -104,7 +103,9 @@ export function RankingDiagnosticos({ data, onDetalle }: { data: AnaliticaDiagno
         datos={filas.map((fila) => ({
           ...fila, detalle: `${sistemaLabel(fila.sistema)} · ${fila.codigo}`, color: colores[fila.sistema], accion: () => onDetalle(fila),
         }))} />
-      {filas.length > 0 && <p className={`text-xs ${secundario}`}>{metrica === 'pacientes' ? '% sobre pacientes de la base general' : '% sobre registros filtrados'}</p>}
+      {filas.length > 0 && metrica === 'pacientes' && <p className={`text-xs ${secundario}`}>
+        Una persona puede aparecer en más de un diagnóstico.
+      </p>}
     </TarjetaGrafico>
   );
 }
@@ -116,8 +117,7 @@ export function GraficoDistribucion({ titulo, datos, data, onElegir, compacto = 
   const filas = [...datos].sort((a, b) => b[metrica] - a[metrica] || a.nombre.localeCompare(b.nombre, 'es'));
   return (
     <TarjetaGrafico titulo={titulo}
-      nota={compacto ? `${metrica === 'pacientes' ? 'Pacientes únicos' : 'Registros'} · barras relativas al mayor valor`
-        : metrica === 'pacientes' ? 'Pacientes únicos del resultado; los grupos pueden solaparse' : 'Registros del resultado filtrado'}
+      nota={metrica === 'pacientes' ? 'Pacientes por grupo, del total filtrado. Una persona puede aparecer en más de un grupo.' : 'Registros por grupo, del total filtrado.'}
       controles={<ControlMetrica metrica={metrica} onChange={setMetrica} />}>
       <BarrasHorizontales vista={compacto ? 'en-linea' : 'estandar'} metrica={metrica} base={data.total[metrica]}
         datos={filas.map((fila) => ({ ...fila, accion: onElegir && (() => onElegir(fila.nombre)) }))} />

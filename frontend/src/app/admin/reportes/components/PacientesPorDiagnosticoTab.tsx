@@ -11,7 +11,7 @@ import type {
   AnaliticaDiagnosticos, DimensionDemografica, FilaDiagnostico, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica,
   PestañaDiagnostica, RegistroAnalitica,
 } from '@/types/diagnosticos-analitica';
-import { edadLabel, estadoDiagnosticoLabel, etiquetaDiagnostico, fechaDia, firmaLabel, numero, porCiento, secundario, sistemaLabel, superficie } from './analitica.utils';
+import { conteoSobreTotal, edadLabel, estadoDiagnosticoLabel, etiquetaDiagnostico, fechaDia, firmaLabel, numero, porCiento, secundario, sistemaLabel, superficie } from './analitica.utils';
 import { DemografiaDiagnosticos } from './DemografiaDiagnosticos';
 import { DetalleDiagnosticoDrawer, DetalleRegistroDrawer } from './DetalleDiagnosticoDrawer';
 import { FiltrosPacientesDiagnostico } from './FiltrosPacientesDiagnostico';
@@ -202,7 +202,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span><strong>Período:</strong> {fechaDia(aplicados.fechaInicio)} – {fechaDia(aplicados.fechaFin)}</span>
           {datos && <span><span aria-hidden="true" className="mr-2">·</span><strong>Base general:</strong> {numero.format(datos.basePacientes)} pacientes únicos</span>}
-          {datos && aplicados.codigo && <span><strong>Diagnóstico:</strong> {numero.format(datos.total.pacientes)} pacientes · {porCiento(datos.total.pacientes, datos.basePacientes)}</span>}
+          {datos && aplicados.codigo && <span><strong>Con este diagnóstico:</strong> {conteoSobreTotal(datos.total.pacientes, datos.basePacientes, 'pacientes')}</span>}
           {datos && <time dateTime={datos.generadoEn} className={`text-xs ${secundario}`}>
             Actualizado: {new Date(datos.generadoEn).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })}
           </time>}
