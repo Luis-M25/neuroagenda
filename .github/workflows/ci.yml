@@ -34,7 +34,6 @@ jobs:
       CI: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
       TEST_DATABASE_URL: postgresql://neuroagenda_ci:neuroagenda_ci@127.0.0.1:5432/neuroagenda_ci_test
-      HCE_EXAMENES_BUCKET_DIR: ${{ runner.temp }}/hce-examenes
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +47,7 @@ jobs:
             frontend/package-lock.json
       - name: Instalar dependencias y generar Prisma
         run: |
+          echo "HCE_EXAMENES_BUCKET_DIR=$RUNNER_TEMP/hce-examenes" >> "$GITHUB_ENV"
           npm ci --prefix backend --no-audit
           npm ci --prefix frontend --no-audit
           npm run prisma:generate --prefix backend
