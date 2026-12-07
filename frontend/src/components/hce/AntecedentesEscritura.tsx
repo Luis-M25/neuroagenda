@@ -5,19 +5,13 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { TextoArea } from '@/components/forms/CampoConContador';
 import { apiClient } from '@/lib/api/client';
+import { SeccionHce } from './SeccionHce';
+import { SeccionesAntecedentes, TituloAntecedentes, seccionesAntecedentes, type BloqueAntecedentes } from './SeccionesAntecedentes';
 
 type Datos = Record<string, string>;
-export type BloqueAntecedentes = { modulo: string; titulo: string; campos: Datos };
 type Bloque = BloqueAntecedentes;
 type Registro = { limite: number; bloques: Bloque[]; datos: Datos };
 type Campo = [clave: string, etiqueta: string];
-
-export const seccionesAntecedentes = [
-  { titulo: 'Antecedentes Patológicos Personales', modulos: ['medicos', 'psiquiatrico'] },
-  { titulo: 'Antecedentes Patológicos Familiares', modulos: ['patologicos_familiares'] },
-  { titulo: 'Historia Personal', modulos: ['prenatal', 'perinatal', 'postnatal', 'educativo', 'vocacional'] },
-  { titulo: 'Historia Familiar', modulos: ['familiar'] },
-];
 
 function obtenerBloque(registro: Pick<Registro, 'bloques'>, modulo: string) {
   return registro.bloques.find((bloque) => bloque.modulo === `evaluacion_especializada_${modulo}`);
@@ -111,15 +105,14 @@ function Formulario({ registro, editable, guardar }: {
   }
 
   function perdidaVisual(campo: Campo, dispositivos?: Campo) {
-    const vocales = Object.entries(obtenerBloque(registro, 'vocales')?.campos ?? {});
+    const vocales = obtenerBloque(registro, 'vocales');
     return (
       <div key={campo[0]} className="space-y-1">
         {linea([campo[0], 'Historial de pérdida visual y/o auditiva'])}
         <div className="space-y-1 border-l border-neutral-200 pl-3">
           {dispositivos && linea(dispositivos)}
-          <fieldset className="space-y-1">
-            <legend className="text-sm font-semibold">Antecedentes vocales</legend>
-            {vocales.map(([clave, etiqueta]) => {
+          {vocales && <SeccionHce titulo={vocales.titulo} subseccion="h6">
+            {Object.entries(vocales.campos).map(([clave, etiqueta]) => {
               if (clave === 'antecedentesVocales') return linea([clave, 'Otros síntomas vocales']);
               const seleccionado = !!datos[clave];
               return (
@@ -133,7 +126,7 @@ function Formulario({ registro, editable, guardar }: {
                 </div>
               );
             })}
-          </fieldset>
+          </SeccionHce>}
         </div>
       </div>
     );
@@ -147,10 +140,11 @@ function Formulario({ registro, editable, guardar }: {
       if (clave === 'estructuraDinamicaFamiliar' || clave === 'dispositivos') return null;
       if (clave === 'perdidaVisualAuditiva') return perdidaVisual(campo, entradaDispositivos);
       if (clave === 'hitoMotorGrueso') return (
-        <fieldset className="space-y-1 border-l border-neutral-200 pl-3" key={clave}>
-          <legend className="text-sm font-semibold">Edad de alcance de logros referenciales</legend>
-          {Array.from(hitos).filter(([id]) => Object.hasOwn(bloque.campos, id)).map((hito) => linea(hito))}
-        </fieldset>
+        <SeccionHce key={clave} titulo="Edad de alcance de logros referenciales" subseccion="h6">
+          <fieldset aria-label="Edad de alcance de logros referenciales" className="space-y-1">
+            {Array.from(hitos).filter(([id]) => Object.hasOwn(bloque.campos, id)).map((hito) => linea(hito))}
+          </fieldset>
+        </SeccionHce>
       );
       return hitos.has(clave) ? null : linea(campo);
     });
@@ -159,29 +153,25 @@ function Formulario({ registro, editable, guardar }: {
   const seccion = seccionesAntecedentes[indice];
   return (
     <div className="space-y-4">
-      <nav aria-label="Secciones de antecedentes" className="flex flex-wrap gap-1 rounded-xl bg-neutral-100 p-1">
-        {seccionesAntecedentes.map(({ titulo }, posicion) => (
-          <Button key={titulo} type="button" size="sm" variant={posicion === indice ? 'primary' : 'ghost'}
-            aria-pressed={posicion === indice} onClick={() => setIndice(posicion)}>{titulo}</Button>
-        ))}
-      </nav>
+      <SeccionesAntecedentes etiqueta="Secciones de antecedentes de escritura" indice={indice} seleccionar={setIndice} />
       <p className="text-sm text-neutral-600">
         {editable ? 'Puedes guardar y volver a editar el borrador. Aparecerá en Visualización al firmar la consulta.' : 'Esta consulta está en modo de solo lectura.'}
       </p>
-      <fieldset disabled={guardando || !editable} className="min-w-0 space-y-4">
-        <legend className="font-semibold">{seccion.titulo}</legend>
-        {seccion.modulos.map((modulo) => {
-          const bloque = obtenerBloque(registro, modulo);
-          if (!bloque) return null;
-          return (
-            <div key={modulo}>
-              {seccion.modulos.length > 1 && <h4 className="text-sm font-semibold text-neutral-900">{bloque.titulo}</h4>}
-              {campos(bloque)}
-            </div>
-          );
-        })}
-        {editable && <Button type="button" onClick={enviar} disabled={!hayCambios || guardando} loading={guardando}>Guardar antecedentes</Button>}
-      </fieldset>
+      <section aria-label={seccion.titulo} className="space-y-4">
+        <TituloAntecedentes titulo={seccion.titulo} />
+        <fieldset disabled={guardando} className="min-w-0 space-y-3">
+          {seccion.modulos.map((modulo) => {
+            const bloque = obtenerBloque(registro, modulo);
+            if (!bloque) return null;
+            return (
+              <SeccionHce key={modulo} titulo={bloque.titulo} subseccion="h5">
+                {campos(bloque)}
+              </SeccionHce>
+            );
+          })}
+          {editable && <Button type="button" onClick={enviar} disabled={!hayCambios || guardando} loading={guardando}>Guardar antecedentes</Button>}
+        </fieldset>
+      </section>
     </div>
   );
 }
