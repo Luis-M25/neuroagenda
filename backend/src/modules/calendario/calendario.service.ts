@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { parseEcDate } from '../../common/utils/date-ec.utils';
@@ -20,11 +20,15 @@ export class CalendarioService {
     };
 
     if (userRol === 'ESPECIALISTA') {
-      const esp = await this.prisma.especialista.findUnique({ where: { usuarioId: userId } });
-      if (esp) where.especialistaId = esp.id;
+      if (!userId) throw new ForbiddenException('Especialista no autorizado');
+      const esp = await this.prisma.especialista.findUnique({ where: { usuarioId: userId }, select: { id: true } });
+      if (!esp || (especialistaId && especialistaId !== esp.id)) {
+        throw new ForbiddenException('Solo puedes consultar tu propio calendario');
+      }
+      where.especialistaId = esp.id;
+    } else if (especialistaId) {
+      where.especialistaId = especialistaId;
     }
-
-    if (especialistaId) where.especialistaId = especialistaId;
 
     const citas = await this.prisma.cita.findMany({
       where,

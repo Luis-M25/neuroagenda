@@ -17,13 +17,13 @@ import {
 } from 'lucide-react';
 import { EditPacienteModal } from './components/EditPacienteModal';
 import { TextoArea } from '@/components/forms/CampoConContador';
+import { TablasTrazabilidadHce } from '@/components/hce/TablasTrazabilidadHce';
 interface PacienteDetalle extends Paciente {
   citas?: any[];
   [key: string]: any;
 }
 
 type Tab = 'datos' | 'antecedentes' | 'historial' | 'progreso' | 'auditoria' | 'hce';
-
 function formatLabel(val?: string) {
   if (!val) return '-';
   return val.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -359,9 +359,9 @@ export default function PacienteDetallePage() {
           </div>
         </Card>
       )}
-
       {tab === 'hce' && (
         <Card className="p-0 overflow-hidden">
+          <TablasTrazabilidadHce pacienteId={id} />
           {consultasHCE.length === 0 ? (
             <div className="p-8 text-center text-neutral-500">Sin consultas en historia clínica</div>
           ) : (

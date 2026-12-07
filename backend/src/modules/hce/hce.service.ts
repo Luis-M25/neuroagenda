@@ -1,4 +1,5 @@
 import { buildRecetaPdf } from './receta-pdf.builder';
+import { registrarCambioHce } from './trazabilidad-registro-hce';
 import { emitirRecetaUnica } from './emision-receta';
 import type { Prisma } from '@prisma/client';
 import { resolverMedicamentosReceta } from './receta-medicamentos';
@@ -45,7 +46,7 @@ import {
 import { SaveOptometriaDto } from './dto/optometria.dto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { randomUUID, createHash } from 'crypto';
+import { createHash } from 'crypto';
 import { MODULOS_HCE, MODULOS_OBLIGATORIOS, MODULO_DIAGNOSTICO, MODULO_DISCUSION_ANTERIOR, modulosConfiguradosHce, momentoDiagnosticoUnificado } from './modulos-hce';
 import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 
@@ -1350,58 +1351,18 @@ export class HceService {
     });
   }
 
-  // ── Examenes complementarios con archivo local ──
   async registrarExamenes(consultaId: string, userId: string, nombres: string[]) {
     const consulta = await this.assertConsultaEditable(consultaId);
     await this.assertTitularConsulta(consulta, userId, 'ESPECIALISTA');
     return this.prisma.$transaction(async (tx) => {
-      const abierta = await tx.consultaHCE.updateMany({
-        where: { id: consultaId, firmada: false }, data: { updatedAt: new Date() },
-      });
-      if (!abierta.count) throw new ConflictException('La consulta ya fue firmada');
+      await bloquearConsultaEditable(tx, consultaId);
       const data = nombres.map((nombre) => ({ consultaId, pacienteId: consulta.pacienteId, nombre: nombre.trim(), tipo: 'LAB' }));
-      return tx.examenComplementario.createManyAndReturn({ data });
+      const examenes = await tx.examenComplementario.createManyAndReturn({ data });
+      await Promise.all(examenes.map((examen) => registrarCambioHce(tx, 'ExamenComplementario', examen, userId)));
+      return examenes;
     });
   }
 
-  async uploadExamen(
-    consultaId: string,
-    pacienteId: string,
-    file: any,
-    data: {
-      nombre: string;
-      resultados?: string;
-      fechaResultado?: string;
-      fase?: string;
-    },
-  ) {
-    await this.findConsultaOrFail(consultaId);
-
-    const uploadDir = path.join(process.cwd(), 'uploads', 'examenes');
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-
-    const ext = path.extname(file.originalname);
-    const filename = `${randomUUID()}${ext}`;
-    const filepath = path.join(uploadDir, filename);
-    fs.writeFileSync(filepath, file.buffer);
-
-    return this.prisma.examenComplementario.create({
-      data: {
-        pacienteId,
-        consultaId,
-        nombre: data.nombre,
-        resultado: data.resultados,
-        archivoUrl: `/uploads/examenes/${filename}`,
-        fase: data.fase,
-        tipo: 'EXAMEN',
-        fecha: data.fechaResultado ? new Date(data.fechaResultado) : new Date(),
-      },
-    });
-  }
-
-  // ── CIE-10 search (local data) ──
   async searchCIE10(query: string) {
     const cieData = this.getDiagnosticosCatalog('CIE10');
     const q = this.normalizarBusqueda(query);
@@ -1414,7 +1375,6 @@ export class HceService {
       .slice(0, 20);
   }
 
-  // ── Alergias ──
   async getAlergias(pacienteId: string) {
     return this.prisma.alergia.findMany({
       where: { pacienteId, activa: true },
@@ -1422,14 +1382,21 @@ export class HceService {
     });
   }
 
-  async addAlergia(pacienteId: string, dto: AddAlergiaDto) {
-    return this.prisma.alergia.create({
-      data: { pacienteId, ...dto },
+  async addAlergia(pacienteId: string, dto: AddAlergiaDto, userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const alergia = await tx.alergia.create({ data: { pacienteId, ...dto } });
+      await registrarCambioHce(tx, 'Alergia', alergia, userId);
+      return alergia;
     });
   }
 
-  async removeAlergia(id: string) {
-    await this.prisma.alergia.delete({ where: { id } });
+  async removeAlergia(id: string, userId: string, rol: string) {
+    const alergia = await this.prisma.alergia.findUniqueOrThrow({ where: { id }, select: { id: true, pacienteId: true } });
+    await assertPuedeVerPaciente(this.prisma, alergia.pacienteId, userId, rol);
+    await this.prisma.$transaction([
+      this.prisma.alergia.delete({ where: { id } }),
+      registrarCambioHce(this.prisma, 'Alergia', alergia, userId, 'ELIMINAR'),
+    ]);
   }
 
   // ── Hábitos ──
@@ -1505,19 +1472,15 @@ export class HceService {
     const paciente = await this.prisma.paciente.findUnique({ where: { id: pacienteId }, select: { id: true } });
     if (!paciente) throw new NotFoundException('Paciente no encontrado');
 
-    return this.prisma.antecedente.create({
-      data: {
-        pacienteId,
-        ambito: dto.ambito,
-        categoria: dto.categoria,
-        descripcion: dto.descripcion,
-        parentesco: dto.ambito === 'FAMILIAR' ? dto.parentesco : null,
-        observacion: dto.observacion,
-        fecha: dto.fecha ? new Date(dto.fecha) : undefined,
-        tipo: dto.ambito === 'FAMILIAR' ? 'FAMILIAR' : 'PERSONAL',
-        registradoPorId: userId,
-        activo: true,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const antecedente = await tx.antecedente.create({ data: {
+        pacienteId, ambito: dto.ambito, categoria: dto.categoria, descripcion: dto.descripcion,
+        parentesco: dto.ambito === 'FAMILIAR' ? dto.parentesco : null, observacion: dto.observacion,
+        fecha: dto.fecha ? new Date(dto.fecha) : undefined, tipo: dto.ambito === 'FAMILIAR' ? 'FAMILIAR' : 'PERSONAL',
+        registradoPorId: userId, activo: true,
+      } });
+      await registrarCambioHce(tx, 'Antecedente', antecedente, userId);
+      return antecedente;
     });
   }
 

@@ -17,7 +17,7 @@ const ALLOWED_ORIGINS = [
   ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://localhost:3001']),
 ].filter((value): value is string => !!value).map(getOrigin);
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const method = req.method.toUpperCase();
 
   if (SAFE_METHODS.includes(method)) {

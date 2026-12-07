@@ -24,6 +24,7 @@ import { ObservacionesDevolucionModal } from '@/components/hce/ObservacionesDevo
 import EvalNeuroconductualForm from '@/components/hce/EvalNeuroconductualForm';
 import EvalNeuropsicometricaForm from '@/components/hce/EvalNeuropsicometricaForm';
 import DiscusionDiagnosticaForm from '@/components/hce/DiscusionDiagnosticaForm';
+import { ExamenesConsulta, type ExamenConsulta } from '@/components/hce/ExamenesConsulta';
 import { HistorialDiscusionDiagnostica } from '@/components/hce/HistorialDiscusionDiagnostica';
 import PlanTratamientoForm from '@/components/hce/PlanTratamientoForm';
 import TratamientosPublicos from '@/components/hce/TratamientosPublicos';
@@ -110,8 +111,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const [indForm, setIndForm] = useState({ tipo: 'RECOMENDACION', descripcion: '' });
 
   // ── Documentos ──
-  const [documentos, setDocumentos] = useState<any[]>([]);
-  const [filasExamen, setFilasExamen] = useState<string[]>(['']);
+  const [documentos, setDocumentos] = useState<ExamenConsulta[]>([]);
   const [vacunas, setVacunas] = useState<any[]>([]);
   const [vacForm, setVacForm] = useState({ nombre: '', fecha: '', dosis: '', lote: '' });
   const [consentimientos, setConsentimientos] = useState<any[]>([]);
@@ -523,18 +523,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     setVacunas((prev) => [...prev, d].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))));
     setVacForm({ nombre: '', fecha: '', dosis: '', lote: '' });
     toast.success('Vacuna registrada');
-  });
-
-  const guardarExamenes = () => ejecutar('documentos', async () => {
-    if (!consultaId) return;
-    const nombres = filasExamen.map((f) => f.trim()).filter(Boolean);
-    if (nombres.length === 0) { toast.error('Escriba al menos un nombre de examen'); return; }
-    const agregados = await apiClient<typeof documentos>(`/hce/consulta/${consultaId}/examenes`, {
-      method: 'POST', body: JSON.stringify({ nombres }),
-    });
-    setDocumentos((prev) => [...prev, ...agregados]);
-    setFilasExamen(['']);
-    toast.success('Exámenes agregados');
   });
 
   const addSignos = () => ejecutar('signos', async () => {
@@ -1006,45 +994,9 @@ export default function AtencionView({ cita, onClose }: Props) {
             {/* ── EXÁMENES / DOCUMENTOS ── */}
             {true && (
             <Section orden={ord('examenes')} titulo={tituloModulo('examenes', 'Exámenes y Documentos Adjuntos')} defaultCollapsed={esOptometria} hidden={!modOn('examenes')}>
-              {documentos.length > 0 && (
-                <div className="hce-lista-texto divide-y divide-neutral-200">
-                  {documentos.map((doc: any) => (
-                    <div key={doc.id} className="min-w-0 break-words py-1.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-medium bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{doc.tipoDocumento || doc.tipo || 'LAB'}</span>
-                        <span className="text-sm font-medium">{doc.nombre}</span>
-                        {doc.resultado && <span className="text-xs text-gray-500">{doc.resultado}</span>}
-                        {doc.fecha && <span className="text-[10px] text-gray-400">{new Date(doc.fecha).toLocaleDateString('es-EC')}</span>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {editable && (
-                <div className="hce-lista-texto space-y-1.5">
-                  {filasExamen.map((valor, i) => (
-                    <div key={i} className="flex items-start gap-2">
-                      <span aria-hidden="true" className="w-6 shrink-0 pt-1.5 text-sm font-semibold text-primary-800">{String.fromCharCode(65 + i)})</span>
-                      <TextoInput
-                        value={valor}
-                        disabled={pendiente === 'documentos'}
-                        onChange={(e) => setFilasExamen((prev) => prev.map((v, j) => j === i ? e.target.value : v))}
-                        aria-label={`Examen ${String.fromCharCode(65 + i)}`} placeholder={`Examen ${i + 1}`} maxLength={500}
-                        className="min-w-0 flex-1"
-                      />
-                      {filasExamen.length > 1 && (
-                         <button type="button" disabled={pendiente === 'documentos'} onClick={() => setFilasExamen((prev) => prev.filter((_, j) => j !== i))} aria-label={`Quitar examen ${String.fromCharCode(65 + i)}`} className="grid min-h-9 min-w-9 place-items-center rounded text-neutral-600 hover:bg-neutral-100">
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  <div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={pendiente === 'documentos' || filasExamen.length >= 26} onClick={() => setFilasExamen((prev) => [...prev, ''])} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-neutral-50 disabled:opacity-50"><Plus size={14} /> Agregar fila</button>
-                     <button type="button" disabled={!!pendiente || !filasExamen.some((fila) => fila.trim())} onClick={guardarExamenes} className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50">Agregar exámenes</button>
-                  </div>
-                </div>
-              )}
+              <ExamenesConsulta key={consultaId} consultaId={consultaId} examenes={documentos} editable={editable}
+                ocupado={!!pendiente} onGuardar={(examen) => setDocumentos((prev) =>
+                  prev.some((item) => item.id === examen.id) ? prev : [...prev, examen])} />
             </Section>
             )}
 

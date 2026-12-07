@@ -1,9 +1,7 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, UseInterceptors, UploadedFile, BadRequestException, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Res, StreamableFile } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
-import { extname } from 'path';
 import { HceService } from './hce.service';
 import { HcePatientGuard } from './hce-patient.guard';
 import { HceConfigService } from './hce-config.service';
@@ -565,37 +563,6 @@ export class HceController {
     return this.hceService.getTratamientosPaciente(id);
   }
 
-  // ── Subir examen complementario ──
-  @Post('consulta/:id/examen')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  @ApiOperation({ summary: 'Subir examen', description: 'Sube un archivo de examen complementario a una consulta' })
-  @ApiResponse({ status: 201, description: 'Examen subido exitosamente' })
-  @UseInterceptors(FileInterceptor('archivo', {
-    limits: { fileSize: 25 * 1024 * 1024 },
-    fileFilter: (_req, file, cb) => {
-      const allowedExt = /\.(pdf|png|jpe?g|tiff?|dicom?)$/i;
-      const allowedMime = ['application/pdf', 'image/png', 'image/jpeg', 'image/tiff'];
-      const ok = allowedExt.test(extname(file.originalname)) && allowedMime.includes(file.mimetype);
-      cb(ok ? null : new BadRequestException('Tipo de archivo no permitido. Solo PDF, PNG, JPG, TIFF, DICOM.'), false);
-    },
-  }))
-  uploadExamen(
-    @Param('id') consultaId: string,
-    @Body('pacienteId') pacienteId: string,
-    @Body('nombre') nombre: string,
-    @Body('resultados') resultados: string,
-    @Body('fechaResultado') fechaResultado: string,
-    @Body('fase') fase: string,
-    @UploadedFile() file: any,
-  ) {
-    return this.hceService.uploadExamen(consultaId, pacienteId, file, {
-      nombre,
-      resultados,
-      fechaResultado,
-      fase,
-    });
-  }
-
   // ── CIE-10 Search (compatibilidad) ──
   @Get('cie10/search')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
@@ -874,14 +841,14 @@ export class HceController {
 
   @Post('paciente/:id/alergias')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addAlergia(@Param('id') id: string, @Body() dto: AddAlergiaDto) {
-    return this.hceService.addAlergia(id, dto);
+  addAlergia(@Param('id') id: string, @Body() dto: AddAlergiaDto, @CurrentUser('sub') userId: string) {
+    return this.hceService.addAlergia(id, dto, userId);
   }
 
   @Delete('alergia/:id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  removeAlergia(@Param('id') id: string) {
-    return this.hceService.removeAlergia(id);
+  removeAlergia(@Param('id') id: string, @CurrentUser('sub') userId: string, @CurrentUser('rol') rol: string) {
+    return this.hceService.removeAlergia(id, userId, rol);
   }
 
   // ── Hábitos ──

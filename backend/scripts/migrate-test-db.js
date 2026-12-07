@@ -1,9 +1,12 @@
 const { spawnSync } = require('child_process');
+const path = require('node:path');
 const { assertTestDatabaseUrl } = require('../test/assert-test-db.js');
 
 const url = assertTestDatabaseUrl(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL);
 
-const resultado = spawnSync('npx', ['prisma', 'migrate', 'deploy'], {
+const prismaCli = require.resolve('prisma/build/index.js');
+const resultado = spawnSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
+  cwd: path.resolve(__dirname, '..'),
   stdio: 'inherit',
   env: { ...process.env, DATABASE_URL: url },
 });

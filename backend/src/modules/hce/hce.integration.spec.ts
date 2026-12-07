@@ -7,14 +7,12 @@ import { verificarHttpHistorial } from './test/verificar-http-historial';
 import { verificarModulosFuncionales } from './test/verificar-modulos-funcionales';
 import { verificarEvaluacionEspecializada } from './test/verificar-evaluacion-especializada';
 import { verificarHistorialEnfermedad } from './test/verificar-historial-enfermedad';
-
+import { verificarExamenTrazabilidad } from './test/verificar-examen-trazabilidad';
 jest.setTimeout(30000);
-
 const PREFIJO = 'test-hce-acceso-';
 const ESPECIALIDAD = `${PREFIJO}medicina`;
 const SEDE = `${PREFIJO}central`;
 const CEDULA = `${PREFIJO}0999999999`;
-
 describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
   let prisma: PrismaService;
   let service: HceService;
@@ -280,6 +278,8 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('persiste un solo PDF y evento de auditoría al guardar en paralelo, con datos filtrados por rol', () =>
+    verificarExamenTrazabilidad(prisma, consultaId, pacienteId, espVinculado.usuarioId));
   it('un fallo del PDF cierra la consulta y marca el PDF pendiente sin duplicar la firma', async () => {
     jest.spyOn(service as any, 'generateConsultaPdf').mockRejectedValueOnce(new Error('PDF fallido'));
 

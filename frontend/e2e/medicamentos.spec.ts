@@ -31,11 +31,11 @@ async function verificarDisenoAdaptable(page: Page) {
   await page.getByRole('button', { name: 'Cerrar menú' }).click();
   await expect(page.locator('#navegacion-principal')).toBeHidden();
 
-  for (const width of [360, 768, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
-    for (const path of ['/admin', '/admin/citas', '/admin/pacientes']) {
-      await page.goto(path);
-      const table = page.getByRole('table').first();
+  for (const path of ['/admin', '/admin/pacientes', '/admin/citas']) {
+    await page.goto(path);
+    const table = page.getByRole('table').first();
+    for (const width of [360, 768, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
       await expect(table.getByRole('cell').first()).toBeVisible();
       await expect(table.locator('tbody tr').first()).toHaveCSS('display', width < 1280 ? 'grid' : 'table-row');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -46,7 +46,6 @@ async function verificarDisenoAdaptable(page: Page) {
   }
 
   await page.setViewportSize({ width: 360, height: 520 });
-  await page.goto('/admin/citas');
   await page.getByRole('button', { name: 'Nueva Cita', exact: true }).click();
   const wizard = page.getByRole('dialog', { name: 'Nueva Cita' });
   await expect(wizard.getByRole('button', { name: 'Siguiente' })).toBeInViewport();
@@ -56,7 +55,6 @@ async function verificarDisenoAdaptable(page: Page) {
   await expect(wizard).toBeHidden();
   if (original) await page.setViewportSize(original);
 }
-
 test('admisión gestiona el catálogo y el especialista escribe la cantidad de la receta', async ({ page, browser, datos }) => {
   test.setTimeout(120_000);
   await entrar(page, datos.admision, /\/admin$/);
@@ -119,7 +117,6 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
   await page.getByRole('button', { name: 'Guardar medicamento' }).click();
   const fila = page.getByRole('listitem').filter({ hasText: datos.nombreMedicamento });
   await expect(fila).toContainText('2 (dos)');
-
   const contexto = await browser.newContext();
   try {
     const especialista = await contexto.newPage();
@@ -170,14 +167,15 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
     });
     await test.step('los módulos funcionales aparecen una sola vez y conservan el registro', async () => {
       const ocupacion = especialista.getByRole('button', { name: /^\d+\. Historial ocupacional$/i });
+      const historialOcupacional = especialista.locator('section').filter({ has: ocupacion });
       await expect(ocupacion).toBeVisible();
       await ocupacion.click();
-      const historial = especialista.getByRole('textbox', { name: 'Historial ocupacional', exact: true });
-      const perfil = especialista.getByRole('textbox', { name: 'Perfil ocupacional', exact: true });
-      await historial.fill('Historial sintético');
-      await perfil.fill('Perfil sintético');
-      await especialista.getByRole('button', { name: 'Guardar historial ocupacional' }).click();
-      await expect(especialista.getByRole('button', { name: 'Editar historial ocupacional' })).toBeVisible();
+      await historialOcupacional.getByRole('button', { name: 'Agregar registro', exact: true }).click();
+      await historialOcupacional.getByRole('textbox', { name: 'Historial ocupacional', exact: true }).fill('Historial sintético');
+      await historialOcupacional.getByRole('textbox', { name: 'Perfil ocupacional', exact: true }).fill('Perfil sintético');
+      await historialOcupacional.getByRole('button', { name: 'Guardar registro', exact: true }).click();
+      const registro = historialOcupacional.locator('details').filter({ has: especialista.getByText(/^Registro 1 ·/) });
+      await expect(registro).toBeVisible();
       const actividad = especialista.getByRole('button', { name: /^\d+\. Actividad y funcionalidad$/i });
       await expect(actividad).toHaveCount(1);
       await actividad.click();
@@ -190,8 +188,9 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(especialista.getByText('Adulto', { exact: true })).toHaveCount(2);
       await especialista.reload();
       await ocupacion.click();
-      await expect(historial).toHaveValue('Historial sintético');
-      await expect(perfil).toHaveValue('Perfil sintético');
+      await registro.locator('summary').click();
+      await expect(registro.getByText('Historial sintético', { exact: true })).toBeVisible();
+      await expect(registro.getByText('Perfil sintético', { exact: true })).toBeVisible();
       await actividad.click();
       await expect(texto).toHaveValue('Nota funcional sintética');
     });
@@ -203,15 +202,15 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(enfermedad).toHaveValue('Cuadro previo de prueba');
       await expect(enfermedad).not.toBeEditable();
       const enfermedadSeccion = especialista.locator('section').filter({ has: enfermedad });
-      await expect(especialista.locator('section[data-orden] > h3 > button').filter({ hasText: /^[1-4]\./ }))
-        .toHaveText([/^1\. Examen Físico/, '2. Consulta y motivo de consulta', '3. Evaluación', '4. Enfermedad actual']);
+      await expect(especialista.locator('section[data-orden] > h3 > button').filter({ hasText: /^\d+\. (Evaluación|Enfermedad actual)/ }))
+        .toHaveText([/^\d+\. Evaluación$/, /^\d+\. Enfermedad actual$/]);
       await expect(condicion.getByRole('option', { name: 'Primera vez' })).toBeDisabled();
       const consulta = especialista.locator('section').filter({ has: tipo });
       await consulta.getByRole('button', { name: 'Editar', exact: true }).click();
       await tipo.selectOption('Llamada telefónica');
       await condicion.selectOption('Primera vez');
       await expect(condicion).toHaveValue('Primera vez');
-      await expect(evaluacion).toBeHidden();
+      await expect(evaluacion).toBeDisabled();
       await tipo.selectOption('Control');
       await expect(condicion).toHaveValue('Subsecuente');
       await enfermedadSeccion.getByRole('button', { name: 'Cambiar enfermedad actual', exact: true }).click();
@@ -238,29 +237,31 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(tipo).toBeDisabled();
     });
     await test.step('el examen físico se puede reabrir después de guardarlo', async () => {
+      const examenFisico = especialista.getByRole('button', { name: /^\d+\. Examen Físico$/i });
       const general = especialista.getByRole('combobox', { name: 'General', exact: true });
       const nota = especialista.getByRole('textbox', { name: 'Observación: General', exact: true });
-      await especialista.getByRole('navigation', { name: 'Accesos rápidos de atención' }).getByRole('button', { name: /Examen físico/ }).click();
+      await examenFisico.click();
       await general.selectOption('NORMAL');
       await nota.fill('Examen sintético');
-      await especialista.getByRole('button', { name: 'Guardar examen', exact: true }).click();
+      await especialista.locator('section').filter({ has: nota }).getByRole('button', { name: 'Guardar examen', exact: true }).click();
       const editar = especialista.getByRole('button', { name: 'Editar examen', exact: true });
       await especialista.reload();
-      await especialista.getByRole('navigation', { name: 'Accesos rápidos de atención' }).getByRole('button', { name: /Examen físico/ }).click();
+      await examenFisico.click();
       await expect(nota).toHaveValue('Examen sintético');
       await expect(nota).not.toBeEditable();
       await editar.click();
       await expect(nota).toBeEditable();
     });
-    await test.step('los exámenes escritos se agregan a la cita y reaparecen al recargar', async () => {
-      await especialista.getByPlaceholder('Examen 1', { exact: true }).fill('Examen de laboratorio sintético');
-      await especialista.getByRole('button', { name: 'Agregar exámenes', exact: true }).click();
-      const examen = especialista.getByText('Examen de laboratorio sintético', { exact: true });
-      await expect(examen).toBeVisible();
+    await test.step('el examen y sus resultados reaparecen al recargar', async () => {
+      const formulario = especialista.getByRole('form', { name: 'Registrar examen' });
+      await formulario.getByLabel(/Nombre del examen/).fill('Examen de laboratorio sintético');
+      await formulario.getByLabel(/^Resultados/).fill('Resultado sintético');
+      await formulario.getByRole('button', { name: 'Guardar examen', exact: true }).click();
+      await expect(especialista.getByText('Resultado sintético', { exact: true })).toBeVisible();
       await especialista.reload();
-      await expect(examen).toBeVisible();
+      await expect(especialista.getByRole('heading', { name: 'Examen de laboratorio sintético' })).toBeVisible();
     });
-    await especialista.getByRole('navigation', { name: 'Accesos rápidos de atención' }).getByRole('button', { name: /Receta/ }).click();
+    await especialista.getByRole('button', { name: /^\d+\. Receta$/ }).click();
     const selector = especialista.getByRole('button', { name: 'Buscar medicamento del catálogo' });
     const agregarReceta = especialista.getByRole('button', { name: 'Agregar Medicamento', exact: true });
     await expect(agregarReceta).toBeDisabled();
@@ -270,8 +271,7 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       return limites.left >= 0 && limites.right <= window.innerWidth;
     })).toBe(true);
     await especialista.setViewportSize({ width: 1280, height: 800 });
-    const gestion = especialista.getByText('Gestionar catálogo compartido de medicamentos');
-    await expect(gestion).toHaveCount(0);
+    await expect(especialista.getByText('Gestionar catálogo compartido de medicamentos')).toHaveCount(0);
     const { items } = await (await especialista.request.get(propios, { headers })).json();
     const item = items.find((item: { medicamento: string }) => item.medicamento === datos.nombreMedicamento);
     const { id, activo, version, cantidadLetras, ...medicamento } = item;

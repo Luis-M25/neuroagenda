@@ -4,6 +4,8 @@ import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqu
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreatePacienteDto, UpdatePacienteDto } from './dto/create-paciente.dto';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
+import { registrarCambioHce } from '../hce/trazabilidad-registro-hce';
+import type { Prisma } from '@prisma/client';
 
 const ALERGIA_CAT = 'ALERGIA';
 const ENFPREV_CAT = 'ENFERMEDAD_PREVIA';
@@ -41,60 +43,34 @@ export class PacientesService {
   }
 
   private async syncAntecedentes(
-    tx: any,
+    tx: Prisma.TransactionClient,
     pacienteId: string,
     alergias: string[] | undefined,
-    enfermedades: string[] | undefined,
+    enfermedades: string[] | undefined, usuarioId: string,
   ) {
     // No se eliminan registros clínicos previos: los que dejan de estar vigentes
     // se desactivan y los nuevos se agregan como filas independientes.
-    if (alergias !== undefined) {
+    const normalizar = (s: string) => s.trim().toLowerCase();
+    for (const { valores, categoria, tipo } of [
+      { valores: alergias, categoria: ALERGIA_CAT, tipo: 'ALERGIA' },
+      { valores: enfermedades, categoria: ENFPREV_CAT, tipo: 'ENFERMEDAD' },
+    ]) {
+      if (valores === undefined) continue;
       const existentes = await tx.antecedente.findMany({
-        where: { pacienteId, categoria: ALERGIA_CAT, activo: true },
+        where: { pacienteId, categoria, activo: true },
       });
-      const normalizar = (s: string) => s.trim().toLowerCase();
-      for (const descripcion of alergias) {
-        if (!existentes.some((e: any) => normalizar(e.descripcion) === normalizar(descripcion))) {
-          await tx.antecedente.create({
-            data: {
-              pacienteId,
-              tipo: 'ALERGIA',
-              descripcion,
-              categoria: ALERGIA_CAT,
-              ambito: 'PERSONAL',
-              activo: true,
-            },
+      for (const descripcion of valores) {
+        if (!existentes.some((e) => normalizar(e.descripcion) === normalizar(descripcion))) {
+          const registro = await tx.antecedente.create({
+            data: { pacienteId, tipo, descripcion, categoria, ambito: 'PERSONAL', activo: true, registradoPorId: usuarioId },
           });
+          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId);
         }
       }
       for (const anterior of existentes) {
-        if (!alergias.some((a) => normalizar(a) === normalizar(anterior.descripcion))) {
-          await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
-        }
-      }
-    }
-    if (enfermedades !== undefined) {
-      const existentes = await tx.antecedente.findMany({
-        where: { pacienteId, categoria: ENFPREV_CAT, activo: true },
-      });
-      const normalizar = (s: string) => s.trim().toLowerCase();
-      for (const descripcion of enfermedades) {
-        if (!existentes.some((e: any) => normalizar(e.descripcion) === normalizar(descripcion))) {
-          await tx.antecedente.create({
-            data: {
-              pacienteId,
-              tipo: 'ENFERMEDAD',
-              descripcion,
-              categoria: ENFPREV_CAT,
-              ambito: 'PERSONAL',
-              activo: true,
-            },
-          });
-        }
-      }
-      for (const anterior of existentes) {
-        if (!enfermedades.some((e) => normalizar(e) === normalizar(anterior.descripcion))) {
-          await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
+        if (!valores.some((valor) => normalizar(valor) === normalizar(anterior.descripcion))) {
+          const registro = await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
+          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId, 'ACTUALIZAR');
         }
       }
     }
@@ -161,7 +137,7 @@ export class PacientesService {
           laboralTelefono: dto.laboralTelefono,
         },
       });
-      await this.syncAntecedentes(tx, p.id, dto.alergias ?? [], dto.enfermedadesPreexistentes ?? []);
+      await this.syncAntecedentes(tx, p.id, dto.alergias ?? [], dto.enfermedadesPreexistentes ?? [], creadoPorId);
       return p;
     });
 
@@ -275,7 +251,7 @@ export class PacientesService {
       if (Object.keys(data).length > 0) {
         await tx.paciente.update({ where: { id }, data });
       }
-      await this.syncAntecedentes(tx, id, dto.alergias, dto.enfermedadesPreexistentes);
+      await this.syncAntecedentes(tx, id, dto.alergias, dto.enfermedadesPreexistentes, actualizadoPorId);
     });
 
     await this.auditoriaService.registrar({
