@@ -104,12 +104,17 @@ function Formulario({ registro, editable, guardar }: {
     );
   }
 
-  function perdidaVisual(campo: Campo, dispositivos?: Campo) {
+  function perdidaVisual(clave: string, dispositivos?: Campo) {
     const vocales = obtenerBloque(registro, 'vocales');
+    const registroPrevio = registro.datos[clave];
     return (
-      <div key={campo[0]} className="space-y-1">
-        {linea([campo[0], 'Historial de pérdida visual y/o auditiva'])}
-        <div className="space-y-1 border-l border-neutral-200 pl-3">
+      <SeccionHce key={clave} titulo="Historial de pérdida visual y/o auditiva" subseccion="h6">
+        <div className="space-y-2">
+          {registroPrevio?.trim() && (
+            <p className="whitespace-pre-wrap break-words text-sm text-neutral-700">
+              <span className="font-semibold">Registro previo:</span> {registroPrevio}
+            </p>
+          )}
           {dispositivos && linea(dispositivos)}
           {vocales && <SeccionHce titulo={vocales.titulo} subseccion="h6">
             {Object.entries(vocales.campos).map(([clave, etiqueta]) => {
@@ -128,7 +133,7 @@ function Formulario({ registro, editable, guardar }: {
             })}
           </SeccionHce>}
         </div>
-      </div>
+      </SeccionHce>
     );
   }
 
@@ -138,7 +143,7 @@ function Formulario({ registro, editable, guardar }: {
     return entradas.map((campo) => {
       const [clave] = campo;
       if (clave === 'estructuraDinamicaFamiliar' || clave === 'dispositivos') return null;
-      if (clave === 'perdidaVisualAuditiva') return perdidaVisual(campo, entradaDispositivos);
+      if (clave === 'perdidaVisualAuditiva') return perdidaVisual(clave, entradaDispositivos);
       if (clave === 'hitoMotorGrueso') return (
         <SeccionHce key={clave} titulo="Edad de alcance de logros referenciales" subseccion="h6">
           <fieldset aria-label="Edad de alcance de logros referenciales" className="space-y-1">
@@ -157,7 +162,7 @@ function Formulario({ registro, editable, guardar }: {
       <p className="text-sm text-neutral-600">
         {editable ? 'Puedes guardar y volver a editar el borrador. Aparecerá en Visualización al firmar la consulta.' : 'Esta consulta está en modo de solo lectura.'}
       </p>
-      <section aria-label={seccion.titulo} className="space-y-4">
+      <section aria-label={seccion.titulo} className="space-y-4 rounded-xl border border-primary-100 bg-primary-50/40 p-3 sm:p-4">
         <TituloAntecedentes titulo={seccion.titulo} />
         <fieldset disabled={guardando} className="min-w-0 space-y-3">
           {seccion.modulos.map((modulo) => {

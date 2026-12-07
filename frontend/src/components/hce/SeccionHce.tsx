@@ -27,13 +27,13 @@ export function SeccionHce({ titulo, children, defaultCollapsed, hidden, keepMou
 
   return (
     <section id={id} data-orden={subseccion ? undefined : (orden ?? 999)}
-      className={subseccion ? 'min-w-0 rounded-lg border border-neutral-200' : 'hce-seccion scroll-mt-24 shadow-sm'}
+      className={subseccion ? 'min-w-0 rounded-lg border border-primary-200/60 bg-white/60' : 'hce-seccion scroll-mt-24 shadow-sm'}
       style={{ order: orden ?? 0 }}>
       <Encabezado>
         <button type="button" aria-label={titulo} aria-expanded={!collapsed} aria-controls={panelId}
           onClick={() => { setAbiertaAlgunaVez(true); setCollapsed((prev) => !prev); }}
           className={cn('flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-700 sm:px-4',
-            subseccion ? 'min-h-10 rounded-lg bg-neutral-50 text-neutral-600 hover:bg-neutral-100' : 'min-h-12 rounded-xl text-neutral-900 hover:bg-primary-50/60',
+            subseccion ? 'min-h-10 rounded-lg bg-primary-100/60 text-primary-900 hover:bg-primary-100/80' : 'min-h-12 rounded-xl text-neutral-900 hover:bg-primary-50/60',
             encabezado === 'lectura' && 'border-l-4 border-neutral-500 bg-neutral-100 hover:bg-neutral-200',
             encabezado === 'escritura' && 'border-l-4 border-primary-600 bg-primary-100 hover:bg-primary-200')}>
           <span className="flex min-w-0 items-center gap-3">

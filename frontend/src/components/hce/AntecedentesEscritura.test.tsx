@@ -10,7 +10,10 @@ const bloque = (modulo: string, campos: Record<string, string>, titulo = modulo)
 });
 
 it('conserva el borrador entre pestañas y lo muestra en Visualización solo cuando la consulta está firmada', async () => {
-  const datos = { estructuraDinamicaFamiliar: 'Registro familiar anterior' };
+  const datos = {
+    estructuraDinamicaFamiliar: 'Registro familiar anterior',
+    perdidaVisualAuditiva: 'Nota histórica de prueba',
+  };
   const bloques = [
     bloque('medicos', { perdidaVisualAuditiva: 'Historial de pérdida visual y/o auditiva', dispositivos: 'Uso de dispositivos electrónicos' }, 'Antecedentes médicos personales'),
     bloque('vocales', { disfonia: 'Disfonía', antecedentesVocales: 'Otros antecedentes vocales' }, 'Antecedentes vocales'),
@@ -37,6 +40,13 @@ it('conserva el borrador entre pestañas y lo muestra en Visualización solo cua
   }
   const { rerender } = render(<Pantalla firmada={false} />);
   await screen.findByRole('textbox', { name: /uso de dispositivos electrónicos/i });
+  const historialVisual = screen.getByRole('button', { name: 'Historial de pérdida visual y/o auditiva' });
+  expect(screen.queryByRole('textbox', { name: /historial de pérdida visual/i })).not.toBeInTheDocument();
+  expect(screen.getByText('Nota histórica de prueba')).toBeVisible();
+  fireEvent.click(historialVisual);
+  expect(historialVisual).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('textbox', { name: /uso de dispositivos electrónicos/i })).not.toBeInTheDocument();
+  fireEvent.click(historialVisual);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Disfonía' }));
   fireEvent.change(screen.getByRole('textbox', { name: /detalle de disfonía/i }), { target: { value: 'Detalle de prueba' } });
   const medicos = screen.getByRole('button', { name: 'Antecedentes médicos personales' });
