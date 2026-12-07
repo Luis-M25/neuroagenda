@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { TextoArea } from '@/components/forms/CampoConContador';
 import { apiClient } from '@/lib/api/client';
 import { SeccionHce } from './SeccionHce';
-import { SeccionesAntecedentes, TituloAntecedentes, seccionesAntecedentes, type BloqueAntecedentes } from './SeccionesAntecedentes';
+import { PanelAntecedentes, SeccionesAntecedentes, seccionesAntecedentes, type BloqueAntecedentes } from './SeccionesAntecedentes';
 
 type Datos = Record<string, string>;
 type Bloque = BloqueAntecedentes;
@@ -162,8 +162,7 @@ function Formulario({ registro, editable, guardar }: {
       <p className="text-sm text-neutral-600">
         {editable ? 'Puedes guardar y volver a editar el borrador. Aparecerá en Visualización al firmar la consulta.' : 'Esta consulta está en modo de solo lectura.'}
       </p>
-      <section aria-label={seccion.titulo} className="space-y-4 rounded-xl border border-primary-100 bg-primary-50/40 p-3 sm:p-4">
-        <TituloAntecedentes titulo={seccion.titulo} />
+      <PanelAntecedentes titulo={seccion.titulo}>
         <fieldset disabled={guardando} className="min-w-0 space-y-3">
           {seccion.modulos.map((modulo) => {
             const bloque = obtenerBloque(registro, modulo);
@@ -176,7 +175,7 @@ function Formulario({ registro, editable, guardar }: {
           })}
           {editable && <Button type="button" onClick={enviar} disabled={!hayCambios || guardando} loading={guardando}>Guardar antecedentes</Button>}
         </fieldset>
-      </section>
+      </PanelAntecedentes>
     </div>
   );
 }

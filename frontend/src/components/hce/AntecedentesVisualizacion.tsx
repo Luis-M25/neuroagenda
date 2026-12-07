@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { apiClient } from '@/lib/api/client';
 import { formatDate } from '@/lib/utils';
-import { SeccionesAntecedentes, TituloAntecedentes, seccionesAntecedentes, type BloqueAntecedentes } from './SeccionesAntecedentes';
+import { PanelAntecedentes, SeccionesAntecedentes, seccionesAntecedentes, type BloqueAntecedentes } from './SeccionesAntecedentes';
 
 type Publicados = {
   bloques: BloqueAntecedentes[];
@@ -41,13 +41,12 @@ function AntecedentesFirmados({ bloques, firmados }: Publicados) {
   return (
     <div className="space-y-4">
       <SeccionesAntecedentes etiqueta="Secciones de antecedentes publicados" indice={indice} seleccionar={setIndice} />
-      <section aria-label={titulo} className="space-y-4">
-        <TituloAntecedentes titulo={titulo} />
+      <PanelAntecedentes titulo={titulo}>
         {!grupos.length && <p className="text-sm text-neutral-600">No hay antecedentes publicados en esta sección.</p>}
         {grupos.map((grupo) => (
-          <div key={grupo.modulo}>
-            {ids.length > 1 && <h5 className="mb-1 text-sm font-medium text-neutral-600">{grupo.titulo}</h5>}
-            <dl className="divide-y divide-neutral-100 text-sm">
+          <div key={grupo.modulo} className="min-w-0 overflow-hidden rounded-lg border border-primary-200/60 bg-white/60">
+            {ids.length > 1 && <h5 className="bg-primary-100/60 px-3 py-2 text-sm font-medium text-primary-900 sm:px-4">{grupo.titulo}</h5>}
+            <dl className="divide-y divide-neutral-100 px-3 text-sm sm:px-4">
               {grupo.campos.map(([clave, etiqueta]) => (
                 <div key={clave} className="py-2">
                   <dt className="text-base font-semibold text-neutral-900">{etiqueta}:</dt>
@@ -67,7 +66,7 @@ function AntecedentesFirmados({ bloques, firmados }: Publicados) {
             </dl>
           </div>
         ))}
-      </section>
+      </PanelAntecedentes>
     </div>
   );
 }

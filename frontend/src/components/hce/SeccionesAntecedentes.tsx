@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
 
 export type BloqueAntecedentes = { modulo: string; titulo: string; campos: Record<string, string> };
 
@@ -9,8 +10,13 @@ export const seccionesAntecedentes = [
   { titulo: 'Historia Familiar', modulos: ['familiar'] },
 ];
 
-export function TituloAntecedentes({ titulo }: { titulo: string }) {
-  return <h4 className="font-semibold text-neutral-900">{titulo}</h4>;
+export function PanelAntecedentes({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section aria-label={titulo} className="space-y-4 rounded-xl border border-primary-100 bg-primary-50/40 p-3 sm:p-4">
+      <h4 className="font-semibold text-neutral-900">{titulo}</h4>
+      {children}
+    </section>
+  );
 }
 
 export function SeccionesAntecedentes({ etiqueta, indice, seleccionar }: {
