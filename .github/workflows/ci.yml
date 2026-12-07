@@ -1,0 +1,76 @@
+name: CI NeuroAgenda
+
+on:
+  push:
+    branches: [fix/mvp-cierre]
+  pull_request:
+    branches: [fix/mvp-cierre]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: neuroagenda_ci
+          POSTGRES_PASSWORD: neuroagenda_ci
+          POSTGRES_DB: neuroagenda_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U neuroagenda_ci -d neuroagenda_ci_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      TEST_DATABASE_URL: postgresql://neuroagenda_ci:neuroagenda_ci@127.0.0.1:5432/neuroagenda_ci_test
+      HCE_EXAMENES_BUCKET_DIR: ${{ runner.temp }}/hce-examenes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.1
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Instalar dependencias y generar Prisma
+        run: |
+          npm ci --prefix backend --no-audit
+          npm ci --prefix frontend --no-audit
+          npm run prisma:generate --prefix backend
+      - name: Verificar compilaciones y pruebas unitarias
+        run: |
+          npm run check:file-lines
+          npm run typecheck --prefix backend
+          npm run build --prefix backend
+          npm test --prefix backend -- --runInBand
+          npm run lint --prefix frontend -- --quiet
+          npm run build --prefix frontend
+          npm test --prefix frontend -- --runInBand --silent
+      - name: Verificar migraciones y pruebas de integración
+        working-directory: backend
+        run: |
+          npm run prisma:migrate:test
+          npm run test:integration
+      - name: Verificar flujos de navegador
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Bloquear dependencias de producción con avisos críticos
+        run: |
+          npm audit --prefix backend --omit=dev --audit-level=critical
+          npm audit --prefix frontend --omit=dev --audit-level=critical
