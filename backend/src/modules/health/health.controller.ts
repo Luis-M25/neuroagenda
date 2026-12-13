@@ -1,7 +1,19 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
-import { accessSync, constants } from 'node:fs';
+import { constants } from 'node:fs';
+import { access, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PrismaService } from '../../common/prisma.service';
+import { depositoExamenesHce } from '../../common/utils/deposito-hce';
+
+async function directorioDisponible(ruta: string) {
+  try {
+    if (!(await stat(ruta)).isDirectory()) return false;
+    await access(ruta, constants.R_OK | constants.W_OK | constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 @Controller('health')
 export class HealthController {
@@ -23,23 +35,13 @@ export class HealthController {
    */
   @Get('ready')
   async ready() {
-    const checks = { database: false, uploads: false };
-
-    try {
-      await this.prisma.$queryRaw`SELECT 1`;
-      checks.database = true;
-    } catch {
-      checks.database = false;
-    }
-
-    try {
-      accessSync(join(process.cwd(), 'uploads'), constants.W_OK);
-      checks.uploads = true;
-    } catch {
-      checks.uploads = false;
-    }
-
-    if (!checks.database || !checks.uploads) {
+    const [database, uploads, examenes] = await Promise.all([
+      this.prisma.$queryRaw`SELECT 1`.then(() => true, () => false),
+      directorioDisponible(join(process.cwd(), 'uploads')),
+      directorioDisponible(depositoExamenesHce()),
+    ]);
+    const checks = { database, uploads, examenes };
+    if (!database || !uploads || !examenes) {
       throw new ServiceUnavailableException({
         status: 'error',
         checks,
