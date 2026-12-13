@@ -105,7 +105,7 @@ describe('PacientesService', () => {
       expect(mockPrisma.cita.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            estado: { in: ['PENDIENTE', 'CONFIRMADA'] },
+            estado: { in: ['PENDIENTE', 'CONFIRMADA', 'EN_ESPERA'] },
           }),
         }),
       );
@@ -123,6 +123,7 @@ describe('PacientesService', () => {
           accion: 'CANCELAR_PROTOCOLO',
           entidad: 'Paciente',
         }),
+        mockPrisma,
       );
 
       expect(result).toEqual({

@@ -5,6 +5,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreatePacienteDto, UpdatePacienteDto } from './dto/create-paciente.dto';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
 import { registrarCambioHce } from '../hce/trazabilidad-registro-hce';
+import { cancelarProtocoloPorInasistencias } from './protocolo-cancelacion.service';
 import type { Prisma } from '@prisma/client';
 
 const ALERGIA_CAT = 'ALERGIA';
@@ -404,45 +405,6 @@ export class PacientesService {
   }
 
   async cancelarProtocolo(pacienteId: string, especialidad: string, motivo: string, userId: string) {
-    const inasistencia = await this.prisma.inasistenciaPorEspecialidad.findUnique({
-      where: { pacienteId_especialidad: { pacienteId, especialidad } },
-    });
-    if (!inasistencia) {
-      throw new NotFoundException(`No se encontró un registro de inasistencias para el paciente ${pacienteId} en la especialidad ${especialidad}`);
-    }
-
-    const hoy = new Date();
-    const citasActualizadas = await this.prisma.cita.updateMany({
-      where: {
-        pacienteId,
-        especialidad,
-        estado: { in: ['PENDIENTE', 'CONFIRMADA'] },
-        fecha: { gte: hoy },
-      },
-      data: { estado: 'CANCELADA' },
-    });
-
-    await this.prisma.inasistenciaPorEspecialidad.update({
-      where: { id: inasistencia.id },
-      data: {
-        contador: 0,
-        ultimaNotificacionSeveridad: 'PROTOCOLO_CANCELADO',
-      },
-    });
-
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'CANCELAR_PROTOCOLO',
-      entidad: 'Paciente',
-      entidadId: pacienteId,
-      motivo,
-    });
-
-    return {
-      ok: true,
-      especialidad,
-      citasCanceladas: citasActualizadas.count,
-      message: `Protocolo cancelado: se cancelaron ${citasActualizadas.count} citas futuras del paciente en la especialidad ${especialidad}.`,
-    };
+    return cancelarProtocoloPorInasistencias(this.prisma, this.auditoriaService, pacienteId, especialidad, motivo, userId);
   }
 }

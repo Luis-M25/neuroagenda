@@ -42,6 +42,7 @@ describe('HceService', () => {
       },
       firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
       diagnostico: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
+      especialista: { findUnique: jest.fn() },
       $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
 
@@ -158,6 +159,36 @@ describe('HceService', () => {
       await expect(
         service.addDiagnostico('consulta-1', { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('solo el especialista titular puede agregar diagnosticos', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
+      mockPrisma.especialista.findUnique.mockResolvedValue({ id: 'esp-2' });
+
+      await expect(
+        service.addDiagnostico(
+          'consulta-1',
+          { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' },
+          'otro-usuario',
+          'ESPECIALISTA',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.diagnostico.create).not.toHaveBeenCalled();
+    });
+
+    it('permite al titular agregar diagnosticos', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
+      mockPrisma.especialista.findUnique.mockResolvedValue({ id: 'esp-1' });
+      mockPrisma.diagnostico.create.mockResolvedValue({ id: 'diag-1' });
+
+      await service.addDiagnostico(
+        'consulta-1',
+        { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' },
+        'user-1',
+        'ESPECIALISTA',
+      );
+
+      expect(mockPrisma.diagnostico.create).toHaveBeenCalled();
     });
   });
 

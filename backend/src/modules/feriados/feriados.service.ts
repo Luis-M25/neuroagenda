@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { parseEcDate } from '../../common/utils/date-ec.utils';
 import { CreateFeriadoDto } from './dto/create-feriado.dto';
 
 @Injectable()
@@ -19,7 +20,7 @@ export class FeriadosService {
   async create(dto: CreateFeriadoDto, usuarioId: string) {
     const feriado = await this.prisma.feriado.create({
       data: {
-        fecha: new Date(dto.fecha),
+        fecha: parseEcDate(dto.fecha.slice(0, 10)),
         nombre: dto.nombre,
         activo: dto.activo ?? true,
       },
@@ -41,7 +42,7 @@ export class FeriadosService {
     if (!feriado) throw new NotFoundException('Feriado no encontrado');
 
     const data: any = {};
-    if (dto.fecha) data.fecha = new Date(dto.fecha);
+    if (dto.fecha) data.fecha = parseEcDate(dto.fecha.slice(0, 10));
     if (dto.nombre !== undefined) data.nombre = dto.nombre;
     if (dto.activo !== undefined) data.activo = dto.activo;
 

@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../../common/prisma.service';
 import type { AuditoriaService } from '../auditoria/auditoria.service';
 import { CalendarioService } from './calendario.service';
@@ -43,5 +43,46 @@ describe('Visibilidad de eventos del calendario', () => {
     expect(admision).toMatchObject({ start: `${inicio}T09:00:00`, extendedProps: { pacienteTelefono: '0000000000' } });
     const [porteria] = await calendario.getEventos(inicio, fin, undefined, 'portero', 'PORTERO');
     expect(porteria.extendedProps).not.toHaveProperty('pacienteTelefono');
+  });
+});
+
+describe('Bloqueo de días del calendario', () => {
+  const diaBloqueado = { findUnique: jest.fn(), upsert: jest.fn() };
+  const cita = { findMany: jest.fn(), updateMany: jest.fn() };
+  const prisma: {
+    diaBloqueado: { findUnique: jest.Mock; upsert: jest.Mock };
+    cita: { findMany: jest.Mock; updateMany: jest.Mock };
+    $transaction: jest.Mock;
+  } = {
+    diaBloqueado,
+    cita,
+    $transaction: jest.fn(),
+  };
+  const auditoria = { registrar: jest.fn() };
+  const service = new CalendarioService(prisma as unknown as PrismaService, auditoria as unknown as AuditoriaService);
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    prisma.$transaction.mockImplementation((fn: any) => fn(prisma));
+    diaBloqueado.findUnique.mockResolvedValue(null);
+    cita.findMany.mockResolvedValue([]);
+    diaBloqueado.upsert.mockImplementation(({ create }: any) => ({ id: 'bloqueo-1', ...create }));
+  });
+
+  it('guarda el día seleccionado al inicio del día de Ecuador', async () => {
+    await service.bloquearDia({ fecha: '2099-12-10', motivo: 'Mantenimiento' }, 'usuario');
+
+    expect(diaBloqueado.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { fecha: new Date('2099-12-10T05:00:00.000Z') },
+      create: { fecha: new Date('2099-12-10T05:00:00.000Z'), motivo: 'Mantenimiento' },
+    }));
+  });
+
+  it('rechaza fechas pasadas e inválidas sin escribir el bloqueo', async () => {
+    await expect(service.bloquearDia({ fecha: '2000-01-01', motivo: 'Pasado' }, 'usuario'))
+      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.bloquearDia({ fecha: '2099-02-31', motivo: 'Inválida' }, 'usuario'))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(diaBloqueado.upsert).not.toHaveBeenCalled();
   });
 });

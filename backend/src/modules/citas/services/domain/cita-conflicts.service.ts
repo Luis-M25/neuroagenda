@@ -22,8 +22,17 @@ export class CitaConflictsService {
     const [y, m, d] = fecha.split('-').map(Number);
     const fechaDate = parseEcDate(fecha);
 
+    const fechas = [fechaDate, new Date(`${fecha}T00:00:00Z`)];
+    const [dia, feriado] = await Promise.all([
+      prismaTx.diaBloqueado.findFirst({ where: { fecha: { in: fechas }, activo: true } }),
+      prismaTx.feriado.findFirst({ where: { fecha: { in: fechas }, activo: true } }),
+    ]);
+    if (dia) throw new BadRequestException(`El día ${fecha} está bloqueado: ${dia.motivo}`);
+    if (feriado) throw new BadRequestException(`El día ${fecha} es feriado: ${feriado.nombre}`);
+
     const bloqueos = await prismaTx.bloqueoGrupal.findMany({
       where: {
+        activo: true,
         fechaInicio: { lte: fechaDate },
         AND: [
           { OR: [{ fechaFin: { gte: fechaDate } }, { fechaFin: null }] },

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { citasApi, especialistasApi, pacientesApi } from '@/lib/api-client';
 import { cn, getEstadoCitaColor, formatDate, ESTADOS_CITA } from '@/lib/utils';
@@ -16,9 +16,11 @@ import { usePacienteSearch } from '../hooks/usePacienteSearch';
 import { usePacienteQuick } from '../hooks/usePacienteQuick';
 import { useCitaDetail } from '../hooks/useCitaDetail';
 import { useCitaCancel } from '../hooks/useCitaCancel';
+import { useCitasPaginadas } from './hooks/useCitasPaginadas';
 
 import AppointmentFilters from './components/AppointmentFilters';
 import AppointmentTable from './components/AppointmentTable/AppointmentTable';
+import { CitasPagination } from './components/CitasPagination';
 import { WizardModal } from './components/WizardModal';
 import { ModificarCitaModal } from './components/ModificarCitaModal';
 import { PageSkeleton } from '@/components/ui/skeleton';
@@ -29,10 +31,8 @@ import { limiteIdentificacion } from '@/components/forms/limites-texto';
 
 export default function CitasPage() {
   const searchParams = useSearchParams();
-  const [citas, setCitas] = useState<any[]>([]);
   const [especialistas, setEspecialistas] = useState<any[]>([]);
   const [especialidades, setEspecialidades] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const calcEdadCita = (fechaNac?: string) => {
     if (!fechaNac) return '-';
@@ -87,33 +87,23 @@ export default function CitasPage() {
     }
   }, [wizard.pacienteId]);
 
-  const loadCitas = useCallback(() => {
-    const params: Record<string, string> = {};
-    if (filtroFechaInicio) params.fechaInicio = filtroFechaInicio;
-    if (filtroFechaFin) params.fechaFin = filtroFechaFin;
-    if (filtroEspecialidad) params.especialidad = filtroEspecialidad;
-    if (filtroEspecialista) params.especialistaId = filtroEspecialista;
-    if (filtroEstado) params.estado = filtroEstado;
-    if (filtroPaciente.trim()) params.searchPaciente = filtroPaciente.trim();
-    citasApi.getAll(params).then(setCitas).catch((e) => toast.error(e.message));
-  }, [filtroFechaInicio, filtroFechaFin, filtroEspecialidad, filtroEspecialista, filtroEstado, filtroPaciente]);
+  const { citas, loading, pagina, totalPaginas, totalCitas, cargarPagina, loadCitas } = useCitasPaginadas({
+    fechaInicio: filtroFechaInicio,
+    fechaFin: filtroFechaFin,
+    especialidad: filtroEspecialidad,
+    especialistaId: filtroEspecialista,
+    estado: filtroEstado,
+    searchPaciente: filtroPaciente,
+  });
 
   useEffect(() => {
-    const params: Record<string, string> = {};
-    if (filtroFechaInicio) params.fechaInicio = filtroFechaInicio;
-    if (filtroFechaFin) params.fechaFin = filtroFechaFin;
-    if (filtroEspecialidad) params.especialidad = filtroEspecialidad;
-    if (filtroEspecialista) params.especialistaId = filtroEspecialista;
-    if (filtroEstado) params.estado = filtroEstado;
-    if (filtroPaciente.trim()) params.searchPaciente = filtroPaciente.trim();
-    Promise.all([
-      citasApi.getAll(params),
-      especialistasApi.getAll({ activo: true }),
-      especialistasApi.getEspecialidades(),
-    ]).then(([c, esp, espcs]) => {
-      setCitas(c); setEspecialistas(esp); setEspecialidades(espcs);
-    }).catch((e) => toast.error(e.message)).finally(() => setLoading(false));
-  }, [filtroFechaInicio, filtroFechaFin, filtroEspecialidad, filtroEspecialista, filtroEstado, filtroPaciente]);
+    especialistasApi.getAll({ activo: true })
+      .then(setEspecialistas)
+      .catch((e) => toast.error(e.message));
+    especialistasApi.getEspecialidades()
+      .then(setEspecialidades)
+      .catch((e) => toast.error(e.message));
+  }, []);
 
   const openWizard = () => {
     if (!requirePermission('crearCita')) return;
@@ -145,12 +135,11 @@ export default function CitasPage() {
           if (val) { const esp = especialistas.find(es => es.especialista?.id === val); if (esp?.especialista?.especialidad) setFiltroEspecialidad(esp.especialista.especialidad); }
           else setFiltroEspecialidad('');
         }}
-        onEstadoChange={setFiltroEstado} onPacienteChange={setFiltroPaciente} onFiltrar={loadCitas}
+        onEstadoChange={setFiltroEstado} onPacienteChange={setFiltroPaciente} onFiltrar={() => cargarPagina(1)}
         onLimpiar={() => {
           setFiltroFechaInicio(''); setFiltroFechaFin('');
           setFiltroEspecialidad(''); setFiltroEspecialista('');
           setFiltroEstado(''); setFiltroPaciente('');
-          citasApi.getAll({}).then(setCitas).catch((e) => toast.error(e.message));
         }}
       />
 
@@ -163,6 +152,8 @@ export default function CitasPage() {
         onOpenCancel={(c) => citaCancel.openCancel(c)}
         onReload={loadCitas}
       />
+
+      <CitasPagination total={totalCitas} pagina={pagina} totalPaginas={totalPaginas} onCambiar={cargarPagina} />
 
       {/* --- Modals (keep inline for now to avoid massive refactor) --- */}
 

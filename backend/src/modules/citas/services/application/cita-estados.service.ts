@@ -4,6 +4,11 @@ import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { NotificationDispatcher } from '../../../notificaciones/dispatcher/notification-dispatcher.service';
 import { NotificacionesService, TIPO_NOTIFICACION } from '../../../notificaciones/notificaciones.service';
 import { UpdateCitaEstadoDto } from '../../dto/actions.dto';
+import { fechaHoyEc } from '../../../../common/utils/date-ec.utils';
+import { transaccionAgenda } from '../domain/cita-transaction';
+import { LIMITE_INASISTENCIAS } from '../domain/inasistencias';
+import { citaOperativa } from '../../citas-acceso';
+import type { Prisma } from '@prisma/client';
 
 @Injectable()
 export class CitaEstadosService {
@@ -16,28 +21,37 @@ export class CitaEstadosService {
     private notificacionesService: NotificacionesService,
   ) {}
 
-  async updateEstado(id: string, dto: UpdateCitaEstadoDto, userId: string, userRol: string) {
-    const cita = await this.prisma.cita.findUnique({
+  async updateEstado(id: string, dto: UpdateCitaEstadoDto, userId: string, userRol: string, permisos: string[] = []) {
+    const { actualizada, falta } = await transaccionAgenda(this.prisma, async tx => {
+      const cita = await tx.cita.findUnique({
       where: { id },
       include: {
-        paciente: true,
-        especialista: { include: { usuario: true } },
-        citaOriginal: true,
-        citaReagendada: true,
-        modificadaPor: { select: { email: true } },
-        modificaciones: {
-          orderBy: { createdAt: 'desc' },
-          include: { modificadaPor: { select: { email: true } } },
-        },
-        citasDerivadas: {
-          orderBy: { fecha: 'asc' },
-          include: {
-            paciente: { select: { id: true, nombres: true, apellidos: true } },
-          },
-        },
+        paciente: { select: { nombres: true, apellidos: true } },
+        especialista: { select: { usuarioId: true } },
       },
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');
+    if (userRol === 'ESPECIALISTA') {
+      if (cita.especialista.usuarioId !== userId || !['EN_ATENCION', 'ATENDIDA'].includes(dto.estado)) {
+        throw new ForbiddenException('Solo puedes atender tus propias citas');
+      }
+      if (dto.estado === 'EN_ATENCION' && cita.fecha.toISOString().slice(0, 10) !== fechaHoyEc()) {
+        throw new BadRequestException('Solo puedes iniciar citas del día actual');
+      }
+    } else if (['PORTERO', 'ENFERMERO'].includes(userRol)) {
+      if (dto.estado !== 'EN_ESPERA' || cita.fecha.toISOString().slice(0, 10) !== fechaHoyEc() ||
+          !['PENDIENTE', 'CONFIRMADA'].includes(cita.estado) || dto.notaEspecialista !== undefined) {
+        throw new ForbiddenException('Solo puedes marcar en espera citas de hoy');
+      }
+    } else if (!['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'].includes(userRol)) {
+      throw new ForbiddenException('Sin permiso para cambiar el estado');
+    } else if (userRol === 'ADMISION') {
+      const permiso = { CANCELADA: 'cancelar_cita', NO_ASISTIO: 'marcar_no_asistio', REAGENDADA: 'reagendar_cita' }[dto.estado] ?? 'editar_cita';
+      if (!permisos.includes(permiso)) throw new ForbiddenException('Sin permiso para este cambio');
+    }
+    if (dto.notaEspecialista !== undefined && userRol !== 'ESPECIALISTA') {
+      throw new ForbiddenException('Solo el especialista puede escribir la nota');
+    }
 
     const transicionesValidas: Record<string, string[]> = {
       PENDIENTE: ['CONFIRMADA', 'EN_ESPERA', 'EN_ATENCION', 'CANCELADA', 'NO_ASISTIO', 'REAGENDADA'],
@@ -56,7 +70,7 @@ export class CitaEstadosService {
     }
 
     if (dto.estado === 'ATENDIDA') {
-      const consultaHCE = await this.prisma.consultaHCE.findFirst({
+      const consultaHCE = await tx.consultaHCE.findFirst({
         where: { citaId: id },
       });
       if (!consultaHCE || !consultaHCE.motivoConsulta?.trim()) {
@@ -67,21 +81,7 @@ export class CitaEstadosService {
       }
     }
 
-    if (userRol === 'PORTERO' && dto.estado !== 'EN_ESPERA') {
-      throw new ForbiddenException('El portero solo puede marcar en espera');
-    }
-
-    if (dto.estado === 'EN_ESPERA' && userRol === 'PORTERO') {
-      if (cita.estado === 'CANCELADA') {
-        throw new BadRequestException('No se puede marcar en espera una cita cancelada');
-      }
-    }
-
-    if (userRol === 'PORTERO' && dto.estado === 'EN_ESPERA' && cita.estado !== 'CONFIRMADA' && cita.estado !== 'PENDIENTE') {
-      throw new BadRequestException('Solo se puede marcar en espera citas pendientes o confirmadas');
-    }
-
-    if (dto.estado === 'NO_ASISTIO' && !['ADMISION_PRINCIPAL', 'ADMISION'].includes(userRol as any)) {
+    if (dto.estado === 'NO_ASISTIO' && !['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'].includes(userRol)) {
       throw new ForbiddenException('Solo admision puede marcar no asistio');
     }
 
@@ -98,13 +98,10 @@ export class CitaEstadosService {
       updateData.fechaCancelacion = new Date();
     }
 
-    const citaActualizada = await this.prisma.cita.update({
-      where: { id },
+    const citaActualizada = await tx.cita.update({
+      where: { id, estado: cita.estado },
       data: updateData,
-      include: {
-        paciente: { select: { id: true, nombres: true, apellidos: true, telefono: true } },
-        especialista: { select: { id: true, nombres: true, apellidos: true, especialidad: true } },
-      },
+      select: citaOperativa,
     });
 
     await this.auditoriaService.registrar({
@@ -113,22 +110,17 @@ export class CitaEstadosService {
       entidad: 'Cita',
       entidadId: id,
       detalle: { estadoAnterior: cita.estado, nuevoEstado: dto.estado, motivoCancelacion: dto.motivoCancelacion },
+    }, tx);
+    const falta = dto.estado === 'NO_ASISTIO' ? await this.registrarInasistencia(tx, cita) : null;
+    return { actualizada: citaActualizada, falta };
     });
-
-    if (dto.estado === 'NO_ASISTIO') {
-      await this.registrarInasistencia(cita);
-    }
-
-    return citaActualizada;
+    if (falta) await this.notificarInasistencia(falta);
+    return actualizada;
   }
 
   async liberarHorario(id: string, userId: string) {
     const cita = await this.prisma.cita.findUnique({
       where: { id },
-      include: {
-        paciente: true,
-        especialista: { include: { usuario: true } },
-      },
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');
     if (cita.estado !== 'CANCELADA') {
@@ -154,8 +146,10 @@ export class CitaEstadosService {
     return citaActualizada;
   }
 
-  private async registrarInasistencia(cita: any) {
-    const inasistencia = await this.prisma.inasistenciaPorEspecialidad.upsert({
+  private async registrarInasistencia(tx: Prisma.TransactionClient, cita: {
+    pacienteId: string; especialidad: string; paciente: { nombres: string; apellidos: string }; especialista: { usuarioId: string };
+  }) {
+    const inasistencia = await tx.inasistenciaPorEspecialidad.upsert({
       where: {
         pacienteId_especialidad: {
           pacienteId: cita.pacienteId,
@@ -180,43 +174,33 @@ export class CitaEstadosService {
       : inasistencia.contador <= 5 ? 'ALTA'
       : 'CRITICA';
 
-    await this.prisma.inasistenciaPorEspecialidad.update({
+    await tx.inasistenciaPorEspecialidad.update({
       where: { id: inasistencia.id },
       data: { ultimaNotificacionSeveridad: severidad as any },
     });
 
-    try {
-      const pacienteNombre = cita.paciente?.nombres && cita.paciente?.apellidos
-        ? `${cita.paciente.nombres} ${cita.paciente.apellidos}`
-        : 'Paciente';
-      await this.notificationDispatcher.dispatchInasistencia('admin@sistema.com', {
-        paciente: pacienteNombre,
-        especialidad: cita.especialidad,
-        contador: inasistencia.contador,
-        severidad,
-      });
+    return { paciente: `${cita.paciente.nombres} ${cita.paciente.apellidos}`, pacienteId: cita.pacienteId,
+      especialista: cita.especialista.usuarioId, especialidad: cita.especialidad, contador: inasistencia.contador, severidad };
+  }
 
-      // Notificación persistente al admin por la inasistencia (NO_ASISTIO marcado)
-      await this.notificacionesService.crearParaAdmision({
-        tipo: TIPO_NOTIFICACION.INASISTENCIA_CRITICA,
-        titulo: 'Cita marcada como no asistió',
-        mensaje: `${pacienteNombre} no asistió a su cita de ${cita.especialidad} (${cita.horaInicio}). Inasistencias acumuladas: ${inasistencia.contador}.`,
-        refId: cita.pacienteId,
-        refTipo: 'paciente',
-      });
-
-      // Si llega a 2+ inasistencias, preguntar al admin si cancela el protocolo
-      if (inasistencia.contador >= 2) {
-        await this.notificacionesService.crearParaAdmision({
-          tipo: TIPO_NOTIFICACION.PROTOCOLO_CRITICO,
-          titulo: 'Paciente con inasistencias repetidas',
-          mensaje: `${pacienteNombre} acumula ${inasistencia.contador} inasistencias en ${cita.especialidad}. ¿Desea cancelar el protocolo de citas de este paciente?`,
-          refId: cita.pacienteId,
-          refTipo: 'paciente',
+  private async notificarInasistencia(falta: Awaited<ReturnType<CitaEstadosService['registrarInasistencia']>>) {
+    const responsables = await this.prisma.usuario.findMany({
+      where: { activo: true, OR: [{ rol: { in: ['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'] } }, { id: falta.especialista }] },
+      select: { id: true, email: true },
+    });
+    const critico = falta.contador >= LIMITE_INASISTENCIAS;
+    for (const usuario of responsables) {
+      try {
+        await this.notificacionesService.crear({
+          usuarioId: usuario.id, tipo: critico ? TIPO_NOTIFICACION.PROTOCOLO_CRITICO : TIPO_NOTIFICACION.INASISTENCIA_CRITICA,
+          titulo: critico ? 'Revisar continuidad del protocolo' : 'Cita marcada como no asistió',
+          mensaje: `${falta.paciente}: ${falta.contador} inasistencias en ${falta.especialidad}.`,
+          refId: falta.pacienteId, refTipo: 'paciente',
         });
+        await this.notificationDispatcher.enviarCorreoInasistencia(usuario.email, falta);
+      } catch {
+        this.logger.warn('No se pudo entregar el aviso de inasistencia');
       }
-    } catch (e) {
-      this.logger.error('Error al notificar inasistencia', e);
     }
   }
 }

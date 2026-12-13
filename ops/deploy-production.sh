@@ -103,7 +103,7 @@ fi
 cutover=true
 mv -Tf -- "$switch_link" "$live"
 restart backend
-probe https://127.0.0.1/api/v1/health
+probe https://127.0.0.1/api/v1/health/ready
 restart frontend
 probe https://127.0.0.1/login
 for app in backend frontend; do

@@ -1,15 +1,29 @@
 import { apiClient } from './client';
 import type { Cita, EventoCalendario, UpdateEstadoPayload } from '@/types/api';
 
+export interface PaginaCitas {
+  data: Cita[];
+  total: number;
+  pagina: number;
+  limite: number;
+  totalPaginas: number;
+}
+
 export const citasApi = {
   getAll: (params?: Record<string, string>) => {
     const query = new URLSearchParams(params);
     return apiClient<Cita[]>(`/citas?${query.toString()}`);
   },
+  getPagina: (params?: Record<string, string>) => {
+    const query = new URLSearchParams(params);
+    return apiClient<PaginaCitas>(`/citas/pagina?${query.toString()}`);
+  },
   getById: (id: string) => apiClient<Cita>(`/citas/${id}`),
   getHoy: () => apiClient<Cita[]>('/citas/hoy'),
   create: (data: Partial<Cita>) =>
     apiClient<Cita>('/citas', { method: 'POST', body: JSON.stringify(data) }),
+  crearProtocolo: (citas: Partial<Cita>[]) =>
+    apiClient<Cita[]>('/citas/protocolo', { method: 'POST', body: JSON.stringify({ citas }) }),
   update: (id: string, data: Partial<Cita>) =>
     apiClient<Cita>(`/citas/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   updateEstado: (id: string, data: UpdateEstadoPayload) =>

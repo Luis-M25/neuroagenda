@@ -1,30 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../common/prisma.service';
-import { ecStartOfDay } from '../../../../common/utils/date-ec.utils';
+import { ecDateRange, fechaHoyEc } from '../../../../common/utils/date-ec.utils';
+import { alcanceCitas, citaOperativa, type ActorCitas } from '../../citas-acceso';
 
 @Injectable()
 export class CitaSlotsService {
   constructor(private prisma: PrismaService) {}
 
-  async getCitasDelDia(fecha?: Date) {
-    const targetDate = fecha || new Date();
-    const startOfDay = ecStartOfDay(targetDate.getFullYear(), targetDate.getMonth() + 1, targetDate.getDate());
-    const endOfDay = ecStartOfDay(targetDate.getFullYear(), targetDate.getMonth() + 1, targetDate.getDate() + 1);
+  async getCitasDelDia(actor: ActorCitas) {
+    const fecha = fechaHoyEc();
 
     const citas = await this.prisma.cita.findMany({
       where: {
-        fecha: { gte: startOfDay, lt: endOfDay },
-        AND: [{ estado: { not: 'REAGENDADA' } }, { NOT: { estado: 'CANCELADA', slotLiberado: true } }],
+        fecha: ecDateRange(fecha),
+        AND: [alcanceCitas(actor), { estado: { not: 'REAGENDADA' } }, { NOT: { estado: 'CANCELADA', slotLiberado: true } }],
       },
-      include: {
-        paciente: { select: { nombres: true, apellidos: true, telefono: true } },
-        especialista: { select: { id: true, nombres: true, apellidos: true, especialidad: true } },
-      },
+      select: citaOperativa,
       orderBy: [{ horaInicio: 'asc' }],
     });
 
     return {
-      fecha: startOfDay.toISOString().split('T')[0],
+      fecha,
       total: citas.length,
       pendientes: citas.filter(c => c.estado === 'PENDIENTE').length,
       confirmadas: citas.filter(c => c.estado === 'CONFIRMADA').length,

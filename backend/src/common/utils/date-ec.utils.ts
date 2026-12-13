@@ -1,5 +1,9 @@
 const EC_TZ_OFFSET_MINUTES = -5 * 60;
 
+export function fechaHoyEc(ahora = new Date()): string {
+  return new Date(ahora.getTime() + EC_TZ_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
+}
+
 export function ecStartOfDay(year: number, month: number, day: number): Date {
   return new Date(Date.UTC(year, month - 1, day) - EC_TZ_OFFSET_MINUTES * 60_000);
 }

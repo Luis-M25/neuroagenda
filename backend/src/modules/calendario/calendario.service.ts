@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { parseEcDate } from '../../common/utils/date-ec.utils';
+import { ecStartOfDay, fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
+import { transaccionAgenda } from '../citas/services/domain/cita-transaction';
 
 @Injectable()
 export class CalendarioService {
@@ -76,78 +77,76 @@ export class CalendarioService {
       throw new BadRequestException('Fecha y motivo son requeridos');
     }
 
-    const fecha = new Date(dto.fecha);
-    fecha.setHours(0, 0, 0, 0);
-
-    const existente = await this.prisma.diaBloqueado.findUnique({ where: { fecha } });
-    if (existente?.activo) {
-      throw new ConflictException('El día ya está bloqueado');
+    const fecha = parseEcDate(dto.fecha);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dto.fecha) || fecha.toISOString().slice(0, 10) !== dto.fecha) {
+      throw new BadRequestException('Fecha de bloqueo inválida');
     }
-
-    if (fecha < new Date(new Date().toDateString())) {
-      throw new BadRequestException('No se puede bloquear una fecha pasada');
-    }
-
-    const citasDelDia = await this.prisma.cita.findMany({
-      where: {
-        fecha,
-        estado: { notIn: ['CANCELADA', 'ATENDIDA', 'NO_ASISTIO'] },
-      },
-      include: {
-        paciente: { select: { nombres: true, apellidos: true, telefono: true } },
-      },
-    });
-
-    if (citasDelDia.length > 0) {
-      if (dto.cancelarCitas) {
-        await Promise.all(
-          citasDelDia.map((cita) =>
-            this.prisma.cita.update({
-              where: { id: cita.id },
-              data: {
-                estado: 'CANCELADA',
-                canceladaPor: 'SISTEMA',
-                motivoCancelacion: `Día bloqueado: ${dto.motivo}`,
-                fechaCancelacion: new Date(),
-                slotLiberado: true,
-              },
-            }),
-          ),
-        );
-      } else if (!dto.reagendarCitas) {
-        return {
-          requiereAccion: true,
-          citasAfectadas: citasDelDia.map((c) => ({
-            id: c.id,
-            paciente: `${c.paciente.nombres} ${c.paciente.apellidos}`,
-            horaInicio: c.horaInicio,
-            estado: c.estado,
-          })),
-          mensaje: `Hay ${citasDelDia.length} citas activas en esta fecha. Debe cancelarlas o reagendarlas.`,
-        };
+    return transaccionAgenda(this.prisma, async (tx) => {
+      const existente = await tx.diaBloqueado.findUnique({ where: { fecha } });
+      if (existente?.activo) {
+        throw new ConflictException('El día ya está bloqueado');
       }
-    }
 
-    const bloqueo = await this.prisma.diaBloqueado.upsert({
-      where: { fecha },
-      update: { motivo: dto.motivo, activo: true },
-      create: { fecha, motivo: dto.motivo },
+      if (dto.fecha < fechaHoyEc()) {
+        throw new BadRequestException('No se puede bloquear una fecha pasada');
+      }
+
+      const citasDelDia = await tx.cita.findMany({
+        where: {
+          fecha,
+          estado: { notIn: ['CANCELADA', 'ATENDIDA', 'NO_ASISTIO'] },
+        },
+        include: {
+          paciente: { select: { nombres: true, apellidos: true, telefono: true } },
+        },
+      });
+
+      if (citasDelDia.length > 0) {
+        if (dto.cancelarCitas) {
+          await tx.cita.updateMany({
+            where: { id: { in: citasDelDia.map((cita) => cita.id) } },
+            data: {
+              estado: 'CANCELADA',
+              canceladaPor: 'SISTEMA',
+              motivoCancelacion: `Día bloqueado: ${dto.motivo}`,
+              fechaCancelacion: new Date(),
+              slotLiberado: true,
+            },
+          });
+        } else if (!dto.reagendarCitas) {
+          return {
+            requiereAccion: true,
+            citasAfectadas: citasDelDia.map((c) => ({
+              id: c.id,
+              paciente: `${c.paciente.nombres} ${c.paciente.apellidos}`,
+              horaInicio: c.horaInicio,
+              estado: c.estado,
+            })),
+            mensaje: `Hay ${citasDelDia.length} citas activas en esta fecha. Debe cancelarlas o reagendarlas.`,
+          };
+        }
+      }
+
+      const bloqueo = await tx.diaBloqueado.upsert({
+        where: { fecha },
+        update: { motivo: dto.motivo, activo: true },
+        create: { fecha, motivo: dto.motivo },
+      });
+
+      await this.auditoriaService.registrar({
+        usuarioId: userId,
+        accion: 'BLOQUEAR_DIA',
+        entidad: 'DiaBloqueado',
+        entidadId: bloqueo.id,
+        detalle: {
+          fecha: dto.fecha,
+          motivo: dto.motivo,
+          citasAfectadas: citasDelDia.length,
+          citasCanceladas: dto.cancelarCitas ? citasDelDia.length : 0,
+        },
+      }, tx);
+      return bloqueo;
     });
-
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'BLOQUEAR_DIA',
-      entidad: 'DiaBloqueado',
-      entidadId: bloqueo.id,
-      detalle: {
-        fecha: dto.fecha,
-        motivo: dto.motivo,
-        citasAfectadas: citasDelDia.length,
-        citasCanceladas: dto.cancelarCitas ? citasDelDia.length : 0,
-      },
-    });
-
-    return bloqueo;
   }
 
   async actualizarBloqueo(id: string, dto: { motivo?: string; activo?: boolean }) {
@@ -172,11 +171,10 @@ export class CalendarioService {
 
   async getDiasBloqueados(fechaInicio?: string, fechaFin?: string) {
     const where: any = { activo: true };
-    if (fechaInicio && fechaFin) {
-      where.fecha = {
-        gte: new Date(fechaInicio),
-        lte: new Date(fechaFin),
-      };
+    if (fechaInicio) where.fecha = { ...where.fecha, gte: parseEcDate(fechaInicio) };
+    if (fechaFin) {
+      const [yf, mf, df] = fechaFin.split('-').map(Number);
+      where.fecha = { ...where.fecha, lt: ecStartOfDay(yf, mf, df + 1) };
     }
     return this.prisma.diaBloqueado.findMany({ where, orderBy: { fecha: 'asc' } });
   }

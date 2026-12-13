@@ -49,6 +49,7 @@ import * as path from 'path';
 import { createHash } from 'crypto';
 import { MODULOS_HCE, MODULOS_OBLIGATORIOS, MODULO_DIAGNOSTICO, MODULO_DISCUSION_ANTERIOR, modulosConfiguradosHce, momentoDiagnosticoUnificado } from './modulos-hce';
 import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
+import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
 
 // ── Módulos HCE de la especialidad Neuropsicología (orden de pestañas) ──
 export const MODULOS_NEUROPSICOLOGIA = [
@@ -804,8 +805,8 @@ export class HceService {
       .cargarParaPdf(consulta.pacienteId, consulta.especialista.especialidad);
     return buildHistoriaClinicaPdf({ consulta: { ...consulta, modulosFuncionales } }, pdfPath);
   }
-  async addDiagnostico(consultaId: string, dto: AddDiagnosticoDto) {
-    await this.assertConsultaEditable(consultaId);
+  async addDiagnostico(consultaId: string, dto: AddDiagnosticoDto, userId?: string, userRol?: string) {
+    const consulta = await this.assertConsultaEditable(consultaId, userId, userRol);
     const sistema = dto.sistema || 'CIE10';
     const codigo = (dto.codigo || dto.codigoCIE10 || '').trim();
     if (!codigo) {
@@ -853,10 +854,10 @@ export class HceService {
     });
   }
 
-  async removeDiagnostico(id: string) {
+  async removeDiagnostico(id: string, userId?: string, userRol?: string) {
     const row = await this.prisma.diagnostico.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Diagnostico no encontrado');
-    await this.assertConsultaEditable(row.consultaId);
+    await this.assertConsultaEditable(row.consultaId, userId, userRol);
     await this.prisma.diagnostico.delete({ where: { id } });
   }
 
@@ -2355,13 +2356,11 @@ export class HceService {
     }
     if (!especialidad) throw new BadRequestException('Debe indicar la especialidad del alta');
 
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
     const citas = await this.prisma.cita.findMany({
       where: {
         pacienteId,
         especialidad,
-        fecha: { gte: hoy },
+        fecha: { gte: parseEcDate(fechaHoyEc()) },
         estado: { in: ['PENDIENTE', 'CONFIRMADA', 'EN_ESPERA', 'REAGENDADA'] },
       },
       select: { id: true },
@@ -2698,11 +2697,12 @@ export class HceService {
     return consulta;
   }
 
-  private async assertConsultaEditable(consultaId: string) {
+  private async assertConsultaEditable(consultaId: string, userId?: string, userRol?: string) {
     const consulta = await this.findConsultaOrFail(consultaId);
     if (consulta.firmada) {
       throw new ConflictException({ code: 'HC_CERRADA', message: 'La consulta ya fue firmada y no se puede modificar' });
     }
+    await this.assertTitularConsulta(consulta, userId, userRol);
     return consulta;
   }
 }

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/swagger';
 import { CitasService } from './citas.service';
 import { CreateCitaDto } from './dto/create-cita.dto';
+import { CreateProtocoloDto } from './dto/create-protocolo.dto';
 import { UpdateCitaDto } from './dto/update-cita.dto';
 import { UpdateCitaEstadoDto, ReagendarCitaDto, ReagendarMasivoDto } from './dto/actions.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -16,6 +17,8 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Permissions } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { CitaFiltersDto } from './dto/queries.dto';
+import type { ActorCitas } from './citas-acceso';
 
 @ApiTags('Citas')
 @ApiBearerAuth()
@@ -34,38 +37,36 @@ export class CitasController {
     return this.citasService.create(dto, userId);
   }
 
+  @Post('protocolo')
+  @Roles('ADMISION_PRINCIPAL', 'ADMISION')
+  @Permissions('crear_cita')
+  @ApiOperation({ summary: 'Crear protocolo', description: 'Crea todas las citas de un protocolo de forma atómica' })
+  @ApiResponse({ status: 201, description: 'Protocolo creado exitosamente' })
+  crearProtocolo(@Body() dto: CreateProtocoloDto, @CurrentUser('sub') userId: string) {
+    return this.citasService.crearProtocolo(dto.citas, userId);
+  }
+
   @Get()
   @ApiOperation({ summary: 'Listar citas', description: 'Obtiene todas las citas con filtros opcionales' })
   @ApiResponse({ status: 200, description: 'Listado de citas' })
-  findAll(
-    @Query('fechaInicio') fechaInicio?: string,
-    @Query('fechaFin') fechaFin?: string,
-    @Query('especialistaId') especialistaId?: string,
-    @Query('pacienteId') pacienteId?: string,
-    @Query('estado') estado?: string,
-    @Query('especialidad') especialidad?: string,
-    @Query('searchPaciente') searchPaciente?: string,
-    @CurrentUser() user?: { sub: string; rol: string },
-  ) {
-    return this.citasService.findAll({
-      fechaInicio,
-      fechaFin,
-      especialistaId,
-      pacienteId,
-      estado,
-      especialidad,
-      searchPaciente,
-      userId: user?.sub,
-      userRol: user?.rol,
-    });
+  findAll(@Query() filtros: CitaFiltersDto, @CurrentUser() user: ActorCitas) {
+    return this.citasService.findAll(filtros, user);
+  }
+
+  @Get('pagina')
+  @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION')
+  @ApiOperation({ summary: 'Listar citas paginadas', description: 'Listado administrativo paginado con total de coincidencias' })
+  @ApiResponse({ status: 200, description: 'Página de citas' })
+  findPaginado(@Query() filtros: CitaFiltersDto, @CurrentUser() user: ActorCitas) {
+    return this.citasService.findAllPaginado(filtros, user);
   }
 
   @Get('hoy')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Citas del día', description: 'Obtiene las citas programadas para hoy' })
   @ApiResponse({ status: 200, description: 'Listado de citas del día' })
-  getCitasDelDia() {
-    return this.citasService.getCitasDelDia();
+  getCitasDelDia(@CurrentUser() user: ActorCitas) {
+    return this.citasService.getCitasDelDia(user);
   }
 
   @Get(':id')
@@ -73,8 +74,8 @@ export class CitasController {
   @ApiOperation({ summary: 'Obtener cita', description: 'Obtiene una cita por su ID' })
   @ApiResponse({ status: 200, description: 'Cita encontrada' })
   @ApiUnauthorizedResponse({ description: 'No autorizado' })
-  findOne(@Param('id') id: string) {
-    return this.citasService.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() user: ActorCitas) {
+    return this.citasService.findOne(id, user);
   }
 
   @Patch(':id')
@@ -94,9 +95,9 @@ export class CitasController {
   updateEstado(
     @Param('id') id: string,
     @Body() dto: UpdateCitaEstadoDto,
-    @CurrentUser() user: { sub: string; rol: string },
+    @CurrentUser() user: ActorCitas,
   ) {
-    return this.citasService.updateEstado(id, dto, user.sub, user.rol);
+    return this.citasService.updateEstado(id, dto, user.sub, user.rol, user.permisos);
   }
 
   @Post('reagendar/masivo')

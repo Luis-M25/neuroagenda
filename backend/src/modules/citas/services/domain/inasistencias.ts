@@ -1,0 +1,1 @@
+export const LIMITE_INASISTENCIAS = 3;

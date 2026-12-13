@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { NotificacionesService, TIPO_NOTIFICACION } from '../notificaciones/notificaciones.service';
 import { CreateSignosVitalesDto, CreateAlergiaDto, CreateAntecedenteDto } from './dto/signos-vitales.dto';
+import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
 
 @Injectable()
 export class EnfermeroService {
@@ -13,10 +14,9 @@ export class EnfermeroService {
   ) {}
 
   async getCitasHoy() {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
+    const hoy = parseEcDate(fechaHoyEc());
     const manana = new Date(hoy);
-    manana.setDate(manana.getDate() + 1);
+    manana.setUTCDate(manana.getUTCDate() + 1);
 
     const citas = await this.prisma.cita.findMany({
       where: {
@@ -75,48 +75,63 @@ export class EnfermeroService {
   async guardarSignosVitales(citaId: string, dto: CreateSignosVitalesDto, userId: string) {
     const cita = await this.prisma.cita.findUnique({
       where: { id: citaId },
-      include: { consultaHCE: true },
+      include: { consultaHCE: { select: { id: true } } },
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');
-
-    let consulta = cita.consultaHCE;
-    if (!consulta) {
-      consulta = await this.prisma.consultaHCE.create({
-        data: {
-          pacienteId: cita.pacienteId,
-          citaId: cita.id,
-          especialistaId: cita.especialistaId,
-        },
-      });
-    }
 
     if (dto.peso && dto.talla) {
       const alturaMetros = dto.talla / 100;
       dto.imc = Math.round((dto.peso / (alturaMetros * alturaMetros)) * 10) / 10;
     }
 
-    const signo = await this.prisma.signoVital.create({
-      data: {
-        pacienteId: cita.pacienteId,
-        consultaId: consulta.id,
-        presionArterial: dto.presionArterial,
-        frecuenciaCardiaca: dto.frecuenciaCardiaca,
-        temperatura: dto.temperatura,
-        saturacionOxigeno: dto.saturacionOxigeno,
-        peso: dto.peso,
-        talla: dto.talla,
-        imc: dto.imc,
-        dolorEVA: dto.dolorEVA,
-        observaciones: dto.observaciones,
-      },
-    });
+    const signo = await this.prisma.$transaction(async (tx) => {
+      let consultaId = cita.consultaHCE?.id;
+      if (consultaId) {
+        // Bloquea la consulta para que no se firme entre la validación y la escritura.
+        const [consulta] = await tx.$queryRaw<{ firmada: boolean }[]>`
+          SELECT firmada FROM "ConsultaHCE" WHERE id = ${consultaId} FOR UPDATE`;
+        if (consulta?.firmada) {
+          throw new ConflictException({
+            code: 'HC_CERRADA',
+            message: 'La consulta ya fue firmada y no se pueden modificar sus signos vitales',
+          });
+        }
+      } else {
+        const creada = await tx.consultaHCE.create({
+          data: { pacienteId: cita.pacienteId, citaId: cita.id, especialistaId: cita.especialistaId },
+          select: { id: true },
+        });
+        consultaId = creada.id;
+      }
 
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'REGISTRAR_SIGNOS_VITALES',
-      entidad: 'SignoVital',
-      entidadId: signo.id,
-      detalle: { citaId, pacienteId: cita.pacienteId },
+      const creado = await tx.signoVital.create({
+        data: {
+          pacienteId: cita.pacienteId,
+          consultaId,
+          presionArterial: dto.presionArterial,
+          frecuenciaCardiaca: dto.frecuenciaCardiaca,
+          temperatura: dto.temperatura,
+          saturacionOxigeno: dto.saturacionOxigeno,
+          peso: dto.peso,
+          talla: dto.talla,
+          imc: dto.imc,
+          dolorEVA: dto.dolorEVA,
+          observaciones: dto.observaciones,
+        },
+      });
+
+      // Cambia updatedAt para que una firma concurrente detecte la modificación.
+      await tx.consultaHCE.update({ where: { id: consultaId }, data: { updatedAt: new Date() } });
+
+      await this.auditoriaService.registrar({
+        usuarioId: userId,
+        accion: 'REGISTRAR_SIGNOS_VITALES',
+        entidad: 'SignoVital',
+        entidadId: creado.id,
+        detalle: { citaId, pacienteId: cita.pacienteId },
+      }, tx);
+
+      return creado;
     });
 
     return signo;
@@ -216,7 +231,8 @@ export class EnfermeroService {
       include: {
         paciente: { select: { id: true, nombres: true, apellidos: true } },
         especialista: { include: { usuario: { select: { id: true } } } },
-        consultaHCE: { select: { id: true, _count: { select: { signosVitales: true } } } },
+        consultaHCE: { select: { id: true, _count: { select: { signosVitales: true } },
+          signosVitales: { orderBy: { fecha: 'desc' }, take: 1, select: { observaciones: true } } } },
       },
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');

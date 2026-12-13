@@ -236,8 +236,8 @@ export class HceController {
   // ── Diagnósticos ──
   @Post('consulta/:id/diagnostico')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addDiagnostico(@Param('id') id: string, @Body() dto: AddDiagnosticoDto) {
-    return this.hceService.addDiagnostico(id, dto);
+  addDiagnostico(@Param('id') id: string, @Body() dto: AddDiagnosticoDto, @CurrentUser('sub') userId?: string, @CurrentUser('rol') userRol?: string) {
+    return this.hceService.addDiagnostico(id, dto, userId, userRol);
   }
 
   @Patch('diagnostico/:id/confirmar')
@@ -253,8 +253,8 @@ export class HceController {
 
   @Delete('diagnostico/:id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  removeDiagnostico(@Param('id') id: string) {
-    return this.hceService.removeDiagnostico(id);
+  removeDiagnostico(@Param('id') id: string, @CurrentUser('sub') userId?: string, @CurrentUser('rol') userRol?: string) {
+    return this.hceService.removeDiagnostico(id, userId, userRol);
   }
 
   // ── Historial unificado de diagnósticos ──

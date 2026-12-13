@@ -128,9 +128,12 @@ export function useAppointmentWizard() {
         );
 
         for (const payload of payloads) {
-          await citasApi.create(payload as any);
+          if (!payload.tipo) {
+            throw new Error('Seleccione un protocolo antes de guardar las citas');
+          }
         }
-        toast.success(`${payloads.length} cita(s) creada(s) exitosamente`);
+        const creadas = await citasApi.crearProtocolo(payloads as any);
+        toast.success(`${creadas.length} cita(s) creada(s) exitosamente`);
         onSuccess();
       } catch (e: any) {
         toast.error(e.message);
