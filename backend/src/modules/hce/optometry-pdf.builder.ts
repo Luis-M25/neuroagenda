@@ -28,36 +28,11 @@ import {
   valueOrDash,
   type ModuloHcePdf,
 } from './optometry-pdf.utils';
-import type { Prisma } from '@prisma/client';
 import { savePdf } from './pdf-file';
-import { seccionesAdicionales, seccionesAdicionalesInclude } from './historia-clinica-pdf.secciones';
+import { seccionesAdicionales } from './historia-clinica-pdf.secciones';
 import { imprimirAntecedentes } from './evaluacion-especializada-pdf';
 
-export const optometriaConsultaInclude = {
-  ...seccionesAdicionalesInclude,
-  paciente: {
-    include: {
-      antecedentes: {
-        where: { activo: true },
-        orderBy: [{ ambito: 'asc' }, { fecha: 'desc' }],
-      },
-      historialAlergias: { where: { activa: true } },
-      habitos: true,
-      vacunas: { orderBy: { fecha: 'asc' } },
-    },
-  },
-  especialista: true,
-  cita: { select: { fecha: true, horaInicio: true, horaFin: true, lugar: true } },
-  diagnosticos: { orderBy: [{ esPrincipal: 'desc' }, { orden: 'asc' }] },
-  prescripciones: true,
-  pedidos: true,
-  examenes: true,
-  indicaciones: true,
-  evoluciones: true,
-  signosVitales: { orderBy: { createdAt: 'asc' } },
-  optometriaInforme: true,
-  firmas: { where: { tipo: 'CIERRE_HC' }, orderBy: { fechaFirma: 'desc' }, take: 1 },
-} satisfies Prisma.ConsultaHCEInclude;
+export { optometriaConsultaInclude } from './historia-clinica-pdf.datos';
 
 export interface BuildOptometriaPdfInput {
   consulta: any;

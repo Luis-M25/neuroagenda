@@ -6,15 +6,15 @@ import { resolverMedicamentosReceta } from './receta-medicamentos';
 import {
   buildDevolucionOptometriaPdf,
   buildHistoriaClinicaPdf,
-  optometriaConsultaInclude,
 } from './optometry-pdf.builder';
 import { attachInstitutionalPage, createPdf, drawInstitutionalPage } from './optometry-pdf.utils';
 import { HceCierreService } from './hce-cierre.service';
-import { ModulosFuncionalesUnificadosService } from './modulos-funcionales-unificados.service';
+import { cargarDocumentoFirmado, CIERRE_HC, DEVOLUCION_RESULTADOS } from './hce-documento-firmado';
+import { HceDiagnosticosService } from './hce-diagnosticos.service';
 import { validarDatosConsulta, validarEnfermedadActual } from './hce-consulta.validation';
 import { actualizarConsultaConHistorial, consultarHistorialEnfermedadActual } from './historial-enfermedad-actual';
 import {
-  assertPuedeVerPaciente, assertPuedeDescargarConsulta, bloquearConsultaEditable,
+  assertPuedeVerPaciente, assertPuedeDescargarConsulta, bloquearConsultaEditable, escribirConsultaEditable,
   filtrarConsulta,
   filtrarHistorial,
 } from './hce-access.policy';
@@ -50,6 +50,7 @@ import { createHash } from 'crypto';
 import { MODULOS_HCE, MODULOS_OBLIGATORIOS, MODULO_DIAGNOSTICO, MODULO_DISCUSION_ANTERIOR, modulosConfiguradosHce, momentoDiagnosticoUnificado } from './modulos-hce';
 import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
+import { rutaPdfConsulta } from '../../common/utils/deposito-hce';
 
 // ── Módulos HCE de la especialidad Neuropsicología (orden de pestañas) ──
 export const MODULOS_NEUROPSICOLOGIA = [
@@ -86,6 +87,7 @@ export const MODULOS_OPTOMETRIA = [
 export class HceService {
   private diagnosticosCache = new Map<string, Array<{ codigo: string; descripcion: string }>>();
   private cierre: HceCierreService;
+  private readonly diagnosticos: HceDiagnosticosService;
 
   constructor(
     private prisma: PrismaService,
@@ -93,6 +95,7 @@ export class HceService {
     private mail: MailService,
   ) {
     this.cierre = new HceCierreService(prisma);
+    this.diagnosticos = new HceDiagnosticosService(prisma);
   }
 
   // ── Admin: lista de especialidades disponibles ──
@@ -453,17 +456,7 @@ export class HceService {
   async firmarConsulta(id: string, password: string, userId: string) {
     const consulta = await this.prisma.consultaHCE.findUnique({
       where: { id },
-      include: {
-        especialista: { include: { usuario: { select: { id: true, passwordHash: true } } } },
-        diagnosticos: true,
-        prescripciones: true,
-        paciente: true, historiaFamiliar: true, evaluacionEspecializada: true,
-        evaluacionNeuroconductual: true,
-        evaluacionNeuropsicometrica: true,
-        discusionDiagnostica: true,
-        planTratamiento: { include: { objetivos: { orderBy: { numero: 'asc' } } } },
-        optometriaInforme: true,
-      },
+      include: { especialista: { select: { usuarioId: true, usuario: { select: { passwordHash: true } } } } },
     });
     if (!consulta) throw new NotFoundException('Consulta no encontrada');
     if (consulta.firmada) {
@@ -488,37 +481,7 @@ export class HceService {
     validarDatosConsulta(consulta);
     validarEnfermedadActual(consulta);
 
-    const snapshot = JSON.stringify({
-      id: consulta.id,
-      motivoConsulta: consulta.motivoConsulta,
-      enfermedadActual: consulta.enfermedadActual,
-      evaluacionClinica: consulta.evaluacionClinica,
-      observaciones: consulta.observaciones,
-      diagnosticos: consulta.diagnosticos, prescripciones: consulta.prescripciones,
-      historiaFamiliar: consulta.historiaFamiliar, evaluacionEspecializada: consulta.evaluacionEspecializada?.datos,
-      evaluacionNeuroconductual: (consulta as any).evaluacionNeuroconductual ?? null,
-      evaluacionNeuropsicometrica: (consulta as any).evaluacionNeuropsicometrica ?? null,
-      discusionDiagnostica: (consulta as any).discusionDiagnostica ?? null,
-      planTratamiento: (consulta as any).planTratamiento ?? null,
-      optometriaInforme: (consulta as any).optometriaInforme ?? null,
-      updatedAt: consulta.updatedAt,
-    });
-    const hashDocumento = createHash('sha256').update(snapshot).digest('hex');
-
-    const optometria: any = (consulta as any).optometriaInforme;
-    let hashDevolucion: string | undefined;
-    if (optometria) {
-      hashDevolucion = createHash('sha256').update(JSON.stringify({
-        tipo: 'DEVOLUCION_RESULTADOS',
-        consultaId: consulta.id,
-        pacienteId: consulta.pacienteId,
-        especialistaId: consulta.especialistaId,
-        variante: 'INTEGRAL',
-        informe: optometria,
-      })).digest('hex');
-    }
-
-    await this.cierre.cerrar({ consultaId: id, usuarioId: userId, hashDocumento, hashDevolucion, version: consulta.updatedAt });
+    const { hashDevolucion } = await this.cierre.cerrar({ consultaId: id, usuarioId: userId, version: consulta.updatedAt });
 
     let pdfPrincipalPendiente = false;
     let pdfDevolucionPendiente = false;
@@ -697,33 +660,11 @@ export class HceService {
 
   // ── Optometría: Devolución de resultados ──
   private async generateDevolucionPdf(consultaId: string, hashDocumento: string): Promise<string> {
-    const consulta = await this.prisma.consultaHCE.findUnique({
-      where: { id: consultaId },
-      include: {
-        paciente: true,
-        especialista: true,
-        cita: { select: { fecha: true, horaInicio: true } },
-        optometriaInforme: true,
-        firmas: {
-          where: { tipo: 'DEVOLUCION_RESULTADOS' },
-          orderBy: { fechaFirma: 'desc' },
-          take: 1,
-        },
-      },
-    });
-    if (!consulta) throw new NotFoundException('Consulta no encontrada');
-
-    const info: any = (consulta as any).optometriaInforme;
-    if (!info) throw new BadRequestException('La consulta no tiene informe de optometría');
-
-    const pdfDir = path.join(process.cwd(), 'uploads', 'hce');
-    if (!fs.existsSync(pdfDir)) fs.mkdirSync(pdfDir, { recursive: true });
-    const pdfPath = path.join(pdfDir, `devolucion-${consultaId}.pdf`);
-
-    const firma = consulta.firmas[0];
+    const consulta = await cargarDocumentoFirmado(this.prisma, consultaId, DEVOLUCION_RESULTADOS);
+    if (!consulta.optometriaInforme) throw new BadRequestException('La consulta no tiene informe de optometría');
     return buildDevolucionOptometriaPdf(
-      { consulta, hashDocumento: firma?.hashDocumento || hashDocumento },
-      pdfPath,
+      { consulta, hashDocumento: consulta.firmas[0]?.hashDocumento || hashDocumento },
+      path.join(process.cwd(), 'uploads', 'hce', `devolucion-${consultaId}.pdf`),
     );
   }
 
@@ -742,8 +683,6 @@ export class HceService {
     }
     return pdfPath;
   }
-
-  // ── Diagnósticos ──
 
   // ── PDF Generation ──
 
@@ -764,11 +703,9 @@ export class HceService {
       return consulta.archivoPdfUrl;
     }
 
-    const pdfPath = await this.generateConsultaPdf(consultaId);
-    await this.prisma.consultaHCE.update({
-      where: { id: consultaId },
-      data: { archivoPdfUrl: pdfPath },
-    });
+    const recuperada = rutaPdfConsulta(consultaId);
+    const pdfPath = fs.existsSync(recuperada) ? recuperada : await this.generateConsultaPdf(consultaId);
+    await this.cierre.registrarPdf(consultaId, pdfPath);
     return pdfPath;
   }
 
@@ -791,89 +728,34 @@ export class HceService {
   }
 
   private async generateConsultaPdf(consultaId: string): Promise<string> {
-    const consulta = await this.prisma.consultaHCE.findUnique({
-      where: { id: consultaId },
-      include: optometriaConsultaInclude,
-    });
-    if (!consulta) throw new NotFoundException('Consulta no encontrada');
-
-    const pdfDir = path.join(process.cwd(), 'uploads', 'hce');
-    if (!fs.existsSync(pdfDir)) fs.mkdirSync(pdfDir, { recursive: true });
-    const pdfPath = path.join(pdfDir, `${consultaId}.pdf`);
-
-    const modulosFuncionales = await new ModulosFuncionalesUnificadosService(this.prisma)
-      .cargarParaPdf(consulta.pacienteId, consulta.especialista.especialidad);
-    return buildHistoriaClinicaPdf({ consulta: { ...consulta, modulosFuncionales } }, pdfPath);
-  }
-  async addDiagnostico(consultaId: string, dto: AddDiagnosticoDto, userId?: string, userRol?: string) {
-    const consulta = await this.assertConsultaEditable(consultaId, userId, userRol);
-    const sistema = dto.sistema || 'CIE10';
-    const codigo = (dto.codigo || dto.codigoCIE10 || '').trim();
-    if (!codigo) {
-      throw new BadRequestException('Debe indicar el código del diagnóstico');
-    }
-    return this.prisma.diagnostico.create({
-      data: {
-        consultaId,
-        codigoCIE10: codigo,
-        codigo,
-        descripcion: dto.descripcion,
-        tipo: dto.tipo,
-        esPrincipal: dto.esPrincipal,
-        orden: dto.orden,
-        sistema,
-        estado: dto.estado || 'DEFINITIVO',
-        observacion: dto.observacion,
-      },
-    });
+    const consulta = await cargarDocumentoFirmado(this.prisma, consultaId, CIERRE_HC);
+    return buildHistoriaClinicaPdf({ consulta }, rutaPdfConsulta(consultaId));
   }
 
-  async confirmarDiagnostico(id: string, userId: string, userRol?: string) {
-    const row = await this.prisma.diagnostico.findUnique({
-      where: { id },
-      include: {
-        consulta: {
-          select: {
-            especialista: { select: { usuarioId: true } },
-          },
-        },
-      },
-    });
-    if (!row) throw new NotFoundException('Diagnóstico no encontrado');
-
-    // Solo el especialista titular (o Administración principal) puede confirmar.
-    // Se permite confirmar después de firmar: el diagnóstico definitivo es una
-    // actualización de estado, no una modificación del contenido firmado.
-    if (userRol === 'ESPECIALISTA' && row.consulta.especialista?.usuarioId !== userId) {
-      throw new ForbiddenException('Solo el especialista titular puede confirmar este diagnóstico');
-    }
-
-    return this.prisma.diagnostico.update({
-      where: { id },
-      data: { estado: 'DEFINITIVO', confirmadoPorId: userId, confirmadoEn: new Date() },
-    });
+  // ── Diagnósticos ──
+  addDiagnostico(consultaId: string, dto: AddDiagnosticoDto, userId: string, userRol: string) {
+    return this.diagnosticos.agregar(consultaId, dto, userId, userRol);
   }
 
-  async removeDiagnostico(id: string, userId?: string, userRol?: string) {
-    const row = await this.prisma.diagnostico.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('Diagnostico no encontrado');
-    await this.assertConsultaEditable(row.consultaId, userId, userRol);
-    await this.prisma.diagnostico.delete({ where: { id } });
+  confirmarDiagnostico(id: string, userId: string, userRol: string) {
+    return this.diagnosticos.confirmar(id, userId, userRol);
+  }
+
+  removeDiagnostico(id: string, userId: string, userRol: string) {
+    return this.diagnosticos.eliminar(id, userId, userRol);
   }
 
   // ── Prescripciones ──
   async addPrescripcion(consultaId: string, dto: AddPrescripcionDto) {
-    await this.assertConsultaEditable(consultaId);
-    return this.prisma.prescripcion.create({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.prescripcion.create({
       data: { consultaId, ...dto },
-    });
+    }));
   }
 
   async removePrescripcion(id: string) {
     const row = await this.prisma.prescripcion.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Prescripcion no encontrada');
-    await this.assertConsultaEditable(row.consultaId);
-    await this.prisma.prescripcion.delete({ where: { id } });
+    await escribirConsultaEditable(this.prisma, row.consultaId, (tx) => tx.prescripcion.delete({ where: { id } }));
   }
 
   // ── Evoluciones ──
@@ -890,7 +772,7 @@ export class HceService {
       throw new BadRequestException('Debe escribir la evolución del paciente');
     }
 
-    return this.prisma.evolucion.create({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.evolucion.create({
       data: {
         consultaId,
         pacienteId: consulta.pacienteId,
@@ -902,13 +784,13 @@ export class HceService {
         analisis: dto.analisis,
         plan: dto.plan,
       },
-    });
+    }));
   }
 
   async addEvolucion(consultaId: string, pacienteId: string, especialistaId: string, dto: AddEvolucionDto) {
     const nota = dto.nota?.trim()
       || [dto.subjetivo, dto.objetivo, dto.analisis, dto.plan].filter(Boolean).join('\n').trim();
-    return this.prisma.evolucion.create({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.evolucion.create({
       data: {
         consultaId,
         pacienteId,
@@ -916,51 +798,39 @@ export class HceService {
         nota,
         ...dto,
       },
-    });
+    }));
   }
 
   // ── Pedidos ──
   async addPedido(consultaId: string, dto: AddPedidoDto) {
-    await this.assertConsultaEditable(consultaId);
-    return this.prisma.pedidoExamen.create({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.pedidoExamen.create({
       data: { consultaId, ...dto },
-    });
+    }));
   }
 
   // ── Indicaciones ──
   async addIndicacion(consultaId: string, dto: AddIndicacionDto) {
-    await this.assertConsultaEditable(consultaId);
-    return this.prisma.indicacion.create({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.indicacion.create({
       data: { consultaId, tipo: dto.tipo, descripcion: dto.descripcion },
-    });
+    }));
   }
 
   async removePedido(id: string) {
     const row = await this.prisma.pedidoExamen.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Pedido no encontrado');
-    await this.assertConsultaEditable(row.consultaId);
-    await this.prisma.pedidoExamen.delete({ where: { id } });
+    await escribirConsultaEditable(this.prisma, row.consultaId, (tx) => tx.pedidoExamen.delete({ where: { id } }));
   }
 
   async removeIndicacion(id: string) {
     const row = await this.prisma.indicacion.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Indicacion no encontrada');
-    await this.assertConsultaEditable(row.consultaId);
-    await this.prisma.indicacion.delete({ where: { id } });
+    await escribirConsultaEditable(this.prisma, row.consultaId, (tx) => tx.indicacion.delete({ where: { id } }));
   }
 
   // ── Signos Vitales ──
   async addSignoVital(pacienteId: string, dto: AddSignoVitalDto) {
-    if (dto.consultaId) {
-      const consulta = await this.findConsultaOrFail(dto.consultaId);
-      if (consulta.firmada) {
-        throw new ConflictException({ code: 'HC_CERRADA', message: 'La consulta ya fue firmada y no se puede modificar' });
-      }
-      if (consulta.pacienteId !== pacienteId) {
-        throw new BadRequestException('consultaId no pertenece al paciente');
-      }
-    }
-    return this.prisma.signoVital.create({
+    const consultaId = dto.consultaId;
+    const guardar = (db: Prisma.TransactionClient) => db.signoVital.create({
       data: {
         pacienteId,
         consultaId: dto.consultaId ?? null,
@@ -973,6 +843,12 @@ export class HceService {
         dolorEVA: dto.dolorEVA ?? null,
         observaciones: dto.observaciones,
       },
+    });
+    if (!consultaId) return guardar(this.prisma);
+    return escribirConsultaEditable(this.prisma, consultaId, async (tx) => {
+      const consulta = await tx.consultaHCE.findUniqueOrThrow({ where: { id: consultaId }, select: { pacienteId: true } });
+      if (consulta.pacienteId !== pacienteId) throw new BadRequestException('consultaId no pertenece al paciente');
+      return guardar(tx);
     });
   }
 
@@ -1011,8 +887,8 @@ export class HceService {
   }
 
   async addConsentimiento(consultaId: string, dto: AddConsentimientoDto) {
-    const consulta = await this.assertConsultaEditable(consultaId);
-    return this.prisma.consentimiento.create({
+    const consulta = await this.findConsultaOrFail(consultaId);
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.consentimiento.create({
       data: {
         pacienteId: consulta.pacienteId,
         consultaId,
@@ -1021,14 +897,15 @@ export class HceService {
         firmado: dto.firmado ?? false,
         fechaFirma: dto.firmado ? new Date() : null,
       },
-    });
+    }));
   }
 
   async removeConsentimiento(id: string) {
     const row = await this.prisma.consentimiento.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Consentimiento no encontrado');
-    if (row.consultaId) await this.assertConsultaEditable(row.consultaId);
-    await this.prisma.consentimiento.delete({ where: { id } });
+    const eliminar = (db: Prisma.TransactionClient) => db.consentimiento.delete({ where: { id } });
+    if (row.consultaId) await escribirConsultaEditable(this.prisma, row.consultaId, eliminar);
+    else await eliminar(this.prisma);
   }
 
   // ── Inicializar módulos para una especialidad ──
@@ -1051,13 +928,11 @@ export class HceService {
 
   // ── Examen Mental ──
   async saveExamenMental(consultaId: string, dto: ExamenMentalDto) {
-    await this.findConsultaOrFail(consultaId);
-
-    return this.prisma.examenMental.upsert({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.examenMental.upsert({
       where: { consultaId },
       create: { consultaId, ...dto },
       update: dto,
-    });
+    }));
   }
 
   async getExamenMental(consultaId: string) {
@@ -1080,13 +955,11 @@ export class HceService {
 
   // ── Neuropsicología: Evaluación Neuroconductual ──
   async saveEvalNeuroconductual(consultaId: string, dto: SaveEvalNeuroconductualDto) {
-    await this.findConsultaOrFail(consultaId);
-
-    return this.prisma.evaluacionNeuroconductual.upsert({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.evaluacionNeuroconductual.upsert({
       where: { consultaId },
       create: { consultaId, ...dto },
       update: dto,
-    });
+    }));
   }
 
   async getEvalNeuroconductual(consultaId: string) {
@@ -1095,13 +968,11 @@ export class HceService {
 
   // ── Neuropsicología: Evaluación Neuropsicométrica ──
   async saveEvalNeuropsicometrica(consultaId: string, dto: SaveEvalNeuropsicometricaDto) {
-    await this.findConsultaOrFail(consultaId);
-
-    return this.prisma.evaluacionNeuropsicometrica.upsert({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.evaluacionNeuropsicometrica.upsert({
       where: { consultaId },
       create: { consultaId, ...dto },
       update: dto,
-    });
+    }));
   }
 
   async getEvalNeuropsicometrica(consultaId: string) {
@@ -1110,13 +981,11 @@ export class HceService {
 
   // ── Neuropsicología: Discusión Diagnóstica ──
   async saveDiscusionDiagnostica(consultaId: string, dto: SaveDiscusionDiagnosticaDto) {
-    await this.assertConsultaEditable(consultaId);
-
-    return this.prisma.discusionDiagnostica.upsert({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.discusionDiagnostica.upsert({
       where: { consultaId },
       create: { consultaId, ...dto },
       update: dto,
-    });
+    }));
   }
 
   async getDiscusionDiagnostica(consultaId: string) {
@@ -1125,8 +994,6 @@ export class HceService {
 
   // ── Optometría: Informe Integral ──
   async saveOptometria(consultaId: string, dto: SaveOptometriaDto) {
-    await this.assertConsultaEditable(consultaId);
-
     const data: Record<string, any> = {};
     for (const [k, v] of Object.entries(dto)) {
       if (v !== undefined) data[k] = v;
@@ -1134,11 +1001,11 @@ export class HceService {
     // El formato Tamizaje está discontinuado: todo informe se guarda como Integral.
     data.tipo = 'INTEGRAL';
 
-    return this.prisma.optometriaInforme.upsert({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.optometriaInforme.upsert({
       where: { consultaId },
       create: { consultaId, ...data },
       update: data,
-    });
+    }));
   }
 
   async getOptometria(consultaId: string) {
@@ -1146,13 +1013,17 @@ export class HceService {
   }
 
   // ── Neuropsicología: Plan de Tratamiento (SMART +2..-2) ──
-  private findPlanOrFail(planId: string) {
-    return this.prisma.planTratamientoNeuropsi.findUnique({
-      where: { id: planId },
-      include: { objetivos: { orderBy: { numero: 'asc' } } },
-    }).then((plan) => {
-      if (!plan) throw new NotFoundException('Plan de tratamiento no encontrado');
-      return plan;
+  private async editarPlan<T>(
+    planId: string,
+    editar: (tx: Prisma.TransactionClient, plan: Prisma.PlanTratamientoNeuropsiGetPayload<{ include: { objetivos: true } }>) => Promise<T>,
+  ) {
+    const referencia = await this.prisma.planTratamientoNeuropsi.findUnique({ where: { id: planId }, select: { consultaId: true } });
+    if (!referencia) throw new NotFoundException('Plan de tratamiento no encontrado');
+    return escribirConsultaEditable(this.prisma, referencia.consultaId, async (tx) => {
+      const plan = await tx.planTratamientoNeuropsi.findUniqueOrThrow({
+        where: { id: planId }, include: { objetivos: { orderBy: { numero: 'asc' } } },
+      });
+      return editar(tx, plan);
     });
   }
 
@@ -1177,7 +1048,7 @@ export class HceService {
     if (existing) throw new ConflictException('Ya existe un plan de tratamiento para esta consulta');
     this.validarObjetivosCompletos(dto.objetivos);
 
-    return this.prisma.planTratamientoNeuropsi.create({
+    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.planTratamientoNeuropsi.create({
       data: {
         consultaId,
         pacienteId: consulta.pacienteId,
@@ -1203,7 +1074,7 @@ export class HceService {
         },
       },
       include: { objetivos: { orderBy: { numero: 'asc' } } },
-    });
+    }));
   }
 
   async getPlanTratamiento(consultaId: string) {
@@ -1214,90 +1085,79 @@ export class HceService {
   }
 
   async updatePlanTratamiento(planId: string, dto: UpdatePlanTratamientoDto) {
-    const plan = await this.findPlanOrFail(planId);
-    if (plan.estado === 'FINALIZADO') {
-      throw new BadRequestException('El plan ya está finalizado y no puede editarse');
-    }
-    // El número de citas se fija al crear el plan y no se puede modificar después
-    if (dto.numeroCitas !== undefined && dto.numeroCitas !== plan.numeroCitas) {
-      throw new BadRequestException('El número de citas no se puede modificar una vez guardado');
-    }
+    return this.editarPlan(planId, async (tx, plan) => {
+      if (plan.estado === 'FINALIZADO') {
+        throw new BadRequestException('El plan ya está finalizado y no puede editarse');
+      }
+      if (dto.numeroCitas !== undefined && dto.numeroCitas !== plan.numeroCitas) {
+        throw new BadRequestException('El número de citas no se puede modificar una vez guardado');
+      }
+      if (dto.objetivos) {
+        this.validarObjetivosCompletos(dto.objetivos);
+        await tx.objetivoTratamiento.deleteMany({ where: { planId } });
+      }
 
-    if (dto.objetivos) {
-      this.validarObjetivosCompletos(dto.objetivos);
-      await this.prisma.objetivoTratamiento.deleteMany({ where: { planId } });
-    }
-
-    return this.prisma.planTratamientoNeuropsi.update({
-      where: { id: planId },
-      data: {
-        ...(plan.estado === 'BORRADOR' ? { estado: 'EN_CURSO' } : {}),
-        ...(dto.objetivos
-          ? {
-              objetivos: {
-                create: dto.objetivos.map((o) => ({
-                  numero: o.numero,
-                  descripcion: o.descripcion,
-                  escalaMas2: o.escalaMas2,
-                  escalaMas1: o.escalaMas1,
-                  escalaCero: o.escalaCero,
-                  escalaMenos1: o.escalaMenos1,
-                  escalaMenos2: o.escalaMenos2,
-                  observacion: o.observacion,
-                })),
-              },
-            }
-          : {}),
-      },
-      include: { objetivos: { orderBy: { numero: 'asc' } } },
+      return tx.planTratamientoNeuropsi.update({
+        where: { id: planId },
+        data: {
+          ...(plan.estado === 'BORRADOR' ? { estado: 'EN_CURSO' } : {}),
+          objetivos: dto.objetivos && { create: dto.objetivos.map((o) => ({
+            numero: o.numero,
+            descripcion: o.descripcion,
+            escalaMas2: o.escalaMas2,
+            escalaMas1: o.escalaMas1,
+            escalaCero: o.escalaCero,
+            escalaMenos1: o.escalaMenos1,
+            escalaMenos2: o.escalaMenos2,
+            observacion: o.observacion,
+          })) },
+        },
+        include: { objetivos: { orderBy: { numero: 'asc' } } },
+      });
     });
   }
 
   async extenderPlanTratamiento(planId: string, dto: ExtenderPlanDto) {
-    const plan = await this.findPlanOrFail(planId);
-    if (plan.estado === 'FINALIZADO') {
-      throw new BadRequestException('El plan ya está finalizado y no puede extenderse');
-    }
-    if (plan.extensionUsada) {
-      throw new BadRequestException('El plan ya fue extendido una vez. No se permite una segunda extensión');
-    }
-
-    return this.prisma.planTratamientoNeuropsi.update({
-      where: { id: planId },
-      data: {
-        citasExtension: dto.citasExtension,
-        motivoExtension: dto.motivo,
-        extensionUsada: true,
-        estado: 'EXTENDIDO',
-      },
-      include: { objetivos: { orderBy: { numero: 'asc' } } },
+    return this.editarPlan(planId, async (tx, plan) => {
+      if (plan.estado === 'FINALIZADO') {
+        throw new BadRequestException('El plan ya está finalizado y no puede extenderse');
+      }
+      if (plan.extensionUsada) {
+        throw new BadRequestException('El plan ya fue extendido una vez. No se permite una segunda extensión');
+      }
+      return tx.planTratamientoNeuropsi.update({
+        where: { id: planId },
+        data: {
+          citasExtension: dto.citasExtension,
+          motivoExtension: dto.motivo,
+          extensionUsada: true,
+          estado: 'EXTENDIDO',
+        },
+        include: { objetivos: { orderBy: { numero: 'asc' } } },
+      });
     });
   }
 
   async finalizarPlanTratamiento(planId: string, dto: FinalizarPlanDto) {
-    const plan = await this.findPlanOrFail(planId);
-    if (plan.estado === 'FINALIZADO') {
-      throw new BadRequestException('El plan ya está finalizado');
-    }
+    return this.editarPlan(planId, async (tx, plan) => {
+      if (plan.estado === 'FINALIZADO') throw new BadRequestException('El plan ya está finalizado');
+      const numerosPlan = plan.objetivos.map((o) => o.numero).sort();
+      const numerosDto = dto.resultados.map((r) => r.numero).sort();
+      if (numerosPlan.length !== numerosDto.length || !numerosPlan.every((n, i) => n === numerosDto[i])) {
+        throw new BadRequestException('Debe seleccionar un valor de la escala (+2 a -2) por cada objetivo para finalizar');
+      }
 
-    // Exige resultado de escala (+2..-2) por cada objetivo del plan
-    const numerosPlan = plan.objetivos.map((o) => o.numero).sort();
-    const numerosDto = dto.resultados.map((r) => r.numero).sort();
-    if (numerosPlan.length !== numerosDto.length || !numerosPlan.every((n, i) => n === numerosDto[i])) {
-      throw new BadRequestException('Debe seleccionar un valor de la escala (+2 a -2) por cada objetivo para finalizar');
-    }
-
-    for (const r of dto.resultados) {
-      await this.prisma.objetivoTratamiento.updateMany({
-        where: { planId, numero: r.numero },
-        data: { resultadoFinal: r.resultadoFinal },
+      for (const resultado of dto.resultados) {
+        await tx.objetivoTratamiento.updateMany({
+          where: { planId, numero: resultado.numero },
+          data: { resultadoFinal: resultado.resultadoFinal },
+        });
+      }
+      return tx.planTratamientoNeuropsi.update({
+        where: { id: planId },
+        data: { estado: 'FINALIZADO' },
+        include: { objetivos: { orderBy: { numero: 'asc' } } },
       });
-    }
-
-    return this.prisma.planTratamientoNeuropsi.update({
-      where: { id: planId },
-      data: { estado: 'FINALIZADO' },
-      include: { objetivos: { orderBy: { numero: 'asc' } } },
     });
   }
 
@@ -1353,7 +1213,7 @@ export class HceService {
   }
 
   async registrarExamenes(consultaId: string, userId: string, nombres: string[]) {
-    const consulta = await this.assertConsultaEditable(consultaId);
+    const consulta = await this.findConsultaOrFail(consultaId);
     await this.assertTitularConsulta(consulta, userId, 'ESPECIALISTA');
     return this.prisma.$transaction(async (tx) => {
       await bloquearConsultaEditable(tx, consultaId);
@@ -2697,12 +2557,4 @@ export class HceService {
     return consulta;
   }
 
-  private async assertConsultaEditable(consultaId: string, userId?: string, userRol?: string) {
-    const consulta = await this.findConsultaOrFail(consultaId);
-    if (consulta.firmada) {
-      throw new ConflictException({ code: 'HC_CERRADA', message: 'La consulta ya fue firmada y no se puede modificar' });
-    }
-    await this.assertTitularConsulta(consulta, userId, userRol);
-    return consulta;
-  }
 }

@@ -3,6 +3,7 @@ import * as bcrypt from 'bcryptjs';
 import { HceService } from './hce.service';
 import { PrismaService } from '../../common/prisma.service';
 import { verificarAgenda } from './test/verificar-agenda';
+import { verificarFirmaConcurrente } from './test/verificar-firma-concurrente';
 import { verificarHttpHistorial } from './test/verificar-http-historial';
 import { verificarModulosFuncionales } from './test/verificar-modulos-funcionales';
 import { verificarEvaluacionEspecializada } from './test/verificar-evaluacion-especializada';
@@ -302,31 +303,8 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
     expect(await prisma.firma.count({ where: { consultaId, tipo: 'CIERRE_HC' } })).toBe(1);
   });
 
-  it('dos cierres simultaneos producen una sola firma', async () => {
-    const consulta = await prisma.consultaHCE.create({
-      data: {
-        pacienteId,
-        especialistaId: espVinculado.id,
-        motivoConsulta: 'Control concurrente',
-        enfermedadActual: 'Síntomas de seguimiento',
-        tipoConsulta: 'Control',
-        condicionConsulta: 'Subsecuente',
-        formaConsulta: 'Presencial',
-        tipoAtencion: 'Consulta externa',
-      },
-    });
-    jest.spyOn(service as any, 'generateConsultaPdf').mockResolvedValue('uploads/hce/concurrente.pdf');
-
-    const resultados = await Promise.allSettled([
-      service.firmarConsulta(consulta.id, 'secreta', espVinculado.usuarioId),
-      service.firmarConsulta(consulta.id, 'secreta', espVinculado.usuarioId),
-    ]);
-
-    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    expect(resultados.filter((r) => r.status === 'rejected')).toHaveLength(1);
-    expect((resultados.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
-    expect(await prisma.firma.count({ where: { consultaId: consulta.id, tipo: 'CIERRE_HC' } })).toBe(1);
-  });
+  it('serializa el diagnóstico con la firma y conserva los datos firmados al regenerar', () =>
+    verificarFirmaConcurrente(prisma, service, pacienteId, espVinculado));
 
   it('rechaza una edición de la HCE después del cierre', async () => {
     await expect(service.updateConsulta(consultaId, { motivoConsulta: 'No guardar' }, espVinculado.usuarioId, 'ESPECIALISTA'))

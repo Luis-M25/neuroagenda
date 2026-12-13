@@ -1,10 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, unlink } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
+import { extname, join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../../common/prisma.service';
+import { depositoExamenesHce } from '../../common/utils/deposito-hce';
 import { assertPuedeDescargarConsulta, bloquearConsultaEditable } from './hce-access.policy';
 import { registrarCambioHce } from './trazabilidad-registro-hce';
 
@@ -15,8 +15,7 @@ const prefijo = 'resultados-examenes/';
 
 @Injectable()
 export class ExamenesResultadosService {
-  private readonly bucket = resolve(process.env.HCE_EXAMENES_BUCKET_DIR ||
-    join(homedir(), '.local', 'share', 'neuroagenda', 'buckets', 'hce-examenes'));
+  private readonly bucket = depositoExamenesHce();
 
   constructor(private readonly prisma: PrismaService) {}
 

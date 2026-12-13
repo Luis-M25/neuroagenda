@@ -41,8 +41,8 @@ describe('HceService', () => {
         aggregate: jest.fn(),
       },
       firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
-      diagnostico: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
-      especialista: { findUnique: jest.fn() },
+      diagnostico: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
 
@@ -81,7 +81,7 @@ describe('HceService', () => {
 
       await expect(service.updateConsulta('consulta-1', { motivoConsulta: 'Motivo registrado' })).resolves.not.toThrow();
       expect(mockPrisma.consultaHCE.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-        data: { motivoConsulta: 'Motivo registrado' },
+        data: { motivoConsulta: 'Motivo registrado', updatedAt: expect.any(Date) },
       }));
     });
 
@@ -155,15 +155,15 @@ describe('HceService', () => {
   describe('addDiagnostico', () => {
     it('addDiagnostico lanza HC_CERRADA si firmada', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue({ ...consultaMock, firmada: true });
+      mockPrisma.$executeRaw.mockResolvedValue(0);
 
       await expect(
-        service.addDiagnostico('consulta-1', { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' }),
+        service.addDiagnostico('consulta-1', { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' }, 'user-1', 'ESPECIALISTA'),
       ).rejects.toThrow(ConflictException);
     });
 
     it('solo el especialista titular puede agregar diagnosticos', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
-      mockPrisma.especialista.findUnique.mockResolvedValue({ id: 'esp-2' });
 
       await expect(
         service.addDiagnostico(
@@ -178,7 +178,6 @@ describe('HceService', () => {
 
     it('permite al titular agregar diagnosticos', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
-      mockPrisma.especialista.findUnique.mockResolvedValue({ id: 'esp-1' });
       mockPrisma.diagnostico.create.mockResolvedValue({ id: 'diag-1' });
 
       await service.addDiagnostico(
@@ -190,11 +189,25 @@ describe('HceService', () => {
 
       expect(mockPrisma.diagnostico.create).toHaveBeenCalled();
     });
+
+    it('rechaza a Admisión y bloquea la confirmación y eliminación después de firmar', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
+      mockPrisma.diagnostico.findUnique.mockResolvedValue({ consultaId: 'consulta-1' });
+      await expect(service.removeDiagnostico('diag-1', 'user-1', 'ADMISION')).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+
+      mockPrisma.$executeRaw.mockResolvedValue(0);
+      await expect(service.confirmarDiagnostico('diag-1', 'user-1', 'ESPECIALISTA')).rejects.toThrow(ConflictException);
+      await expect(service.removeDiagnostico('diag-1', 'user-1', 'ESPECIALISTA')).rejects.toThrow(ConflictException);
+      expect(mockPrisma.diagnostico.update).not.toHaveBeenCalled();
+      expect(mockPrisma.diagnostico.delete).not.toHaveBeenCalled();
+    });
   });
 
   describe('addPedido', () => {
     it('addPedido lanza HC_CERRADA si firmada', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue({ ...consultaMock, firmada: true });
+      mockPrisma.$executeRaw.mockResolvedValue(0);
 
       await expect(
         service.addPedido('consulta-1', { tipo: 'LAB', descripcion: 'Hemograma' }),

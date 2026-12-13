@@ -31,8 +31,9 @@ export async function actualizarConsultaConHistorial(
     updatedAt: consulta.updatedAt,
     ...(actualizaEnfermedad ? { enfermedadActual: consulta.enfermedadActual } : {}),
   };
+  const updatedAt = new Date(Math.max(Date.now(), consulta.updatedAt.getTime() + 1));
   async function actualizar(db: Pick<Prisma.TransactionClient, 'consultaHCE'>) {
-    const actualizada = await db.consultaHCE.updateMany({ where, data });
+    const actualizada = await db.consultaHCE.updateMany({ where, data: { ...data, updatedAt } });
     if (!actualizada.count) throw new ConflictException('La consulta se cerró o cambió. Recárgala antes de editar.');
   }
   if (!actualizaEnfermedad || !anterior || anterior === data.enfermedadActual) return actualizar(prisma);

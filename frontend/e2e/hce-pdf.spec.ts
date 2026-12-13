@@ -45,9 +45,17 @@ test('guarda observaciones y signos vitales y genera la historia clínica firmad
     const consultaUrl = `${api}/hce/consulta/${consultaId}`;
     const actualizada = await page.request.patch(consultaUrl, { headers, data: { enfermedadActual: 'Enfermedad actual sintética.' } });
     expect(actualizada.ok(), await actualizada.text()).toBeTruthy();
+    const diagnostico = { codigo: 'Z00', descripcion: 'Diagnóstico sintético', estado: 'PRESUNTIVO' };
+    const anonimo = await page.request.post(`${consultaUrl}/diagnostico`, { data: diagnostico });
+    expect(anonimo.status()).toBe(401);
+    const creado = await page.request.post(`${consultaUrl}/diagnostico`, { headers, data: diagnostico });
+    expect(creado.ok(), await creado.text()).toBeTruthy();
+    const diagnosticoId = (await creado.json()).id;
     const firma = await page.request.post(`${consultaUrl}/firmar`, { headers, data: { password: especialista.password } });
     expect(firma.ok(), await firma.text()).toBeTruthy();
     expect((await firma.json()).pdfPendiente).toBe(false);
+    const confirmar = await page.request.patch(`${api}/hce/diagnostico/${diagnosticoId}/confirmar`, { headers });
+    expect(confirmar.status()).toBe(409);
     const pdf = await page.request.get(`${consultaUrl}/pdf`, { headers });
     expect(pdf.ok()).toBeTruthy();
     const contenido = await pdf.body();

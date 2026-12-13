@@ -235,13 +235,13 @@ export class HceController {
 
   // ── Diagnósticos ──
   @Post('consulta/:id/diagnostico')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addDiagnostico(@Param('id') id: string, @Body() dto: AddDiagnosticoDto, @CurrentUser('sub') userId?: string, @CurrentUser('rol') userRol?: string) {
+  @Roles('ESPECIALISTA')
+  addDiagnostico(@Param('id') id: string, @Body() dto: AddDiagnosticoDto, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
     return this.hceService.addDiagnostico(id, dto, userId, userRol);
   }
 
   @Patch('diagnostico/:id/confirmar')
-  @Roles('ADMISION_PRINCIPAL', 'ESPECIALISTA')
+  @Roles('ESPECIALISTA')
   @ApiOperation({ summary: 'Confirmar un diagnóstico presuntivo como definitivo' })
   confirmarDiagnostico(
     @Param('id') id: string,
@@ -252,8 +252,8 @@ export class HceController {
   }
 
   @Delete('diagnostico/:id')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  removeDiagnostico(@Param('id') id: string, @CurrentUser('sub') userId?: string, @CurrentUser('rol') userRol?: string) {
+  @Roles('ESPECIALISTA')
+  removeDiagnostico(@Param('id') id: string, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
     return this.hceService.removeDiagnostico(id, userId, userRol);
   }
 

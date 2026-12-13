@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { NotificacionesService, TIPO_NOTIFICACION } from '../notificaciones/notificaciones.service';
 import { CreateSignosVitalesDto, CreateAlergiaDto, CreateAntecedenteDto } from './dto/signos-vitales.dto';
-import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
+import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
+import { bloquearConsultaEditable } from '../hce/hce-access.policy';
 
 @Injectable()
 export class EnfermeroService {
@@ -14,13 +15,9 @@ export class EnfermeroService {
   ) {}
 
   async getCitasHoy() {
-    const hoy = parseEcDate(fechaHoyEc());
-    const manana = new Date(hoy);
-    manana.setUTCDate(manana.getUTCDate() + 1);
-
     const citas = await this.prisma.cita.findMany({
       where: {
-        fecha: { gte: hoy, lt: manana },
+        fecha: rangoDiasAgenda(fechaHoyEc()),
         estado: { in: ['PENDIENTE', 'CONFIRMADA', 'EN_ESPERA'] },
       },
       include: {
@@ -73,55 +70,39 @@ export class EnfermeroService {
   }
 
   async guardarSignosVitales(citaId: string, dto: CreateSignosVitalesDto, userId: string) {
-    const cita = await this.prisma.cita.findUnique({
-      where: { id: citaId },
-      include: { consultaHCE: { select: { id: true } } },
-    });
-    if (!cita) throw new NotFoundException('Cita no encontrada');
-
-    if (dto.peso && dto.talla) {
-      const alturaMetros = dto.talla / 100;
-      dto.imc = Math.round((dto.peso / (alturaMetros * alturaMetros)) * 10) / 10;
-    }
-
-    const signo = await this.prisma.$transaction(async (tx) => {
-      let consultaId = cita.consultaHCE?.id;
-      if (consultaId) {
-        // Bloquea la consulta para que no se firme entre la validación y la escritura.
-        const [consulta] = await tx.$queryRaw<{ firmada: boolean }[]>`
-          SELECT firmada FROM "ConsultaHCE" WHERE id = ${consultaId} FOR UPDATE`;
-        if (consulta?.firmada) {
-          throw new ConflictException({
-            code: 'HC_CERRADA',
-            message: 'La consulta ya fue firmada y no se pueden modificar sus signos vitales',
-          });
-        }
-      } else {
-        const creada = await tx.consultaHCE.create({
-          data: { pacienteId: cita.pacienteId, citaId: cita.id, especialistaId: cita.especialistaId },
-          select: { id: true },
+    const imc = dto.peso && dto.talla
+      ? Math.round((dto.peso / (dto.talla / 100) ** 2) * 10) / 10
+      : dto.imc;
+    return this.prisma.$transaction(async (tx) => {
+      const cita = await tx.cita.findUnique({
+        where: { id: citaId },
+        select: { pacienteId: true, especialistaId: true, consultaHCE: { select: { id: true } } },
+      });
+      if (!cita) throw new NotFoundException('Cita no encontrada');
+      if (!cita.consultaHCE) {
+        await tx.consultaHCE.createMany({
+          data: { pacienteId: cita.pacienteId, citaId, especialistaId: cita.especialistaId },
+          skipDuplicates: true,
         });
-        consultaId = creada.id;
       }
+      const consulta = cita.consultaHCE ?? await tx.consultaHCE.findUniqueOrThrow({ where: { citaId }, select: { id: true } });
+      await bloquearConsultaEditable(tx, consulta.id);
 
       const creado = await tx.signoVital.create({
         data: {
           pacienteId: cita.pacienteId,
-          consultaId,
+          consultaId: consulta.id,
           presionArterial: dto.presionArterial,
           frecuenciaCardiaca: dto.frecuenciaCardiaca,
           temperatura: dto.temperatura,
           saturacionOxigeno: dto.saturacionOxigeno,
           peso: dto.peso,
           talla: dto.talla,
-          imc: dto.imc,
+          imc,
           dolorEVA: dto.dolorEVA,
           observaciones: dto.observaciones,
         },
       });
-
-      // Cambia updatedAt para que una firma concurrente detecte la modificación.
-      await tx.consultaHCE.update({ where: { id: consultaId }, data: { updatedAt: new Date() } });
 
       await this.auditoriaService.registrar({
         usuarioId: userId,
@@ -134,7 +115,6 @@ export class EnfermeroService {
       return creado;
     });
 
-    return signo;
   }
 
   async guardarAlergias(citaId: string, dto: CreateAlergiaDto, userId: string) {
@@ -230,20 +210,20 @@ export class EnfermeroService {
       where: { id: citaId },
       include: {
         paciente: { select: { id: true, nombres: true, apellidos: true } },
-        especialista: { include: { usuario: { select: { id: true } } } },
-        consultaHCE: { select: { id: true, _count: { select: { signosVitales: true } },
-          signosVitales: { orderBy: { fecha: 'desc' }, take: 1, select: { observaciones: true } } } },
+        especialista: { select: { usuarioId: true } },
+        consultaHCE: { select: { _count: { select: { signosVitales: true } } } },
       },
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');
 
-    if (cita.estado === 'CANCELADA' || cita.estado === 'NO_ASISTIO') {
-      throw new BadRequestException(`No se puede finalizar triaje de una cita ${cita.estado}`);
+    if (cita.fecha.toISOString().slice(0, 10) !== fechaHoyEc() ||
+        !['PENDIENTE', 'CONFIRMADA', 'EN_ESPERA'].includes(cita.estado)) {
+      throw new BadRequestException('Solo se puede finalizar el triaje de una cita de hoy pendiente, confirmada o en espera');
     }
 
     if (cita.estado !== 'EN_ESPERA') {
       await this.prisma.cita.update({
-        where: { id: citaId },
+        where: { id: citaId, estado: cita.estado },
         data: { estado: 'EN_ESPERA' },
       });
     }
@@ -261,19 +241,14 @@ export class EnfermeroService {
     });
 
     // Notificar al especialista
-    const especialistaUsuarioId = cita.especialista?.usuario?.id;
+    const especialistaUsuarioId = cita.especialista.usuarioId;
     if (especialistaUsuarioId) {
       const pacienteNombre = `${cita.paciente.nombres} ${cita.paciente.apellidos}`;
-      
-      // Obtener las últimas observaciones de signos vitales para incluirlas
-      const signos = (cita.consultaHCE as any)?.signosVitales?.[0];
-      const obs = signos?.observaciones ? ` Obs: ${signos.observaciones}` : '';
-
       await this.notificacionesService.crear({
         usuarioId: especialistaUsuarioId,
         tipo: TIPO_NOTIFICACION.TRIAGE_COMPLETADO,
         titulo: 'Paciente listo en triaje',
-        mensaje: `${pacienteNombre} completó el triaje para su cita de ${cita.horaInicio}.${obs}`,
+        mensaje: `${pacienteNombre} completó el triaje para su cita de ${cita.horaInicio}.`,
         refId: cita.pacienteId,
         refTipo: 'paciente',
       });

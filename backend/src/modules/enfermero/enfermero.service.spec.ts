@@ -21,13 +21,11 @@ describe('EnfermeroService.guardarSignosVitales', () => {
     prisma = {
       cita: { findUnique: jest.fn().mockResolvedValue(cita) },
       signoVital: { create: jest.fn().mockResolvedValue({ id: 'signo-1' }) },
-      consultaHCE: { create: jest.fn(), update: jest.fn() },
+      consultaHCE: { findUnique: jest.fn().mockResolvedValue(cita.consultaHCE) },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(),
     };
-    prisma.$transaction.mockImplementation((fn: any) => fn({
-      ...prisma,
-      $queryRaw: jest.fn().mockResolvedValue([{ firmada: false }]),
-    }));
+    prisma.$transaction.mockImplementation((fn: any) => fn(prisma));
     auditoria = { registrar: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -43,10 +41,7 @@ describe('EnfermeroService.guardarSignosVitales', () => {
   });
 
   it('rechaza modificar signos vitales de una consulta firmada', async () => {
-    prisma.$transaction.mockImplementation((fn: any) => fn({
-      ...prisma,
-      $queryRaw: jest.fn().mockResolvedValue([{ firmada: true }]),
-    }));
+    prisma.$executeRaw.mockResolvedValue(0);
 
     await expect(
       service.guardarSignosVitales('cita-1', { presionArterial: '120/80' }, 'user-1'),
@@ -65,10 +60,8 @@ describe('EnfermeroService.guardarSignosVitales', () => {
     expect(prisma.signoVital.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ consultaId: 'consulta-1', imc: 22.9 }),
     }));
-    expect(prisma.consultaHCE.update).toHaveBeenCalledWith({
-      where: { id: 'consulta-1' },
-      data: { updatedAt: expect.any(Date) },
-    });
+    expect(prisma.$executeRaw.mock.invocationCallOrder[0])
+      .toBeLessThan(prisma.signoVital.create.mock.invocationCallOrder[0]);
     expect(auditoria.registrar).toHaveBeenCalledWith(
       expect.objectContaining({ accion: 'REGISTRAR_SIGNOS_VITALES' }),
       expect.anything(),

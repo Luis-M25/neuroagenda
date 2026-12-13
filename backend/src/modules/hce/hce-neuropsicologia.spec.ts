@@ -32,10 +32,13 @@ describe('HceService - PlanTratamientoNeuropsi', () => {
   let mockPrisma: any;
 
   beforeEach(async () => {
+    const findPlan = jest.fn();
     mockPrisma = {
       consultaHCE: { findUnique: jest.fn(), findMany: jest.fn() },
-      planTratamientoNeuropsi: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+      planTratamientoNeuropsi: { findUnique: findPlan, findUniqueOrThrow: findPlan, create: jest.fn(), update: jest.fn() },
       objetivoTratamiento: { deleteMany: jest.fn(), updateMany: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(async (trabajo: (tx: unknown) => Promise<unknown>) => trabajo(mockPrisma)),
     };
 
     const module: TestingModule = await Test.createTestingModule({

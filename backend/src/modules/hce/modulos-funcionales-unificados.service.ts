@@ -93,20 +93,20 @@ export class ModulosFuncionalesUnificadosService {
     };
   }
 
-  async cargarParaPdf(pacienteId: string, especialidad: string) {
+  async cargarParaPdf(pacienteId: string, especialidad: string, db: Db = this.prisma) {
     if (!especialidad) return {};
-    const asignados = await this.prisma.especialidadModuloHCE.findMany({
+    const asignados = await db.especialidadModuloHCE.findMany({
       where: { especialidad, habilitado: true, modulo: { in: ['ocupacion_escolaridad', 'actividad_funcional'] } },
       select: { modulo: true },
     });
-    const guardados = await this.prisma.hceModuloFuncional.findMany({
+    const guardados = await db.hceModuloFuncional.findMany({
       where: { pacienteId, modulo: { in: asignados.map(({ modulo }) => modulo) } },
       select: { modulo: true, datos: true },
     });
     return Object.fromEntries(await Promise.all(asignados.map(async ({ modulo }) => [
       modulo,
       guardados.find((fila) => fila.modulo === modulo)?.datos
-        ?? await this.anteriores(this.prisma, pacienteId, modulo as ModuloFuncional),
+        ?? await this.anteriores(db, pacienteId, modulo as ModuloFuncional),
     ])));
   }
 

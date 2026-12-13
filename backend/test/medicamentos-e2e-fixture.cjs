@@ -116,6 +116,7 @@ async function withMedicamentosFixture(use) {
     try {
       if (consultaId) {
         await db.firma.deleteMany({ where: { consultaId } });
+        await db.consultaVersion.deleteMany({ where: { consultaId } });
         const recetas = await db.receta.findMany({ where: { consultaId }, select: { id: true } });
         await db.receta.deleteMany({ where: { consultaId } });
         for (const receta of recetas) {

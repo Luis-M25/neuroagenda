@@ -156,13 +156,26 @@ export async function assertPuedeDescargarConsulta(
   }
 }
 
-// Serializa escrituras de los formularios con el cierre firmado de la consulta.
-export async function bloquearConsultaEditable(prisma: Prisma.TransactionClient, consultaId: string) {
-  const resultado = await prisma.consultaHCE.updateMany({
-    where: { id: consultaId, firmada: false },
-    data: { updatedAt: new Date() },
+// El bloqueo y el incremento de versión duran hasta que se confirma la escritura clínica.
+export async function bloquearConsultaEditable(tx: Prisma.TransactionClient, consultaId: string) {
+  const actualizadas = await tx.$executeRaw`
+    UPDATE "ConsultaHCE"
+    SET "updatedAt" = GREATEST("updatedAt" + interval '1 millisecond', clock_timestamp() AT TIME ZONE 'UTC')
+    WHERE id = ${consultaId} AND NOT firmada
+  `;
+  if (actualizadas) return;
+  const consulta = await tx.consultaHCE.findUnique({ where: { id: consultaId }, select: { id: true } });
+  if (!consulta) throw new NotFoundException('Consulta no encontrada');
+  throw new ConflictException({ code: 'HC_CERRADA', message: 'La consulta ya fue firmada' });
+}
+
+export function escribirConsultaEditable<T>(
+  prisma: PrismaService,
+  consultaId: string,
+  escribir: (tx: Prisma.TransactionClient) => Promise<T>,
+) {
+  return prisma.$transaction(async (tx) => {
+    await bloquearConsultaEditable(tx, consultaId);
+    return escribir(tx);
   });
-  if (!resultado.count) {
-    throw new ConflictException({ code: 'HC_CERRADA', message: 'La consulta ya fue firmada' });
-  }
 }
