@@ -11,6 +11,7 @@ import {
   CalendarDays, Clock, CircleCheck as CheckCircle,
 } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { ConfirmacionCitaFields } from './ConfirmacionCitaFields';
 interface WizardModalProps {
   wizard: WizardState;
   setWizard: (updater: WizardState | ((prev: WizardState) => WizardState)) => void;
@@ -290,10 +291,8 @@ export function WizardModal({
                   <TextoArea value={wizard.motivo} onChange={(e) => setWizard((prev) => ({ ...prev, motivo: e.target.value }))} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Describa el motivo de la consulta..." />
                 </div>
 
-                <label className="flex items-center gap-2 cursor-pointer text-sm">
-                  <input type="checkbox" checked={wizard.notificarWhatsapp} onChange={(e) => setWizard((prev) => ({ ...prev, notificarWhatsapp: e.target.checked }))} className="w-4 h-4 rounded border-gray-300 text-green-600" />
-                  Notificar por WhatsApp
-                </label>
+                <ConfirmacionCitaFields wizard={wizard} disabled={saving} error={wizardErrors.correoConfirmacion}
+                  onCambiar={(cambio) => setWizard((prev) => ({ ...prev, ...cambio }))} />
 
                 <button onClick={() => handleSaveAll(onSuccess)} disabled={saving}
                   className="w-full py-2.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2">

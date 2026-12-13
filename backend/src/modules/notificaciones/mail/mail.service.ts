@@ -20,6 +20,9 @@ export class MailService {
         host: process.env.SMTP_HOST,
         port: parseInt(process.env.SMTP_PORT || '587'),
         secure: process.env.SMTP_PORT === '465',
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 12000,
         auth: {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS,
@@ -28,30 +31,35 @@ export class MailService {
     }
   }
 
-  async sendMail(to: string, subject: string, html: string) {
+  async sendMail(
+    to: string,
+    subject: string,
+    contenido: string,
+    { formato = 'html', reintentos = this.maxRetries }: { formato?: 'html' | 'text'; reintentos?: number } = {},
+  ) {
     if (!this.transporter) {
-      this.logger.log(`[EMAIL SIMULADO] Para: ${to} Asunto: ${subject}`);
-      return { simulated: true, to, subject };
+      this.logger.log('[EMAIL SIMULADO]');
+      return { simulated: true, accepted: [] };
     }
 
     let lastError: Error | null = null;
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt <= reintentos; attempt++) {
       try {
         return await this.transporter.sendMail({
           from: `"Agendamiento Medico" <${process.env.SMTP_USER}>`,
           to,
           subject,
-          html,
+          [formato]: contenido,
         });
       } catch (error) {
         lastError = error;
-        this.logger.warn(`Email attempt ${attempt + 1}/${this.maxRetries + 1} failed`);
-        if (attempt < this.maxRetries) {
+        this.logger.warn(`Email attempt ${attempt + 1}/${reintentos + 1} failed`);
+        if (attempt < reintentos) {
           await new Promise((r) => setTimeout(r, this.retryIntervalMs));
         }
       }
     }
-    this.logger.error('Email all attempts failed', lastError);
+    this.logger.warn('El servidor SMTP no aceptó el mensaje tras los reintentos');
     throw lastError;
   }
 

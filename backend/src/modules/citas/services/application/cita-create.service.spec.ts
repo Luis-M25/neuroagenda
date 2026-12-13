@@ -33,7 +33,9 @@ describe('CitaCreateService', () => {
         create: jest.fn().mockImplementation(({ data }) => ({
           id: `cita-${data.fecha}`, ...data,
           paciente: { nombres: 'Ana', apellidos: 'Lopez', telefono: '0999999999' },
-          especialista: { nombres: 'Luis', apellidos: 'Mendez' },
+          especialista: data.especialistaId === 'esp-2'
+            ? { nombres: 'Sara', apellidos: 'Paz' }
+            : { nombres: 'Luis', apellidos: 'Mendez' },
         })),
         update: jest.fn(),
       },
@@ -88,19 +90,37 @@ describe('CitaCreateService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('envía WhatsApp al número normalizado y marca la cita cuando se entrega', async () => {
-    notificaciones.dispatchConfirmacion.mockResolvedValue(true);
+  it('envía WhatsApp al número normalizado y marca la cita cuando el proveedor la acepta', async () => {
+    notificaciones.dispatchConfirmacion.mockResolvedValue({ whatsapp: 'ACEPTADA' });
 
     await service.create({ ...dtoBase, tipo: 'EVALUACION', notificarWhatsapp: true } as any, 'user-1');
 
     expect(notificaciones.dispatchConfirmacion).toHaveBeenCalledWith(
-      '+593999999999',
+      { whatsapp: '+593999999999', email: undefined },
       expect.objectContaining({ paciente: 'Ana Lopez', especialidad: 'NEUROLOGIA' }),
     );
     expect(prisma.cita.update).toHaveBeenCalledWith({
       where: { id: expect.stringContaining('cita-') },
       data: { whatsappEnviado: true },
     });
+  });
+
+  it('usa el especialista de cada cita y no marca como enviado un WhatsApp simulado', async () => {
+    notificaciones.dispatchConfirmacion.mockResolvedValue({ whatsapp: 'SIMULADA', email: 'ACEPTADA' });
+    const confirmacion = { notificarWhatsapp: true, correoConfirmacion: 'paciente@example.test' };
+    const citas = await service.crearProtocolo([
+      { ...dtoBase, ...confirmacion, tipo: 'EVALUACION' },
+      { ...dtoBase, ...confirmacion, fecha: '2099-12-11', tipo: 'EVALUACION', especialistaId: 'esp-2' },
+    ], 'user-1');
+
+    expect(notificaciones.dispatchConfirmacion).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      email: 'paciente@example.test',
+    }), expect.objectContaining({ especialista: 'Luis Mendez' }));
+    expect(notificaciones.dispatchConfirmacion).toHaveBeenNthCalledWith(2, expect.anything(), expect.objectContaining({
+      especialista: 'Sara Paz', fecha: '2099-12-11',
+    }));
+    expect(citas[0]).toMatchObject({ confirmaciones: { whatsapp: 'SIMULADA', email: 'ACEPTADA' } });
+    expect(prisma.cita.update).not.toHaveBeenCalled();
   });
 
   it('no notifica si el usuario no lo pidió', async () => {

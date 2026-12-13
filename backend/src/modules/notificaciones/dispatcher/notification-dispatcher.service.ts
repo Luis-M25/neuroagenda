@@ -4,6 +4,7 @@ import {
   CitaConfirmacionData,
   InasistenciaData,
   RecordatorioData,
+  ResultadoConfirmacion,
 } from '../interfaces/notification-channel.interface';
 
 @Injectable()
@@ -16,17 +17,29 @@ export class NotificationDispatcher {
     this.logger.log(`Channel registered: ${channel.name}`);
   }
 
-  async dispatchConfirmacion(contact: string, data: CitaConfirmacionData): Promise<boolean> {
-    let enviado = false;
-    for (const channel of this.channels) {
-      try {
-        const result = await channel.enviarConfirmacionCita(contact, data);
-        if (channel.name === 'whatsapp' && !(result as { skipped?: boolean })?.skipped) enviado = true;
-      } catch (err) {
-        this.logger.error(`Channel ${channel.name} failed for confirmacion`, err);
-      }
+  async dispatchConfirmacion(contactos: { whatsapp?: string | null; email?: string }, data: CitaConfirmacionData) {
+    const [whatsapp, email] = await Promise.all([
+      this.confirmarPorCanal('whatsapp', contactos.whatsapp, data),
+      this.confirmarPorCanal('email', contactos.email, data),
+    ]);
+    return { whatsapp, email };
+  }
+
+  private async confirmarPorCanal(
+    nombre: 'whatsapp' | 'email',
+    contacto: string | null | undefined,
+    data: CitaConfirmacionData,
+  ): Promise<ResultadoConfirmacion | undefined> {
+    if (contacto === undefined) return undefined;
+    if (!contacto) return 'SIN_CONTACTO';
+    const canal = this.channels.find((item) => item.name === nombre);
+    if (!canal) return 'NO_ENVIADA';
+    try {
+      return await canal.enviarConfirmacionCita(contacto, data);
+    } catch {
+      this.logger.warn(`El canal ${nombre} no aceptó una confirmación de cita`);
+      return 'NO_ENVIADA';
     }
-    return enviado;
   }
 
   async dispatchInasistencia(adminContact: string, data: InasistenciaData): Promise<void> {

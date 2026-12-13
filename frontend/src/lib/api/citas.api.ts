@@ -9,6 +9,16 @@ export interface PaginaCitas {
   totalPaginas: number;
 }
 
+type CrearCitaPayload = Partial<Cita> & {
+  notificarWhatsapp?: boolean;
+  correoConfirmacion?: string;
+  atendidoPorNombre?: string;
+  atendidoPorCedula?: string;
+};
+
+type ResultadoConfirmacion = 'ACEPTADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
+type CitaCreada = Cita & { confirmaciones?: { whatsapp?: ResultadoConfirmacion; email?: ResultadoConfirmacion } };
+
 export const citasApi = {
   getAll: (params?: Record<string, string>) => {
     const query = new URLSearchParams(params);
@@ -20,10 +30,10 @@ export const citasApi = {
   },
   getById: (id: string) => apiClient<Cita>(`/citas/${id}`),
   getHoy: () => apiClient<Cita[]>('/citas/hoy'),
-  create: (data: Partial<Cita>) =>
-    apiClient<Cita>('/citas', { method: 'POST', body: JSON.stringify(data) }),
-  crearProtocolo: (citas: Partial<Cita>[]) =>
-    apiClient<Cita[]>('/citas/protocolo', { method: 'POST', body: JSON.stringify({ citas }) }),
+  create: (data: CrearCitaPayload) =>
+    apiClient<CitaCreada>('/citas', { method: 'POST', body: JSON.stringify(data) }),
+  crearProtocolo: (citas: CrearCitaPayload[]) =>
+    apiClient<CitaCreada[]>('/citas/protocolo', { method: 'POST', body: JSON.stringify({ citas }) }),
   update: (id: string, data: Partial<Cita>) =>
     apiClient<Cita>(`/citas/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   updateEstado: (id: string, data: UpdateEstadoPayload) =>

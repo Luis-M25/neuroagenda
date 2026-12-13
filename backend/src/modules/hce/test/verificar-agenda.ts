@@ -6,6 +6,11 @@ import { CitaRecurrenceService } from '../../citas/services/domain/cita-recurren
 import { CitaReagendarService } from '../../citas/services/application/cita-reagendar.service';
 import { transaccionAgenda } from '../../citas/services/domain/cita-transaction';
 import { HorariosService } from '../../horarios/horarios.service';
+import { CitaCreateService } from '../../citas/services/application/cita-create.service';
+import { CitaDomainService } from '../../citas/services/domain/cita-domain.service';
+import { CitaSlotsService } from '../../citas/services/domain/cita-slots.service';
+import { NotificationDispatcher } from '../../notificaciones/dispatcher/notification-dispatcher.service';
+import type { AuditoriaService } from '../../auditoria/auditoria.service';
 
 export async function verificarAgenda(prisma: PrismaService, pacienteId: string, esp: { id: string; usuarioId: string }, especialidad: string) {
   const conflicts = new CitaConflictsService(prisma);
@@ -43,4 +48,41 @@ export async function verificarAgenda(prisma: PrismaService, pacienteId: string,
   expect(intentos.filter(r => r.status === 'fulfilled')).toHaveLength(1);
   expect(await prisma.cita.findMany({ where: { citaOrigenId: ocupada.id }, select: { duracionMinutos: true } })).toEqual([{ duracionMinutos: 60 }]);
   expect(await prisma.cita.findUnique({ where: { id: ocupada.id }, select: { duracionMinutos: true } })).toEqual({ duracionMinutos: 30 });
+}
+
+export async function verificarProtocoloAtomico(prisma: PrismaService, pacienteId: string, esp: { id: string; usuarioId: string }, especialidad: string) {
+  const conflictos = new CitaConflictsService(prisma);
+  const auditoria = { registrar: jest.fn() };
+  const avisos = new NotificationDispatcher();
+  const confirmar = jest.spyOn(avisos, 'dispatchConfirmacion');
+  const servicio = new CitaCreateService(
+    prisma, auditoria as unknown as AuditoriaService,
+    new CitaDomainService(conflictos, new CitaSlotsService(prisma), new CitaRecurrenceService(conflictos)), avisos,
+  );
+  const fechas = ['2099-11-10', '2099-11-11', '2099-11-12'];
+  const base = {
+    pacienteId, especialistaId: esp.id, especialidad, lugar: 'Consultorio de prueba', motivo: 'Prueba',
+    horaInicio: '10:00', horaFin: '11:00', duracionMinutos: 60,
+  };
+  const horarios = await prisma.horarioEspecialista.createManyAndReturn({
+    data: fechas.map((fecha) => ({
+      especialistaId: esp.id, diaSemana: parseEcDate(fecha).getUTCDay(), horaInicio: '10:00', horaFin: '12:00', duracionMinutos: 60,
+    })),
+    select: { id: true },
+  });
+  try {
+    await prisma.cita.create({ data: { ...base, fecha: parseEcDate(fechas[1]) } });
+    const solicitud = fechas.map((fecha) => ({ ...base, fecha, tipo: 'EVALUACION', notificarWhatsapp: true }));
+    await expect(servicio.crearProtocolo(solicitud, esp.usuarioId)).rejects.toThrow(ConflictException);
+    expect(await prisma.cita.count({ where: { pacienteId, protocoloId: { not: null } } })).toBe(0);
+    expect(auditoria.registrar).not.toHaveBeenCalled();
+    expect(confirmar).not.toHaveBeenCalled();
+
+    const creadas = await servicio.crearProtocolo([solicitud[0], solicitud[2]], esp.usuarioId);
+    expect(creadas).toHaveLength(2);
+    expect(creadas[0].protocoloId).toBeTruthy();
+    expect(creadas[1].protocoloId).toBe(creadas[0].protocoloId);
+  } finally {
+    await prisma.horarioEspecialista.deleteMany({ where: { id: { in: horarios.map(({ id }) => id) } } });
+  }
 }

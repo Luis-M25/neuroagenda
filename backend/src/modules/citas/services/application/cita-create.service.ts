@@ -8,7 +8,7 @@ import { CitaDomainService } from '../domain/cita-domain.service';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
 import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
 import { exigirDuracionCita, validarIntervaloCita } from '../../../../common/utils/duracion-cita';
-import { fechaHoyEc, parseEcDate } from '../../../../common/utils/date-ec.utils';
+import { fechaHoyEc, fechaIsoValida, parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { telefonoWhatsapp } from '../../../../common/utils/telefono.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 
@@ -26,10 +26,12 @@ export class CitaCreateService {
   ) {}
 
   async create(dto: CreateCitaDto, creadoPorId: string) {
-    const cita = await transaccionAgenda(this.prisma, (tx) => this.crearEnTx(dto, tx));
-    await this.registrarAuditoria(creadoPorId, [cita]);
-    await this.notificarConfirmaciones([cita], dto.notificarWhatsapp);
-    return cita;
+    const cita = await transaccionAgenda(this.prisma, async (tx) => {
+      const creada = await this.crearEnTx(dto, tx);
+      await this.registrarAuditoria(tx, creadoPorId, [creada]);
+      return creada;
+    });
+    return this.notificarConfirmacion(cita, dto);
   }
 
   /** Crea todas las citas de un protocolo en una sola transacción. */
@@ -39,6 +41,9 @@ export class CitaCreateService {
       throw new BadRequestException('Todas las citas del protocolo deben ser del mismo paciente');
     }
     const tipoProtocolo = dtos[0].tipo?.trim().toUpperCase();
+    if (!tipoProtocolo || !['EVALUACION', 'CONTROL', 'UNICA', 'MANTENIMIENTO'].includes(tipoProtocolo)) {
+      throw new BadRequestException('Seleccione un tipo de protocolo válido');
+    }
     if (dtos.some((dto) => (dto.tipo?.trim().toUpperCase() || null) !== (tipoProtocolo || null))) {
       throw new BadRequestException('Todas las citas del protocolo deben tener el mismo tipo');
     }
@@ -49,12 +54,11 @@ export class CitaCreateService {
       for (const dto of dtos) {
         creadas.push(await this.crearEnTx(dto, tx, protocoloId));
       }
+      await this.registrarAuditoria(tx, creadoPorId, creadas);
       return creadas;
     });
 
-    await this.registrarAuditoria(creadoPorId, citas);
-    await this.notificarConfirmaciones(citas, dtos[0].notificarWhatsapp);
-    return citas;
+    return Promise.all(citas.map((cita, indice) => this.notificarConfirmacion(cita, dtos[indice])));
   }
 
   private async crearEnTx(
@@ -67,7 +71,7 @@ export class CitaCreateService {
     const duracionMinutos = validarIntervaloCita(dto.horaInicio, dto.horaFin);
     exigirDuracionCita(dto.duracionMinutos);
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dto.fecha) || Number.isNaN(parseEcDate(dto.fecha).getTime())) {
+    if (!fechaIsoValida(dto.fecha)) {
       throw new BadRequestException('Fecha de cita inválida');
     }
     const fechaConsulta = parseEcDate(dto.fecha);
@@ -85,12 +89,6 @@ export class CitaCreateService {
     if (!especialista) throw new NotFoundException('Especialista no encontrado');
     if (especialista.estado === 'DESHABILITADO') {
       throw new BadRequestException('El especialista no esta habilitado');
-    }
-    if (especialista.estado === 'SUSPENDIDO_TEMPORAL' && especialista.fechaInicioSuspension) {
-      const fin = especialista.fechaFinSuspension || new Date(8640000000000000);
-      if (fechaConsulta >= especialista.fechaInicioSuspension && fechaConsulta <= fin) {
-        throw new BadRequestException('El especialista esta suspendido temporalmente en esta fecha');
-      }
     }
 
     const paciente = await tx.paciente.findUnique({
@@ -195,7 +193,7 @@ export class CitaCreateService {
     return origen;
   }
 
-  private async registrarAuditoria(creadoPorId: string, citas: CitaCreada[]) {
+  private async registrarAuditoria(tx: Prisma.TransactionClient, creadoPorId: string, citas: CitaCreada[]) {
     for (const cita of citas) {
       await this.auditoriaService.registrar({
         usuarioId: creadoPorId,
@@ -209,33 +207,31 @@ export class CitaCreateService {
           horaInicio: cita.horaInicio,
           protocoloId: cita.protocoloId,
         },
-      });
+      }, tx);
     }
   }
 
-  private async notificarConfirmaciones(citas: CitaCreada[], notificarWhatsapp?: boolean) {
-    if (!notificarWhatsapp || !citas.length) return;
-    const { paciente, especialista } = citas[0];
-    const telefono = telefonoWhatsapp(paciente.telefono);
-    if (!telefono) return;
-
+  private async notificarConfirmacion(cita: CitaCreada, dto: CreateCitaDto) {
+    if (!dto.notificarWhatsapp && !dto.correoConfirmacion) return cita;
+    const { paciente, especialista } = cita;
+    const confirmaciones = await this.notificaciones.dispatchConfirmacion({
+      whatsapp: dto.notificarWhatsapp ? telefonoWhatsapp(paciente.telefono) : undefined,
+      email: dto.correoConfirmacion,
+    }, {
+      paciente: `${paciente.nombres} ${paciente.apellidos}`,
+      especialista: `${especialista.nombres} ${especialista.apellidos}`,
+      especialidad: cita.especialidad,
+      fecha: cita.fecha.toISOString().slice(0, 10),
+      hora: cita.horaInicio,
+      lugar: cita.lugar,
+    });
+    if (confirmaciones.whatsapp !== 'ACEPTADA') return { ...cita, confirmaciones };
     try {
-      for (const cita of citas) {
-        const enviado = await this.notificaciones.dispatchConfirmacion(telefono, {
-          paciente: `${paciente.nombres} ${paciente.apellidos}`,
-          especialista: `${especialista.nombres} ${especialista.apellidos}`,
-          especialidad: cita.especialidad,
-          fecha: cita.fecha.toISOString().slice(0, 10),
-          hora: cita.horaInicio,
-          lugar: cita.lugar,
-        });
-        if (enviado) {
-          await this.prisma.cita.update({ where: { id: cita.id }, data: { whatsappEnviado: true } });
-        }
-      }
-    } catch (error) {
-      // La cita ya quedó guardada; una falla de notificación no debe deshacerla.
-      this.logger.error('No se pudo enviar la confirmación de la cita', error as Error);
+      await this.prisma.cita.update({ where: { id: cita.id }, data: { whatsappEnviado: true } });
+      return { ...cita, whatsappEnviado: true, confirmaciones };
+    } catch {
+      this.logger.warn('WhatsApp aceptó una confirmación cuyo estado no se pudo registrar');
+      return { ...cita, confirmaciones };
     }
   }
 }

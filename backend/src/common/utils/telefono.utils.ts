@@ -1,9 +1,11 @@
 /** Normaliza un teléfono ecuatoriano al formato internacional que exige WhatsApp Cloud API. */
 export function telefonoWhatsapp(valor?: string | null): string | null {
-  const digitos = String(valor ?? '').replace(/\D/g, '');
-  if (!digitos) return null;
-  if (digitos.length === 10 && digitos.startsWith('0')) return `+593${digitos.slice(1)}`;
-  if (digitos.length === 12 && digitos.startsWith('593')) return `+${digitos}`;
-  if (digitos.length === 9) return `+593${digitos}`;
-  return digitos.length > 10 ? `+${digitos}` : null;
+  const texto = valor?.trim().replace(/[\s().-]/g, '') ?? '';
+  if (!/^(?:\+|00)?\d+$/.test(texto)) return null;
+  const digitos = texto.replace(/^(?:\+|00)/, '');
+  const esEcuatoriano = /^(?:9\d{8}|[2-7]\d{7})$/;
+  if (digitos.startsWith('593')) return esEcuatoriano.test(digitos.slice(3)) ? `+${digitos}` : null;
+  if (/^(?:\+|00)/.test(texto)) return /^[1-9]\d{7,14}$/.test(digitos) ? `+${digitos}` : null;
+  const local = digitos.replace(/^0/, '');
+  return esEcuatoriano.test(local) ? `+593${local}` : null;
 }
