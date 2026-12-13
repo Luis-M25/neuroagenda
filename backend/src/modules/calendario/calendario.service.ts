@@ -1,8 +1,10 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { ecStartOfDay, fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
+import { fechaHoyEc, fechaIsoValida, parseEcDate, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../citas/services/domain/cita-transaction';
+import type { ActualizarBloqueoDiaDto, BloquearDiaDto } from './dto/bloqueo-dia.dto';
 
 @Injectable()
 export class CalendarioService {
@@ -12,11 +14,11 @@ export class CalendarioService {
   ) {}
 
   async getEventos(fechaInicio: string, fechaFin: string, especialistaId?: string, userId?: string, userRol?: string) {
-    const where: any = {
-      fecha: {
-        gte: parseEcDate(fechaInicio),
-        lte: parseEcDate(fechaFin),
-      },
+    if (!fechaIsoValida(fechaInicio) || !fechaIsoValida(fechaFin) || fechaInicio > fechaFin) {
+      throw new BadRequestException('Rango de fechas del calendario inválido');
+    }
+    const where: Prisma.CitaWhereInput = {
+      fecha: rangoDiasAgenda(fechaInicio, fechaFin),
       estado: { notIn: ['CANCELADA'] },
     };
 
@@ -72,18 +74,19 @@ export class CalendarioService {
     }));
   }
 
-  async bloquearDia(dto: { fecha: string; motivo: string; cancelarCitas?: boolean; reagendarCitas?: boolean }, userId: string) {
+  async bloquearDia(dto: BloquearDiaDto, userId: string) {
     if (!dto.fecha || !dto.motivo) {
       throw new BadRequestException('Fecha y motivo son requeridos');
     }
 
-    const fecha = parseEcDate(dto.fecha);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dto.fecha) || fecha.toISOString().slice(0, 10) !== dto.fecha) {
+    if (!fechaIsoValida(dto.fecha)) {
       throw new BadRequestException('Fecha de bloqueo inválida');
     }
+    const fecha = parseEcDate(dto.fecha);
+    const rango = rangoDiasAgenda(dto.fecha);
     return transaccionAgenda(this.prisma, async (tx) => {
-      const existente = await tx.diaBloqueado.findUnique({ where: { fecha } });
-      if (existente?.activo) {
+      const existente = await tx.diaBloqueado.findFirst({ where: { fecha: rango, activo: true } });
+      if (existente) {
         throw new ConflictException('El día ya está bloqueado');
       }
 
@@ -93,11 +96,11 @@ export class CalendarioService {
 
       const citasDelDia = await tx.cita.findMany({
         where: {
-          fecha,
-          estado: { notIn: ['CANCELADA', 'ATENDIDA', 'NO_ASISTIO'] },
+          fecha: rango,
+          estado: { notIn: ['CANCELADA', 'ATENDIDA', 'NO_ASISTIO', 'REAGENDADA'] },
         },
         include: {
-          paciente: { select: { nombres: true, apellidos: true, telefono: true } },
+          paciente: { select: { nombres: true, apellidos: true } },
         },
       });
 
@@ -113,7 +116,7 @@ export class CalendarioService {
               slotLiberado: true,
             },
           });
-        } else if (!dto.reagendarCitas) {
+        } else {
           return {
             requiereAccion: true,
             citasAfectadas: citasDelDia.map((c) => ({
@@ -149,13 +152,13 @@ export class CalendarioService {
     });
   }
 
-  async actualizarBloqueo(id: string, dto: { motivo?: string; activo?: boolean }) {
+  async actualizarBloqueo(id: string, dto: ActualizarBloqueoDiaDto) {
     const bloqueo = await this.prisma.diaBloqueado.findUnique({ where: { id } });
     if (!bloqueo) throw new NotFoundException('Bloqueo no encontrado');
 
     return this.prisma.diaBloqueado.update({
       where: { id },
-      data: dto,
+      data: { motivo: dto.motivo ?? undefined, activo: dto.activo ?? undefined },
     });
   }
 
@@ -170,12 +173,13 @@ export class CalendarioService {
   }
 
   async getDiasBloqueados(fechaInicio?: string, fechaFin?: string) {
-    const where: any = { activo: true };
-    if (fechaInicio) where.fecha = { ...where.fecha, gte: parseEcDate(fechaInicio) };
-    if (fechaFin) {
-      const [yf, mf, df] = fechaFin.split('-').map(Number);
-      where.fecha = { ...where.fecha, lt: ecStartOfDay(yf, mf, df + 1) };
+    if ((fechaInicio && !fechaIsoValida(fechaInicio)) || (fechaFin && !fechaIsoValida(fechaFin))) {
+      throw new BadRequestException('Rango de días bloqueados inválido');
     }
+    const where: Prisma.DiaBloqueadoWhereInput = { activo: true, fecha: {
+      gte: fechaInicio ? rangoDiasAgenda(fechaInicio).gte : undefined,
+      lt: fechaFin ? rangoDiasAgenda(fechaFin).lt : undefined,
+    } };
     return this.prisma.diaBloqueado.findMany({ where, orderBy: { fecha: 'asc' } });
   }
 

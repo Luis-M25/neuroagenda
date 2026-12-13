@@ -14,9 +14,9 @@ export const citasApi = {
     const query = new URLSearchParams(params);
     return apiClient<Cita[]>(`/citas?${query.toString()}`);
   },
-  getPagina: (params?: Record<string, string>) => {
+  getPagina: (params?: Record<string, string>, signal?: AbortSignal) => {
     const query = new URLSearchParams(params);
-    return apiClient<PaginaCitas>(`/citas/pagina?${query.toString()}`);
+    return apiClient<PaginaCitas>(`/citas/pagina?${query.toString()}`, { signal });
   },
   getById: (id: string) => apiClient<Cita>(`/citas/${id}`),
   getHoy: () => apiClient<Cita[]>('/citas/hoy'),

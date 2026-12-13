@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { citasApi } from '@/lib/api-client';
 import type { Cita } from '@/types/api';
@@ -24,6 +24,7 @@ export function useCitasPaginadas(filtros: FiltrosCitas) {
   const [pagina, setPagina] = useState(1);
   const [totalPaginas, setTotalPaginas] = useState(1);
   const [totalCitas, setTotalCitas] = useState(0);
+  const solicitud = useRef<AbortController | null>(null);
 
   const paramsFiltros = useCallback(() => {
     const params: Record<string, string> = {};
@@ -37,21 +38,30 @@ export function useCitasPaginadas(filtros: FiltrosCitas) {
   }, [fechaInicio, fechaFin, especialidad, especialistaId, estado, searchPaciente]);
 
   const cargarPagina = useCallback((destino: number) => {
-    citasApi.getPagina({ ...paramsFiltros(), pagina: String(destino), limite: String(LIMITE_PAGINA) })
-      .then((res) => {
+    solicitud.current?.abort();
+    const controller = new AbortController();
+    solicitud.current = controller;
+    const filtros = { ...paramsFiltros(), limite: String(LIMITE_PAGINA) };
+    const pedir = (numero: number) => citasApi.getPagina({ ...filtros, pagina: String(numero) }, controller.signal);
+    return pedir(destino)
+      .then(async (resultado) => {
+        if (controller.signal.aborted) return;
+        const res = resultado.pagina > resultado.totalPaginas ? await pedir(resultado.totalPaginas) : resultado;
+        if (controller.signal.aborted) return;
         setCitas(res.data);
         setPagina(res.pagina);
         setTotalPaginas(res.totalPaginas);
         setTotalCitas(res.total);
       })
-      .catch((e) => toast.error(e.message))
-      .finally(() => setLoading(false));
+      .catch((e) => { if (!controller.signal.aborted) toast.error(e.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
   }, [paramsFiltros]);
 
   const loadCitas = useCallback(() => cargarPagina(pagina), [cargarPagina, pagina]);
 
   useEffect(() => {
     cargarPagina(1);
+    return () => solicitud.current?.abort();
   }, [cargarPagina]);
 
   return { citas, loading, pagina, totalPaginas, totalCitas, cargarPagina, loadCitas };

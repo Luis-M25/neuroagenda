@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { ecDateRange, fechaHoyEc } from '../../common/utils/date-ec.utils';
+import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 
 export type ActorCitas = { sub: string; rol: string; permisos?: string[] };
 
@@ -15,7 +15,7 @@ export function alcanceCitas(actor: ActorCitas): Prisma.CitaWhereInput {
         return { especialista: { usuarioId: actor.sub } };
       case 'ENFERMERO':
       case 'PORTERO':
-        return { fecha: ecDateRange(fechaHoyEc()) };
+        return { fecha: rangoDiasAgenda(fechaHoyEc()) };
     }
   }
   throw new ForbiddenException('Sin permiso para consultar estas citas');

@@ -4,7 +4,8 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreateHorarioDto, BatchHorariosDto } from './dto/create-horario.dto';
 import { timeToMinutes, normalizeTime } from '../../common/utils/time.utils';
 import { DURACION_CITA_MINUTOS, exigirDuracionCita } from '../../common/utils/duracion-cita';
-import { ecDateRange } from '../../common/utils/date-ec.utils';
+import { fechaHoyEc, fechaIsoValida, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
+import { motivoBloqueoAgenda } from '../citas/services/domain/cita-bloqueo-dia';
 import type { Prisma } from '@prisma/client';
 
 function validarBloque(horaInicio: string, horaFin: string) {
@@ -148,7 +149,9 @@ export class HorariosService {
   }
 
   async getAvailableSlots(especialistaId: string, fechaStr: string, pacienteId?: string, tienePasantes?: boolean, pasanteCedula?: string) {
-    const rango = ecDateRange(fechaStr);
+    if (!fechaIsoValida(fechaStr)) throw new BadRequestException('Fecha de horario inválida');
+    if (fechaStr < fechaHoyEc()) return [];
+    const rango = rangoDiasAgenda(fechaStr);
     const fecha = rango.gte;
     const diaSemana = fecha.getUTCDay();
     const citaOcupante: Prisma.CitaWhereInput = {
@@ -156,26 +159,13 @@ export class HorariosService {
       estado: { not: 'REAGENDADA' },
       NOT: { estado: 'CANCELADA', slotLiberado: true },
     };
-    const feriado = await this.prisma.feriado.findUnique({
-      where: { fecha: new Date(fechaStr) },
-    });
-    if (feriado?.activo) return [];
-
-    // Check BloqueoGrupal
-    const bloqueos = await this.prisma.bloqueoGrupal.findMany({
-      where: {
-        fechaInicio: { lte: fecha },
-        AND: [{ OR: [{ fechaFin: { gte: fecha } }, { fechaFin: null }] }],
-        especialistas: { some: { especialistaId } },
-      },
-    });
-    if (bloqueos.length > 0) return [];
+    if (await motivoBloqueoAgenda(this.prisma, especialistaId, fechaStr)) return [];
 
     // Check suspension temporal individual con fechas
     const esp = await this.prisma.especialista.findUnique({ where: { id: especialistaId } });
     if (esp?.estado === 'SUSPENDIDO_TEMPORAL' && esp.fechaInicioSuspension) {
       const fin = esp.fechaFinSuspension || new Date(8640000000000000);
-      if (fecha >= esp.fechaInicioSuspension && fecha <= fin) return [];
+      if (esp.fechaInicioSuspension < rango.lt && fin >= rango.gte) return [];
     }
 
     const horarios = await this.prisma.horarioEspecialista.findMany({

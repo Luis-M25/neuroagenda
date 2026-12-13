@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../common/prisma.service';
-import { ecDateRange, fechaHoyEc } from '../../../../common/utils/date-ec.utils';
+import { fechaHoyEc, rangoDiasAgenda } from '../../../../common/utils/date-ec.utils';
 import { alcanceCitas, citaOperativa, type ActorCitas } from '../../citas-acceso';
 
 @Injectable()
@@ -12,7 +12,7 @@ export class CitaSlotsService {
 
     const citas = await this.prisma.cita.findMany({
       where: {
-        fecha: ecDateRange(fecha),
+        fecha: rangoDiasAgenda(fecha),
         AND: [alcanceCitas(actor), { estado: { not: 'REAGENDADA' } }, { NOT: { estado: 'CANCELADA', slotLiberado: true } }],
       },
       select: citaOperativa,

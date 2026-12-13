@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../../common/prisma.service';
+import { fechaHoyEc, rangoDiasAgenda } from '../../../common/utils/date-ec.utils';
 import { NotificacionesService, TIPO_NOTIFICACION } from '../notificaciones.service';
 
 /**
@@ -20,13 +21,14 @@ export class CitaVencidaScheduler {
   @Cron('*/15 * * * *')
   async verificarCitasVencidas() {
     const now = new Date();
-    const hoyInicio = new Date(now.toDateString());
-    const hoyFin = new Date(hoyInicio.getTime() + 86400000);
-    const horaActual = now.toTimeString().slice(0, 5);
+    const hoy = rangoDiasAgenda(fechaHoyEc(now));
+    const horaActual = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).format(now);
 
     const citas = await this.prisma.cita.findMany({
       where: {
-        fecha: { gte: hoyInicio, lt: hoyFin },
+        fecha: hoy,
         horaFin: { lt: horaActual },
         estado: { in: ['PENDIENTE', 'CONFIRMADA', 'EN_ESPERA'] },
       },

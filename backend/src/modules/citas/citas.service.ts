@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { CitaDomainService } from './services/domain/cita-domain.service';
 import { CitaCreateService } from './services/application/cita-create.service';
@@ -8,7 +9,7 @@ import { CitaReagendarService } from './services/application/cita-reagendar.serv
 import { CreateCitaDto } from './dto/create-cita.dto';
 import { UpdateCitaDto } from './dto/update-cita.dto';
 import { UpdateCitaEstadoDto, ReagendarCitaDto, ReagendarMasivoDto } from './dto/actions.dto';
-import { parseEcDate, ecStartOfDay } from '../../common/utils/date-ec.utils';
+import { rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { CitaFiltersDto } from './dto/queries.dto';
 import { filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 import { alcanceCitas, citaOperativa, soloDatosOperativos, type ActorCitas } from './citas-acceso';
@@ -55,12 +56,12 @@ export class CitasService {
         orderBy: [{ fecha: 'desc' }, { horaInicio: 'desc' }, { id: 'asc' }],
       }),
       this.prisma.cita.count({ where }),
-    ]);
+    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
     return { data, total, pagina, limite, totalPaginas: Math.max(1, Math.ceil(total / limite)) };
   }
 
   private construirWhere(filters: CitaFiltersDto, actor: ActorCitas) {
-    const where: any = { AND: [alcanceCitas(actor)] };
+    const where: Prisma.CitaWhereInput = { AND: [alcanceCitas(actor)] };
     if (filters.especialistaId) where.especialistaId = filters.especialistaId;
     if (filters.pacienteId) where.pacienteId = filters.pacienteId;
     if (filters.estado) where.estado = filters.estado;
@@ -68,14 +69,10 @@ export class CitasService {
       where.especialidad = { contains: filters.especialidad };
     }
     if (filters.fechaInicio || filters.fechaFin) {
-      where.fecha = {};
-      if (filters.fechaInicio) {
-        where.fecha.gte = parseEcDate(filters.fechaInicio);
-      }
-      if (filters.fechaFin) {
-        const [yf, mf, df] = filters.fechaFin.split('-').map(Number);
-        where.fecha.lt = ecStartOfDay(yf, mf, df + 1);
-      }
+      where.fecha = {
+        gte: filters.fechaInicio ? rangoDiasAgenda(filters.fechaInicio).gte : undefined,
+        lt: filters.fechaFin ? rangoDiasAgenda(filters.fechaFin).lt : undefined,
+      };
     }
     where.paciente = filtroNombrePaciente(filters.searchPaciente, true);
     return where;

@@ -5,7 +5,7 @@ import { CitaDomainService } from '../domain/cita-domain.service';
 import { UpdateCitaDto } from '../../dto/update-cita.dto';
 import { normalizeTime } from '../../../../common/utils/time.utils';
 import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
-import { parseEcDate } from '../../../../common/utils/date-ec.utils';
+import { fechaHoyEc, fechaIsoValida, parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 
 @Injectable()
@@ -51,6 +51,7 @@ export class CitaUpdateService {
     };
     let fechaUsar = cita.fecha;
     if (dto.fecha) {
+      if (!fechaIsoValida(dto.fecha)) throw new BadRequestException('Fecha de cita inválida');
       fechaUsar = parseEcDate(dto.fecha);
       data.fecha = fechaUsar;
     }
@@ -68,6 +69,9 @@ export class CitaUpdateService {
       (dto.horaFin && dto.horaFin !== cita.horaFin) ||
       (dto.especialistaId && dto.especialistaId !== cita.especialistaId);
     if (isRescheduled) {
+      if (fechaUsar.toISOString().slice(0, 10) < fechaHoyEc()) {
+        throw new BadRequestException('No se puede mover una cita a una fecha pasada');
+      }
       data.duracionMinutos = validarIntervaloCita(dto.horaInicio || cita.horaInicio, dto.horaFin || cita.horaFin);
       data.estado = 'PENDIENTE';
     }

@@ -24,3 +24,18 @@ export function ecDateRange(fecha: string): { gte: Date; lt: Date } {
     lt: ecStartOfDay(y, m, d + 1),
   };
 }
+
+export function fechaIsoValida(fecha: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
+  const valor = new Date(`${fecha}T00:00:00Z`);
+  return !Number.isNaN(valor.getTime()) && valor.toISOString().slice(0, 10) === fecha;
+}
+
+// Citas y bloqueos guardan una fecha civil con la hora en otro campo.
+// El rango incluye tanto las filas antiguas de las 00:00Z como las nuevas de las 05:00Z.
+export function rangoDiasAgenda(inicio: string, fin = inicio): { gte: Date; lt: Date } {
+  const gte = new Date(`${inicio}T00:00:00Z`);
+  const lt = new Date(`${fin}T00:00:00Z`);
+  lt.setUTCDate(lt.getUTCDate() + 1);
+  return { gte, lt };
+}

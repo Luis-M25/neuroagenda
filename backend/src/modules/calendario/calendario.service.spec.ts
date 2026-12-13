@@ -47,10 +47,10 @@ describe('Visibilidad de eventos del calendario', () => {
 });
 
 describe('Bloqueo de días del calendario', () => {
-  const diaBloqueado = { findUnique: jest.fn(), upsert: jest.fn() };
+  const diaBloqueado = { findFirst: jest.fn(), upsert: jest.fn() };
   const cita = { findMany: jest.fn(), updateMany: jest.fn() };
   const prisma: {
-    diaBloqueado: { findUnique: jest.Mock; upsert: jest.Mock };
+    diaBloqueado: typeof diaBloqueado;
     cita: { findMany: jest.Mock; updateMany: jest.Mock };
     $transaction: jest.Mock;
   } = {
@@ -64,7 +64,7 @@ describe('Bloqueo de días del calendario', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     prisma.$transaction.mockImplementation((fn: any) => fn(prisma));
-    diaBloqueado.findUnique.mockResolvedValue(null);
+    diaBloqueado.findFirst.mockResolvedValue(null);
     cita.findMany.mockResolvedValue([]);
     diaBloqueado.upsert.mockImplementation(({ create }: any) => ({ id: 'bloqueo-1', ...create }));
   });
@@ -83,6 +83,18 @@ describe('Bloqueo de días del calendario', () => {
       .rejects.toBeInstanceOf(BadRequestException);
     await expect(service.bloquearDia({ fecha: '2099-02-31', motivo: 'Inválida' }, 'usuario'))
       .rejects.toBeInstanceOf(BadRequestException);
+    expect(diaBloqueado.upsert).not.toHaveBeenCalled();
+  });
+
+  it('incluye las citas antiguas UTC y no bloquea el día mientras queden citas por reagendar', async () => {
+    cita.findMany.mockResolvedValue([{
+      id: 'cita-antigua', paciente: { nombres: 'Paciente', apellidos: 'Prueba' }, horaInicio: '10:00', estado: 'PENDIENTE',
+    }]);
+    await expect(service.bloquearDia({ fecha: '2099-12-10', motivo: 'Mantenimiento', reagendarCitas: true }, 'usuario'))
+      .resolves.toMatchObject({ requiereAccion: true });
+    expect(cita.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ fecha: { gte: new Date('2099-12-10T00:00:00Z'), lt: new Date('2099-12-11T00:00:00Z') } }),
+    }));
     expect(diaBloqueado.upsert).not.toHaveBeenCalled();
   });
 });

@@ -10,8 +10,8 @@ interface CitasPaginationProps {
 export function CitasPagination({ total, pagina, totalPaginas, onCambiar }: CitasPaginationProps) {
   if (total === 0) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white px-4 py-3">
-      <span className="text-sm text-neutral-600">
+    <nav aria-label="Páginas de citas" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white px-4 py-3">
+      <span aria-live="polite" className="text-sm text-neutral-600">
         {total} cita(s) · página {pagina} de {totalPaginas}
       </span>
       <div className="flex items-center gap-2">
@@ -22,6 +22,6 @@ export function CitasPagination({ total, pagina, totalPaginas, onCambiar }: Cita
           Siguiente
         </Button>
       </div>
-    </div>
+    </nav>
   );
 }

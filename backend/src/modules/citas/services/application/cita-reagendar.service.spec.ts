@@ -4,12 +4,14 @@ import { CitaReagendarService } from './cita-reagendar.service';
 import { PrismaService } from '../../../../common/prisma.service';
 import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { CitaDomainService } from '../domain/cita-domain.service';
+import { fechaHoyEc } from '../../../../common/utils/date-ec.utils';
 
 describe('CitaReagendarService', () => {
   let service: CitaReagendarService;
   let mockPrisma: any;
   let mockAuditoria: any;
   let mockDomain: any;
+  const fechaFutura = fechaHoyEc(new Date(Date.now() + 2 * 86400000));
 
   const baseCita = {
     id: 'cita-1',
@@ -67,7 +69,7 @@ describe('CitaReagendarService', () => {
     mockPrisma.cita.update.mockResolvedValue({ ...baseCita, estado: 'REAGENDADA' });
 
     const result = await service.reagendar('cita-1', {
-      fecha: '2025-01-02',
+      fecha: fechaFutura,
       horaInicio: '10:00',
       horaFin: '11:00',
     } as any, 'user-1');
@@ -86,16 +88,23 @@ describe('CitaReagendarService', () => {
 
     await expect(
       service.reagendar('cita-1', {
-        fecha: '2025-01-02',
+        fecha: fechaFutura,
         horaInicio: '10:00',
         horaFin: '11:00',
       } as any, 'user-1'),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toThrow('No se puede reagendar esta cita');
+  });
+
+  it('rechaza una fecha pasada según el día de Ecuador sin escribir la cita', async () => {
+    const ayer = fechaHoyEc(new Date(Date.now() - 86400000));
+    await expect(service.reagendar('cita-1', { fecha: ayer, horaInicio: '10:00', horaFin: '11:00' }, 'user-1'))
+      .rejects.toThrow(BadRequestException);
+    expect(mockPrisma.cita.create).not.toHaveBeenCalled();
   });
 
   it('rechaza una nueva cita de media hora antes de escribir', async () => {
     await expect(service.reagendar('cita-1', {
-      fecha: '2025-01-02', horaInicio: '10:00', horaFin: '10:30',
+      fecha: fechaFutura, horaInicio: '10:00', horaFin: '10:30',
     }, 'user-1')).rejects.toThrow('La cita debe durar 60 minutos');
     expect(mockPrisma.cita.create).not.toHaveBeenCalled();
   });
@@ -107,7 +116,7 @@ describe('CitaReagendarService', () => {
     mockPrisma.cita.update.mockResolvedValue({ ...baseCita, estado: 'REAGENDADA' });
 
     const result = await service.reagendar('cita-1', {
-      fecha: '2025-01-02',
+      fecha: fechaFutura,
       horaInicio: '10:00',
       horaFin: '11:00',
     } as any, 'user-1');

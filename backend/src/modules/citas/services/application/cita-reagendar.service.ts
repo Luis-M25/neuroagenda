@@ -5,7 +5,7 @@ import { CitaDomainService } from '../domain/cita-domain.service';
 import { ReagendarCitaDto } from '../../dto/actions.dto';
 import { normalizeTime } from '../../../../common/utils/time.utils';
 import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
-import { parseEcDate } from '../../../../common/utils/date-ec.utils';
+import { fechaHoyEc, fechaIsoValida, parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 
 @Injectable()
@@ -17,6 +17,9 @@ export class CitaReagendarService {
   ) {}
 
   async reagendar(id: string, dto: ReagendarCitaDto, userId: string) {
+    if (!fechaIsoValida(dto.fecha) || dto.fecha < fechaHoyEc()) {
+      throw new BadRequestException('Seleccione una fecha válida, desde hoy en adelante');
+    }
     dto.horaInicio = normalizeTime(dto.horaInicio);
     dto.horaFin = normalizeTime(dto.horaFin);
     const duracionMinutos = validarIntervaloCita(dto.horaInicio, dto.horaFin);
