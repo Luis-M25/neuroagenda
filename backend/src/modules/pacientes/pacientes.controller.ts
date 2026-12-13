@@ -15,6 +15,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RequirePermiso, Permissions } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { PERMISO_CANCELAR_PROTOCOLO } from '../citas/services/domain/inasistencias';
 
 @ApiTags('Pacientes')
 @ApiBearerAuth()
@@ -135,7 +136,7 @@ export class PacientesController {
 
   @Post(':id/cancelar-protocolo')
   @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
-  @RequirePermiso('gestionar_citas')
+  @RequirePermiso(PERMISO_CANCELAR_PROTOCOLO)
   @ApiOperation({ summary: 'Cancelar protocolo por inasistencias', description: 'Cancela todas las citas futuras de una especialidad y reinicia el contador de inasistencias' })
   @ApiResponse({ status: 200, description: 'Protocolo cancelado exitosamente' })
   cancelarProtocolo(

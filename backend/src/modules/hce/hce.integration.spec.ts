@@ -4,6 +4,7 @@ import { HceService } from './hce.service';
 import { PrismaService } from '../../common/prisma.service';
 import { verificarAgenda, verificarProtocoloAtomico } from './test/verificar-agenda';
 import { verificarFirmaConcurrente } from './test/verificar-firma-concurrente';
+import { verificarAvisoProtocolo } from './test/verificar-aviso-protocolo';
 import { verificarHttpHistorial } from './test/verificar-http-historial';
 import { verificarModulosFuncionales } from './test/verificar-modulos-funcionales';
 import { verificarEvaluacionEspecializada } from './test/verificar-evaluacion-especializada';
@@ -126,6 +127,7 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
     await crearUsuario('ENFERMERO');
     await crearUsuario('ADMISION');
     await crearUsuario('AUDITOR');
+    await crearUsuario('ADMIN');
 
     const paciente = await prisma.paciente.create({
       data: {
@@ -327,4 +329,6 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
   });
   it('revierte todo el protocolo cuando la segunda cita tiene conflicto', () =>
     verificarProtocoloAtomico(prisma, pacienteId, espVinculado, ESPECIALIDAD));
+  it('notifica a los responsables a las tres faltas antes de permitir una cancelación', () =>
+    verificarAvisoProtocolo(prisma, pacienteId, ESPECIALIDAD, usuarios.ADMIN, espVinculado, espSinVinculo));
 });

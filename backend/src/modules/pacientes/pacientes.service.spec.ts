@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ConflictException } from '@nestjs/common';
+import { NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PacientesService } from './pacientes.service';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
@@ -95,6 +95,7 @@ describe('PacientesService', () => {
       mockPrisma.inasistenciaPorEspecialidad.findUnique.mockResolvedValue({
         id: 'inasis-1',
         contador: 3,
+        notificacionEnviada: true,
       });
       mockPrisma.cita.updateMany.mockResolvedValue({ count: 2 });
       mockPrisma.inasistenciaPorEspecialidad.update.mockResolvedValue({});
@@ -114,6 +115,7 @@ describe('PacientesService', () => {
         where: { id: 'inasis-1' },
         data: {
           contador: 0,
+          notificacionEnviada: false,
           ultimaNotificacionSeveridad: 'PROTOCOLO_CANCELADO',
         },
       });
@@ -132,6 +134,17 @@ describe('PacientesService', () => {
         citasCanceladas: 2,
         message: expect.any(String),
       });
+    });
+
+    it('no cancela antes de tres faltas ni antes de guardar el aviso crítico', async () => {
+      mockPrisma.inasistenciaPorEspecialidad.findUnique
+        .mockResolvedValueOnce({ contador: 2, notificacionEnviada: true })
+        .mockResolvedValueOnce({ contador: 3, notificacionEnviada: false });
+      const cancelar = () => service.cancelarProtocolo('pac-1', 'NEUROLOGIA', 'Muchas faltas', 'user-1');
+      await expect(cancelar()).rejects.toThrow(BadRequestException);
+      await expect(cancelar()).rejects.toThrow(ConflictException);
+      expect(mockPrisma.cita.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.inasistenciaPorEspecialidad.update).not.toHaveBeenCalled();
     });
   });
 });

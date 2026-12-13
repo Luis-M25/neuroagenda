@@ -6,7 +6,7 @@ import { NotificacionesService, TIPO_NOTIFICACION } from '../../../notificacione
 import { UpdateCitaEstadoDto } from '../../dto/actions.dto';
 import { fechaHoyEc } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
-import { LIMITE_INASISTENCIAS } from '../domain/inasistencias';
+import { admisionResponsable, LIMITE_INASISTENCIAS } from '../domain/inasistencias';
 import { citaOperativa } from '../../citas-acceso';
 import type { Prisma } from '@prisma/client';
 
@@ -114,7 +114,9 @@ export class CitaEstadosService {
     const falta = dto.estado === 'NO_ASISTIO' ? await this.registrarInasistencia(tx, cita) : null;
     return { actualizada: citaActualizada, falta };
     });
-    if (falta) await this.notificarInasistencia(falta);
+    if (falta) {
+      await this.notificarInasistencia(falta).catch(() => this.logger.warn('No se pudo registrar un aviso de inasistencia'));
+    }
     return actualizada;
   }
 
@@ -159,7 +161,6 @@ export class CitaEstadosService {
       update: {
         contador: { increment: 1 },
         ultimaInasistencia: new Date(),
-        notificacionEnviada: false,
       },
       create: {
         pacienteId: cita.pacienteId,
@@ -169,35 +170,36 @@ export class CitaEstadosService {
       },
     });
 
-    const severidad = inasistencia.contador === 1 ? 'BAJA'
-      : inasistencia.contador <= 3 ? 'MEDIA'
-      : inasistencia.contador <= 5 ? 'ALTA'
-      : 'CRITICA';
+    const severidad = inasistencia.contador >= LIMITE_INASISTENCIAS ? 'CRITICA'
+      : inasistencia.contador === 1 ? 'BAJA' : 'MEDIA';
 
     await tx.inasistenciaPorEspecialidad.update({
       where: { id: inasistencia.id },
-      data: { ultimaNotificacionSeveridad: severidad as any },
+      data: { ultimaNotificacionSeveridad: severidad },
     });
 
-    return { paciente: `${cita.paciente.nombres} ${cita.paciente.apellidos}`, pacienteId: cita.pacienteId,
+    return { id: inasistencia.id, paciente: `${cita.paciente.nombres} ${cita.paciente.apellidos}`, pacienteId: cita.pacienteId,
       especialista: cita.especialista.usuarioId, especialidad: cita.especialidad, contador: inasistencia.contador, severidad };
   }
 
   private async notificarInasistencia(falta: Awaited<ReturnType<CitaEstadosService['registrarInasistencia']>>) {
+    const avisoCritico = falta.contador >= LIMITE_INASISTENCIAS
+      && await this.notificacionesService.avisarProtocoloCritico(falta.id, falta.especialista);
     const responsables = await this.prisma.usuario.findMany({
-      where: { activo: true, OR: [{ rol: { in: ['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'] } }, { id: falta.especialista }] },
+      where: { activo: true, OR: [admisionResponsable, { id: falta.especialista }] },
       select: { id: true, email: true },
     });
-    const critico = falta.contador >= LIMITE_INASISTENCIAS;
     for (const usuario of responsables) {
       try {
-        await this.notificacionesService.crear({
-          usuarioId: usuario.id, tipo: critico ? TIPO_NOTIFICACION.PROTOCOLO_CRITICO : TIPO_NOTIFICACION.INASISTENCIA_CRITICA,
-          titulo: critico ? 'Revisar continuidad del protocolo' : 'Cita marcada como no asistió',
-          mensaje: `${falta.paciente}: ${falta.contador} inasistencias en ${falta.especialidad}.`,
-          refId: falta.pacienteId, refTipo: 'paciente',
-        });
-        await this.notificationDispatcher.enviarCorreoInasistencia(usuario.email, falta);
+        if (!avisoCritico) {
+          await this.notificacionesService.crear({
+            usuarioId: usuario.id, tipo: TIPO_NOTIFICACION.INASISTENCIA_CRITICA,
+            titulo: 'Cita marcada como no asistió',
+            mensaje: `${falta.paciente}: ${falta.contador} inasistencias en ${falta.especialidad}.`,
+            refId: falta.pacienteId, refTipo: 'paciente',
+          });
+        }
+        void this.notificationDispatcher.enviarCorreoInasistencia(usuario.email, falta);
       } catch {
         this.logger.warn('No se pudo entregar el aviso de inasistencia');
       }

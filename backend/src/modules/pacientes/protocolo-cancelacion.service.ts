@@ -1,7 +1,9 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
-import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
+import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { ESTADOS_PROTOCOLO_PENDIENTE, LIMITE_INASISTENCIAS } from '../citas/services/domain/inasistencias';
+import { transaccionAgenda } from '../citas/services/domain/cita-transaction';
 
 /**
  * Cancela en una sola transacción las citas futuras de una especialidad y
@@ -15,20 +17,23 @@ export async function cancelarProtocoloPorInasistencias(
   motivo: string,
   userId: string,
 ) {
-  const inasistencia = await prisma.inasistenciaPorEspecialidad.findUnique({
-    where: { pacienteId_especialidad: { pacienteId, especialidad } },
-  });
-  if (!inasistencia) {
-    throw new NotFoundException(`No se encontró un registro de inasistencias para el paciente ${pacienteId} en la especialidad ${especialidad}`);
-  }
-
-  const citasActualizadas = await prisma.$transaction(async (tx) => {
+  const citasActualizadas = await transaccionAgenda(prisma, async (tx) => {
+    const inasistencia = await tx.inasistenciaPorEspecialidad.findUnique({
+      where: { pacienteId_especialidad: { pacienteId, especialidad } },
+    });
+    if (!inasistencia) throw new NotFoundException('No se encontró un registro de inasistencias en esa especialidad');
+    if (inasistencia.contador < LIMITE_INASISTENCIAS) {
+      throw new BadRequestException(`El protocolo requiere al menos ${LIMITE_INASISTENCIAS} inasistencias para cancelarse por este motivo`);
+    }
+    if (!inasistencia.notificacionEnviada) {
+      throw new ConflictException('La decisión está pendiente del aviso a los responsables del protocolo');
+    }
     const actualizadas = await tx.cita.updateMany({
       where: {
         pacienteId,
         especialidad,
-        estado: { in: ['PENDIENTE', 'CONFIRMADA', 'EN_ESPERA'] },
-        fecha: { gte: parseEcDate(fechaHoyEc()) },
+        estado: { in: ESTADOS_PROTOCOLO_PENDIENTE },
+        fecha: { gte: rangoDiasAgenda(fechaHoyEc()).gte },
       },
       data: {
         estado: 'CANCELADA',
@@ -41,7 +46,7 @@ export async function cancelarProtocoloPorInasistencias(
 
     await tx.inasistenciaPorEspecialidad.update({
       where: { id: inasistencia.id },
-      data: { contador: 0, ultimaNotificacionSeveridad: 'PROTOCOLO_CANCELADO' },
+      data: { contador: 0, notificacionEnviada: false, ultimaNotificacionSeveridad: 'PROTOCOLO_CANCELADO' },
     });
 
     await auditoriaService.registrar({
