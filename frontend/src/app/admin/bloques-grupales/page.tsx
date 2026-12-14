@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { especialistasApi, ApiError } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, formatDate } from '@/lib/utils';
+import { cantidadConUnidad, cn, formatDate } from '@/lib/utils';
 import type { BloqueoGrupal } from '@/types/api';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -86,7 +86,7 @@ export default function BloquesGrupalesPage() {
       ...prev,
       especialistaIds: Array.from(new Set([...prev.especialistaIds, ...ids])),
     }));
-    toast.success(`${ids.length} especialista(s) de ${especialidad} seleccionado(s)`);
+    toast.success(`Selección de ${especialidad}: ${cantidadConUnidad(ids.length, 'especialista', 'especialistas')}.`);
   };
 
   const clearEspecialistas = () => {
@@ -275,7 +275,7 @@ export default function BloquesGrupalesPage() {
             <div className="p-6 space-y-5">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nombre <span className="text-red-500">*</span></label>
-                <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej: Capacitación mensual" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
+                 <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Capacitación mensual" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
@@ -383,7 +383,7 @@ export default function BloquesGrupalesPage() {
               <AlertTriangle size={24} className="text-amber-500 shrink-0" />
               <div>
                 <h2 className="text-lg font-bold text-gray-900">Citas pendientes encontradas</h2>
-                <p className="text-sm text-amber-700">Hay {citasPendientes.length} cita(s) pendiente(s) en el rango de fechas. Debe reagendarlas antes de bloquear.</p>
+                 <p className="text-sm text-amber-700">Hay {cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo. Reagenda las citas antes de aplicar el bloqueo.</p>
               </div>
             </div>
             <div className="p-6 space-y-3">
@@ -433,7 +433,7 @@ export default function BloquesGrupalesPage() {
                 ¿Está seguro de eliminar el bloqueo <strong>{showDeleteConfirm.nombre}</strong>?
                 {showDeleteConfirm.especialistas?.length > 0 && (
                   <span className="block mt-2 text-gray-500">
-                    Afecta a {showDeleteConfirm.especialistas.length} especialista(s).
+                     Afecta a {cantidadConUnidad(showDeleteConfirm.especialistas.length, 'especialista', 'especialistas')}.
                   </span>
                 )}
               </p>

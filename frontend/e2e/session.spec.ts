@@ -11,7 +11,7 @@ const test = base.extend<{ users: Users }>({
 async function login(page: Page, credentials: Credentials) {
   await page.getByLabel(/correo electr/i).fill(credentials.email);
   await page.getByLabel(/^Contraseña\b/).fill(credentials.password);
-  await page.getByRole('button', { name: /iniciar sesion/i }).click();
+  await page.getByRole('button', { name: /iniciar sesión/i }).click();
 }
 
 test('redirige sin sesión, inicia como portero, restaura al recargar y cierra sesión', async ({ page, users }) => {
@@ -46,7 +46,7 @@ test('envía al auditor a su panel y rechaza la navegación al panel de porterí
   await page.goto('/login');
   await login(page, users.auditor);
   await expect(page).toHaveURL(/\/auditor$/);
-  const auditorPanel = page.getByRole('heading', { name: 'Auditoría de Historias Clínicas' });
+  const auditorPanel = page.getByRole('heading', { name: 'Auditoría de historias clínicas' });
   await expect(auditorPanel).toBeVisible();
 
   await page.goto('/portero');

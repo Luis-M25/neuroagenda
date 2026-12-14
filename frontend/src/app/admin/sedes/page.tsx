@@ -39,7 +39,7 @@ export default function SedesPage() {
   };
 
   const handleDelete = async (c: any) => {
-    if (!window.confirm(`Eliminar sede "${c.nombre}"?`)) return;
+    if (!window.confirm(`¿Eliminar la sede «${c.nombre}»?`)) return;
     try { await sedesApi.remove(c.id); toast.success('Sede eliminada'); loadList(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -53,8 +53,8 @@ export default function SedesPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Sedes" description="Gestion de sedes y ubicaciones"
-        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nueva Sede</Button>} />
+      <PageHeader title="Sedes" description="Gestión de sedes y ubicaciones"
+        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nueva sede</Button>} />
 
       <Card padding="none">
         <div className="overflow-x-auto">
@@ -70,7 +70,7 @@ export default function SedesPage() {
               {list.map((c) => (
                 <tr key={c.id} className="border-t border-neutral-50 hover:bg-neutral-50/50 transition-colors">
                   <td className="px-5 py-4 font-medium text-neutral-900">{c.nombre}</td>
-                  <td className="px-5 py-4"><button onClick={() => toggleActivo(c)}><Badge variant={c.activo ? 'success' : 'danger'}>{c.activo ? 'Activo' : 'Inactivo'}</Badge></button></td>
+                  <td className="px-5 py-4"><button onClick={() => toggleActivo(c)}><Badge variant={c.activo ? 'success' : 'danger'}>{c.activo ? 'Activa' : 'Inactiva'}</Badge></button></td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1">
                       <button onClick={() => openEdit(c)} className="p-1.5 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg"><Pencil size={14} /></button>
@@ -91,12 +91,12 @@ export default function SedesPage() {
           <div className="relative w-full max-w-md animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <Card>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar Sede' : 'Nueva Sede'}</h3>
+                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar sede' : 'Nueva sede'}</h3>
                 <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={18} className="text-neutral-500" /></button>
               </div>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
-                <TextoInput name="nombre" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} placeholder="Ej: Clinica Central"
+                <TextoInput name="nombre" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} placeholder="Ej.: Clínica Central"
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
               </div>
               <div className="flex justify-end gap-2 mt-6">

@@ -30,7 +30,7 @@ export class CitaConflictsService {
     if (esp.estado === 'SUSPENDIDO_TEMPORAL' && esp.fechaInicioSuspension) {
       const fe = esp.fechaFinSuspension || new Date(8640000000000000);
       if (esp.fechaInicioSuspension < rango.lt && fe >= rango.gte) {
-        throw new BadRequestException('El especialista esta suspendido temporalmente en esta fecha');
+        throw new BadRequestException('El especialista está suspendido temporalmente en esta fecha');
       }
     }
 

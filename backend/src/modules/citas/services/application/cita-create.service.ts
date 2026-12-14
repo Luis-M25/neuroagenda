@@ -82,7 +82,7 @@ export class CitaCreateService {
     });
     if (!especialista) throw new NotFoundException('Especialista no encontrado');
     if (especialista.estado === 'DESHABILITADO') {
-      throw new BadRequestException('El especialista no esta habilitado');
+      throw new BadRequestException('El especialista no está habilitado');
     }
 
     const paciente = await tx.paciente.findUnique({
@@ -95,7 +95,7 @@ export class CitaCreateService {
         ? JSON.parse(paciente.especialidadesBloqueadas)
         : [];
       if (bloqueadas.includes(dto.especialidad)) {
-        throw new ForbiddenException('El paciente esta bloqueado para esta especialidad');
+        throw new ForbiddenException('El paciente está bloqueado para esta especialidad');
       }
     }
 
@@ -110,7 +110,7 @@ export class CitaCreateService {
     let atendidaId = dto.atendidaPorId || null;
     if (!atendidaId && dto.atendidoPorCedula && dto.atendidoPorNombre) {
       if (!/^\d{10}$/.test(dto.atendidoPorCedula.trim())) {
-        throw new BadRequestException('La cedula del pasante debe tener 10 digitos');
+        throw new BadRequestException('La cédula del pasante debe tener 10 dígitos');
       }
       let pasante = await tx.pasante.findFirst({
         where: { especialistaId: dto.especialistaId, numeroIdentificacion: dto.atendidoPorCedula.trim() },

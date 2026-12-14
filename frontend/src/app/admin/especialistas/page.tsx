@@ -169,9 +169,9 @@ export default function EspecialistasPage() {
         primerApellido: 'Primer apellido',
         numeroIdentificacion: 'Número ID',
         tipoIdentificacion: 'Tipo ID',
-        emailInstitucional: 'Email institucional',
+        emailInstitucional: 'Correo institucional',
         telefono: 'Teléfono',
-        email: 'Email login',
+        email: 'Correo de acceso',
         password: 'Contraseña',
         codigoMsp: 'Código MSP',
         especialidad: 'Especialidad',
@@ -206,7 +206,7 @@ export default function EspecialistasPage() {
         description="Gestión de especialistas con credenciales y permisos"
         actions={
           <Button onClick={handleOpenCreate} icon={<Plus size={18} />}>
-            Nuevo Especialista
+            Nuevo especialista
           </Button>
         }
       />
@@ -459,7 +459,7 @@ export default function EspecialistasPage() {
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[calc(100vh-2rem)] flex flex-col">
             <div className="flex items-center justify-between p-6 border-b shrink-0">
               <h2 className="text-lg font-bold">
-                {editingId ? 'Editar Especialista' : 'Nuevo Especialista'}
+                {editingId ? 'Editar especialista' : 'Nuevo especialista'}
               </h2>
               <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg">
                 <X size={20} />
@@ -612,7 +612,7 @@ export default function EspecialistasPage() {
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-lg font-bold">
-                Cambiar Estado — {(estadoTarget.especialista?.nombres || '')} {(estadoTarget.especialista?.apellidos || '')}
+                Cambiar estado — {(estadoTarget.especialista?.nombres || '')} {(estadoTarget.especialista?.apellidos || '')}
               </h2>
               <button onClick={() => setShowEstadoModal(false)} className="p-2 hover:bg-neutral-100 rounded-lg">
                 <X size={20} />
@@ -629,14 +629,14 @@ export default function EspecialistasPage() {
                 >
                   <option value="HABILITADO">Habilitado</option>
                   <option value="DESHABILITADO">Deshabilitado</option>
-                  <option value="SUSPENDIDO_TEMPORAL">Suspendido Temporal</option>
+                  <option value="SUSPENDIDO_TEMPORAL">Suspendido temporalmente</option>
                 </select>
               </div>
               {estadoData.estado === 'SUSPENDIDO_TEMPORAL' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio ? 'text-red-700' : 'text-neutral-700')}>
-                      Fecha Inicio <span className="text-red-500">*</span>
+                      Fecha de inicio <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="date"
@@ -650,7 +650,7 @@ export default function EspecialistasPage() {
                   </div>
                   <div>
                     <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaFin && estadoFieldErrors.fechaFin ? 'text-red-700' : 'text-neutral-700')}>
-                      Fecha Fin <span className="text-red-500">*</span>
+                      Fecha de fin <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="date"
@@ -779,7 +779,7 @@ function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handle
           <label className="text-sm font-medium mb-1 block">Tipo ID</label>
           <FieldSelect
             name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange}
-            options={[{ value: 'CEDULA', label: 'CEDULA' }, { value: 'PASAPORTE', label: 'PASAPORTE' }]}
+            options={[{ value: 'CEDULA', label: 'Cédula' }, { value: 'PASAPORTE', label: 'Pasaporte' }]}
           />
         </div>
         <div>
@@ -819,18 +819,18 @@ function Step2Contacto({ form, touched, fieldErrors, handleChange }: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
           <label className="text-sm font-medium mb-1 block">
-            Email institucional (login principal) <span className="text-red-500">*</span>
+            Correo institucional (acceso principal) <span className="text-red-500">*</span>
           </label>
           <FieldInput inputMode="email" name="emailInstitucional" value={form.emailInstitucional} onChange={handleChange}
             onFocus={({ currentTarget }) => { if (currentTarget.value === DOMINIO_CORREO_INSTITUCIONAL) currentTarget.setSelectionRange(0, 0); }} error={fieldErrors.emailInstitucional} touched={touched.emailInstitucional} placeholder={`usuario${DOMINIO_CORREO_INSTITUCIONAL}`} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Email secundario (opcional, login alternativo)</label>
+          <label className="text-sm font-medium mb-1 block">Correo secundario (opcional, para acceso alternativo)</label>
           <FieldInput type="email" name="emailSecundario" value={form.emailSecundario} onChange={handleChange}
             error={fieldErrors.emailSecundario} touched={touched.emailSecundario} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Email personal</label>
+          <label className="text-sm font-medium mb-1 block">Correo personal</label>
           <FieldInput type="email" name="emailPersonal" value={form.emailPersonal} onChange={handleChange}
             error={fieldErrors.emailPersonal} touched={touched.emailPersonal} />
         </div>
@@ -898,16 +898,16 @@ function Step3Credenciales(props: Step3Props) {
           <FieldSelect
             value={emailSource} name="emailSource"
             options={[
-              { value: 'institucional', label: 'Email Institucional' },
-              { value: 'secundario', label: 'Email Secundario' },
-              { value: 'personal', label: 'Email Personal' },
+              { value: 'institucional', label: 'Correo institucional' },
+              { value: 'secundario', label: 'Correo secundario' },
+              { value: 'personal', label: 'Correo personal' },
             ]}
             onChange={(e: any) => setEmailSource(e.target.value)}
           />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Email (usuario) <span className="text-red-500">*</span>
+            Correo de acceso <span className="text-red-500">*</span>
           </label>
           <FieldInput type="email" name="email" value={form.email} onChange={handleChange}
             error={fieldErrors.email} touched={touched.email} />
@@ -1025,7 +1025,7 @@ function Step4Profesional({ form, touched, fieldErrors, handleChange, sedes, con
           <FieldSelect
             name="consultorioPredeterminado" value={form.consultorioPredeterminado} onChange={handleChange}
             options={[
-              { value: '', label: form.sede ? 'Ninguno' : 'Seleccione sede primero' },
+              { value: '', label: form.sede ? 'Ninguno' : 'Selecciona primero una sede' },
               ...consultoriosFiltrados.map((c: any) => ({ value: c.nombre, label: c.nombre })),
             ]}
             disabled={!form.sede}
@@ -1104,7 +1104,7 @@ function EditModeForm(props: any) {
           <label className="text-sm font-medium mb-1 block">Tipo ID</label>
           <FieldSelect
             name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange}
-            options={[{ value: 'CEDULA', label: 'CEDULA' }, { value: 'PASAPORTE', label: 'PASAPORTE' }]}
+            options={[{ value: 'CEDULA', label: 'Cédula' }, { value: 'PASAPORTE', label: 'Pasaporte' }]}
           />
         </div>
         <div>
@@ -1135,17 +1135,17 @@ function EditModeForm(props: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
           <label className="text-sm font-medium mb-1 block">
-            Email institucional (login principal) <span className="text-red-500">*</span>
+            Correo institucional (acceso principal) <span className="text-red-500">*</span>
           </label>
           <FieldInput type="email" name="emailInstitucional" value={form.emailInstitucional} onChange={handleChange}
             error={fieldErrors.emailInstitucional} touched={touched.emailInstitucional} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Email secundario</label>
+          <label className="text-sm font-medium mb-1 block">Correo secundario</label>
           <FieldInput type="email" name="emailSecundario" value={form.emailSecundario} onChange={handleChange} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Email personal</label>
+          <label className="text-sm font-medium mb-1 block">Correo personal</label>
           <FieldInput type="email" name="emailPersonal" value={form.emailPersonal} onChange={handleChange} />
         </div>
         <div>
@@ -1214,7 +1214,7 @@ function EditModeForm(props: any) {
           <FieldSelect
             name="consultorioPredeterminado" value={form.consultorioPredeterminado} onChange={handleChange}
             options={[
-              { value: '', label: form.sede ? 'Ninguno' : 'Seleccione sede primero' },
+              { value: '', label: form.sede ? 'Ninguno' : 'Selecciona primero una sede' },
               ...consultoriosFiltrados.map((c: any) => ({ value: c.nombre, label: c.nombre })),
             ]}
             disabled={!form.sede}

@@ -8,6 +8,7 @@ type Fixture = {
 const test = base.extend<{ datos: Fixture }>({
   datos: async ({}, use) => { await withMedicamentosFixture(use); },
 });
+test.use({ timezoneId: 'America/Guayaquil' });
 
 async function entrar(page: Page, cuenta: Cuenta, destino: RegExp) {
   await page.goto('/login');
@@ -15,7 +16,7 @@ async function entrar(page: Page, cuenta: Cuenta, destino: RegExp) {
   await page.getByLabel(/^Contraseña\b/).fill(cuenta.password);
   const login = page.waitForResponse((response) =>
     response.request().method() === 'POST' && response.url().endsWith('/auth/login'));
-  await page.getByRole('button', { name: /iniciar sesion/i }).click();
+  await page.getByRole('button', { name: /iniciar sesión/i }).click();
   const response = await login;
   expect(response.ok()).toBe(true);
   await expect(page).toHaveURL(destino, { timeout: 25_000 });
@@ -46,8 +47,8 @@ async function verificarDisenoAdaptable(page: Page) {
   }
 
   await page.setViewportSize({ width: 360, height: 520 });
-  await page.getByRole('button', { name: 'Nueva Cita', exact: true }).click();
-  const wizard = page.getByRole('dialog', { name: 'Nueva Cita' });
+  await page.getByRole('button', { name: 'Nueva cita', exact: true }).click();
+  const wizard = page.getByRole('dialog', { name: 'Nueva cita' });
   await expect(wizard.getByRole('button', { name: 'Siguiente' })).toBeInViewport();
   await expect(wizard.getByRole('button', { name: 'Cerrar nueva cita' })).toBeInViewport();
   expect((await wizard.boundingBox())?.width).toBe(360);
@@ -117,7 +118,7 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
   await page.getByRole('button', { name: 'Guardar medicamento' }).click();
   const fila = page.getByRole('listitem').filter({ hasText: datos.nombreMedicamento });
   await expect(fila).toContainText('2 (dos)');
-  const contexto = await browser.newContext();
+  const contexto = await browser.newContext({ timezoneId: 'America/Guayaquil' });
   try {
     const especialista = await contexto.newPage();
     const { accessToken, api } = await entrar(especialista, datos.especialista, /\/especialista$/);
@@ -263,7 +264,7 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
     });
     await especialista.getByRole('button', { name: /^\d+\. Receta$/ }).click();
     const selector = especialista.getByRole('button', { name: 'Buscar medicamento del catálogo' });
-    const agregarReceta = especialista.getByRole('button', { name: 'Agregar Medicamento', exact: true });
+    const agregarReceta = especialista.getByRole('button', { name: 'Agregar medicamento', exact: true });
     await expect(agregarReceta).toBeDisabled();
     await especialista.setViewportSize({ width: 360, height: 720 });
     expect(await selector.evaluate((element) => {
@@ -297,11 +298,11 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
     await expect(cantidadReceta).toHaveValue('');
     await expect(agregarReceta).toBeDisabled();
     await expect(especialista.getByText('Posología de prueba')).toHaveCount(0);
-    const dosis = especialista.getByPlaceholder('Ej: 1 tableta, 5 ml');
+    const dosis = especialista.getByRole('textbox', { name: /^Dosis/ });
     await expect(dosis).toBeVisible();
     await dosis.fill('Posología de prueba');
-    await especialista.getByPlaceholder('Ej: cada 12 horas, cada 24 horas').fill('Frecuencia de prueba');
-    await especialista.getByPlaceholder('Ej: 30 días, 7 días').fill('Duración de prueba');
+    await especialista.getByRole('textbox', { name: /^Frecuencia/ }).fill('Frecuencia de prueba');
+    await especialista.getByRole('textbox', { name: /^Duración/ }).fill('Duración de prueba');
     await expect(agregarReceta).toBeDisabled();
     await cantidadReceta.fill('7');
     await expect(especialista.getByText('En letras: siete', { exact: true })).toBeVisible();
@@ -328,7 +329,6 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
     const pdf = await especialista.request.get(`${api}/hce/receta/${receta.id}/pdf`, { headers });
     expect(pdf.ok()).toBe(true);
     expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
-
     await fila.getByRole('button', { name: 'Editar', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Editar medicamento' });
     await editor.getByLabel('Cantidad en números').fill('3');

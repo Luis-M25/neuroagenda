@@ -11,7 +11,7 @@ test('guarda observaciones y signos vitales y genera la historia clínica firmad
     await page.getByLabel(/correo electr/i).fill(especialista.email);
     await page.getByLabel(/^Contraseña\b/).fill(especialista.password);
     const login = page.waitForResponse((res) => res.request().method() === 'POST' && res.url().endsWith('/auth/login'));
-    await page.getByRole('button', { name: /iniciar sesion/i }).click();
+    await page.getByRole('button', { name: /iniciar sesión/i }).click();
     const sesion = await login;
     expect(sesion.ok()).toBeTruthy();
     const api = sesion.url().replace('/auth/login', '');

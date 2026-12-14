@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CalendarDays, Droplet, Eye, FileText, MapPin, Phone, Shield, Stethoscope, UserRound } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
+import { cantidadConUnidad, etiquetaEstadoCita } from '@/lib/utils';
 
 const estadoColor: Record<string, string> = {
   EN_ATENCION: 'bg-green-100 text-green-800',
@@ -12,9 +13,8 @@ const estadoColor: Record<string, string> = {
 };
 
 export function EstadoAtencion({ estado }: { estado: string }) {
-  const texto = estado.toLocaleLowerCase('es').replace(/_/g, ' ').replace('atencion', 'atención');
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${estadoColor[estado] ?? 'bg-neutral-100 text-neutral-700'}`}>
-    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{texto}
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${estadoColor[estado] ?? 'bg-neutral-100 text-neutral-700'}`}>
+    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{etiquetaEstadoCita(estado)}
   </span>;
 }
 
@@ -54,7 +54,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
   const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
   const edad = nacimiento ? Number(hoy.slice(0, 4)) - Number(nacimiento.slice(0, 4)) - Number(hoy.slice(5) < nacimiento.slice(5)) : null;
   const datos = [
-    { icono: CalendarDays, titulo: 'Edad', valor: edad === null ? undefined : `${edad} años · ${fechaCivil(nacimiento)}` },
+    { icono: CalendarDays, titulo: 'Edad', valor: edad === null ? undefined : `${cantidadConUnidad(edad, 'año', 'años')} · ${fechaCivil(nacimiento)}` },
     { icono: UserRound, titulo: 'Sexo', valor: paciente?.genero?.toLowerCase() },
     { icono: Droplet, titulo: 'Tipo de sangre', valor: paciente?.grupoSanguineo?.replace('_POSITIVO', '+').replace('_NEGATIVO', '−') },
     { icono: Phone, titulo: 'Teléfono', valor: paciente?.telefono },

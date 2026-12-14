@@ -11,6 +11,7 @@ import { MedicamentoSelect, useCatalogoReceta } from './MedicamentoSelect';
 import { datosParaReceta, faltantesMedicamento, FORMAS_FARMACEUTICAS, LIMITE_MEDICAMENTO, MEDICAMENTO_VACIO as ITEM_VACIO, nombreMedicamento, VIAS_ADMINISTRACION } from './medicamento-catalogo.campos';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { numeroALetras } from '@/lib/numero-a-letras';
+import { cantidadConUnidad } from '@/lib/utils';
 import { FirmaDigitalModal } from './FirmaDigitalModal';
 interface RecetaModalProps {
   isOpen: boolean;
@@ -26,7 +27,6 @@ interface RecetaModalProps {
   inline?: boolean;
   citaAtendida?: boolean;
 }
-
 type Item = DatosMedicamento & { catalogoId?: string; catalogoVersion?: string };
 
 function calcEdad(fechaNacimiento?: string | null) {
@@ -40,7 +40,7 @@ function calcEdad(fechaNacimiento?: string | null) {
     años -= 1;
     meses += 12;
   }
-  return `${Math.max(0, años)} años ${meses} meses`;
+  return `${cantidadConUnidad(Math.max(0, años), 'año', 'años')} y ${cantidadConUnidad(meses, 'mes', 'meses')}`;
 }
 
 function sexoPaciente(paciente?: any) {
@@ -227,7 +227,7 @@ export function RecetaModal({
       faltantesMedicamento(it).map((etiqueta) => `${etiqueta} (medicamento ${index + 1})`)));
     if (faltantes.length > 0) {
       const detalle = faltantes.slice(0, 4).join(', ');
-      const resto = faltantes.length > 4 ? ` y ${faltantes.length - 4} campo(s) más` : '';
+       const resto = faltantes.length > 4 ? ` y ${cantidadConUnidad(faltantes.length - 4, 'campo', 'campos')} más` : '';
       return `Complete la receta: ${detalle}${resto}`;
     }
 
@@ -344,7 +344,7 @@ export function RecetaModal({
 
              <div className="grid grid-cols-2 items-start gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1.45fr)_repeat(3,minmax(0,1fr))]">
                <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
-                 <span className="block">Estado *</span>
+                  <span className="block">Curso de la enfermedad *</span>
                  <select value={estadoEnfermedad} onChange={(e) => setEstadoEnfermedad(e.target.value === 'CRONICO' ? 'CRONICO' : 'AGUDO')} className="w-full max-w-28">
                    <option value="AGUDO">Agudo</option>
                    <option value="CRONICO">Crónico</option>
@@ -369,7 +369,7 @@ export function RecetaModal({
                   type="text"
                   value={peso}
                   onChange={(e) => setPeso(e.target.value)}
-                  placeholder="Ej: 68"
+                   placeholder="Ej.: 68"
                    className="w-full"
                 />
                </label>
@@ -380,7 +380,7 @@ export function RecetaModal({
                   type="text"
                   value={talla}
                   onChange={(e) => setTalla(e.target.value)}
-                  placeholder="Ej: 170"
+                   placeholder="Ej.: 170"
                    className="w-full"
                 />
                </label>
@@ -428,7 +428,7 @@ export function RecetaModal({
                 disabled={!!avisoAgregar || saving}
                 className="flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-3 py-2 text-sm font-semibold text-primary-900 hover:bg-primary-50 disabled:opacity-50"
               >
-                <Plus size={14} /> Agregar Medicamento
+                 <Plus size={14} /> Agregar medicamento
               </button>
             </div>
 
@@ -497,7 +497,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.concentracion} maxLength={LIMITE_MEDICAMENTO.concentracion}
                         onChange={(e) => updateItem(index, 'concentracion', e.target.value)}
-                        placeholder="Ej: 50 mg, 500 mg, 10 mg/ml"
+                         placeholder="Ej.: 50 mg, 500 mg o 10 mg/ml"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -529,7 +529,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.cantidad} maxLength={16} inputMode="decimal"
                         onChange={(e) => updateItem(index, 'cantidad', e.target.value)}
-                         placeholder="Ej: 30" autoComplete="off" className="w-full"
+                          placeholder="Ej.: 30" autoComplete="off" className="w-full"
                        />
                        </label>
                        {it.cantidadLetras && <p className="break-words font-normal text-neutral-600">En letras: {it.cantidadLetras}</p>}
@@ -539,7 +539,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.dosis} maxLength={LIMITE_MEDICAMENTO.dosis}
                         onChange={(e) => updateItem(index, 'dosis', e.target.value)}
-                        placeholder="Ej: 1 tableta, 5 ml"
+                         placeholder="Ej.: 1 tableta o 5 ml"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -549,7 +549,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.frecuencia} maxLength={LIMITE_MEDICAMENTO.frecuencia}
                         onChange={(e) => updateItem(index, 'frecuencia', e.target.value)}
-                        placeholder="Ej: cada 12 horas, cada 24 horas"
+                         placeholder="Ej.: cada 12 horas o cada 24 horas"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -559,7 +559,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.duracion} maxLength={LIMITE_MEDICAMENTO.duracion}
                         onChange={(e) => updateItem(index, 'duracion', e.target.value)}
-                        placeholder="Ej: 30 días, 7 días"
+                         placeholder="Ej.: 30 días o 7 días"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -573,7 +573,7 @@ export function RecetaModal({
                     <TextoInput
                       value={it.indicaciones} maxLength={LIMITE_MEDICAMENTO.indicaciones}
                       onChange={(e) => updateItem(index, 'indicaciones', e.target.value)}
-                      placeholder="Ej: Tomar por la mañana después de desayunar..."
+                       placeholder="Ej.: Tomar por la mañana después de desayunar"
                       className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                     />
                   </div>
@@ -587,7 +587,7 @@ export function RecetaModal({
           <div className="grid grid-cols-1 gap-2 border-t border-neutral-200 pt-2 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
               <label htmlFor="receta-signos-alarma" className="block text-xs font-semibold text-neutral-700">
-                Signos de Alarma
+                 Signos de alarma
               </label>
               <TextoArea
                 id="receta-signos-alarma"

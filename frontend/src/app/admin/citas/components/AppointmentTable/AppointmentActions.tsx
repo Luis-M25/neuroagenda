@@ -27,7 +27,7 @@ export default function AppointmentActions({
 }: AppointmentActionsProps) {
   const router = useRouter();
   const handleNoAsistio = async (c: any) => {
-    if (!window.confirm('¿Marcar como No Asistió?')) return;
+    if (!window.confirm('¿Registrar la inasistencia a esta cita?')) return;
     try {
       await citasApi.updateEstado(c.id, { estado: 'NO_ASISTIO' });
       toast.success('Cita marcada como no asistió');
@@ -52,7 +52,7 @@ export default function AppointmentActions({
         <button
           onClick={() => {
             const n = derivadas.length;
-            if (!window.confirm(`¿Cancelar TODAS las ${n} citas de esta recurrencia?`)) return;
+            if (!window.confirm(n === 1 ? '¿Cancelar la cita de esta serie?' : `¿Cancelar las ${n} citas de esta serie?`)) return;
             Promise.all(derivadas.map((d: any) => citasApi.updateEstado(d.id, { estado: 'CANCELADA', motivoCancelacion: 'Cancelación masiva', canceladaPor: 'ADMIN' }).catch((e) => console.error('Error cancelando cita:', e))))
               .then(() => { toast.success(`${n} citas canceladas`); onReload(); })
               .catch(() => toast.error('Error al cancelar'));

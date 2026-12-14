@@ -331,7 +331,7 @@ export default function AppointmentDetailModal({
                         <span className="font-medium text-neutral-900">{detailModal.paciente.telefono || '-'}</span>
                       </div>
                       <div>
-                        <span className="block text-xs text-neutral-400">Email</span>
+                        <span className="block text-xs text-neutral-400">Correo electrónico</span>
                         <span className="font-medium text-neutral-900">{detailModal.paciente.email || '-'}</span>
                       </div>
                       <div>

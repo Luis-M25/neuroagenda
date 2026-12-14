@@ -135,7 +135,7 @@ export default function EspecialistaDerivacionesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Módulo de Derivaciones"
+        title="Derivaciones"
         description="Gestión y seguimiento de interconsultas y derivaciones de pacientes entre especialidades."
         actions={
           <Button icon={<Plus size={16} />} onClick={abrirNueva}>
@@ -149,7 +149,7 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Total Derivaciones</p>
+              <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Total de derivaciones</p>
               <p className="text-2xl font-bold text-neutral-900 mt-1">{stats.total}</p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
@@ -171,7 +171,7 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-blue-600 uppercase tracking-wide">En Proceso</p>
+              <p className="text-xs font-medium text-blue-600 uppercase tracking-wide">En proceso</p>
               <p className="text-2xl font-bold text-blue-700 mt-1">{stats.enProceso}</p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -234,7 +234,7 @@ export default function EspecialistaDerivacionesPage() {
           >
             <option value="">Todos los estados</option>
             <option value="PENDIENTE">Pendiente</option>
-            <option value="EN_PROCESO">En Proceso</option>
+            <option value="EN_PROCESO">En proceso</option>
             <option value="PROGRAMADA">Programada</option>
             <option value="ATENDIDA">Atendida</option>
             <option value="CANCELADA">Cancelada</option>

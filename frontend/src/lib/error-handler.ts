@@ -17,12 +17,12 @@ export interface ErrorContext {
  * }
  */
 export function handleApiError(error: unknown, context: ErrorContext = {}): string {
-  const { action = 'performing action', fallback } = context;
+  const { action = 'realizar la operación', fallback } = context;
 
   // Si no es ApiError, convertir a mensaje genérico
   if (!(error instanceof ApiError)) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    const fullMessage = `Error ${action}: ${message}`;
+    const message = error instanceof Error ? error.message : 'Error desconocido';
+    const fullMessage = `Error al ${action}: ${message}`;
     console.error(fullMessage, error);
     return fallback || fullMessage;
   }
@@ -35,7 +35,7 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
   switch (statusCode) {
     case 401:
       // Token expirado o inválido - manejado en api-client
-      return 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.';
+      return 'Tu sesión ha caducado. Vuelve a iniciar sesión.';
 
     case 403:
       // Forbidden - no tiene permisos
@@ -59,7 +59,7 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
     case 504:
       // Server error
       console.error(`Server error ${statusCode}:`, apiError);
-      return fallback || 'Error del servidor. Por favor intenta más tarde.';
+      return fallback || 'Error del servidor. Inténtalo más tarde.';
 
     default:
       console.error(`API Error ${statusCode}:`, apiError);

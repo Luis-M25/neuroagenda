@@ -51,7 +51,7 @@ export default function TabDocumentos({ consultaId, editable }: { consultaId: st
         <div className="bg-white rounded-lg border p-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Tipo Documento</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Tipo de documento</label>
               <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm">
                 {TIPOS_DOCUMENTO.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -71,7 +71,7 @@ export default function TabDocumentos({ consultaId, editable }: { consultaId: st
               <TextoInput type="text" value={form.archivoUrl} onChange={(e) => setForm({ ...form, archivoUrl: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="URL (opcional)" />
             </div>
           </div>
-          <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar Documento</button>
+          <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar documento</button>
         </div>
       )}
     </div>

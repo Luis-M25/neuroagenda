@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { cn, formatDate, getEstadoCitaColor } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, formatDate, getEstadoCitaColor } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Phone, Stethoscope, Calendar, FileText,
@@ -26,11 +26,6 @@ interface PacienteDetalle extends Paciente {
 }
 
 type Tab = 'datos' | 'antecedentes' | 'historial' | 'progreso' | 'auditoria' | 'hce';
-function formatLabel(val?: string) {
-  if (!val) return '-';
-  return val.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 function calcEdad(fechaNac?: string) {
   if (!fechaNac) return '-';
   const nac = new Date(fechaNac);
@@ -38,7 +33,7 @@ function calcEdad(fechaNac?: string) {
   let edad = hoy.getFullYear() - nac.getFullYear();
   const m = hoy.getMonth() - nac.getMonth();
   if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return `${edad} años`;
+  return cantidadConUnidad(edad, 'año', 'años');
 }
 
 export default function PacienteDetallePage() {
@@ -130,7 +125,7 @@ export default function PacienteDetallePage() {
     <div className="space-y-6">
       <PageHeader
         title={nombreCompleto}
-        description={`${p.numeroIdentificacion || ''}${p.tipoSeguro ? ` · ${formatLabel(p.tipoSeguro)}` : ''}`}
+         description={`${p.numeroIdentificacion || ''}${p.tipoSeguro ? ` · ${etiquetaDatoPaciente(p.tipoSeguro)}` : ''}`}
         actions={
           <div className="flex gap-2">
             <Button variant="secondary" icon={<Edit size={16} />} onClick={() => setShowEdit(true)}>
@@ -162,11 +157,11 @@ export default function PacienteDetallePage() {
           <Card className="p-4 space-y-2">
             <h3 className="font-semibold flex items-center gap-2"><User size={16} /> Datos personales</h3>
             <Row k="Nombres" v={nombreCompleto || `${p.nombres || ''} ${p.apellidos || ''}`} />
-            <Row k="Identificación" v={`${formatLabel(p.tipoIdentificacion)} ${p.numeroIdentificacion}`} />
-            <Row k="Género" v={formatLabel(p.genero)} />
+             <Row k="Identificación" v={`${etiquetaDatoPaciente(p.tipoIdentificacion)} ${p.numeroIdentificacion}`} />
+             <Row k="Género" v={etiquetaDatoPaciente(p.genero)} />
             <Row k="Fecha de nacimiento" v={p.fechaNacimiento ? formatDate(p.fechaNacimiento) : '-'} />
             <Row k="Edad" v={calcEdad(p.fechaNacimiento)} />
-            <Row k="Estado civil" v={formatLabel(p.estadoCivil)} />
+             <Row k="Estado civil" v={etiquetaDatoPaciente(p.estadoCivil)} />
           </Card>
 
           <Card className="p-4 space-y-2">
@@ -178,7 +173,7 @@ export default function PacienteDetallePage() {
 
           <Card className="p-4 space-y-2">
             <h3 className="font-semibold flex items-center gap-2"><Stethoscope size={16} /> Información médica</h3>
-            <Row k="Grupo sanguíneo" v={formatLabel(p.grupoSanguineo)} />
+             <Row k="Grupo sanguíneo" v={etiquetaDatoPaciente(p.grupoSanguineo)} />
             <Row k="Tipo seguro" v={p.tipoSeguro} />
             <Row k="Convenio" v={p.nombreConvenio || '-'} />
           </Card>
@@ -229,7 +224,7 @@ export default function PacienteDetallePage() {
           </Card>
 
           <Card className="p-4">
-            <h3 className="font-semibold text-neutral-900 mb-3">Enfermedades Preexistentes</h3>
+             <h3 className="font-semibold text-neutral-900 mb-3">Enfermedades preexistentes</h3>
             {p.enfermedadesPreexistentes && (typeof p.enfermedadesPreexistentes === 'string' ? p.enfermedadesPreexistentes : Array.isArray(p.enfermedadesPreexistentes) ? p.enfermedadesPreexistentes : []).length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {(typeof p.enfermedadesPreexistentes === 'string' ? p.enfermedadesPreexistentes.split(',').map((s: string) => s.trim()).filter(Boolean) : Array.isArray(p.enfermedadesPreexistentes) ? p.enfermedadesPreexistentes : []).map((e: string, i: number) => (
@@ -266,7 +261,7 @@ export default function PacienteDetallePage() {
                     <td className="p-3">{c.especialidad || '-'}</td>
                     <td className="p-3">
                       <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                        {formatLabel(c.estado)}
+                         {etiquetaEstadoCita(c.estado)}
                       </span>
                     </td>
                     <td className="p-3">{c.especialista ? `${c.especialista.nombres || ''} ${c.especialista.apellidos || ''}` : '-'}</td>
@@ -425,7 +420,7 @@ export default function PacienteDetallePage() {
               <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
                 <XCircle className="w-6 h-6 text-red-600" />
               </div>
-              <h2 className="text-lg font-bold text-gray-900">Cancelar Protocolo</h2>
+               <h2 className="text-lg font-bold text-gray-900">Cancelar protocolo</h2>
               <p className="text-sm text-gray-500 mt-1">
                 Cancelar protocolo de <strong>{cancelModal.especialidad}</strong> ({cancelModal.contador} de 3 inasistencias). Se cancelarán todas las citas futuras de esta especialidad.
               </p>

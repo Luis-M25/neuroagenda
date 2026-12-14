@@ -44,7 +44,7 @@ export class EspecialistasService {
   async create(dto: CreateEspecialistaDto, creadoPorId: string) {
     if (dto.tipoIdentificacion === 'CEDULA') {
       const v = validateCedulaEcuador(dto.numeroIdentificacion);
-      if (!v.valid) throw new BadRequestException(v.message ?? 'Cedula invalida');
+      if (!v.valid) throw new BadRequestException(v.message ?? 'La cédula no es válida');
     }
 
     const existingEmail = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
@@ -53,7 +53,7 @@ export class EspecialistasService {
     const existingDoc = await this.prisma.especialista.findUnique({
       where: { numeroIdentificacion: dto.numeroIdentificacion },
     });
-    if (existingDoc) throw new ConflictException('El numero de identificacion ya existe');
+    if (existingDoc) throw new ConflictException('El número de identificación ya está registrado');
 
     if (dto.codigoMsp) {
       const existingMsp = await this.prisma.especialista.findFirst({ where: { codigoMsp: dto.codigoMsp } });
@@ -195,7 +195,7 @@ export class EspecialistasService {
       const existingDoc = await this.prisma.especialista.findUnique({
         where: { numeroIdentificacion: dto.numeroIdentificacion },
       });
-      if (existingDoc) throw new ConflictException('El numero de identificacion ya existe');
+      if (existingDoc) throw new ConflictException('El número de identificación ya está registrado');
     }
     if (dto.codigoMsp && dto.codigoMsp !== user.especialista.codigoMsp) {
       const existingMsp = await this.prisma.especialista.findFirst({ where: { codigoMsp: dto.codigoMsp } });

@@ -32,7 +32,7 @@ import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
 import { RecetaModal } from '@/components/hce/RecetaModal';
 import { CertificadoMedicoModal } from '@/components/hce/CertificadoMedicoModal';
 import { AltaPacienteModal, DerivacionModal } from '@/components/hce/AltaDerivacionModals';
-import { formatDate, todayStr } from '@/lib/utils';
+import { etiquetaEstadoCita, formatDate, todayStr } from '@/lib/utils';
 import { OcupacionEscolaridadForm } from '@/components/hce/OcupacionEscolaridadForm';
 import { ActividadFuncionalUnificadaForm } from '@/components/hce/ActividadFuncionalUnificadaForm';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
@@ -142,7 +142,7 @@ export default function AtencionView({ cita, onClose }: Props) {
 
   const validarConsulta = (paraFirma = false): string | null => {
     if (requiereSubsecuente(consultaData.tipoConsulta) && consultaData.condicionConsulta !== 'Subsecuente') {
-      return 'Seleccione la condición Subsecuente para este tipo de consulta';
+      return 'Selecciona la condición «Subsecuente» para este tipo de consulta.';
     }
     const faltantes: string[] = [];
     if (!consultaData.tipoConsulta) faltantes.push('tipo de consulta');
@@ -399,7 +399,7 @@ export default function AtencionView({ cita, onClose }: Props) {
       await apiClient(`/citas/${cita.id}/estado`, { method: 'PATCH', body: JSON.stringify({ estado: nuevo }) });
       setEstado(nuevo);
       if (nuevo === 'ATENDIDA') onClose();
-      toast.success(`Cita ${nuevo}`);
+      toast.success(`Estado de la cita: ${etiquetaEstadoCita(nuevo)}`);
     } catch (e: any) { toast.error(e.message); }
   };
 
@@ -513,7 +513,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const addVacuna = () => ejecutar('vacuna', async () => {
     if (!paciente?.id || !vacForm.nombre) return;
     if (!vacForm.fecha || vacForm.fecha < hoyEcuador) {
-      toast.error('Seleccione una fecha de vacunación desde hoy en adelante');
+      toast.error('Selecciona una fecha de vacunación igual o posterior a hoy.');
       return;
     }
     const d = await apiClient<any>(`/hce/paciente/${paciente.id}/vacunas`, {
@@ -590,7 +590,7 @@ export default function AtencionView({ cita, onClose }: Props) {
           </div>
           <div className="relative">
             <Search size={14} className="absolute left-2 top-2.5 text-gray-400" />
-            <TextoInput value={cieSearch} onChange={e => { setCieSearch(e.target.value); setDiagForm({...diagForm, codigoCIE10: '', descripcion: ''}); }} placeholder={diagSistema === 'DSM5' ? 'Buscar DSM-5...' : 'Buscar CIE-10...'} className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
+             <TextoInput value={cieSearch} onChange={e => { setCieSearch(e.target.value); setDiagForm({...diagForm, codigoCIE10: '', descripcion: ''}); }} placeholder={diagSistema === 'DSM5' ? 'Buscar en el DSM-5' : 'Buscar en la CIE-10'} className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
           </div>
           {cieSearch.trim() && (
             <div className="border rounded-lg max-h-36 overflow-y-auto">
@@ -609,7 +609,7 @@ export default function AtencionView({ cita, onClose }: Props) {
           )}
           {diagForm.codigoCIE10 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-mono bg-blue-50 text-blue-700 px-2 py-1 rounded">{diagSistema} {diagForm.codigoCIE10}</span>
+               <span className="text-sm font-mono bg-blue-50 text-blue-700 px-2 py-1 rounded">{diagSistema === 'DSM5' ? 'DSM-5' : 'CIE-10'} {diagForm.codigoCIE10}</span>
               <span className="text-sm text-gray-600 flex-1">{diagForm.descripcion}</span>
               <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={diagForm.esPrincipal} onChange={e => setDiagForm({...diagForm, esPrincipal: e.target.checked})} /> Principal</label>
               <button onClick={addDiagnostico} className="px-3 py-1 bg-green-600 text-white text-xs rounded-lg flex items-center gap-1"><Plus size={12} /> Agregar</button>
@@ -893,7 +893,7 @@ export default function AtencionView({ cita, onClose }: Props) {
 
             {informeOptometriaVisible && (
               <Section orden={ord('optometria')} titulo={tituloModulo('optometria', 'Informe optométrico')} defaultCollapsed={esOptometria}>
-                <p className="mb-3 text-xs text-gray-500">Complete los datos y pulse <strong>Agregar Informe</strong>.</p>
+                 <p className="mb-3 text-xs text-gray-500">Completa los datos y pulsa <strong>Agregar informe</strong>.</p>
                 <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={setInformeOptometria} />
               </Section>
             )}

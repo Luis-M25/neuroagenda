@@ -64,7 +64,7 @@ export default function EspecialistaHcePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <PageHeader title="Historia Clínica" description={`${pacientes.length} pacientes atendidos`} />
+        <PageHeader title="Historia clínica" description={`Pacientes atendidos: ${pacientes.length}`} />
         <div className="flex gap-2">
           <button onClick={() => setViewModulos(false)}
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${!viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>

@@ -40,10 +40,10 @@ function getLoginAlert(err: unknown): LoginAlert {
     return {
       kind: 'credentials',
       title: 'Correo o contraseña incorrectos',
-      detail: 'Revisa los datos e inténtalo de nuevo. Si no recuerdas tu contraseña, contacta al administrador.',
+      detail: 'Revisa los datos e inténtalo de nuevo. Si no recuerdas tu contraseña, comunícate con la administración.',
     };
   }
-  if (!status && /fetch|red|conexi|expirada/i.test(message)) {
+  if (!status && /fetch|red|conexi|expirada|caducado/i.test(message)) {
     return {
       kind: 'network',
       title: 'No pudimos conectar con el servidor',
@@ -71,7 +71,7 @@ export default function LoginPage() {
   const validateField = useCallback((field: string, value: string) => {
     let err = '';
     if (field === 'email') { const r = validateEmail(value); if (!r.valid) err = r.message; }
-    if (field === 'password') { const r = validateRequired(value, 'Contrasena'); if (!r.valid) err = r.message; }
+    if (field === 'password') { const r = validateRequired(value, 'Contraseña'); if (!r.valid) err = r.message; }
     setFieldErrors((prev) => ({ ...prev, [field]: err }));
   }, []);
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
     let pErr = '';
     const re = validateEmail(email);
     if (!re.valid) eErr = re.message;
-    const rp = validateRequired(password, 'Contrasena');
+    const rp = validateRequired(password, 'Contraseña');
     if (!rp.valid) pErr = rp.message;
     if (eErr || pErr) return;
     setLoginAlert(null);
@@ -120,14 +120,14 @@ export default function LoginPage() {
           <div className="text-center mb-8">
             <Image
               src="/images/logo-color.png"
-              alt="Logo Instituto de Neurociencias"
+              alt="Logotipo del Instituto de Neurociencias"
               width={100}
               height={100}
               className="mx-auto mb-4"
               priority
             />
             <h1 className="text-lg font-bold text-neutral-900">Instituto de Neurociencias</h1>
-            <p className="text-sm text-neutral-500 mt-1">Sistema de Agendamiento</p>
+            <p className="text-sm text-neutral-500 mt-1">Sistema de agendamiento de citas</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -163,7 +163,7 @@ export default function LoginPage() {
             )}
 
             <Input
-              label="Correo electronico"
+              label="Correo electrónico"
               type="email"
               value={email}
               onChange={(e) => { setEmail(e.target.value); setLoginAlert(null); if (touched.email) validateField('email', e.target.value); }}
@@ -208,7 +208,7 @@ export default function LoginPage() {
             />
 
             <Button type="submit" loading={loading} aria-busy={loading} className="w-full" size="lg">
-              Iniciar sesion <ArrowRight size={16} />
+              Iniciar sesión <ArrowRight size={16} />
             </Button>
           </form>
 

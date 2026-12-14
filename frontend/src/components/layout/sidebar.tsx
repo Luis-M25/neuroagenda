@@ -51,7 +51,7 @@ export function Sidebar() {
   };
 
   const adminLinks: SidebarLink[] = [
-    { href: ROUTES.admin.dashboard, label: 'Dashboard', icon: LayoutDashboard },
+    { href: ROUTES.admin.dashboard, label: 'Panel principal', icon: LayoutDashboard },
     {
       icon: Stethoscope, label: 'Especialistas', key: 'especialistas',
       permiso: 'verEspecialistas',
@@ -94,9 +94,9 @@ export function Sidebar() {
   ];
 
   const especialistaLinks: SidebarLink[] = [
-    { href: ROUTES.especialista.dashboard, label: 'Dashboard', icon: LayoutDashboard },
+    { href: ROUTES.especialista.dashboard, label: 'Panel principal', icon: LayoutDashboard },
     { href: ROUTES.especialista.misCitas, label: 'Mis citas', icon: CalendarCheck },
-    { href: ROUTES.especialista.miPerfil, label: 'Mi Perfil', icon: Settings },
+    { href: ROUTES.especialista.miPerfil, label: 'Mi perfil', icon: Settings },
     { href: ROUTES.especialista.miHorario, label: 'Mi horario', icon: Clock },
     { href: ROUTES.especialista.hce, label: 'Historia clínica', icon: FileText },
     { href: ROUTES.especialista.derivaciones, label: 'Derivaciones', icon: Share2 },
@@ -284,14 +284,14 @@ export function Sidebar() {
           )}
           <button
             onClick={handleLogout}
-            title="Cerrar sesion"
+            title="Cerrar sesión"
             className={cn(
               'flex items-center gap-3 w-full rounded-xl text-sm font-medium transition-all duration-150',
               collapsed ? 'justify-center px-2 py-2 text-neutral-400 hover:text-danger-600 hover:bg-danger-50' : 'px-3 py-2 text-neutral-400 hover:text-danger-600 hover:bg-danger-50',
             )}
           >
             <LogOut size={18} />
-            {!collapsed && <span>Cerrar sesion</span>}
+            {!collapsed && <span>Cerrar sesión</span>}
           </button>
           <button
             onClick={() => { setMobileOpen(false); setCollapsed(!collapsed); }}
@@ -299,7 +299,7 @@ export function Sidebar() {
               'hidden lg:flex items-center gap-3 w-full rounded-xl text-sm text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50 transition-all duration-150',
               collapsed ? 'justify-center px-2 py-2' : 'px-3 py-2',
             )}
-            title={collapsed ? 'Expandir menu' : 'Colapsar menu'}
+            title={collapsed ? 'Expandir menú' : 'Contraer menú'}
           >
             {collapsed ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
             {!collapsed && <span>Colapsar</span>}

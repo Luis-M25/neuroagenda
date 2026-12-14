@@ -50,7 +50,7 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-scale-in">
         <div className="flex items-start justify-between gap-4 p-6 border-b">
           <div>
-            <h2 className="text-lg font-bold text-neutral-900">Modificar Cita</h2>
+            <h2 className="text-lg font-bold text-neutral-900">Modificar cita</h2>
             <p className="text-sm text-neutral-500">
               {cita.paciente?.nombres} {cita.paciente?.apellidos} · {cita.especialidad || '-'}
             </p>

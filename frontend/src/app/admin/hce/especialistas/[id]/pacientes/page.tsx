@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { apiClient } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
+import { cantidadConUnidad } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Search, User, ArrowLeft, CalendarDays } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
@@ -16,7 +17,7 @@ function calcEdad(fecha: string) {
   let edad = hoy.getFullYear() - nac.getFullYear();
   const m = hoy.getMonth() - nac.getMonth();
   if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return `${edad} años`;
+  return cantidadConUnidad(edad, 'año', 'años');
 }
 
 export default function HcePacientesPorEspecialistaPage() {

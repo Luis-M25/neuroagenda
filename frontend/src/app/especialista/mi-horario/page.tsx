@@ -47,7 +47,7 @@ export default function MiHorarioPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Mi Horario" description="Horarios registrados por administración" />
+      <PageHeader title="Mi horario" description="Horarios registrados por el personal administrativo" />
 
       {horarios.length === 0 ? (
         <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-neutral-100">

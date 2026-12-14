@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { cantidadConUnidad } from '@/lib/utils';
 
 interface CitasPaginationProps {
   total: number;
@@ -12,7 +13,7 @@ export function CitasPagination({ total, pagina, totalPaginas, onCambiar }: Cita
   return (
     <nav aria-label="Páginas de citas" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white px-4 py-3">
       <span aria-live="polite" className="text-sm text-neutral-600">
-        {total} cita(s) · página {pagina} de {totalPaginas}
+        {cantidadConUnidad(total, 'cita', 'citas')} · página {pagina} de {totalPaginas}
       </span>
       <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => onCambiar(pagina - 1)}>

@@ -3,7 +3,7 @@ import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useCallback } from 'react';
 import { citasApi, pacientesApi } from '@/lib/api-client';
-import { cn, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { cn, etiquetaEstadoCita, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,7 +52,7 @@ export default function AdmisionPage() {
     setUpdatingId(citaId);
     try {
       await citasApi.updateEstado(citaId, { estado } as any);
-      toast.success(`Cita marcada como ${estado.replace(/_/g, ' ')}`);
+      toast.success(`Estado de la cita: ${etiquetaEstadoCita(estado)}`);
       loadCitas();
     } catch (e: any) {
       toast.error(e.message);
@@ -149,7 +149,7 @@ export default function AdmisionPage() {
                     </span>
                     <span className="text-xs text-neutral-400">{c.paciente?.numeroIdentificacion}</span>
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                      {c.estado?.replace(/_/g, ' ')}
+                      {etiquetaEstadoCita(c.estado)}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 mt-1 text-xs text-neutral-500">

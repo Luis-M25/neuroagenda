@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { cn } from '@/lib/utils';
+import { cantidadConUnidad, cn } from '@/lib/utils';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Ban, AlertTriangle, Clock, User, Stethoscope, CheckCircle2, ArrowLeft } from 'lucide-react';
@@ -135,7 +135,7 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
                 <span className="text-xs font-semibold text-neutral-700">{grupo.especialista}</span>
                 <span className="text-[10px] text-neutral-400">{grupo.especialidad}</span>
                 <span className="ml-auto text-[10px] font-medium text-red-600 bg-red-50 px-1.5 py-0.5 rounded">
-                  {grupo.citas.length} cita(s)
+                   {cantidadConUnidad(grupo.citas.length, 'cita', 'citas')}
                 </span>
               </div>
               <div className="divide-y">

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { cn, toDateInputValue } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaEstadoCita, toDateInputValue } from '@/lib/utils';
 import { permiteTurnoCompleto } from '@/lib/duracion-cita';
 import { PROTOCOLOS } from '../hooks/useAppointmentWizard';
 import type { WizardState, CitaFecha } from '../hooks/useAppointmentWizard';
@@ -141,9 +141,9 @@ export function WizardModal({
       <div role="dialog" aria-modal="true" aria-labelledby="nueva-cita-titulo" className="flex h-dvh w-full max-w-screen-2xl overflow-hidden bg-white shadow-2xl sm:h-[calc(100dvh-2rem)] sm:rounded-xl lg:h-[calc(100dvh-3rem)]">
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center justify-between p-4 border-b shrink-0">
-            <div><h2 id="nueva-cita-titulo" className="text-lg font-bold">Nueva Cita</h2>
+            <div><h2 id="nueva-cita-titulo" className="text-lg font-bold">Nueva cita</h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                {step === 1 && 'Buscar paciente'}{step === 2 && 'Protocolo y especialistas'}{step === 3 && `Agendar ${wizard.totalCitas} cita(s)`}
+                {step === 1 && 'Buscar paciente'}{step === 2 && 'Protocolo y especialistas'}{step === 3 && `Agendar ${cantidadConUnidad(wizard.totalCitas, 'cita', 'citas')}`}
               </p>
             </div>
             <button type="button" aria-label="Cerrar nueva cita" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
@@ -181,7 +181,7 @@ export function WizardModal({
                     <CheckCircle size={16} className="text-green-600 shrink-0" /><span className="font-medium text-green-800">{wizard.pacienteNombre}</span><span className="text-green-600">({wizard.pacienteIdentificacion})</span>
                   </div>
                 )}
-                <button onClick={() => pacienteQuick.openQuickPaciente()} className="text-sm text-primary-600 hover:text-primary-800 flex items-center gap-1"><Plus size={14} /> Crear Paciente Rápido</button>
+                <button onClick={() => pacienteQuick.openQuickPaciente()} className="text-sm text-primary-600 hover:text-primary-800 flex items-center gap-1"><Plus size={14} /> Registro rápido de pacientes</button>
               </div>
             )}
 
@@ -210,7 +210,7 @@ export function WizardModal({
                   <label className="block text-sm font-semibold text-gray-800 mb-2">Especialidad <span className="text-red-500">*</span></label>
                   <select value={wizard.especialidad} onChange={(e) => setWizard((prev) => ({ ...prev, especialidad: e.target.value }))}
                     className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500', wizardErrors.especialidad && 'border-red-400')}>
-                    <option value="">Seleccione especialidad...</option>{especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
+                    <option value="">Selecciona una especialidad</option>{especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
                   </select>
                   {wizardErrors.especialidad && <p className="text-xs text-red-500 mt-1">{wizardErrors.especialidad}</p>}
                 </div>
@@ -296,7 +296,7 @@ export function WizardModal({
 
                 <button onClick={() => handleSaveAll(onSuccess)} disabled={saving}
                   className="w-full py-2.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2">
-                  {saving ? <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> Guardando...</> : `Guardar ${totalCitasAgendadas} Cita(s)`}
+                  {saving ? <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> Guardando…</> : `Guardar ${cantidadConUnidad(totalCitasAgendadas, 'cita', 'citas')}`}
                 </button>
               </div>
             )}
@@ -347,11 +347,6 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
     return edad;
   };
 
-  const getEstadoLabel = (estado: string) => {
-    const map: Record<string, string> = { PENDIENTE: 'Pendiente', CONFIRMADA: 'Confirmada', EN_ESPERA: 'En espera', EN_ATENCION: 'En atención', ATENDIDA: 'Atendida', NO_ASISTIO: 'No asistió', CANCELADA: 'Cancelada', REAGENDADA: 'Reagendada' };
-    return map[estado] || estado;
-  };
-
   return (
     <div className="w-72 border-l bg-gray-50 shrink-0 hidden lg:flex flex-col">
       <div className="p-4 border-b bg-white"><h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5"><User size={14} /> Paciente</h3></div>
@@ -398,7 +393,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
                             c.estado === 'PENDIENTE' && 'text-blue-600',
                             c.estado === 'CANCELADA' && 'text-red-500',
                             c.estado === 'NO_ASISTIO' && 'text-orange-600',
-                          )}>{getEstadoLabel(c.estado)}</span>
+                          )}>{etiquetaEstadoCita(c.estado)}</span>
                         </>
                       )}
                     </div>
@@ -410,7 +405,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
         </div>
       ) : (
         <div className="flex-1 flex items-center justify-center text-xs text-gray-400 p-4 text-center">
-          {pacienteId ? 'Cargando...' : 'Seleccione un paciente'}
+          {pacienteId ? 'Cargando…' : 'Selecciona un paciente'}
         </div>
       )}
     </div>
@@ -477,10 +472,10 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
       const color = tieneCitaPaciente
         ? 'bg-orange-100 text-orange-700 border border-orange-400 hover:bg-orange-200 cursor-pointer'
         : 'bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer';
-      return { label, color, clickable: true, title: tieneCitaPaciente ? 'El paciente ya tiene una cita este día. Selecciona el día para ver horarios.' : `${numCitas} cita(s) agendada(s). Selecciona el día para consultar la disponibilidad.` };
+      return { label, color, clickable: true, title: tieneCitaPaciente ? 'El paciente ya tiene una cita ese día. Selecciona la fecha para ver los horarios.' : `${cantidadConUnidad(numCitas, 'cita agendada', 'citas agendadas')}. Selecciona el día para consultar la disponibilidad.` };
     }
 
-    return { label: 'Libre', color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: 'Disponible — click para ver horarios' };
+    return { label: 'Libre', color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: 'Selecciona el día para ver los horarios disponibles.' };
   }, [globalCalYear, globalCalMonth, horarioLocal, feriados, bloqueos, citasMes, wizardId, esp.id]);
 
   const handleDayClick = (day: number) => {

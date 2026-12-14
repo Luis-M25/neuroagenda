@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { citasApi, pacientesApi } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { cn, formatDateEs, getEstadoCitaColor, hoyEcuador } from '@/lib/utils';
+import { cn, etiquetaEstadoCita, formatDateEs, getEstadoCitaColor, hoyEcuador } from '@/lib/utils';
 import { ROUTES } from '@/lib/routes';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -75,17 +75,17 @@ export default function PorteroPage() {
   const handleEspera = async (cita: any) => {
     const fechaStr = cita.fecha?.slice(0, 10) || '';
     if (fechaStr !== hoyEcuador()) {
-      toast.error('Solo puede marcar en espera citas del día de hoy');
+      toast.error('Solo puedes poner en espera las citas de hoy.');
       return;
     }
     if (cita.estado !== 'PENDIENTE' && cita.estado !== 'CONFIRMADA') {
-      toast.error('Solo puede marcar en espera citas pendientes o confirmadas');
+      toast.error('Solo puedes poner en espera las citas pendientes o confirmadas.');
       return;
     }
     setUpdatingId(cita.id);
     try {
       await citasApi.updateEstado(cita.id, { estado: 'EN_ESPERA' });
-      toast.success('Cita marcada como EN ESPERA');
+      toast.success('La cita quedó en espera.');
       loadCitas(selectedPaciente.id);
     } catch (e: any) {
       toast.error(e.message);
@@ -142,7 +142,7 @@ export default function PorteroPage() {
               placeholder="Nombre, cédula o pasaporte..."
               className="flex-1 px-4 py-2.5 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary-500"
             />
-            <Button onClick={handleSearch} disabled={loadingSearch}>{loadingSearch ? '...' : 'Buscar'}</Button>
+            <Button onClick={handleSearch} disabled={loadingSearch}>{loadingSearch ? 'Buscando…' : 'Buscar'}</Button>
           </div>
 
           {searchResults.length > 0 && !selectedPaciente && (
@@ -215,7 +215,7 @@ export default function PorteroPage() {
                         <span className="font-semibold text-sm">{c.horaInicio}</span>
                         <span className="text-xs text-gray-400">{formatDateEs(c.fecha.slice(0, 10))}</span>
                         <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                          {c.estado}
+                          {etiquetaEstadoCita(c.estado)}
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 truncate">
@@ -227,9 +227,9 @@ export default function PorteroPage() {
                     ) : c.fecha?.slice(0, 10) !== hoyEcuador() ? (
                       <span className="text-xs text-gray-400">Otra fecha</span>
                     ) : c.estado !== 'PENDIENTE' && c.estado !== 'CONFIRMADA' ? (
-                      <span className="text-xs text-gray-400">{c.estado}</span>
+                      <span className="text-xs text-gray-400">{etiquetaEstadoCita(c.estado)}</span>
                     ) : (
-                      <Button onClick={() => handleEspera(c)} disabled={updatingId === c.id} size="sm">{updatingId === c.id ? '...' : 'Marcar EN ESPERA'}</Button>
+                      <Button onClick={() => handleEspera(c)} disabled={updatingId === c.id} size="sm">{updatingId === c.id ? 'Actualizando…' : 'Poner en espera'}</Button>
                     )}
                   </div>
                 ))}

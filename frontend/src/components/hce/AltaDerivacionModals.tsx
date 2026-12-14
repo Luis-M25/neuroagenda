@@ -184,7 +184,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
   const enviar = async () => {
     if (!pacienteId) return;
     if (seleccionados.length === 0) {
-      toast.error('Seleccione al menos un especialista');
+      toast.error('Selecciona al menos un especialista.');
       return;
     }
     if (!motivo.trim()) {
@@ -201,7 +201,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
         observacion: observacion.trim() || undefined,
         especialistaIds: seleccionados,
       });
-      toast.success('Derivación enviada a los especialistas seleccionados');
+      toast.success('Se envió la derivación.');
       onCreated?.();
       onClose();
     } catch (e: any) {
@@ -217,7 +217,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
         <div className="hce-dialogo-cabecera">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Derivar paciente</h2>
-            <p className="text-xs text-gray-500">Seleccione uno o varios especialistas. Solo ellos recibirán la notificación.</p>
+             <p className="text-xs text-gray-500">Selecciona uno o varios especialistas. Solo las personas seleccionadas recibirán la notificación.</p>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
         </div>
@@ -246,7 +246,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="block text-xs font-medium text-gray-500">Especialistas destino *</label>
-              <span className="text-xs text-primary-600 font-medium">{seleccionados.length} seleccionado(s)</span>
+               <span className="text-xs text-primary-600 font-medium">Seleccionados: {seleccionados.length}</span>
             </div>
             <div className="relative mb-2">
               <Search size={14} className="absolute left-2 top-2.5 text-gray-400" />

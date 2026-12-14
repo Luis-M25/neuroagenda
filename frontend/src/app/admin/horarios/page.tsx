@@ -538,7 +538,7 @@ export default function HorariosPage() {
               <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
                 <div>
                   <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'text-red-700' : 'text-gray-700')}>
-                    Hora Inicio <span className="text-red-500">*</span>
+                     Hora de inicio <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input type="time" name="horaInicio" value={form.horaInicio} onChange={handleChange} onBlur={() => handleBlur('horaInicio', form.horaInicio)}
@@ -553,7 +553,7 @@ export default function HorariosPage() {
                 </div>
                 <div>
                   <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'text-red-700' : 'text-gray-700')}>
-                    Hora Fin <span className="text-red-500">*</span>
+                     Hora de fin <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input type="time" name="horaFin" value={form.horaFin} onChange={handleChange} onBlur={() => handleBlur('horaFin', form.horaFin)}
@@ -682,7 +682,7 @@ export default function HorariosPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nombre del feriado <span className="text-red-500">*</span></label>
-                <TextoInput type="text" name="nombre" value={feriadoForm.nombre} onChange={handleFeriadoChange} placeholder="Ej: Año Nuevo"
+                 <TextoInput type="text" name="nombre" value={feriadoForm.nombre} onChange={handleFeriadoChange} placeholder="Ej.: Año Nuevo"
                   className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.nombre ? 'border-red-300' : '')} />
                 {!feriadoForm.nombre && <p className="text-xs text-red-500 mt-1">El nombre es obligatorio</p>}
               </div>

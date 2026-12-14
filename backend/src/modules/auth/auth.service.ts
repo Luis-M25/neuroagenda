@@ -118,12 +118,12 @@ export class AuthService {
     });
     if (!user || !user.activo) {
       this.recordLoginFailure(dto.email, now);
-      throw new UnauthorizedException('Credenciales invalidas');
+      throw new UnauthorizedException('Credenciales inválidas');
     }
     const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordValid) {
       this.recordLoginFailure(dto.email, now);
-      throw new UnauthorizedException('Credenciales invalidas');
+      throw new UnauthorizedException('Credenciales inválidas');
     }
     this.loginFailures.delete(dto.email);
     await this.prisma.usuario.update({

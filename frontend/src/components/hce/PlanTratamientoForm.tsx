@@ -235,7 +235,7 @@ export default function PlanTratamientoForm({
     const nums = (plan.objetivos || []).map((o: any) => o.numero);
     const missing = nums.filter((n: number) => resultados[n] === undefined || resultados[n] === '');
     if (missing.length > 0) {
-      toast.error('Seleccione un valor de la escala (+2 a -2) por cada objetivo para finalizar');
+      toast.error('Para finalizar, selecciona un valor de la escala (de −2 a +2) para cada objetivo.');
       return;
     }
     setFinishing(true);
@@ -294,7 +294,7 @@ export default function PlanTratamientoForm({
           value={numeroCitas}
           onChange={(e) => setNumeroCitas(e.target.value)}
           disabled={!editable || !!plan}
-          placeholder="Ej: 8"
+          placeholder="Ej.: 8"
           className="w-40 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
         />
         {plan && (
@@ -496,7 +496,7 @@ export function TablaEscala({
       </table>
       {onSelectResultado && (
         <div className="flex gap-1.5 items-center flex-wrap mt-1.5">
-          <span className="text-[11px] text-gray-500 mr-1">Resultado final (seleccione escala):</span>
+          <span className="text-[11px] text-gray-500 mr-1">Resultado final en la escala:</span>
           {ESCALA.map((v) => (
             <button
               key={v}

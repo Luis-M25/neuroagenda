@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { cn, getEstadoCitaColor, formatDate, ESTADOS_CITA } from '@/lib/utils';
+import { cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate } from '@/lib/utils';
 import { ChevronRight, CalendarClock, Eye, XCircle, Unlock, UserX, RotateCcw } from 'lucide-react';
 import { requirePermission } from '@/lib/use-permission';
 import AppointmentActions from './AppointmentActions';
@@ -27,7 +27,7 @@ export default function AppointmentRow({
   const canceladas = derivadas.filter((d: any) => d.estado === 'CANCELADA').length;
 
   const handleNoAsistio = async (c: any) => {
-    if (!window.confirm('¿Marcar como No Asistió?')) return;
+    if (!window.confirm('¿Registrar la inasistencia a esta cita?')) return;
     try {
       await citasApi.updateEstado(c.id, { estado: 'NO_ASISTIO' });
       toast.success('Cita marcada como no asistió');
@@ -83,7 +83,7 @@ export default function AppointmentRow({
           {isRecurrente ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', getEstadoCitaColor(cita.estado))}>
-                {ESTADOS_CITA.find((e) => e.value === cita.estado)?.label || cita.estado}
+                {etiquetaEstadoCita(cita.estado)}
               </span>
               <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700">{atendidas}/{derivadas.length} sesiones</span>
               {canceladas > 0 && <span className="text-[10px] text-red-500">{canceladas} cancel.</span>}
@@ -93,7 +93,7 @@ export default function AppointmentRow({
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', getEstadoCitaColor(cita.estado))}>
-                {ESTADOS_CITA.find((e) => e.value === cita.estado)?.label || cita.estado}
+                {etiquetaEstadoCita(cita.estado)}
               </span>
               {cita.citaReagendadaId && <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700 flex items-center gap-0.5"><RotateCcw size={9} /> Reagendada</span>}
               {cita.notasModificacion && <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 flex items-center gap-0.5"><RotateCcw size={9} /> Modificada</span>}
@@ -135,7 +135,7 @@ export default function AppointmentRow({
                       d.estado === 'NO_ASISTIO' ? 'bg-orange-100 text-orange-600' :
                       'bg-purple-100 text-purple-700'
                     )}>
-                      {ESTADOS_CITA.find((e) => e.value === d.estado)?.label || d.estado}
+                      {etiquetaEstadoCita(d.estado)}
                     </span>
                     {d.notasModificacion && <span className="px-1 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 flex items-center gap-0.5"><RotateCcw size={8} /> Modificada</span>}
                   </div>
@@ -144,7 +144,7 @@ export default function AppointmentRow({
                       <>
                         <button onClick={() => { if (!requirePermission('editarCita')) return; onOpenModify(d); }} className="p-1.5 text-amber-600 hover:bg-amber-100 rounded" title="Reagendar"><CalendarClock size={14} /></button>
                         <button onClick={() => { if (!requirePermission('cancelarCita')) return; onOpenCancel(d); }} className="p-1.5 text-red-600 hover:bg-red-100 rounded" title="Cancelar"><XCircle size={14} /></button>
-                        <button onClick={() => handleNoAsistio(d)} className="p-1.5 text-orange-600 hover:bg-orange-100 rounded" title="No Asistió"><UserX size={14} /></button>
+                        <button onClick={() => handleNoAsistio(d)} className="p-1.5 text-orange-600 hover:bg-orange-100 rounded" title="Registrar inasistencia"><UserX size={14} /></button>
                       </>
                     ) : (
                       !d.slotLiberado && (

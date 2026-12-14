@@ -22,7 +22,7 @@ export class AdminsService {
       where: { numeroIdentificacion: dto.numeroIdentificacion },
     });
     if (existingDoc) {
-      throw new ConflictException('El numero de identificacion ya esta registrado');
+      throw new ConflictException('El número de identificación ya está registrado');
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
@@ -278,7 +278,7 @@ export class AdminsService {
     if (dto.email) {
       const existing = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
       if (existing && existing.id !== id) {
-        throw new ConflictException('El email ya esta en uso');
+        throw new ConflictException('El correo electrónico ya está en uso');
       }
       await this.prisma.usuario.update({ where: { id }, data: { email: dto.email } });
     }

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { calendarioApi, especialistasApi, citasApi, ApiError } from '@/lib/api-client';
 import { toast } from 'sonner';
-import { cn, formatDate, getEstadoCitaColor } from '@/lib/utils';
+import { cantidadConUnidad, cn, formatDate, getEstadoCitaColor } from '@/lib/utils';
 import { coincidePersona } from '@/lib/busqueda-persona';
 import {
   X, CalendarDays, ShieldAlert, AlertCircle, CheckSquare, Square,
@@ -188,7 +188,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
 
   const handleCancelarYBloquear = async () => {
     if (!citasPendientes || citasPendientes.length === 0) return;
-    if (!confirm(`Se cancelarán ${citasPendientes.length} cita(s) pendiente(s). ¿Continuar?`)) return;
+    if (!confirm(`¿Cancelar ${cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} y bloquear el día?`)) return;
     setSaving(true);
     try {
       await Promise.all(citasPendientes.map((c) =>
@@ -285,7 +285,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
-                  placeholder="Ej: Feriado, mantenimiento, capacitación general"
+                  placeholder="Ej.: Feriado, mantenimiento o capacitación general"
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
                   disabled={yaBloqueado}
                 />
@@ -351,7 +351,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
-                  placeholder="Ej: Capacitación, reunión médica"
+                  placeholder="Ej.: Capacitación o reunión médica"
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
                 />
               </div>
@@ -442,11 +442,11 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                 <div className="bg-neutral-50 rounded-xl p-3 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm text-neutral-700">
                     <Users size={16} className="text-neutral-500" />
-                    <span><strong>{selectedIds.size}</strong> especialista(s)</span>
+                    <span><strong>{selectedIds.size}</strong> {selectedIds.size === 1 ? 'especialista' : 'especialistas'}</span>
                   </div>
                   {totalCitasSeleccionadas > 0 && (
                     <span className="text-sm text-amber-700 bg-amber-50 px-2 py-1 rounded-lg">
-                      {totalCitasSeleccionadas} cita(s)
+                      {cantidadConUnidad(totalCitasSeleccionadas, 'cita', 'citas')}
                     </span>
                   )}
                 </div>
@@ -498,7 +498,7 @@ function CitasPendientesAlert({
         <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
         <div>
           <p className="text-sm font-medium text-amber-900">Citas pendientes encontradas</p>
-          <p className="text-xs text-amber-700">Hay {citas.length} cita(s) pendiente(s) en el día seleccionado.</p>
+          <p className="text-xs text-amber-700">Hay {cantidadConUnidad(citas.length, 'cita pendiente', 'citas pendientes')} para el día seleccionado.</p>
         </div>
       </div>
       <div className="border rounded-lg overflow-hidden bg-white max-h-40 overflow-y-auto">

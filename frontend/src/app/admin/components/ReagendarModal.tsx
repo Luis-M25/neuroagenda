@@ -44,7 +44,7 @@ export function ReagendarModal({ cita, onClose, onSuccess }: ReagendarModalProps
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 animate-scale-in" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-neutral-900">Reagendar Cita</h3>
+            <h3 className="text-lg font-bold text-neutral-900">Reagendar cita</h3>
             <p className="text-sm text-neutral-500">
               {cita.paciente?.nombres} {cita.paciente?.apellidos} · {cita.horaInicio} - {cita.horaFin}
             </p>

@@ -47,7 +47,7 @@ describe('Confirmación del protocolo en el asistente', () => {
     act(() => result.current.setWizard({ ...wizardBase, correoConfirmacion: 'paciente@example.test' }));
     await act(() => result.current.handleSaveAll(cerrar));
     expect(crearProtocolo).toHaveBeenCalledWith([expect.objectContaining({ correoConfirmacion: 'paciente@example.test' })]);
-    expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('Se guardaron'));
+    expect(toast.warning).toHaveBeenCalledWith('Se guardó 1 cita. 1 confirmación sin enviar.');
     expect(cerrar).toHaveBeenCalledTimes(1);
   });
 
@@ -58,7 +58,7 @@ describe('Confirmación del protocolo en el asistente', () => {
     ] as Awaited<ReturnType<typeof citasApi.crearProtocolo>>);
     act(() => result.current.setWizard({ ...wizardBase, notificarWhatsapp: true }));
     await act(() => result.current.handleSaveAll(jest.fn()));
-    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('en cola'));
+    expect(toast.success).toHaveBeenCalledWith('Se guardó 1 cita. 1 confirmación en cola.');
     expect(toast.warning).not.toHaveBeenCalled();
   });
 });

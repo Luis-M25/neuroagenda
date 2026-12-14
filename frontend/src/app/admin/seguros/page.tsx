@@ -24,7 +24,7 @@ export default function SegurosPage() {
   useEffect(() => { fetchSeguros(); }, []);
 
   const handleSave = async () => {
-    if (!form.nombre.trim() || !form.tipo.trim()) { toast.error('Nombre y tipo requeridos'); return; }
+    if (!form.nombre.trim() || !form.tipo.trim()) { toast.error('El nombre y el tipo son obligatorios.'); return; }
     setSaving(true);
     try {
       if (editId) { await apiClient(`/seguros/${editId}`, { method: 'PATCH', body: JSON.stringify(form) }); }
@@ -36,7 +36,7 @@ export default function SegurosPage() {
 
   const handleEdit = (s: any) => { setForm({ nombre: s.nombre, tipo: s.tipo, telefono: s.telefono || '', direccion: s.direccion || '' }); setEditId(s.id); };
   const handleDelete = async (id: string) => {
-    if (!confirm('Desactivar seguro?')) return;
+    if (!confirm('¿Desactivar este seguro?')) return;
     try { await apiClient(`/seguros/${id}`, { method: 'DELETE' }); fetchSeguros(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -45,21 +45,21 @@ export default function SegurosPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Seguros / Convenios" description="Gestion de seguros medicos" />
+      <PageHeader title="Seguros y convenios" description="Gestión de seguros médicos" />
 
       <Card>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Nombre del seguro"
             className="border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
-          <TextoInput type="text" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} placeholder="Tipo (Publico/Privado)"
+          <TextoInput type="text" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} placeholder="Tipo (público o privado)"
             className="border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
-          <TextoInput type="text" value={form.telefono} onChange={(e) => setForm({ ...form, telefono: e.target.value })} placeholder="Telefono"
+          <TextoInput type="text" value={form.telefono} onChange={(e) => setForm({ ...form, telefono: e.target.value })} placeholder="Teléfono"
             className="border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
-          <TextoInput type="text" value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} placeholder="Direccion"
+          <TextoInput type="text" value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} placeholder="Dirección"
             className="border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
         </div>
         <div className="flex gap-2 mt-3">
-          <Button onClick={handleSave} loading={saving}>{editId ? 'Actualizar' : 'Agregar Seguro'}</Button>
+          <Button onClick={handleSave} loading={saving}>{editId ? 'Actualizar' : 'Agregar seguro'}</Button>
           {editId && <Button variant="outline" onClick={() => { setEditId(null); setForm({ nombre: '', tipo: '', telefono: '', direccion: '' }); }}>Cancelar</Button>}
         </div>
       </Card>
@@ -71,8 +71,8 @@ export default function SegurosPage() {
               <tr className="text-left border-b border-neutral-100 bg-neutral-50/50">
                 <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Nombre</th>
                 <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Tipo</th>
-                <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Telefono</th>
-                <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Direccion</th>
+                <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Teléfono</th>
+                <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Dirección</th>
                 <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider w-20" />
               </tr>
             </thead>

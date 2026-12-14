@@ -60,7 +60,7 @@ export default function AdminDashboard() {
   const recargar = () => setRevision((actual) => actual + 1);
 
   const handleCancelar = async (cita: any) => {
-    if (!window.confirm('Cancelar esta cita?')) return;
+    if (!window.confirm('¿Cancelar esta cita?')) return;
     try {
       await citasApi.updateEstado(cita.id, { estado: 'CANCELADA' });
       toast.success('Cita cancelada');
@@ -69,15 +69,15 @@ export default function AdminDashboard() {
     } catch (e: any) { toast.error(e.message); }
   };
   const handleNoAsistio = async (cita: any) => {
-    if (!window.confirm('Marcar como No Asistio?')) return;
+    if (!window.confirm('¿Registrar la inasistencia a esta cita?')) return;
     try {
       await citasApi.updateEstado(cita.id, { estado: 'NO_ASISTIO' });
-      toast.success('Cita marcada como no asistio');
+      toast.success('Inasistencia registrada.');
       recargar();
     } catch (e: any) { toast.error(e.message); }
   };
   const handleLiberar = async (cita: any) => {
-    if (!window.confirm('Liberar el horario de esta cita cancelada?')) return;
+    if (!window.confirm('¿Liberar el horario de esta cita cancelada?')) return;
     try {
       await citasApi.liberarHorario(cita.id);
       toast.success('Horario liberado');
@@ -122,7 +122,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Dashboard" description={periodo} />
+      <PageHeader title="Panel principal" description={periodo} />
       <FiltroFechasDashboard rango={rango} onChange={(nuevo) => { setRango(nuevo); recargar(); }} />
       {loading ? <div role="status" aria-label="Cargando citas"><PageSkeleton /></div> : error ? (
         <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulsa Filtrar para reintentar.</p>
@@ -198,7 +198,7 @@ export default function AdminDashboard() {
                               <>
                                 <button onClick={() => setReagendarCita(cita)} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="Reagendar"><CalendarClock size={14} /></button>
                                 <button onClick={() => handleCancelar(cita)} className="p-1.5 text-danger-500 hover:bg-danger-50 rounded-lg" title="Cancelar"><XCircle size={14} /></button>
-                                {cita.estado !== 'ATENDIDA' && <button onClick={() => handleNoAsistio(cita)} className="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg" title="No Asistio"><UserX size={14} /></button>}
+                                {cita.estado !== 'ATENDIDA' && <button onClick={() => handleNoAsistio(cita)} className="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg" title="Registrar inasistencia"><UserX size={14} /></button>}
                               </>
                             )}
                             {cita.estado === 'CANCELADA' && !cita.slotLiberado && <button onClick={() => handleLiberar(cita)} className="p-1.5 text-success-500 hover:bg-success-50 rounded-lg" title="Liberar horario"><Unlock size={14} /></button>}
@@ -237,7 +237,7 @@ export default function AdminDashboard() {
               {(['estado', 'hce'] as const).map((tab) => (
                 <button key={tab} onClick={() => setActiveTab(tab)}
                   className={cn('px-4 py-2.5 text-sm font-medium border-b-2 transition-colors', activeTab === tab ? 'border-primary-500 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
-                  {tab === 'estado' ? 'Estado' : 'Historia Clinica'}
+                  {tab === 'estado' ? 'Estado' : 'Historia clínica'}
                 </button>
               ))}
             </div>
@@ -249,14 +249,14 @@ export default function AdminDashboard() {
                     <div><p className="text-xs text-neutral-400">Especialista</p><p className="font-medium text-neutral-800">{detailCita.especialista?.nombres} {detailCita.especialista?.apellidos}</p></div>
                     <div><p className="text-xs text-neutral-400">Especialidad</p><p className="font-medium text-neutral-800">{detailCita.especialidad}</p></div>
                     <div><p className="text-xs text-neutral-400">Lugar</p><p className="font-medium text-neutral-800">{detailCita.lugar || '-'}</p></div>
-                    <div><p className="text-xs text-neutral-400">Telefono</p><p className="font-medium text-neutral-800">{detailCita.paciente?.telefono || '-'}</p></div>
+                    <div><p className="text-xs text-neutral-400">Teléfono</p><p className="font-medium text-neutral-800">{detailCita.paciente?.telefono || '-'}</p></div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {detailCita.estado !== 'CANCELADA' && detailCita.estado !== 'ATENDIDA' && (
                       <>
                         <Button variant="outline" size="sm" icon={<CalendarClock size={14} />} onClick={() => { setDetailCita(null); setReagendarCita(detailCita); }}>Reagendar</Button>
                         <Button variant="danger" size="sm" icon={<XCircle size={14} />} onClick={() => handleCancelar(detailCita)}>Cancelar</Button>
-                        <Button variant="outline" size="sm" icon={<UserX size={14} />} onClick={() => handleNoAsistio(detailCita)}>No Asistio</Button>
+                        <Button variant="outline" size="sm" icon={<UserX size={14} />} onClick={() => handleNoAsistio(detailCita)}>Registrar inasistencia</Button>
                       </>
                     )}
                     {detailCita.estado === 'CANCELADA' && !detailCita.slotLiberado && (
@@ -296,7 +296,7 @@ export default function AdminDashboard() {
                     ))}
                   </div>
                 ) : (
-                  <EmptyState icon={<FileText size={20} />} title="Sin historia clinica" description="No se encontraron registros de HCE para este paciente." />
+                  <EmptyState icon={<FileText size={20} />} title="Sin historia clínica" description="No se encontraron registros clínicos de este paciente." />
                 )
               )}
             </div>

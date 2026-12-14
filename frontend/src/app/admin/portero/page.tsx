@@ -3,7 +3,7 @@ import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useCallback } from 'react';
 import { citasApi } from '@/lib/api-client';
-import { cn, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { cn, etiquetaEstadoCita, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,13 +36,13 @@ export default function AdminPorteroPage() {
 
   const handleEspera = async (cita: any) => {
     if (cita.estado !== 'PENDIENTE' && cita.estado !== 'CONFIRMADA') {
-      toast.error('Solo puede marcar en espera citas pendientes o confirmadas');
+      toast.error('Solo puedes poner en espera las citas pendientes o confirmadas.');
       return;
     }
     setUpdatingId(cita.id);
     try {
       await citasApi.updateEstado(cita.id, { estado: 'EN_ESPERA' } as any);
-      toast.success('Cita marcada como EN ESPERA');
+      toast.success('La cita quedó en espera.');
       loadCitas();
     } catch (e: any) {
       toast.error(e.message);
@@ -59,7 +59,7 @@ export default function AdminPorteroPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Control de Portero" description="Verificación de acceso de pacientes — citas del día" />
+      <PageHeader title="Control de portería" description="Verificación del acceso de pacientes con citas para hoy" />
 
       <Card className="p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -92,7 +92,7 @@ export default function AdminPorteroPage() {
           <div className="p-12 text-center text-neutral-500">
             <ShieldCheck size={40} className="mx-auto mb-3 text-neutral-300" />
             <p className="font-medium">Sin citas para hoy</p>
-            <p className="text-sm mt-1">No se encontraron citas para el día de hoy con los filtros seleccionados.</p>
+            <p className="text-sm mt-1">Ninguna cita de hoy coincide con los filtros seleccionados.</p>
           </div>
         ) : (
           <div className="divide-y">
@@ -111,7 +111,7 @@ export default function AdminPorteroPage() {
                     <span className="font-semibold text-sm">{c.paciente?.nombres} {c.paciente?.apellidos}</span>
                     <span className="text-xs text-neutral-400">{c.paciente?.numeroIdentificacion}</span>
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                      {c.estado?.replace(/_/g, ' ')}
+                      {etiquetaEstadoCita(c.estado)}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 mt-1 text-xs text-neutral-500">

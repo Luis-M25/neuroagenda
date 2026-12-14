@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { cn, etiquetaDatoPaciente } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { usePacienteForm, TIPOS_IDENTIFICACION, GENEROS, ESTADOS_CIVIL, TIPOS_SEGURO, GRUPOS_SANGUINEOS, FIELD_SECTION } from '../../hooks/usePacienteForm';
@@ -20,7 +20,7 @@ interface EditPacienteModalProps {
 const CONVENIO_OPTS = ['PUBLICA', 'PRIVADA'];
 
 const sections = [
-  { label: 'Datos Personales', icon: User },
+  { label: 'Datos personales', icon: User },
   { label: 'Contacto', icon: Phone },
   { label: 'Info Médica', icon: Stethoscope },
   { label: 'Emergencia', icon: AlertTriangle },
@@ -78,7 +78,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
     <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl mx-4">
         <div className="flex items-center justify-between p-6 border-b">
-          <h2 className="text-lg font-bold">Editar Paciente</h2>
+          <h2 className="text-lg font-bold">Editar paciente</h2>
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
         </div>
 
@@ -119,7 +119,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
                 error={fieldErrors.primerApellido} touched={touched.primerApellido} />
               <EditField label="Segundo apellido" name="segundoApellido" value={form.segundoApellido} onChange={handleChange} />
               <EditSelect label="Tipo ID" name="tipoIdentificacion" value={form.tipoIdentificacion}
-                onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: o }))} />
+                onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Número ID <span className="text-red-500">*</span>
@@ -129,12 +129,12 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
                 {idError && <p className="text-xs text-red-500 mt-1">{idError}</p>}
               </div>
               <EditSelect label="Género" name="genero" value={form.genero}
-                onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: o }))} />
-              <EditField label="Fecha Nacimiento" required type="date" name="fechaNacimiento" value={form.fechaNacimiento}
+                onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+              <EditField label="Fecha de nacimiento" required type="date" name="fechaNacimiento" value={form.fechaNacimiento}
                 onChange={handleChange} onBlur={() => handleBlur('fechaNacimiento', form.fechaNacimiento)}
                 error={fieldErrors.fechaNacimiento} touched={touched.fechaNacimiento} />
-              <EditSelect label="Estado Civil" name="estadoCivil" value={form.estadoCivil}
-                onChange={handleChange} options={ESTADOS_CIVIL.map(o => ({ value: o, label: o.replace(/_/g, ' ') }))} />
+              <EditSelect label="Estado civil" name="estadoCivil" value={form.estadoCivil}
+                onChange={handleChange} options={ESTADOS_CIVIL.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
             </div>
           )}
 
@@ -167,9 +167,9 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
           {section === 2 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <EditSelect label="Grupo Sanguíneo" name="grupoSanguineo" value={form.grupoSanguineo}
-                onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: o.replace(/_/g, ' ') }))} />
-              <EditSelect label="Tipo Seguro" name="tipoSeguro" value={form.tipoSeguro}
-                onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: o }))} />
+                onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+              <EditSelect label="Tipo de seguro" name="tipoSeguro" value={form.tipoSeguro}
+                onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
               <EditSelect label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
                 onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
               <ChipsInput
@@ -181,7 +181,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
               />
               <div className="md:col-span-2">
                 <ChipsInput
-                  label="Enfermedades Preexistentes"
+                   label="Enfermedades preexistentes"
                   placeholder="Escribe una enfermedad y presiona Enter"
                   values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
                   onChange={(arr) => setEnfermedades(arr)}
@@ -193,7 +193,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
 
           {section === 3 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <EditField label="Nombre Contacto" required name="emergenciaNombre" value={form.emergenciaNombre}
+               <EditField label="Nombre del contacto" required name="emergenciaNombre" value={form.emergenciaNombre}
                 onChange={handleChange} onBlur={() => handleBlur('emergenciaNombre', form.emergenciaNombre)}
                 error={fieldErrors.emergenciaNombre} touched={touched.emergenciaNombre} />
               <EditField label="Teléfono" required name="emergenciaTelefono" value={form.emergenciaTelefono}

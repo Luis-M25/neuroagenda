@@ -44,7 +44,7 @@ export default function EspecialidadesPage() {
   };
 
   const handleDelete = async (c: any) => {
-    if (!window.confirm(`Eliminar especialidad "${c.nombre}"?`)) return;
+    if (!window.confirm(`¿Eliminar la especialidad «${c.nombre}»?`)) return;
     try { await especialidadesApi.remove(c.id); toast.success('Especialidad eliminada'); loadList(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -58,8 +58,8 @@ export default function EspecialidadesPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Especialidades" description="Gestion de especialidades medicas"
-        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nueva Especialidad</Button>} />
+      <PageHeader title="Especialidades" description="Gestión de especialidades médicas"
+        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nueva especialidad</Button>} />
 
       <Card padding="none">
         <div className="overflow-x-auto">
@@ -67,7 +67,7 @@ export default function EspecialidadesPage() {
             <thead>
               <tr className="text-left border-b border-neutral-100 bg-neutral-50/50">
                 <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Nombre</th>
-                <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Descripcion</th>
+                <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Descripción</th>
                 <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider">Estado</th>
                 <th className="px-5 py-3 text-xs font-semibold text-neutral-500 uppercase tracking-wider w-20" />
               </tr>
@@ -79,7 +79,7 @@ export default function EspecialidadesPage() {
                   <td className="px-5 py-4 text-neutral-500">{c.descripcion || '-'}</td>
                   <td className="px-5 py-4">
                     <button onClick={() => toggleActivo(c)}>
-                      <Badge variant={c.activo ? 'success' : 'danger'}>{c.activo ? 'Activo' : 'Inactivo'}</Badge>
+                      <Badge variant={c.activo ? 'success' : 'danger'}>{c.activo ? 'Activa' : 'Inactiva'}</Badge>
                     </button>
                   </td>
                   <td className="px-5 py-4">
@@ -90,7 +90,7 @@ export default function EspecialidadesPage() {
                   </td>
                 </tr>
               ))}
-              {list.length === 0 && <tr><td colSpan={4} className="p-12"><EmptyState title="Sin especialidades" description="Crea la primera especialidad medica" /></td></tr>}
+              {list.length === 0 && <tr><td colSpan={4} className="p-12"><EmptyState title="Sin especialidades" description="Crea la primera especialidad médica." /></td></tr>}
             </tbody>
           </table>
         </div>
@@ -102,20 +102,20 @@ export default function EspecialidadesPage() {
           <div className="relative w-full max-w-md animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <Card>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar Especialidad' : 'Nueva Especialidad'}</h3>
+                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar especialidad' : 'Nueva especialidad'}</h3>
                 <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={18} className="text-neutral-500" /></button>
               </div>
               <div className="space-y-4">
-                {!editingId && <p className="text-sm text-neutral-600">Se aplicarán los módulos definidos en HC por defecto. Podrás ajustarlos después para esta especialidad.</p>}
+                {!editingId && <p className="text-sm text-neutral-600">Se aplicarán los módulos predeterminados de la historia clínica. Podrás ajustarlos después para esta especialidad.</p>}
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
-                  <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej: Cardiologia"
+                  <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Cardiología"
                     className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Descripcion</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
                   <TextoArea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3}
-                    className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 resize-none" placeholder="Descripcion opcional" />
+                    className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 resize-none" placeholder="Descripción opcional" />
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-6">

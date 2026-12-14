@@ -14,6 +14,7 @@ async function withMedicamentosFixture(use) {
   const otraEspecialidad = `Cardiología E2E ${tag}`;
   const nombreMedicamento = `Medicamento ficticio E2E ${tag}`;
   const sede = `Sede E2E ${tag}`;
+  const hoyEcuador = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
   const password = randomUUID();
   const usuarioIds = [];
   const permisosCreados = [];
@@ -50,7 +51,7 @@ async function withMedicamentosFixture(use) {
       return user;
     }
     const admision = await crearUsuario('ADMISION');
-    for (const clave of ['ver_especialistas', 'crear_cita']) {
+    for (const clave of ['ver_especialistas', 'ver_pacientes', 'crear_cita']) {
       let permiso = await db.permiso.findUnique({ where: { clave } });
       if (!permiso) {
         permiso = await db.permiso.create({ data: { clave, nombre: clave } });
@@ -93,7 +94,7 @@ async function withMedicamentosFixture(use) {
     ] });
     const cita = await db.cita.create({
       data: {
-        pacienteId, especialistaId: especialista.id, fecha: new Date(), horaInicio: '10:00', horaFin: '10:30',
+        pacienteId, especialistaId: especialista.id, fecha: new Date(`${hoyEcuador}T00:00:00-05:00`), horaInicio: '10:00', horaFin: '10:30',
         duracionMinutos: 30, especialidad: nombreEspecialidad, lugar: 'Consultorio de prueba',
         estado: 'EN_ATENCION', motivo: 'Control',
       },

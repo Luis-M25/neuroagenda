@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { hceApi, especialistasApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
-import { cn } from '@/lib/utils';
+import { cantidadConUnidad, cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Calendar, Clock, Activity, FileText,
@@ -21,7 +21,7 @@ function calcEdad(fecha: string) {
   let edad = hoy.getFullYear() - nac.getFullYear();
   const m = hoy.getMonth() - nac.getMonth();
   if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return `${edad} años`;
+  return cantidadConUnidad(edad, 'año', 'años');
 }
 
 function formatDate(d: string) {
@@ -147,10 +147,10 @@ export default function HcePacientePage() {
                   )}
                   {!isExpanded && (
                     <div className="flex flex-wrap gap-1 mt-2">
-                      {c.diagnosticos?.length > 0 && <span className="text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-medium">{c.diagnosticos.length} diagnóstico(s)</span>}
-                      {c.prescripciones?.length > 0 && <span className="text-xs bg-green-50 text-green-700 px-1.5 py-0.5 rounded font-medium">{c.prescripciones.length} prescripción(es)</span>}
-                      {c.evoluciones?.length > 0 && <span className="text-xs bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-medium">{c.evoluciones.length} evolución(es)</span>}
-                      {c.pedidos?.length > 0 && <span className="text-xs bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-medium">{c.pedidos.length} pedido(s)</span>}
+                       {c.diagnosticos?.length > 0 && <span className="text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-medium">{cantidadConUnidad(c.diagnosticos.length, 'diagnóstico', 'diagnósticos')}</span>}
+                       {c.prescripciones?.length > 0 && <span className="text-xs bg-green-50 text-green-700 px-1.5 py-0.5 rounded font-medium">{cantidadConUnidad(c.prescripciones.length, 'prescripción', 'prescripciones')}</span>}
+                       {c.evoluciones?.length > 0 && <span className="text-xs bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-medium">{cantidadConUnidad(c.evoluciones.length, 'evolución', 'evoluciones')}</span>}
+                       {c.pedidos?.length > 0 && <span className="text-xs bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-medium">{cantidadConUnidad(c.pedidos.length, 'pedido', 'pedidos')}</span>}
                       <span className={cn('text-xs px-1.5 py-0.5 rounded font-medium', c.firmada ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600')}>{c.firmada ? 'FIRMADA' : 'EN PROCESO'}</span>
                     </div>
                   )}

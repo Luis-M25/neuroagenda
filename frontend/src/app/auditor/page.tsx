@@ -123,7 +123,7 @@ export default function AuditorDashboard() {
               <ChevronLeft size={18} />
             </Button>
             <div>
-              <h1 className="text-xl font-bold text-neutral-900">Detalle de Historia Clínica</h1>
+               <h1 className="text-xl font-bold text-neutral-900">Detalle de la historia clínica</h1>
               <p className="text-sm text-neutral-500">
                 {consultaActual.paciente?.nombres} {consultaActual.paciente?.apellidos}
                 {' — '}
@@ -141,11 +141,11 @@ export default function AuditorDashboard() {
               <>
                 <Button onClick={() => { setRevisionEstado('REVISADO'); setShowRevisionModal(true); }}>
                   <ThumbsUp size={16} className="mr-1" />
-                  Marcar Revisado
+                   Marcar como revisada
                 </Button>
                 <Button variant="outline" onClick={() => { setRevisionEstado('REVISADO_CON_OBSERVACIONES'); setShowRevisionModal(true); }}>
                   <MessageSquare size={16} className="mr-1" />
-                  Con Observaciones
+                   Revisar con observaciones
                 </Button>
               </>
             )}
@@ -158,15 +158,15 @@ export default function AuditorDashboard() {
               <h2 className="text-lg font-semibold text-neutral-900 mb-4">Información de la Consulta</h2>
               <dl className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <dt className="text-neutral-500">Motivo de Consulta</dt>
+                   <dt className="text-neutral-500">Motivo de la consulta</dt>
                   <dd className="font-medium text-neutral-900">{consultaActual.motivoConsulta || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-neutral-500">Enfermedad Actual</dt>
+                   <dt className="text-neutral-500">Enfermedad actual</dt>
                   <dd className="font-medium text-neutral-900">{consultaActual.enfermedadActual || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-neutral-500">Tipo de Consulta</dt>
+                   <dt className="text-neutral-500">Tipo de consulta</dt>
                   <dd className="font-medium text-neutral-900">{consultaActual.tipoConsulta || '-'}</dd>
                 </div>
                 <div>
@@ -176,7 +176,7 @@ export default function AuditorDashboard() {
                 {consultaActual.cita && (
                   <>
                     <div>
-                      <dt className="text-neutral-500">Fecha de Cita</dt>
+                       <dt className="text-neutral-500">Fecha de la cita</dt>
                       <dd className="font-medium text-neutral-900">{formatDate(consultaActual.cita.fecha)}</dd>
                     </div>
                     <div>
@@ -219,7 +219,7 @@ export default function AuditorDashboard() {
 
             {consultaActual.signosVitales?.length > 0 && (
               <Card className="p-6">
-                <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos Vitales</h2>
+                 <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos vitales</h2>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -324,7 +324,7 @@ export default function AuditorDashboard() {
               <Card className="p-4">
                 <h3 className="text-sm font-semibold text-neutral-700 mb-3 flex items-center gap-2">
                   <History size={14} />
-                  Historial de Revisiones
+                   Historial de revisiones
                 </h3>
                 <div className="space-y-3">
                   {consultaActual.revisiones.map((r: any) => (
@@ -364,7 +364,7 @@ export default function AuditorDashboard() {
           <div className="hce-modal hce-textos-compactos">
             <div className="hce-dialogo hce-dialogo-cuerpo" role="dialog" aria-label="Revisión de historia clínica">
               <h2 className="text-lg font-semibold text-neutral-900 mb-2">
-                {revisionEstado === 'REVISADO' ? 'Marcar como Revisado' : 'Marcar con Observaciones'}
+                 {revisionEstado === 'REVISADO' ? 'Marcar como revisada' : 'Marcar como revisada con observaciones'}
               </h2>
               <p className="text-sm text-neutral-500 mb-4">
                 {revisionEstado === 'REVISADO'
@@ -373,7 +373,7 @@ export default function AuditorDashboard() {
               </p>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-neutral-700 mb-1">
-                  Observaciones {revisionEstado === 'REVISADO_CON_OBSERVACIONES' ? '(requerido)' : '(opcional)'}
+                   Observaciones {revisionEstado === 'REVISADO_CON_OBSERVACIONES' ? '(obligatorias)' : '(opcionales)'}
                 </label>
                 <TextoArea
                   value={revisionObs}
@@ -404,7 +404,7 @@ export default function AuditorDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Auditoría de Historias Clínicas"
+         title="Auditoría de historias clínicas"
         description="Revise y valide las historias clínicas del sistema"
       />
 
@@ -439,7 +439,7 @@ export default function AuditorDashboard() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-neutral-900">{estadisticas.revisiones.conObservaciones}</p>
-                <p className="text-xs text-neutral-500">Con Obs.</p>
+                 <p className="text-xs text-neutral-500">Con observaciones</p>
               </div>
             </div>
           </Card>
@@ -547,7 +547,7 @@ export default function AuditorDashboard() {
                           estadoRev === 'REVISADO_CON_OBSERVACIONES' ? 'warning' : 'info'
                         }>
                           {estadoRev === 'REVISADO' ? 'Revisado' :
-                           estadoRev === 'REVISADO_CON_OBSERVACIONES' ? 'Con Obs.' : 'Pendiente'}
+                            estadoRev === 'REVISADO_CON_OBSERVACIONES' ? 'Con observaciones' : 'Pendiente'}
                         </Badge>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">

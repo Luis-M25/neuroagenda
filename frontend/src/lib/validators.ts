@@ -15,17 +15,17 @@ function isDefined(value: string | undefined | null): value is string {
 
 export function validateRequired(value: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(value)) {
-    return { valid: false, message: `${fieldName} es obligatorio (ISO 9001)` };
+    return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
   return { valid: true, message: '' };
 }
 
 export function validateNombres(value: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(value)) {
-    return { valid: false, message: `${fieldName} es obligatorio` };
+    return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
   if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ\s'-]+$/.test(value.trim())) {
-    return { valid: false, message: `${fieldName} solo debe contener letras y espacios (ISO 8601)` };
+    return { valid: false, message: `El campo «${fieldName}» solo admite letras, espacios, guiones y apóstrofos.` };
   }
   if (value.trim().length < 2) {
     return { valid: false, message: `${fieldName} debe tener al menos 2 caracteres` };
@@ -38,20 +38,20 @@ export function validateNombres(value: string | undefined | null, fieldName: str
 
 export function validateCedulaEcuador(cedula: string): ValidationResult {
   if (!cedula || cedula.trim().length === 0) {
-    return { valid: false, message: 'Número de identificación es obligatorio' };
+    return { valid: false, message: 'El número de identificación es obligatorio.' };
   }
   const cleaned = cedula.trim();
   if (!/^\d{10}$/.test(cleaned)) {
-    return { valid: false, message: 'La cédula ecuatoriana debe tener 10 dígitos numéricos (NTE INEN 001)' };
+    return { valid: false, message: 'La cédula ecuatoriana debe tener 10 dígitos.' };
   }
   const provincia = parseInt(cleaned.substring(0, 2), 10);
   const provinciasValidas = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,30];
   if (!provinciasValidas.includes(provincia)) {
-    return { valid: false, message: 'Código de provincia inválido (debe ser 01-24 o 30 para ecuatorianos en el exterior)' };
+    return { valid: false, message: 'El código de provincia debe estar entre 01 y 24, o ser 30 para ecuatorianos en el exterior.' };
   }
   const tercerDigito = parseInt(cleaned[2], 10);
   if (tercerDigito > 5) {
-    return { valid: false, message: 'El tercer dígito debe ser menor a 6 (persona natural inválida)' };
+    return { valid: false, message: 'El tercer dígito de una cédula de persona natural debe ser menor que 6.' };
   }
   const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
   let suma = 0;
@@ -64,14 +64,14 @@ export function validateCedulaEcuador(cedula: string): ValidationResult {
   const residuo = suma % 10;
   const digitoCalculado = residuo === 0 ? 0 : 10 - residuo;
   if (digitoCalculado !== digitoVerificador) {
-    return { valid: false, message: 'Dígito verificador inválido (módulo 10 falló)' };
+    return { valid: false, message: 'El dígito verificador de la cédula no es válido.' };
   }
   return { valid: true, message: '' };
 }
 
 export function validatePasaporte(value: string): ValidationResult {
   if (!value || value.trim().length === 0) {
-    return { valid: false, message: 'Número de pasaporte es obligatorio' };
+    return { valid: false, message: 'El número de pasaporte es obligatorio.' };
   }
   const cleaned = value.trim().toUpperCase();
   if (!/^[A-Z0-9]{6,20}$/.test(cleaned)) {
@@ -125,7 +125,7 @@ export function validateEmail(email: string | undefined | null): ValidationResul
   }
   const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   if (!regex.test(email.trim())) {
-    return { valid: false, message: 'Formato de correo electrónico inválido (ISO 8601)' };
+    return { valid: false, message: 'El formato del correo electrónico no es válido.' };
   }
   if (email.trim().length > 254) {
     return { valid: false, message: 'El correo no debe exceder 254 caracteres' };
@@ -135,14 +135,14 @@ export function validateEmail(email: string | undefined | null): ValidationResul
 
 export function validatePhoneEcuador(phone: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(phone)) {
-    return { valid: false, message: `${fieldName} es obligatorio` };
+    return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
   const cleaned = phone.trim().replace(/\s|-/g, '');
   if (!/^\d{10}$/.test(cleaned)) {
-    return { valid: false, message: `${fieldName} debe tener 10 dígitos numéricos` };
+    return { valid: false, message: `${fieldName} debe tener 10 dígitos.` };
   }
   if (!/^09\d{8}$/.test(cleaned)) {
-    return { valid: false, message: `${fieldName} debe comenzar con 09 (formato Ecuador)` };
+    return { valid: false, message: `${fieldName} debe comenzar con 09 (formato ecuatoriano).` };
   }
   return { valid: true, message: '' };
 }
@@ -153,7 +153,7 @@ export function validatePhoneOptional(phone: string | undefined | null): Validat
   }
   const cleaned = phone.trim().replace(/\s|-/g, '');
   if (!/^\d{10}$/.test(cleaned)) {
-    return { valid: false, message: 'Debe tener 10 dígitos numéricos' };
+    return { valid: false, message: 'El teléfono debe tener 10 dígitos.' };
   }
   return { valid: true, message: '' };
 }
@@ -168,7 +168,7 @@ export function validatePasswordStrength(password: string | undefined | null): P
   }
 
   if (password.length < 8) {
-    issues.push('Mínimo 8 caracteres (ISO 27001)');
+    issues.push('Debe tener al menos 8 caracteres');
   } else if (password.length >= 12) {
     score += 2;
   } else {
@@ -188,7 +188,7 @@ export function validatePasswordStrength(password: string | undefined | null): P
   else issues.push('Debe contener al menos un carácter especial (!@#$%^&*(),.?":{}|<>?_=+-)');
 
   if (/(.)\1{2,}/.test(password)) {
-    issues.push('No debe tener caracteres repetidos 3+ veces seguidas');
+    issues.push('No debe repetir un mismo carácter tres o más veces seguidas');
     score -= 1;
   }
 
@@ -238,7 +238,7 @@ export const BACKEND_PASSWORD_MESSAGE =
 
 export function validateDateNotPast(dateStr: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(dateStr)) {
-    return { valid: false, message: `${fieldName} es obligatorio` };
+    return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
   const date = new Date(dateStr);
   if (isNaN(date.getTime())) {
@@ -254,7 +254,7 @@ export function validateDateNotPast(dateStr: string | undefined | null, fieldNam
 
 export function validateDateNotFuture(dateStr: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(dateStr)) {
-    return { valid: false, message: `${fieldName} es obligatorio` };
+    return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
   const date = new Date(dateStr);
   if (isNaN(date.getTime())) {
@@ -282,7 +282,7 @@ export function validateDateRange(
     return { valid: false, message: `${fieldName}: fechas inválidas` };
   }
   if (endDate <= startDate) {
-    return { valid: false, message: `${fieldName}: fecha fin debe ser posterior a fecha inicio` };
+    return { valid: false, message: `${fieldName}: la fecha de fin debe ser posterior a la fecha de inicio.` };
   }
   return { valid: true, message: '' };
 }
@@ -293,21 +293,21 @@ export function validateTimeOrder(
   fieldName: string,
 ): ValidationResult {
   if (!isDefined(start) || !isDefined(end)) {
-    return { valid: false, message: `${fieldName}: hora inicio y fin son obligatorias` };
+    return { valid: false, message: `${fieldName}: las horas de inicio y de fin son obligatorias.` };
   }
   if (start >= end) {
-    return { valid: false, message: `${fieldName}: hora fin debe ser posterior a hora inicio` };
+    return { valid: false, message: `${fieldName}: la hora de fin debe ser posterior a la hora de inicio.` };
   }
   return { valid: true, message: '' };
 }
 
 export function validatePastDate(dateStr: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(dateStr)) {
-    return { valid: false, message: `${fieldName} es obligatorio` };
+    return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
   const date = new Date(dateStr);
   if (isNaN(date.getTime())) {
-    return { valid: false, message: `${fieldName} no es una fecha válida (ISO 8601)` };
+    return { valid: false, message: `${fieldName} no es una fecha válida.` };
   }
   const minDate = new Date('1900-01-01');
   const today = new Date();
@@ -340,7 +340,7 @@ export function validateMinMax(
   fieldName: string,
 ): ValidationResult {
   if (value === undefined || value === null || isNaN(value)) {
-    return { valid: false, message: `${fieldName} es obligatorio` };
+    return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
   if (value < min) {
     return { valid: false, message: `${fieldName} debe ser mínimo ${min}` };

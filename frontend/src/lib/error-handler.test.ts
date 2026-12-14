@@ -11,7 +11,7 @@ describe('Error Handler Utilities', () => {
       const error = new ApiError({ statusCode: 401, message: 'Unauthorized' });
       const result = handleApiError(error);
 
-      expect(result).toContain('sesión ha expirado');
+      expect(result).toContain('sesión ha caducado');
     });
 
     it('debe retornar mensaje de permiso denegado para 403', () => {

@@ -157,9 +157,9 @@ export default function EspecialistaDetallePage() {
 
           <Card className="p-4 space-y-2">
             <h3 className="font-semibold flex items-center gap-2"><Mail size={16} /> Contacto</h3>
-            <Row k="Email institucional" v={esp.emailInstitucional} />
-            <Row k="Email secundario" v={esp.emailSecundario} />
-            <Row k="Email personal" v={esp.emailPersonal} />
+            <Row k="Correo institucional" v={esp.emailInstitucional} />
+            <Row k="Correo secundario" v={esp.emailSecundario} />
+            <Row k="Correo personal" v={esp.emailPersonal} />
             <Row k="Teléfono" v={esp.telefono} />
             <Row k="Teléfono secundario" v={esp.telefonoSecundario} />
             <Row k="Dirección" v={esp.direccion} />
@@ -195,7 +195,7 @@ export default function EspecialistaDetallePage() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-neutral-500 block mb-1">Código alfabético (máx 3 caracteres)</label>
+                  <label className="text-xs text-neutral-500 block mb-1">Código alfabético (hasta 3 caracteres)</label>
                   <TextoInput type="text" value={codigoEdit} onChange={e => setCodigoEdit(e.target.value.slice(0, 3).toUpperCase())} className="w-full border rounded px-2 py-1 text-sm" maxLength={3} placeholder="CP" />
                 </div>
                 <div className="flex gap-2">
@@ -218,7 +218,7 @@ export default function EspecialistaDetallePage() {
           <Card className="p-4 lg:col-span-2">
             <h3 className="font-semibold flex items-center gap-2 mb-3"><Calendar size={16} /> Login / Auditoría</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-              <Row k="Email de login" v={data.email || data.usuario?.email || esp.emailInstitucional} />
+              <Row k="Correo de acceso" v={data.email || data.usuario?.email || esp.emailInstitucional} />
               <Row k="Último acceso" v={data.ultimoAcceso ? new Date(data.ultimoAcceso).toLocaleString('es-EC') : '-'} />
               <Row k="Código proveedor" v={esp.codigoMsp || '-'} />
             </div>

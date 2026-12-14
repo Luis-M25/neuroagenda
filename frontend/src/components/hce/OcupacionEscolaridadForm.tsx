@@ -9,6 +9,7 @@ import { EntradasOcupacionales } from './EntradasOcupacionales';
 import {
   ETIQUETAS_DEFAULT,
   cargarEtiquetas,
+  etiquetaOpcionFuncional,
   type EtiquetasModulos,
 } from './modulos-funcionales.helpers';
 import { Chips } from './fields/Chips';
@@ -104,7 +105,7 @@ export function OcupacionEscolaridadForm({
       limpiarEntrada();
       toast.success('Historial ocupacional guardado');
     } catch (e: any) {
-      toast.error(e.message || 'No se pudo guardar el modulo');
+      toast.error(e.message || 'No se pudo guardar el historial ocupacional.');
     } finally {
       setSaving(false);
     }
@@ -143,9 +144,9 @@ export function OcupacionEscolaridadForm({
           onChange={(e) => setOcupacionTexto(e.target.value)}
           rows={2}
           className="w-full rounded-lg border border-gray-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
-          placeholder="Describa la ocupacion actual o anterior"
+          placeholder="Describe la ocupación actual o anterior"
         />
-        <p className="text-xs font-medium text-gray-600">Etiquetas de ocupacion</p>
+        <p className="text-xs font-medium text-gray-600">Etiquetas de ocupación</p>
         <Chips
           opciones={etiquetas.ocupacionEtiquetas}
           seleccionadas={ocupacionEtiquetas}
@@ -154,14 +155,14 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="space-y-1.5 border-t border-neutral-200 pt-2">
-        <label className="text-xs font-medium text-gray-600">Nivel academico</label>
+        <label className="text-xs font-medium text-gray-600">Nivel académico</label>
         <select
           value={nivelAcademico}
           onChange={(e) => setNivelAcademico(e.target.value)}
           className="w-full rounded-lg border border-gray-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
         >
-          <option value="">Seleccione...</option>
-          {etiquetas.nivelAcademico.map((n) => <option key={n} value={n}>{n}</option>)}
+          <option value="">Selecciona un nivel</option>
+          {etiquetas.nivelAcademico.map((n) => <option key={n} value={n}>{etiquetaOpcionFuncional(n)}</option>)}
         </select>
         <label htmlFor={`escolaridad-${pacienteId}`} className="text-xs font-medium text-gray-600 block pt-1">{nino ? 'Escolaridad y participación en el aula' : 'Escolaridad y formación'}</label>
         <TextoArea
@@ -225,7 +226,7 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="border-t pt-4 space-y-2">
-        <label className="text-xs font-medium text-gray-600">Motivo del cambio (auditoria)</label>
+        <label className="text-xs font-medium text-gray-600">Motivo del cambio (auditoría)</label>
         <TextoInput
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}

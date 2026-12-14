@@ -10,7 +10,8 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { AsistenciaPacienteReporte, AsistenciasFiltros } from '@/types/reportes';
 import { ReportPagination } from './ReportPagination';
-import { estadoLabel, fieldClass, formatFechaEc } from './reportes.utils';
+import { etiquetaEstadoCita } from '@/lib/utils';
+import { fieldClass, formatFechaEc } from './reportes.utils';
 import { TextoInput } from '@/components/forms/CampoConContador';
 
 type FilterState = Omit<AsistenciasFiltros, 'page' | 'limit' | 'pacienteId'>;
@@ -115,7 +116,7 @@ export function AsistenciasPacienteTab() {
               <label className="mb-1 block text-xs font-medium text-neutral-600">Estado</label>
               <select value={filters.estado || ''} onChange={(event) => setFilters({ ...filters, estado: event.target.value })} className={fieldClass}>
                 <option value="">Todos</option>
-                {ESTADOS.map((estado) => <option key={estado} value={estado}>{estadoLabel(estado)}</option>)}
+                {ESTADOS.map((estado) => <option key={estado} value={estado}>{etiquetaEstadoCita(estado)}</option>)}
               </select>
             </div>
             <div>

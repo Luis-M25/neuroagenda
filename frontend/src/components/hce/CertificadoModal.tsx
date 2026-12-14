@@ -44,7 +44,7 @@ export function CertificadoModal({ isOpen, onClose, onGenerar }: CertificadoModa
           <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
             <FileText className="w-6 h-6 text-green-600" />
           </div>
-          <h2 className="text-lg font-bold text-gray-900">Certificado de Asistencia</h2>
+          <h2 className="text-lg font-bold text-gray-900">Certificado de asistencia</h2>
           <p className="text-sm text-gray-500 mt-1">
             Genere un certificado médico que justifique la asistencia del paciente a esta consulta.
           </p>
@@ -74,7 +74,7 @@ export function CertificadoModal({ isOpen, onClose, onGenerar }: CertificadoModa
               rows={3}
               maxLength={500}
               className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
-              placeholder="Ej: Paciente requiere reposo por 3 días..."
+              placeholder="Ej.: Se indica reposo durante 3 días"
             />
           </div>
 

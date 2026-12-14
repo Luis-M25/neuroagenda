@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
+import { cantidadConUnidad } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -81,14 +82,15 @@ export function DescargaHcPacienteTab() {
     formato: 'ZIP' | 'PDF unificado',
     result: { incluidas: number; excluidas: number; noDisponibles: number },
   ) => {
+    const incluidas = cantidadConUnidad(result.incluidas, 'documento clínico', 'documentos clínicos');
     if (result.excluidas > 0 || result.noDisponibles > 0) {
       const detalles = [
-        result.excluidas > 0 ? `${result.excluidas} sin firmar` : '',
-        result.noDisponibles > 0 ? `${result.noDisponibles} PDF no disponibles` : '',
+        result.excluidas > 0 ? cantidadConUnidad(result.excluidas, 'consulta sin firmar', 'consultas sin firmar') : '',
+        result.noDisponibles > 0 ? cantidadConUnidad(result.noDisponibles, 'PDF no disponible', 'PDF no disponibles') : '',
       ].filter(Boolean).join(' y ');
-      toast.warning(`${formato} descargado con ${result.incluidas} HC; se excluyeron ${detalles}.`);
+      toast.warning(`${formato} descargado con ${incluidas}. Exclusiones: ${detalles}.`);
     } else {
-      toast.success(`${formato} descargado con ${result.incluidas} HC en orden cronológico.`);
+      toast.success(`${formato} descargado con ${incluidas} en orden cronológico.`);
     }
   };
 
@@ -215,18 +217,18 @@ export function DescargaHcPacienteTab() {
               <div className="space-y-2 text-sm">
                 <p className="flex items-start gap-2 text-neutral-600">
                   <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success-600" />
-                  El ZIP o PDF unificado incluirá únicamente documentos firmados, en orden cronológico de la HC más antigua a la más reciente.
+                  El ZIP o PDF unificado incluirá únicamente documentos firmados, del más antiguo al más reciente.
                 </p>
                 {summary.pendientes > 0 && (
                   <p className="flex items-start gap-2 text-warning-700">
                     <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                    {summary.pendientes} HC sin firmar no se incluirán.
+                    Consultas sin firmar que se excluirán: {summary.pendientes}.
                   </p>
                 )}
                 {summary.pdfNoDisponible > 0 && (
                   <p className="flex items-start gap-2 text-neutral-600">
                     <ShieldCheck size={16} className="mt-0.5 shrink-0 text-primary-600" />
-                    Se regenerarán {summary.pdfNoDisponible} PDF firmados que no están en disco.
+                    Se intentará recuperar {cantidadConUnidad(summary.pdfNoDisponible, 'PDF firmado no disponible', 'PDF firmados no disponibles')}.
                   </p>
                 )}
               </div>

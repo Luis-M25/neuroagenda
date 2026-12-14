@@ -365,7 +365,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
           <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-start gap-2">
             <AlertTriangle size={16} className="text-blue-600 shrink-0 mt-0.5" />
             <p className="text-xs text-blue-700">
-              {reagendadasFinal.length} de {citasResultado.length} citas encontraron horario.
+              Citas con un horario disponible: {reagendadasFinal.length} de {citasResultado.length}.
             </p>
           </div>
 

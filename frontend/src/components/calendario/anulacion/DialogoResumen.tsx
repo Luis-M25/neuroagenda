@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { cn } from '@/lib/utils';
+import { cantidadConUnidad, cn } from '@/lib/utils';
 import {
   AlertTriangle, CheckCircle2, HelpCircle, XCircle, ArrowLeft, Ban,
   Clock, User, Stethoscope,
@@ -78,7 +78,7 @@ export default function DialogoResumen({
                 <AlertTriangle size={18} className="text-red-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-medium text-red-800">
-                    Se anularán {todasACancelar.length} cita(s)
+                    {todasACancelar.length === 1 ? 'Se anulará 1 cita' : `Se anularán ${todasACancelar.length} citas`}
                   </p>
                   <p className="text-xs text-red-600 mt-0.5">
                     Esta acción no se puede deshacer. Las citas serán marcadas como CANCELADA.
@@ -153,10 +153,10 @@ export default function DialogoResumen({
                   <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-amber-900">
-                      {pendientes.length} cita(s) sin reagendar
+                       {cantidadConUnidad(pendientes.length, 'cita sin reagendar', 'citas sin reagendar')}
                     </p>
                     <p className="text-xs text-amber-700 mt-0.5">
-                      Estas citas aún no tienen un nuevo horario asignado. Puede regresar a reagendarlas o anularlas.
+                       Puedes volver al calendario para asignar un horario a las citas pendientes o anularlas.
                     </p>
                   </div>
                 </div>

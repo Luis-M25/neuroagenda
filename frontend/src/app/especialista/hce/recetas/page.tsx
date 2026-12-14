@@ -81,7 +81,7 @@ export default function RecetasHcePage() {
         onClick={() => router.push(ROUTES.especialista.hce)}
         className="inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-800 transition-colors"
       >
-        <ArrowLeft size={15} /> Volver a Historia Clínica
+        <ArrowLeft size={15} /> Volver a la historia clínica
       </button>
 
       <PageHeader

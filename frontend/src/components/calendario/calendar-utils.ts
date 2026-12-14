@@ -2,6 +2,7 @@ import type { EstadoCita, Cita, CitaFallback, EditFormCita, UpdateCitaPayload } 
 import { horaFinCita } from '@/lib/duracion-cita';
 
 export { hashColor } from '@/lib/hash-color';
+export { ETIQUETAS_ESTADO_CITA as STATUS_LABELS } from '@/lib/utils';
 
 export const HOURS = Array.from({ length: 11 }, (_, i) =>
   `${String(8 + i).padStart(2, '0')}:00`,
@@ -17,11 +18,6 @@ export const STATUS_COLORS: Record<EstadoCita, string> = {
 export const BLOQUEADO_COLOR = '#6B21A8';
 export const BLOQUEADO_BG = '#F3E8FF';
 export const BLOQUEADO_BORDER = '#D8B4FE';
-
-export const STATUS_LABELS: Record<EstadoCita, string> = {
-  PENDIENTE: 'Pendiente', CONFIRMADA: 'Confirmada', EN_ESPERA: 'En espera', EN_ATENCION: 'En atención',
-  ATENDIDA: 'Atendida', NO_ASISTIO: 'No asistió', CANCELADA: 'Cancelada', REAGENDADA: 'Reagendada', RESERVADO: 'Reservado',
-};
 
 export function initials(nombres: string, apellidos: string): string {
   return `${nombres.charAt(0)}${apellidos.charAt(0)}`.toUpperCase();

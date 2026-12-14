@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { citasApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
-import { ESTADOS_CITA, cn, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { ESTADOS_CITA, cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { CalendarDays } from 'lucide-react';
@@ -63,7 +63,7 @@ export default function MisCitasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Mis Citas" />
+      <PageHeader title="Mis citas" />
 
       <div className="flex gap-2 overflow-x-auto pb-2 flex-wrap items-center">
         {ESTADOS_FILTRO.map(e => (
@@ -130,7 +130,7 @@ export default function MisCitasPage() {
                   </p>
                 </div>
                 <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium shrink-0 whitespace-nowrap', getEstadoCitaColor(cita.estado))}>
-                  {ESTADOS_CITA.find(e => e.value === cita.estado)?.label || cita.estado}
+                   {etiquetaEstadoCita(cita.estado)}
                 </span>
               </button>
             );

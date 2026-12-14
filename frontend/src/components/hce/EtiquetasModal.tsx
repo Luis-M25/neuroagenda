@@ -6,13 +6,14 @@ import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { hceApi } from '@/lib/api-client';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { ETIQUETAS_DEFAULT, etiquetaOpcionFuncional } from './modulos-funcionales.helpers';
 
 type Campo = { name: string; label: string };
 const SIN_CAMPOS: Campo[] = [];
 
 const CATALOGOS: Record<string, Campo[]> = {
   ocupacion_escolaridad: [
-    { name: 'ocupacion_etiquetas', label: 'Ocupacion' },
+    { name: 'ocupacion_etiquetas', label: 'Ocupación' },
     { name: 'escolaridad_etiquetas', label: 'Escolaridad' },
   ],
   actividad_funcional: [
@@ -20,7 +21,7 @@ const CATALOGOS: Record<string, Campo[]> = {
     { name: 'actividades_instrumentales', label: 'Actividades instrumentales' },
   ],
   ocupacion_escolaridad_nino: [
-    { name: 'ocupacion_etiquetas', label: 'Ocupacion' },
+    { name: 'ocupacion_etiquetas', label: 'Ocupación' },
     { name: 'escolaridad_etiquetas', label: 'Escolaridad' },
   ],
   actividad_funcional_nino: [
@@ -30,14 +31,21 @@ const CATALOGOS: Record<string, Campo[]> = {
 };
 
 const DEFAULTS: Record<string, string[]> = {
-  'ocupacion_escolaridad.ocupacion_etiquetas': ['Ama de casa', 'Docente', 'Estudiante', 'Comerciante', 'Empleado', 'Independiente', 'Jubilado', 'Otro'],
-  'ocupacion_escolaridad.escolaridad_etiquetas': ['Alfabetizado', 'Primaria incompleta', 'Primaria completa', 'Secundaria incompleta', 'Secundaria completa', 'Tecnico', 'Superior', 'Posgrado'],
+  'ocupacion_escolaridad.ocupacion_etiquetas': ETIQUETAS_DEFAULT.ocupacionEtiquetas,
+  'ocupacion_escolaridad.escolaridad_etiquetas': ETIQUETAS_DEFAULT.escolaridadEtiquetas,
   'actividad_funcional.actividades_vida_diaria': ['Bano', 'Vestirse', 'Alimentacion', 'Movilidad', 'Higiene personal', 'Continencia'],
   'actividad_funcional.actividades_instrumentales': ['Compras', 'Cocina', 'Manejo de dinero', 'Transporte', 'Medicamentos', 'Limpieza', 'Telefono'],
-  'ocupacion_escolaridad_nino.ocupacion_etiquetas': ['Ama de casa', 'Docente', 'Estudiante', 'Comerciante', 'Empleado', 'Independiente', 'Jubilado', 'Otro'],
-  'ocupacion_escolaridad_nino.escolaridad_etiquetas': ['Alfabetizado', 'Primaria incompleta', 'Primaria completa', 'Secundaria incompleta', 'Secundaria completa', 'Tecnico', 'Superior', 'Posgrado'],
+  'ocupacion_escolaridad_nino.ocupacion_etiquetas': ETIQUETAS_DEFAULT.ocupacionEtiquetas,
+  'ocupacion_escolaridad_nino.escolaridad_etiquetas': ETIQUETAS_DEFAULT.escolaridadEtiquetas,
   'actividad_funcional_nino.actividades_vida_diaria': ['Bano', 'Vestirse', 'Alimentacion', 'Movilidad', 'Higiene personal', 'Continencia'],
   'actividad_funcional_nino.actividades_instrumentales': ['Compras', 'Cocina', 'Manejo de dinero', 'Transporte', 'Medicamentos', 'Limpieza', 'Telefono'],
+};
+
+const NOMBRES_MODULO: Record<string, string> = {
+  ocupacion_escolaridad: 'Ocupación y escolaridad',
+  ocupacion_escolaridad_nino: 'Ocupación y escolaridad infantil',
+  actividad_funcional: 'Actividad funcional',
+  actividad_funcional_nino: 'Actividad funcional infantil',
 };
 
 interface Props {
@@ -116,11 +124,11 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
   const agregar = () => {
     const valor = nueva.trim();
     if (!valor) {
-      setNuevaError('Escriba una opcion antes de agregar');
+      setNuevaError('Escribe una opción antes de agregarla.');
       return;
     }
     if (lista.includes(valor)) {
-      setNuevaError('Esa opcion ya existe');
+      setNuevaError('Esa opción ya existe.');
       return;
     }
     setNuevaError('');
@@ -144,11 +152,11 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
     if (!categoria) return;
     const valor = editValor.trim();
     if (!valor) {
-      setEditError('La opcion no puede quedar vacia');
+      setEditError('La opción no puede quedar vacía.');
       return;
     }
     if (lista.some((v, i) => i !== idx && v === valor)) {
-      setEditError('Esa opcion ya existe');
+      setEditError('Esa opción ya existe.');
       return;
     }
     setEditError('');
@@ -187,8 +195,8 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
       <div className="hce-dialogo" role="dialog" aria-label="Etiquetas de módulos funcionales">
         <div className="hce-dialogo-cabecera">
           <div>
-            <h2 className="text-base font-bold text-gray-900">Etiquetas de los modulos funcionales</h2>
-            <p className="text-xs text-gray-500">{especialidad} - {formName.replace(/_/g, ' ')}</p>
+            <h2 className="text-base font-bold text-gray-900">Etiquetas de los módulos funcionales</h2>
+            <p className="text-xs text-gray-500">{especialidad} · {NOMBRES_MODULO[formName] ?? 'Módulo funcional'}</p>
           </div>
           <button type="button" onClick={onClose} className="p-1 text-gray-400 hover:text-gray-700" title="Cerrar">
             <X size={18} />
@@ -197,10 +205,10 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
 
         <div className="hce-dialogo-cuerpo">
           {loading ? (
-            <p className="text-sm text-gray-400">Cargando opciones...</p>
+            <p className="text-sm text-gray-400">Cargando opciones…</p>
           ) : !categoria ? (
             <div className="space-y-3">
-              <p className="text-xs text-gray-500">Seleccione la categoria de etiquetas que desea editar:</p>
+              <p className="text-xs text-gray-500">Selecciona la categoría de etiquetas que quieres editar.</p>
               <div className="grid sm:grid-cols-2 gap-3">
                 {campos.map((c) => (
                   <button
@@ -211,7 +219,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
                   >
                     <div>
                       <p className="text-sm font-semibold text-gray-800">{c.label}</p>
-                      <p className="text-xs text-gray-500">{(opciones[c.name] ?? []).length} opciones</p>
+                      <p className="text-xs text-gray-500">Opciones: {(opciones[c.name] ?? []).length}</p>
                     </div>
                     <ArrowRight size={16} className="text-primary-600" />
                   </button>
@@ -229,7 +237,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
               </div>
 
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-2">
-                {lista.length === 0 && <p className="text-xs text-gray-400">Sin opciones. Agregue la primera.</p>}
+                {lista.length === 0 && <p className="text-xs text-gray-400">No hay opciones. Agrega la primera.</p>}
                 {lista.map((op, idx) => (
                   <div key={`${op}-${idx}`} className="flex flex-col gap-1">
                     <div className="flex items-center gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2">
@@ -242,11 +250,11 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
                           className={`flex-1 rounded border px-2 py-1 text-sm ${editError ? 'border-red-400 focus:ring-red-300' : 'border-primary-300'}`}
                         />
                       ) : (
-                        <span className="flex-1 text-sm text-gray-700">{op}</span>
+                        <span className="flex-1 text-sm text-gray-700">{etiquetaOpcionFuncional(op)}</span>
                       )}
                       {editando === idx ? (
                         <>
-                          <button type="button" onClick={() => guardarEdicion(idx)} className="p-1 text-green-600 hover:bg-green-50" title="Guardar opcion"><Save size={14} /></button>
+                          <button type="button" onClick={() => guardarEdicion(idx)} className="p-1 text-green-600 hover:bg-green-50" title="Guardar opción"><Save size={14} /></button>
                           <button type="button" onClick={() => { setEditando(null); setEditError(''); }} className="p-1 text-gray-400 hover:bg-gray-100" title="Cancelar"><X size={14} /></button>
                         </>
                       ) : (
@@ -269,7 +277,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
                     value={nueva}
                     onChange={(e) => { setNueva(e.target.value); if (nuevaError) setNuevaError(''); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') agregar(); }}
-                    placeholder="Nueva opcion"
+                    placeholder="Nueva opción"
                     className={`flex-1 rounded-lg border px-3 py-2 text-sm ${nuevaError ? 'border-red-400 focus:ring-red-300' : 'border-gray-200'}`}
                   />
                   <Button type="button" variant="outline" onClick={agregar} icon={<Plus size={14} />}>Agregar</Button>
@@ -278,7 +286,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
               </div>
 
               <div className="flex justify-end gap-2 border-t pt-4">
-                <Button type="button" variant="ghost" onClick={volver}>Volver a categorias</Button>
+                <Button type="button" variant="ghost" onClick={volver}>Volver a las categorías</Button>
                 <Button type="button" onClick={guardar} disabled={saving} icon={<Save size={14} />}>
                   {saving ? 'Guardando...' : 'Guardar'}
                 </Button>

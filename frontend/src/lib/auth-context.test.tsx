@@ -79,7 +79,7 @@ it('desmonta el panel cuando vence la sesión y el refresh devuelve 401', async 
   expect(await screen.findByText('Contenido clínico')).toBeInTheDocument();
 
   await act(async () => {
-    await expect(apiClient('/citas')).rejects.toThrow('Sesion expirada');
+    await expect(apiClient('/citas')).rejects.toThrow('La sesión ha caducado.');
   });
 
   expect(screen.queryByText('Contenido clínico')).toBeNull();

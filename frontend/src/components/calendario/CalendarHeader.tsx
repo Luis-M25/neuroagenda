@@ -15,7 +15,7 @@ export default function CalendarHeader({ weekLabel, onToday, onPrevWeek, onNextW
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-3 mb-3 space-y-2">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-xl font-bold text-neutral-900">Calendario de Citas</h1>
+        <h1 className="text-xl font-bold text-neutral-900">Calendario de citas</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={onToday}

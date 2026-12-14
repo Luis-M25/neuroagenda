@@ -41,7 +41,7 @@ export default function ConsultoriosPage() {
   };
 
   const handleDelete = async (c: any) => {
-    if (!window.confirm(`Eliminar consultorio "${c.nombre}"?`)) return;
+    if (!window.confirm(`¿Eliminar el consultorio «${c.nombre}»?`)) return;
     try { await consultoriosApi.remove(c.id); toast.success('Consultorio eliminado'); loadList(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -55,8 +55,8 @@ export default function ConsultoriosPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Consultorios" description="Gestion de consultorios por sede"
-        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nuevo Consultorio</Button>} />
+      <PageHeader title="Consultorios" description="Gestión de consultorios por sede"
+        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nuevo consultorio</Button>} />
 
       <Card padding="none">
         <div className="overflow-x-auto">
@@ -95,13 +95,13 @@ export default function ConsultoriosPage() {
           <div className="relative w-full max-w-md animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <Card>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar Consultorio' : 'Nuevo Consultorio'}</h3>
+                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar consultorio' : 'Nuevo consultorio'}</h3>
                 <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={18} className="text-neutral-500" /></button>
               </div>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
-                  <TextoInput value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Consultorio 301"
+                  <TextoInput value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej.: Consultorio 301"
                     className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
                 </div>
                 <div>

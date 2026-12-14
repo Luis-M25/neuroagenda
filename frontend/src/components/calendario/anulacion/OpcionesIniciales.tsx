@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import { cantidadConUnidad, cn } from '@/lib/utils';
 import { CalendarClock, Ban, Zap, ArrowLeft } from 'lucide-react';
 
 type Opcion = 'reagendar' | 'cancelar' | 'auto' | null;
@@ -30,10 +30,10 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
         <CalendarClock size={18} className="text-blue-600 shrink-0 mt-0.5" />
         <div>
           <p className="text-sm font-semibold text-blue-800">
-            {citasCount} cita(s) activa(s) en este día
+            {cantidadConUnidad(citasCount, 'cita activa', 'citas activas')} para este día
           </p>
           <p className="text-xs text-blue-600 mt-0.5">
-            Seleccione una opción para gestionar las citas de este día.
+            Selecciona una opción para gestionar las citas de este día.
           </p>
         </div>
       </div>
@@ -58,7 +58,7 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
             <div>
               <p className="text-sm font-bold text-neutral-900">Reagendar citas de hoy</p>
               <p className="text-xs text-neutral-500">
-                Filtre por especialidad y especialista, asigne nuevas fechas y horarios en el calendario semanal.
+                Filtra por especialidad y especialista y asigna nuevas fechas y horarios en el calendario semanal.
               </p>
             </div>
           </div>

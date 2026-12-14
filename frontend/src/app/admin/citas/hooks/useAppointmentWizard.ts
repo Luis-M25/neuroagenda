@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { validateCedulaEcuador, validateEmail } from '@/lib/validators';
+import { cantidadConUnidad } from '@/lib/utils';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 
@@ -82,16 +83,16 @@ export function useAppointmentWizard() {
 
   const validateStep2 = useCallback((): boolean => {
     const errs: Record<string, string> = {};
-    if (!wizard.tipo) errs.tipo = 'Seleccione un protocolo';
-    if (!wizard.especialidad) errs.especialidad = 'Seleccione una especialidad';
-    if (wizard.especialistas.length === 0) errs.especialistas = 'Seleccione al menos un especialista';
+    if (!wizard.tipo) errs.tipo = 'Selecciona un protocolo.';
+    if (!wizard.especialidad) errs.especialidad = 'Selecciona una especialidad.';
+    if (wizard.especialistas.length === 0) errs.especialistas = 'Selecciona al menos un especialista.';
     setWizardErrors(errs);
     return Object.keys(errs).length === 0;
   }, [wizard.tipo, wizard.especialidad, wizard.especialistas]);
 
   const validateStep3 = useCallback((): boolean => {
     const errs: Record<string, string> = {};
-    if (!wizard.tipo) errs.fechas = 'Seleccione un protocolo antes de guardar';
+    if (!wizard.tipo) errs.fechas = 'Selecciona un protocolo antes de guardar.';
     const totalAsignadas = wizard.especialistas.reduce((s, e) => s + e.citasCount, 0);
     if (totalAsignadas !== wizard.totalCitas) {
       errs.citasCount = `El total de citas asignadas (${totalAsignadas}) debe coincidir con el protocolo (${wizard.totalCitas})`;
@@ -143,10 +144,10 @@ export function useAppointmentWizard() {
         ]);
         const fallos = estados.filter((estado) => !estado || ['NO_ENVIADA', 'SIN_CONTACTO', 'SIMULADA'].includes(estado)).length;
         const pendientes = estados.filter((estado) => estado === 'PENDIENTE' || estado === 'ENVIANDO').length;
-        const mensaje = `Se guardaron ${creadas.length} cita(s)`;
-        const enCola = pendientes ? ` ${pendientes} confirmación(es) en cola.` : '';
-        if (fallos) toast.warning(`${mensaje}. ${fallos} confirmación(es) sin enviar.${enCola}`);
-        else toast.success(`${mensaje}.${enCola}`);
+        const mensaje = creadas.length === 1 ? 'Se guardó 1 cita.' : `Se guardaron ${creadas.length} citas.`;
+        const enCola = pendientes ? ` ${cantidadConUnidad(pendientes, 'confirmación', 'confirmaciones')} en cola.` : '';
+        if (fallos) toast.warning(`${mensaje} ${cantidadConUnidad(fallos, 'confirmación', 'confirmaciones')} sin enviar.${enCola}`);
+        else toast.success(`${mensaje}${enCola}`);
         onSuccess();
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'No se pudo guardar el protocolo');

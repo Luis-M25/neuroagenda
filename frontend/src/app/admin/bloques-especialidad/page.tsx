@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { especialistasApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils';
+import { cantidadConUnidad, cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -120,7 +120,7 @@ export default function BloquesEspecialidadPage() {
       });
       const especialistasSeleccionados = new Set(selectedIds);
       const citasAfectadas = citas.filter(c => especialistasSeleccionados.has(c.especialistaId));
-      if (citasAfectadas.length > 0 && !window.confirm(`Hay ${citasAfectadas.length} cita(s) pendiente(s) en el rango seleccionado. ¿Forzar suspensión de todas formas?`)) {
+      if (citasAfectadas.length > 0 && !window.confirm(`Hay ${cantidadConUnidad(citasAfectadas.length, 'cita pendiente', 'citas pendientes')} en el intervalo seleccionado. ¿Quieres forzar la suspensión?`)) {
         return;
       }
     } catch { /* continuar si falla la verificación */ }
@@ -134,7 +134,7 @@ export default function BloquesEspecialidadPage() {
           })
         )
       );
-      toast.success(`${selectedIds.size} especialista(s) suspendido(s) temporalmente`);
+      toast.success(`Suspensión temporal aplicada a ${cantidadConUnidad(selectedIds.size, 'especialista', 'especialistas')}.`);
       setShowBulkModal(false);
       setSelectedIds(new Set());
       setSelectAll(false);
@@ -324,7 +324,7 @@ export default function BloquesEspecialidadPage() {
               </button>
             </div>
             <p className="text-sm text-gray-600 mb-4">
-              {selectedIds.size} especialista(s) seleccionado(s) serán suspendidos temporalmente.
+              Se aplicará una suspensión temporal a {cantidadConUnidad(selectedIds.size, 'especialista', 'especialistas')}.
             </p>
             <div className="space-y-4">
               <div>

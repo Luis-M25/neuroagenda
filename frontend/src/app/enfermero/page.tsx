@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { enfermeroApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -94,7 +94,7 @@ export default function EnfermeroDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Triaje del Día"
+        title="Triaje del día"
         description="Pacientes con citas programadas para hoy"
       />
 
@@ -154,7 +154,7 @@ export default function EnfermeroDashboard() {
                       {cita.paciente.nombres} {cita.paciente.apellidos}
                     </p>
                     <Badge variant={cita.estado === 'EN_ESPERA' ? 'info' : cita.estado === 'CONFIRMADA' ? 'success' : 'warning'}>
-                      {cita.estado}
+                       {etiquetaEstadoCita(cita.estado)}
                     </Badge>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
@@ -328,7 +328,7 @@ function TriajeWizard({
   };
 
   const tabs = [
-    { key: 'signos' as const, label: 'Signos Vitales', icon: Activity },
+     { key: 'signos' as const, label: 'Signos vitales', icon: Activity },
     { key: 'alergias' as const, label: 'Alergias', icon: AlertTriangle },
     { key: 'antecedentes' as const, label: 'Antecedentes', icon: ClipboardList },
   ];
@@ -341,7 +341,7 @@ function TriajeWizard({
             <X size={18} />
           </Button>
           <div>
-            <h1 className="text-xl font-bold text-neutral-900">Triaje de Paciente</h1>
+             <h1 className="text-xl font-bold text-neutral-900">Triaje del paciente</h1>
             <p className="text-sm text-neutral-500">
               {cita.paciente.nombres} {cita.paciente.apellidos} — {cita.horaInicio} | {cita.especialista.especialidad}
             </p>
@@ -384,7 +384,7 @@ function TriajeWizard({
           <div className="lg:col-span-2">
             {tab === 'signos' && (
               <Card className="p-6">
-                <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos Vitales</h2>
+                 <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos vitales</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Presión Arterial</label>
@@ -481,7 +481,7 @@ function TriajeWizard({
                 </div>
                 <div className="mt-4 flex justify-end">
                   <Button onClick={handleGuardarSignos} disabled={saving}>
-                    {saving ? 'Guardando...' : 'Guardar Signos Vitales'}
+                     {saving ? 'Guardando…' : 'Guardar signos vitales'}
                   </Button>
                 </div>
               </Card>
@@ -489,7 +489,7 @@ function TriajeWizard({
 
             {tab === 'alergias' && (
               <Card className="p-6">
-                <h2 className="text-lg font-semibold text-neutral-900 mb-4">Registro de Alergias</h2>
+                 <h2 className="text-lg font-semibold text-neutral-900 mb-4">Registro de alergias</h2>
                 <div className="space-y-3 mb-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -535,7 +535,7 @@ function TriajeWizard({
 
                 {alergiasList.length > 0 && (
                   <div className="border-t pt-4">
-                    <h3 className="text-sm font-semibold text-neutral-700 mb-2">Alergias Registradas</h3>
+                     <h3 className="text-sm font-semibold text-neutral-700 mb-2">Alergias registradas</h3>
                     <div className="space-y-2">
                       {alergiasList.map((a, i) => (
                         <div key={i} className="flex items-center justify-between p-2 bg-neutral-50 rounded-lg">
@@ -587,7 +587,7 @@ function TriajeWizard({
                         <option value="HIPERTENSION">Hipertensión</option>
                         <option value="CANCER">Cáncer</option>
                         <option value="TUBERCULOSIS">Tuberculosis</option>
-                        <option value="ENFERMEDAD_MENTAL">Enfermedad Mental</option>
+                         <option value="ENFERMEDAD_MENTAL">Enfermedad mental</option>
                         <option value="INFECCIOSA">Infecciosa</option>
                         <option value="MALFORMACION">Malformación</option>
                         <option value="OTRO">Otro</option>
@@ -611,7 +611,7 @@ function TriajeWizard({
 
                 {antecedentesList.length > 0 && (
                   <div className="border-t pt-4">
-                    <h3 className="text-sm font-semibold text-neutral-700 mb-2">Antecedentes Registrados</h3>
+                     <h3 className="text-sm font-semibold text-neutral-700 mb-2">Antecedentes registrados</h3>
                     <div className="space-y-2">
                       {antecedentesList.map((a, i) => (
                         <div key={i} className="p-2 bg-neutral-50 rounded-lg">

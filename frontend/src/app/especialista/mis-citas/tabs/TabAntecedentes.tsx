@@ -53,7 +53,7 @@ export default function TabAntecedentes({ pacienteId, editable }: { pacienteId: 
       {editable && (
         <div className="flex gap-2 items-end bg-gray-50 p-3 rounded-lg">
           <div><label className="block text-[10px] text-gray-500 mb-0.5">Tipo</label>
-            <TextoInput value={form.tipo} onChange={e => setForm({ ...form, tipo: e.target.value })} placeholder="Ej: Familiar, Personal..."
+            <TextoInput value={form.tipo} onChange={e => setForm({ ...form, tipo: e.target.value })} placeholder="Ej.: Familiar o personal"
               className="border rounded px-2 py-1.5 text-xs outline-none w-28" /></div>
           <div className="flex-1"><label className="block text-[10px] text-gray-500 mb-0.5">Descripción</label>
             <TextoInput value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })}

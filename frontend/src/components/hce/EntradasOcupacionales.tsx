@@ -1,4 +1,5 @@
 import type { DatosOcupacionales } from '@/lib/api/modulos-funcionales.api';
+import { etiquetaOpcionFuncional } from './modulos-funcionales.helpers';
 
 export function EntradasOcupacionales({ entradas }: {
   entradas: { version: number; fecha: string | null; datos: DatosOcupacionales }[];
@@ -12,10 +13,10 @@ export function EntradasOcupacionales({ entradas }: {
           ['Historial ocupacional', datos.historialOcupacional],
           ['Perfil ocupacional', datos.perfilOcupacional],
           ['Ocupación', datos.ocupacionTexto],
-          ['Etiquetas de ocupación', datos.ocupacionEtiquetas?.join(', ')],
-          ['Nivel académico', datos.nivelAcademico],
+          ['Etiquetas de ocupación', datos.ocupacionEtiquetas?.map(etiquetaOpcionFuncional).join(', ')],
+          ['Nivel académico', datos.nivelAcademico && etiquetaOpcionFuncional(datos.nivelAcademico)],
           ['Escolaridad', datos.escolaridadTexto],
-          ['Etiquetas de escolaridad', datos.escolaridadEtiquetas?.join(', ')],
+          ['Etiquetas de escolaridad', datos.escolaridadEtiquetas?.map(etiquetaOpcionFuncional).join(', ')],
           ['Personas de apoyo o cuidado', datos.responsables?.map((r) => [r.nombre, r.parentesco, r.contacto].filter(Boolean).join(' · ')).join('\n')],
         ];
         return (

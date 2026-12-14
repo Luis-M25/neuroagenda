@@ -88,7 +88,7 @@ export class CitaUpdateService {
       if (dto.especialistaId) {
         const esp = await tx.especialista.findUnique({ where: { id: dto.especialistaId } });
         if (!esp) throw new NotFoundException('Especialista no encontrado');
-        if (esp.estado === 'DESHABILITADO') throw new BadRequestException('El especialista no esta habilitado');
+        if (esp.estado === 'DESHABILITADO') throw new BadRequestException('El especialista no está habilitado');
       }
 
       if (isRescheduled) {

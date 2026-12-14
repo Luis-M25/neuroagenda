@@ -4,7 +4,7 @@ import { EstadoConfirmacionesCita } from '@/components/calendario/EstadoConfirma
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { citasApi, especialistasApi, pacientesApi } from '@/lib/api-client';
-import { cn, getEstadoCitaColor, formatDate, ESTADOS_CITA } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { requirePermission } from '@/lib/use-permission';
@@ -42,7 +42,7 @@ export default function CitasPage() {
     let edad = hoy.getFullYear() - nac.getFullYear();
     const m = hoy.getMonth() - nac.getMonth();
     if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-    return `${edad} años`;
+    return cantidadConUnidad(edad, 'año', 'años');
   };
 
   const [filtroFechaInicio, setFiltroFechaInicio] = useState(searchParams.get('fechaInicio') || '');
@@ -122,7 +122,7 @@ export default function CitasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Citas" description="Gestión de citas médicas" actions={<Button onClick={openWizard} icon={<Plus size={18} />}>Nueva Cita</Button>} />
+      <PageHeader title="Citas" description="Gestión de citas médicas" actions={<Button onClick={openWizard} icon={<Plus size={18} />}>Nueva cita</Button>} />
 
       <AppointmentFilters
         filtroFechaInicio={filtroFechaInicio} filtroFechaFin={filtroFechaFin}
@@ -178,7 +178,7 @@ export default function CitasPage() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6">
           <div className="w-full max-w-4xl rounded-xl bg-white shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">Crear Paciente Rápido</h2>
+               <h2 className="text-lg font-bold">Registro rápido de pacientes</h2>
               <button onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-4">
@@ -252,7 +252,7 @@ export default function CitasPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-xl mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">Detalle de Cita</h2>
+               <h2 className="text-lg font-bold">Detalle de la cita</h2>
               <button onClick={citaDetail.closeDetail} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="flex border-b">
@@ -270,7 +270,7 @@ export default function CitasPage() {
                     <div><span className="block text-gray-500 font-medium">Especialidad</span><span className="text-gray-900">{citaDetail.showDetail.especialidad}</span></div>
                     <div><span className="block text-gray-500 font-medium">Fecha</span><span className="text-gray-900">{formatDate(citaDetail.showDetail.fecha)}</span></div>
                     <div><span className="block text-gray-500 font-medium">Horario</span><span className="text-gray-900">{citaDetail.showDetail.horaInicio} - {citaDetail.showDetail.horaFin}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Estado</span><span className={cn('px-2 py-0.5 rounded-full text-xs font-medium inline-block', getEstadoCitaColor(citaDetail.showDetail.estado))}>{ESTADOS_CITA.find(e => e.value === citaDetail.showDetail.estado)?.label || citaDetail.showDetail.estado}</span></div>
+                    <div><span className="block text-gray-500 font-medium">Estado</span><span className={cn('px-2 py-0.5 rounded-full text-xs font-medium inline-block', getEstadoCitaColor(citaDetail.showDetail.estado))}>{etiquetaEstadoCita(citaDetail.showDetail.estado)}</span></div>
                     <div><span className="block text-gray-500 font-medium">Lugar</span><span className="text-gray-900">{citaDetail.showDetail.lugar || '-'}</span></div>
                   </div>
                   <EstadoConfirmacionesCita envios={citaDetail.showDetail.enviosConfirmacion} />
@@ -322,7 +322,7 @@ export default function CitasPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold text-red-600">Cancelar Cita</h2>
+               <h2 className="text-lg font-bold text-red-600">Cancelar cita</h2>
               <button onClick={citaCancel.closeCancel} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-4">

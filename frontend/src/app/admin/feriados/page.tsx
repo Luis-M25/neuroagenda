@@ -40,7 +40,7 @@ export default function FeriadosPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Eliminar feriado?')) return;
+    if (!confirm('¿Eliminar este feriado?')) return;
     try { await feriadosApi.remove(id); toast.success('Feriado eliminado'); fetchFeriados(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -49,7 +49,7 @@ export default function FeriadosPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Feriados" description="Gestion de dias feriados del sistema" />
+      <PageHeader title="Feriados" description="Gestión de los días feriados del sistema" />
 
       <Card>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -60,11 +60,11 @@ export default function FeriadosPage() {
           </div>
           <div>
             <label className="block text-xs font-medium text-neutral-600 mb-1">Nombre del feriado</label>
-            <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Ano Nuevo"
+            <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej.: Año Nuevo"
               className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
           </div>
           <div className="flex items-end gap-2">
-            <Button onClick={handleSave} loading={saving} icon={<Plus size={14} />}>{editId ? 'Actualizar' : 'Agregar Feriado'}</Button>
+            <Button onClick={handleSave} loading={saving} icon={<Plus size={14} />}>{editId ? 'Actualizar' : 'Agregar feriado'}</Button>
             {editId && <Button variant="outline" onClick={() => { setEditId(null); setForm({ fecha: '', nombre: '' }); }}>Cancelar</Button>}
           </div>
         </div>

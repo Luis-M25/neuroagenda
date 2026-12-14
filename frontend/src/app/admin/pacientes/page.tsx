@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { pacientesApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -69,11 +69,6 @@ export default function PacientesPage() {
     csvToArray, arrayToCsv,
   } = usePacienteForm();
 
-  const formatLabel = (val?: string) => {
-    if (!val) return '-';
-    return val.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  };
-
   const checkIdentificacionExists = useCallback(async (numero: string) => {
     if (!numero || editingId) return;
     const seq = ++idCheckRef.current;
@@ -97,13 +92,13 @@ export default function PacientesPage() {
     let edad = hoy.getFullYear() - nac.getFullYear();
     const m = hoy.getMonth() - nac.getMonth();
     if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-    return `${edad} años`;
+    return cantidadConUnidad(edad, 'año', 'años');
   };
 
   const sections = [
-    { label: 'Datos Personales', icon: User },
+    { label: 'Datos personales', icon: User },
     { label: 'Contacto', icon: Phone },
-    { label: 'Info Médica', icon: Stethoscope },
+    { label: 'Información médica', icon: Stethoscope },
     { label: 'Emergencia', icon: AlertTriangle },
     { label: 'Laboral', icon: FileText },
   ];
@@ -251,7 +246,7 @@ export default function PacientesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Pacientes" description="Gestión de pacientes" actions={
-        <Button onClick={openCreate} icon={<Plus size={18} />}>Nuevo Paciente</Button>
+         <Button onClick={openCreate} icon={<Plus size={18} />}>Nuevo paciente</Button>
       } />
 
       <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-3 sm:p-4">
@@ -361,7 +356,7 @@ export default function PacientesPage() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6">
           <div className="w-full max-w-5xl rounded-xl bg-white shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">{editingId ? 'Editar Paciente' : 'Nuevo Paciente'}</h2>
+               <h2 className="text-lg font-bold">{editingId ? 'Editar paciente' : 'Nuevo paciente'}</h2>
               <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
             </div>
 
@@ -413,7 +408,7 @@ export default function PacientesPage() {
                   />
                   <FieldSelect
                     label="Tipo ID" required name="tipoIdentificacion" value={form.tipoIdentificacion}
-                    onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: o }))}
+                     onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                   <div>
                     <label className={cn('block text-sm font-medium text-gray-700 mb-1', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'text-red-700' : '')}>
@@ -439,16 +434,16 @@ export default function PacientesPage() {
                   </div>
                   <FieldSelect
                     label="Género" required name="genero" value={form.genero}
-                    onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: o }))}
+                     onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                   <FieldInput
-                    label="Fecha Nacimiento" required type="date" name="fechaNacimiento" value={form.fechaNacimiento}
+                     label="Fecha de nacimiento" required type="date" name="fechaNacimiento" value={form.fechaNacimiento}
                     onChange={handleChange} onBlur={() => handleBlur('fechaNacimiento', form.fechaNacimiento)}
                     error={fieldErrors.fechaNacimiento} touched={touched.fechaNacimiento}
                   />
                   <FieldSelect
-                    label="Estado Civil" required name="estadoCivil" value={form.estadoCivil}
-                    onChange={handleChange} options={ESTADOS_CIVIL.map(o => ({ value: o, label: o.replace(/_/g, ' ') }))}
+                     label="Estado civil" required name="estadoCivil" value={form.estadoCivil}
+                     onChange={handleChange} options={ESTADOS_CIVIL.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                 </div>
               )}
@@ -489,11 +484,11 @@ export default function PacientesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FieldSelect
                     label="Grupo Sanguíneo" required name="grupoSanguineo" value={form.grupoSanguineo}
-                    onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: o.replace(/_/g, ' ') }))}
+                     onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                   <FieldSelect
-                    label="Tipo Seguro" required name="tipoSeguro" value={form.tipoSeguro}
-                    onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: o }))}
+                     label="Tipo de seguro" required name="tipoSeguro" value={form.tipoSeguro}
+                     onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                   <FieldSelect
                     label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
@@ -508,7 +503,7 @@ export default function PacientesPage() {
                   />
                   <div className="md:col-span-2">
                     <ChipsInput
-                      label="Enfermedades Preexistentes"
+                       label="Enfermedades preexistentes"
                       placeholder="Escribe una enfermedad y presiona Enter"
                       values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
                       onChange={(arr) => setEnfermedades(arr)}
@@ -521,7 +516,7 @@ export default function PacientesPage() {
               {section === 3 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FieldInput
-                    label="Nombre Contacto" required name="emergenciaNombre" value={form.emergenciaNombre}
+                     label="Nombre del contacto" required name="emergenciaNombre" value={form.emergenciaNombre}
                     onChange={handleChange} onBlur={() => handleBlur('emergenciaNombre', form.emergenciaNombre)}
                     error={fieldErrors.emergenciaNombre} touched={touched.emergenciaNombre}
                   />
@@ -544,7 +539,7 @@ export default function PacientesPage() {
                   <FieldInput label="Cargo" name="laboralCargo" value={form.laboralCargo} onChange={handleChange} />
                   <FieldInput label="Dirección Trabajo" name="laboralDireccion" value={form.laboralDireccion} onChange={handleChange} />
                   <FieldInput
-                    label="Teléfono Trabajo" name="laboralTelefono" value={form.laboralTelefono}
+                     label="Teléfono del trabajo" name="laboralTelefono" value={form.laboralTelefono}
                     onChange={handleChange} onBlur={() => handleBlur('laboralTelefono', form.laboralTelefono)}
                     error={fieldErrors.laboralTelefono} touched={touched.laboralTelefono}
                   />
@@ -578,14 +573,14 @@ export default function PacientesPage() {
             </div>
             <div className="p-6 space-y-6">
               <div>
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><User size={16} className="text-primary-600" /> Datos Personales</h3>
+                 <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><User size={16} className="text-primary-600" /> Datos personales</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Tipo Identificación</span><span className="font-medium">{formatLabel(showDetail.tipoIdentificacion)}</span></div>
-                  <div><span className="text-gray-500 block">Número Identificación</span><span className="font-medium">{showDetail.numeroIdentificacion}</span></div>
-                  <div><span className="text-gray-500 block">Género</span><span className="font-medium">{formatLabel(showDetail.genero)}</span></div>
-                  <div><span className="text-gray-500 block">Fecha de Nacimiento</span><span className="font-medium">{showDetail.fechaNacimiento ? formatDate(showDetail.fechaNacimiento) : '-'}</span></div>
+                   <div><span className="text-gray-500 block">Tipo de identificación</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoIdentificacion)}</span></div>
+                   <div><span className="text-gray-500 block">Número de identificación</span><span className="font-medium">{showDetail.numeroIdentificacion}</span></div>
+                   <div><span className="text-gray-500 block">Género</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.genero)}</span></div>
+                   <div><span className="text-gray-500 block">Fecha de nacimiento</span><span className="font-medium">{showDetail.fechaNacimiento ? formatDate(showDetail.fechaNacimiento) : '-'}</span></div>
                   <div><span className="text-gray-500 block">Edad</span><span className="font-medium">{calcEdad(showDetail.fechaNacimiento)}</span></div>
-                  <div><span className="text-gray-500 block">Estado Civil</span><span className="font-medium">{formatLabel(showDetail.estadoCivil)}</span></div>
+                   <div><span className="text-gray-500 block">Estado civil</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.estadoCivil)}</span></div>
                 </div>
               </div>
 
@@ -605,16 +600,16 @@ export default function PacientesPage() {
               <div className="border-t pt-4">
                 <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Stethoscope size={16} className="text-primary-600" /> Información Médica</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Grupo Sanguíneo</span><span className="font-medium">{formatLabel(showDetail.grupoSanguineo)}</span></div>
-                  <div><span className="text-gray-500 block">Tipo Seguro</span><span className="font-medium">{showDetail.tipoSeguro || '-'}</span></div>
+                   <div><span className="text-gray-500 block">Grupo sanguíneo</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.grupoSanguineo)}</span></div>
+                   <div><span className="text-gray-500 block">Tipo de seguro</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoSeguro)}</span></div>
                   <div><span className="text-gray-500 block">Convenio</span><span className="font-medium">{showDetail.nombreConvenio || '-'}</span></div>
                   <div><span className="text-gray-500 block">Alergias</span><span className="font-medium">{showDetail.alergias || '-'}</span></div>
-                  <div className="md:col-span-2"><span className="text-gray-500 block">Enfermedades Preexistentes</span><span className="font-medium">{showDetail.enfermedadesPreexistentes || '-'}</span></div>
+                   <div className="md:col-span-2"><span className="text-gray-500 block">Enfermedades preexistentes</span><span className="font-medium">{showDetail.enfermedadesPreexistentes || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-primary-600" /> Contacto de Emergencia</h3>
+                 <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-primary-600" /> Contacto de emergencia</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                   <div><span className="text-gray-500 block">Nombre</span><span className="font-medium">{showDetail.emergenciaNombre || '-'}</span></div>
                   <div><span className="text-gray-500 block">Teléfono</span><span className="font-medium">{showDetail.emergenciaTelefono || '-'}</span></div>
@@ -633,7 +628,7 @@ export default function PacientesPage() {
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><CheckCircle size={16} className="text-primary-600" /> Estado de Cuenta</h3>
+                 <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><CheckCircle size={16} className="text-primary-600" /> Estado de la cuenta</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                   <div>
                     <span className="text-gray-500 block">Estado</span>
@@ -644,8 +639,8 @@ export default function PacientesPage() {
                   {showDetail.bloqueado && (
                     <>
                       <div><span className="text-gray-500 block">Motivo</span><span className="font-medium">{showDetail.motivoBloqueo || '-'}</span></div>
-                      <div><span className="text-gray-500 block">Fecha Bloqueo</span><span className="font-medium">{showDetail.fechaBloqueo ? formatDate(showDetail.fechaBloqueo) : '-'}</span></div>
-                      {showDetail.fechaDesbloqueo && <div><span className="text-gray-500 block">Fecha Desbloqueo</span><span className="font-medium">{formatDate(showDetail.fechaDesbloqueo)}</span></div>}
+                       <div><span className="text-gray-500 block">Fecha de bloqueo</span><span className="font-medium">{showDetail.fechaBloqueo ? formatDate(showDetail.fechaBloqueo) : '-'}</span></div>
+                       {showDetail.fechaDesbloqueo && <div><span className="text-gray-500 block">Fecha de desbloqueo</span><span className="font-medium">{formatDate(showDetail.fechaDesbloqueo)}</span></div>}
                     </>
                   )}
                 </div>
@@ -689,7 +684,7 @@ export default function PacientesPage() {
                             <td className="py-2 pr-4">{c.especialidad || '-'}</td>
                             <td className="py-2 pr-4">
                               <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                                {formatLabel(c.estado)}
+                                 {etiquetaEstadoCita(c.estado)}
                               </span>
                             </td>
                             <td className="py-2">{c.especialista ? `${c.especialista.nombres} ${c.especialista.apellidos}` : '-'}</td>
@@ -712,7 +707,7 @@ export default function PacientesPage() {
       {bloqueoTarget && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setBloqueoTarget(null)}>
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold">Bloquear Paciente</h2>
+             <h2 className="text-lg font-bold">Bloquear paciente</h2>
             <p className="text-sm text-neutral-500">{bloqueoTarget.nombres} {bloqueoTarget.apellidos} · {bloqueoTarget.numeroIdentificacion}</p>
             <div className="space-y-3">
               <div>
@@ -725,7 +720,7 @@ export default function PacientesPage() {
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Especialidad (opcional)</label>
                 <TextoInput type="text" value={bloqueoEspecialidad} onChange={(e) => setBloqueoEspecialidad(e.target.value)}
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
-                  placeholder="Ej: NEUROLOGIA" />
+                   placeholder="Ej.: Neurología" />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">

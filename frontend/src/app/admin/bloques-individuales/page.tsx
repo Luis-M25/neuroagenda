@@ -4,7 +4,7 @@ import { coincidePersona } from '@/lib/busqueda-persona';
 import { useEffect, useState, useMemo } from 'react';
 import { especialistasApi, citasApi, ApiError } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils';
+import { cantidadConUnidad, cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -364,7 +364,7 @@ export default function BloquesIndividualesPage() {
               <AlertTriangle size={24} className="text-amber-500 shrink-0" />
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Citas pendientes</h3>
-                <p className="text-sm text-amber-700">El especialista tiene {suspendCitasPendientes.length} cita(s) pendientes en el rango de fechas.</p>
+                 <p className="text-sm text-amber-700">El especialista tiene {cantidadConUnidad(suspendCitasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo seleccionado.</p>
               </div>
             </div>
             <div className="p-6 space-y-3">

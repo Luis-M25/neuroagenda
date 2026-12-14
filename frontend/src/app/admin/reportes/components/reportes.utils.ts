@@ -12,7 +12,8 @@ export function formatFechaEc(value?: string | null): string {
 }
 
 export function estadoLabel(value: string): string {
-  return value.replace(/_/g, ' ');
+  const texto = value.replace(/_/g, ' ').toLocaleLowerCase('es-EC');
+  return texto.charAt(0).toLocaleUpperCase('es-EC') + texto.slice(1);
 }
 
 export function estadoVariant(

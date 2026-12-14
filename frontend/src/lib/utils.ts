@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import type { EstadoCita } from '@/types/cita';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -87,15 +88,46 @@ export const DIAS_SEMANA = [
   'Jueves', 'Viernes', 'Sábado',
 ];
 
-export const ESTADOS_CITA = [
-  { value: 'PENDIENTE', label: 'Pendiente' },
-  { value: 'CONFIRMADA', label: 'Confirmada' },
-  { value: 'EN_ESPERA', label: 'En espera' },
-  { value: 'EN_ATENCION', label: 'En atención' },
-  { value: 'ATENDIDA', label: 'Atendida' },
-  { value: 'NO_ASISTIO', label: 'No asistió' },
-  { value: 'CANCELADA', label: 'Cancelada' },
-];
+export const ETIQUETAS_ESTADO_CITA: Record<EstadoCita, string> = {
+  PENDIENTE: 'Pendiente',
+  CONFIRMADA: 'Confirmada',
+  EN_ESPERA: 'En espera',
+  EN_ATENCION: 'En atención',
+  ATENDIDA: 'Atendida',
+  NO_ASISTIO: 'No asistió',
+  CANCELADA: 'Cancelada',
+  REAGENDADA: 'Reagendada',
+  RESERVADO: 'Reservado',
+};
+
+export const ESTADOS_CITA: { value: EstadoCita; label: string }[] = ([
+  'PENDIENTE', 'CONFIRMADA', 'EN_ESPERA', 'EN_ATENCION', 'ATENDIDA', 'NO_ASISTIO', 'CANCELADA',
+] as const).map((value) => ({ value, label: ETIQUETAS_ESTADO_CITA[value] }));
+
+export function etiquetaEstadoCita(estado?: string): string {
+  return estado && Object.hasOwn(ETIQUETAS_ESTADO_CITA, estado)
+    ? ETIQUETAS_ESTADO_CITA[estado as EstadoCita]
+    : 'Estado sin identificar';
+}
+
+export function cantidadConUnidad(cantidad: number, singular: string, plural: string): string {
+  return `${cantidad} ${cantidad === 1 ? singular : plural}`;
+}
+
+const ETIQUETAS_DATOS_PACIENTE = new Map([
+  ['CEDULA', 'Cédula'], ['PASAPORTE', 'Pasaporte'],
+  ['MASCULINO', 'Masculino'], ['FEMENINO', 'Femenino'], ['OTRO', 'Otro'],
+  ['SOLTERO', 'Soltero'], ['CASADO', 'Casado'], ['DIVORCIADO', 'Divorciado'], ['VIUDO', 'Viudo'], ['UNION_LIBRE', 'Unión libre'],
+  ['PARTICULAR', 'Particular'], ['PUBLICO', 'Público'], ['CONVENIO', 'Convenio'],
+  ['O_POSITIVO', 'O positivo'], ['O_NEGATIVO', 'O negativo'],
+  ['A_POSITIVO', 'A positivo'], ['A_NEGATIVO', 'A negativo'],
+  ['B_POSITIVO', 'B positivo'], ['B_NEGATIVO', 'B negativo'],
+  ['AB_POSITIVO', 'AB positivo'], ['AB_NEGATIVO', 'AB negativo'],
+]);
+
+export function etiquetaDatoPaciente(valor?: string | null): string {
+  return valor ? ETIQUETAS_DATOS_PACIENTE.get(valor) ?? valor : '—';
+}
 
 /**
  * Retorna la fecha de hoy en formato YYYY-MM-DD

@@ -17,26 +17,26 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 
 const ALL_PERMISOS = [
-  { key: 'verEspecialistas', label: 'Ver Especialistas' },
-  { key: 'crearEspecialista', label: 'Crear Especialista' },
-  { key: 'editarEspecialista', label: 'Editar Especialista' },
-  { key: 'deshabilitarEspecialista', label: 'Deshabilitar Especialista' },
-  { key: 'bloquearEspecialistaGrupal', label: 'Bloqueo Grupal Especialistas' },
-  { key: 'verPacientes', label: 'Ver Pacientes' },
-  { key: 'crearPaciente', label: 'Crear Paciente' },
-  { key: 'editarPaciente', label: 'Editar Paciente' },
-  { key: 'verInasistenciasPaciente', label: 'Ver Inasistencias' },
-  { key: 'bloquearPaciente', label: 'Bloquear Paciente' },
-  { key: 'verTodasCitas', label: 'Ver Todas las Citas' },
-  { key: 'crearCita', label: 'Crear Cita' },
-  { key: 'editarCita', label: 'Editar Cita' },
-  { key: 'cancelarCita', label: 'Cancelar Cita' },
-  { key: 'reagendarCita', label: 'Reagendar Cita' },
-  { key: 'marcarNoAsistio', label: 'Marcar No Asistió' },
-  { key: 'verCalendario', label: 'Ver Calendario' },
-  { key: 'verReportes', label: 'Ver Reportes' },
-  { key: 'gestionarAdmins', label: 'Gestionar Administradores' },
-  { key: 'gestionarPermisos', label: 'Gestionar Permisos' },
+  { key: 'verEspecialistas', label: 'Ver especialistas' },
+  { key: 'crearEspecialista', label: 'Crear especialistas' },
+  { key: 'editarEspecialista', label: 'Editar especialistas' },
+  { key: 'deshabilitarEspecialista', label: 'Deshabilitar especialistas' },
+  { key: 'bloquearEspecialistaGrupal', label: 'Bloquear horarios de varios especialistas' },
+  { key: 'verPacientes', label: 'Ver pacientes' },
+  { key: 'crearPaciente', label: 'Registrar pacientes' },
+  { key: 'editarPaciente', label: 'Editar pacientes' },
+  { key: 'verInasistenciasPaciente', label: 'Ver inasistencias' },
+  { key: 'bloquearPaciente', label: 'Bloquear pacientes' },
+  { key: 'verTodasCitas', label: 'Ver todas las citas' },
+  { key: 'crearCita', label: 'Crear citas' },
+  { key: 'editarCita', label: 'Editar citas' },
+  { key: 'cancelarCita', label: 'Cancelar citas' },
+  { key: 'reagendarCita', label: 'Reagendar citas' },
+  { key: 'marcarNoAsistio', label: 'Registrar inasistencias' },
+  { key: 'verCalendario', label: 'Ver calendario' },
+  { key: 'verReportes', label: 'Ver reportes' },
+  { key: 'gestionarAdmins', label: 'Gestionar administradores' },
+  { key: 'gestionarPermisos', label: 'Gestionar permisos' },
   { key: 'verHistoriaClinica', label: 'Ver HCE' },
 ];
 
@@ -284,7 +284,7 @@ export default function AdminsPage() {
   };
 
   const handleDeletePortero = async (p: any) => {
-    if (!window.confirm(`¿Eliminar portero ${p.email}?`)) return;
+    if (!window.confirm(`¿Eliminar la cuenta de portería «${p.email}»?`)) return;
     try {
       await adminsApi.removePortero(p.id);
       toast.success('Portero eliminado');
@@ -343,7 +343,7 @@ export default function AdminsPage() {
   };
 
   const handleDeleteAuditor = async (a: any) => {
-    if (!window.confirm(`¿Eliminar auditor ${a.email}?`)) return;
+    if (!window.confirm(`¿Eliminar la cuenta de auditoría «${a.email}»?`)) return;
     try {
       await adminsApi.removeAuditor(a.id);
       toast.success('Auditor eliminado');
@@ -402,7 +402,7 @@ export default function AdminsPage() {
   };
 
   const handleDeleteEnfermero = async (e: any) => {
-    if (!window.confirm(`¿Eliminar enfermero ${e.email}?`)) return;
+    if (!window.confirm(`¿Eliminar la cuenta de enfermería «${e.email}»?`)) return;
     try {
       await adminsApi.removeEnfermero(e.id);
       toast.success('Enfermero eliminado');
@@ -422,13 +422,13 @@ export default function AdminsPage() {
     <div className="space-y-6">
       <PageHeader title="Administradores" description="Gestión de administradores, enfermeros, auditores y porteros del sistema" actions={
         activeTab === 'admins' ? (
-          <Button onClick={openCreate} icon={<Plus size={18} />}>Nuevo Admin</Button>
+          <Button onClick={openCreate} icon={<Plus size={18} />}>Nuevo administrador</Button>
         ) : activeTab === 'auditores' ? (
-          <Button onClick={() => setShowAuditorForm(true)} icon={<Plus size={18} />}>Nuevo Auditor</Button>
+          <Button onClick={() => setShowAuditorForm(true)} icon={<Plus size={18} />}>Nuevo auditor</Button>
         ) : activeTab === 'enfermeros' ? (
-          <Button onClick={() => setShowEnfermeroForm(true)} icon={<Plus size={18} />}>Nuevo Enfermero</Button>
+          <Button onClick={() => setShowEnfermeroForm(true)} icon={<Plus size={18} />}>Nuevo enfermero</Button>
         ) : (
-          <Button onClick={() => setShowPorteroForm(true)} icon={<Plus size={18} />}>Nuevo Portero</Button>
+          <Button onClick={() => setShowPorteroForm(true)} icon={<Plus size={18} />}>Nuevo portero</Button>
         )
       } />
 
@@ -456,7 +456,7 @@ export default function AdminsPage() {
             <thead>
               <tr className="text-left text-gray-500 border-b bg-gray-50">
                 <th className="p-4 font-medium">Nombre</th>
-                <th className="p-4 font-medium">Email</th>
+                <th className="p-4 font-medium">Correo electrónico</th>
                 <th className="p-4 font-medium">Rol</th>
                 <th className="p-4 font-medium">Teléfono</th>
                 <th className="p-4 font-medium">Acciones</th>
@@ -504,7 +504,7 @@ export default function AdminsPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">{editingId ? 'Editar Administrador' : 'Nuevo Administrador'}</h2>
+              <h2 className="text-lg font-bold">{editingId ? 'Editar administrador' : 'Nuevo administrador'}</h2>
               <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
             </div>
 
@@ -577,7 +577,7 @@ export default function AdminsPage() {
                   <>
                     <div>
                       <label className={cn('block text-sm font-medium mb-1', touched.email && fieldErrors.email ? 'text-red-700' : 'text-gray-700')}>
-                        Email (Usuario) <span className="text-red-500">*</span>
+                        Correo de acceso <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <TextoInput type="email" name="email" value={form.email} onChange={handleChange} onBlur={() => handleBlur('email', form.email)}
@@ -652,7 +652,7 @@ export default function AdminsPage() {
                 <thead>
                   <tr className="text-left text-gray-500 border-b bg-gray-50">
                     <th className="p-4 font-medium">Nombre</th>
-                    <th className="p-4 font-medium">Email</th>
+                    <th className="p-4 font-medium">Correo electrónico</th>
                     <th className="p-4 font-medium">Identificación</th>
                     <th className="p-4 font-medium">Rol</th>
                     <th className="p-4 font-medium">Acciones</th>
@@ -688,7 +688,7 @@ export default function AdminsPage() {
             <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
               <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
                 <div className="flex items-center justify-between p-6 border-b">
-                  <h2 className="text-lg font-bold">Nuevo Auditor</h2>
+                  <h2 className="text-lg font-bold">Nuevo auditor</h2>
                   <button onClick={() => setShowAuditorForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
                 </div>
                 <div className="p-6 space-y-4">
@@ -705,7 +705,7 @@ export default function AdminsPage() {
                     <TextoInput value={auditorForm.numeroIdentificacion} onChange={(e) => setAuditorForm({ ...auditorForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
                     <TextoInput type="email" value={auditorForm.email} onChange={(e) => setAuditorForm({ ...auditorForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
@@ -730,7 +730,7 @@ export default function AdminsPage() {
                 <thead>
                   <tr className="text-left text-gray-500 border-b bg-gray-50">
                     <th className="p-4 font-medium">Nombre</th>
-                    <th className="p-4 font-medium">Email</th>
+                    <th className="p-4 font-medium">Correo electrónico</th>
                     <th className="p-4 font-medium">Identificación</th>
                     <th className="p-4 font-medium">Rol</th>
                     <th className="p-4 font-medium">Acciones</th>
@@ -766,7 +766,7 @@ export default function AdminsPage() {
             <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
               <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
                 <div className="flex items-center justify-between p-6 border-b">
-                  <h2 className="text-lg font-bold">Nuevo Enfermero</h2>
+                  <h2 className="text-lg font-bold">Nuevo enfermero</h2>
                   <button onClick={() => setShowEnfermeroForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
                 </div>
                 <div className="p-6 space-y-4">
@@ -783,7 +783,7 @@ export default function AdminsPage() {
                     <TextoInput value={enfermeroForm.numeroIdentificacion} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
                     <TextoInput type="email" value={enfermeroForm.email} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
@@ -808,7 +808,7 @@ export default function AdminsPage() {
                 <thead>
                   <tr className="text-left text-gray-500 border-b bg-gray-50">
                     <th className="p-4 font-medium">Nombre</th>
-                    <th className="p-4 font-medium">Email</th>
+                    <th className="p-4 font-medium">Correo electrónico</th>
                     <th className="p-4 font-medium">Identificación</th>
                     <th className="p-4 font-medium">Rol</th>
                     <th className="p-4 font-medium">Acciones</th>
@@ -844,7 +844,7 @@ export default function AdminsPage() {
             <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
               <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
                 <div className="flex items-center justify-between p-6 border-b">
-                  <h2 className="text-lg font-bold">Nuevo Portero</h2>
+                  <h2 className="text-lg font-bold">Nuevo portero</h2>
                   <button onClick={() => setShowPorteroForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
                 </div>
                 <div className="p-6 space-y-4">
@@ -861,7 +861,7 @@ export default function AdminsPage() {
                     <TextoInput value={porteroForm.numeroIdentificacion} onChange={(e) => setPorteroForm({ ...porteroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
                     <TextoInput type="email" value={porteroForm.email} onChange={(e) => setPorteroForm({ ...porteroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>

@@ -1,5 +1,7 @@
 ﻿'use client';
 
+import { etiquetaOpcionFuncional } from '../modulos-funcionales.helpers';
+
 /**
  * Chips - componente compartido para seleccion multiple de etiquetas.
  * Usado en OcupacionEscolaridadForm, ActividadFuncionalForm y sus variantes nino.
@@ -35,7 +37,7 @@ export function Chips({
                 : 'bg-white text-gray-600 border-gray-200 hover:border-primary-400'
             }`}
           >
-            {op}
+            {etiquetaOpcionFuncional(op)}
           </button>
         );
       })}

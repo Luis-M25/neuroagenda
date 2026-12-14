@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ROUTES } from '@/lib/routes';
-import { getEstadoCitaColor, cn, todayStr, formatDate, formatDateEs } from '@/lib/utils';
+import { getEstadoCitaColor, etiquetaEstadoCita, cn, todayStr, formatDate, formatDateEs } from '@/lib/utils';
 import { useEspecialistaDashboard } from '@/hooks/useEspecialistaDashboard';
 import Link from 'next/link';
 import {
@@ -239,7 +239,7 @@ function CitasSection({
                 </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${getEstadoCitaColor(cita.estado)}`}>
-                    {cita.estado}
+                     {etiquetaEstadoCita(cita.estado)}
                   </span>
                 </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5 text-neutral-500">{cita.motivo || '-'}</td>

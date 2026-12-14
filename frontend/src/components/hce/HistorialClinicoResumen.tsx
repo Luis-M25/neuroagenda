@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { hceApi } from '@/lib/api-client';
 import type { CertificadoMedico, DerivacionHCE, HistorialClinico, HistorialDiagnostico, RecetaMedica } from '@/lib/api/hce.api';
+import { cantidadConUnidad } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
   Activity, Calendar, Download, FileText, HeartPulse, Pill,
@@ -215,7 +216,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                 </span>
                 <span className="text-xs text-gray-600">{fmtFecha(c.createdAt)}</span>
                 {c.tipo === 'REPOSO' && (
-                  <span className="text-xs text-gray-500">{c.diasReposo || '—'} día(s) · {fmtFecha(c.fechaInicio)} al {fmtFecha(c.fechaFin)}</span>
+                   <span className="text-xs text-gray-500">{c.diasReposo == null ? 'Duración no registrada' : cantidadConUnidad(c.diasReposo, 'día', 'días')} · Del {fmtFecha(c.fechaInicio)} al {fmtFecha(c.fechaFin)}</span>
                 )}
                 {c.especialista && <span className="text-xs text-gray-500">{c.especialista.nombres} {c.especialista.apellidos}</span>}
                 {c.archivoPdfUrl && (

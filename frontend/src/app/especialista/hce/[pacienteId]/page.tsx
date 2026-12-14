@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { hceApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
-import { cn } from '@/lib/utils';
+import { cantidadConUnidad, cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Calendar, Clock, Activity, FileText,
@@ -23,7 +23,7 @@ function calcEdad(fecha: string) {
   let edad = hoy.getFullYear() - nac.getFullYear();
   const m = hoy.getMonth() - nac.getMonth();
   if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  return `${edad} años`;
+  return cantidadConUnidad(edad, 'año', 'años');
 }
 
 function formatDate(d: string) {
@@ -248,7 +248,7 @@ export default function EspecialistaHcePacientePage() {
                     {c.especialista?.especialidad === 'Optometría' && (
                       <div>
                         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-1.5 mb-2">
-                          <Eye size={14} className="text-primary-600" />Historia Clínica Optometría
+                          <Eye size={14} className="text-primary-600" />Historia clínica de optometría
                         </h3>
                         {c.optometriaInforme ? (
                           <div className="bg-white border rounded-lg p-3">
