@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import type { Cita, EventoCalendario, UpdateEstadoPayload } from '@/types/api';
+import type { EstadoConfirmacion } from '@/types/cita';
 
 export interface PaginaCitas {
   data: Cita[];
@@ -16,8 +17,7 @@ type CrearCitaPayload = Partial<Cita> & {
   atendidoPorCedula?: string;
 };
 
-type ResultadoConfirmacion = 'ACEPTADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
-type CitaCreada = Cita & { confirmaciones?: { whatsapp?: ResultadoConfirmacion; email?: ResultadoConfirmacion } };
+type CitaCreada = Cita & { confirmaciones?: { whatsapp?: EstadoConfirmacion; email?: EstadoConfirmacion } };
 
 export const citasApi = {
   getAll: (params?: Record<string, string>) => {

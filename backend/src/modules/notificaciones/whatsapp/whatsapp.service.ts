@@ -17,7 +17,7 @@ export class WhatsappService {
     this.retryIntervalMs = this.configService.notifications.whatsapp.retryIntervalMs;
   }
 
-  async sendTemplate(to: string, templateName: string, params: Record<string, string>, reintentos = this.maxRetries) {
+  async sendTemplate(to: string, templateName: string, params: Record<string, string>, reintentos = this.maxRetries, referencia?: string) {
     if (!process.env.WHATSAPP_ACCESS_TOKEN) {
       this.logger.log(`[WHATSAPP SIMULADO] template: ${templateName}`);
       return { simulated: true };
@@ -25,6 +25,7 @@ export class WhatsappService {
 
     const body = {
       messaging_product: 'whatsapp',
+      ...(referencia ? { biz_opaque_callback_data: referencia } : {}),
       to: to.replace(/^\+/, ''),
       type: 'template',
       template: {
@@ -70,7 +71,7 @@ export class WhatsappService {
     fecha: string;
     hora: string;
     lugar: string;
-  }) {
+  }, referencia?: string) {
     return this.sendTemplate(pacienteTelefono, 'cita_confirmacion', {
       paciente: data.paciente,
       especialista: data.especialista,
@@ -78,7 +79,7 @@ export class WhatsappService {
       fecha: data.fecha,
       hora: data.hora,
       lugar: data.lugar,
-    }, 0);
+    }, 0, referencia);
   }
 
   async notificarInasistencia(adminTelefono: string, data: {

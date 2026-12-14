@@ -18,7 +18,7 @@ describe('CitaRecurrenceService', () => {
   });
 
   it('no genera ocurrencias después de la fecha final', async () => {
-    const create = jest.fn();
+    const create = jest.fn().mockResolvedValue({ id: 'recurrente' });
     await service.generarCitasRecurrentes(
       { fecha: parseEcDate('2026-11-30'), horaInicio: '09:00', horaFin: '10:00' } as any,
       { recurrenciaFechaFin: '2026-12-07' } as any, [1], { cita: { create } } as any,

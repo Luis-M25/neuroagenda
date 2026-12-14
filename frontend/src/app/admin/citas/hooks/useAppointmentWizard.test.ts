@@ -50,4 +50,15 @@ describe('Confirmación del protocolo en el asistente', () => {
     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('Se guardaron'));
     expect(cerrar).toHaveBeenCalledTimes(1);
   });
+
+  it('muestra una confirmación en cola sin marcarla como enviada', async () => {
+    const { result } = renderHook(useAppointmentWizard);
+    crearProtocolo.mockResolvedValue([
+      { id: 'cita-de-prueba', confirmaciones: { whatsapp: 'PENDIENTE' } },
+    ] as Awaited<ReturnType<typeof citasApi.crearProtocolo>>);
+    act(() => result.current.setWizard({ ...wizardBase, notificarWhatsapp: true }));
+    await act(() => result.current.handleSaveAll(jest.fn()));
+    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('en cola'));
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
 });

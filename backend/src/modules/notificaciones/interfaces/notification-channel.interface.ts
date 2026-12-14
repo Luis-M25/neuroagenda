@@ -9,13 +9,17 @@ export interface INotificacionParams {
 
 export interface INotificationChannel {
   readonly name: string;
-  enviarConfirmacionCita(contact: string, data: CitaConfirmacionData): Promise<ResultadoConfirmacion>;
+  enviarConfirmacionCita(contact: string, data: CitaConfirmacionData, referencia?: string): Promise<RespuestaConfirmacion>;
   notificarInasistencia(contact: string, data: InasistenciaData): Promise<unknown>;
   enviarRecordatorio(contact: string, data: RecordatorioData): Promise<unknown>;
   enviar(params: INotificacionParams): Promise<void>;
 }
 
 export type ResultadoConfirmacion = 'ACEPTADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
+export interface RespuestaConfirmacion {
+  estado: ResultadoConfirmacion;
+  proveedorId?: string;
+}
 
 export interface CitaConfirmacionData {
   paciente: string;

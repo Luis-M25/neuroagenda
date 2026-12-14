@@ -116,6 +116,7 @@ export class CitasService {
         ...citaOperativa, notaAdmin: true, notaEspecialista: actor.rol !== 'ADMISION', motivo: true,
         tipo: true, protocoloId: true, esRecurrente: true, recurrenciaDiaSemana: true,
         recurrenciaCantidad: true, recurrenciaDiasSemana: true, recurrenciaFechaFin: true,
+        enviosConfirmacion: { select: { canal: true, estado: true, entregadaEn: true }, orderBy: { canal: 'asc' } },
         canceladaPor: true, motivoCancelacion: true, fechaCancelacion: true, slotLiberado: true,
         notasModificacion: true, fechaModificacion: true, atendidaPorId: true, createdAt: true,
         paciente: { select: { ...citaOperativa.paciente.select, fechaNacimiento: true, telefono: true } },

@@ -9,8 +9,8 @@ import { HorariosService } from '../../horarios/horarios.service';
 import { CitaCreateService } from '../../citas/services/application/cita-create.service';
 import { CitaDomainService } from '../../citas/services/domain/cita-domain.service';
 import { CitaSlotsService } from '../../citas/services/domain/cita-slots.service';
-import { NotificationDispatcher } from '../../notificaciones/dispatcher/notification-dispatcher.service';
 import type { AuditoriaService } from '../../auditoria/auditoria.service';
+import { verificarEnviosProtocolo } from './verificar-envios-protocolo';
 
 export async function verificarAgenda(prisma: PrismaService, pacienteId: string, esp: { id: string; usuarioId: string }, especialidad: string) {
   const conflicts = new CitaConflictsService(prisma);
@@ -66,11 +66,9 @@ export async function verificarAgenda(prisma: PrismaService, pacienteId: string,
 export async function verificarProtocoloAtomico(prisma: PrismaService, pacienteId: string, esp: { id: string; usuarioId: string }, especialidad: string) {
   const conflictos = new CitaConflictsService(prisma);
   const auditoria = { registrar: jest.fn() };
-  const avisos = new NotificationDispatcher();
-  const confirmar = jest.spyOn(avisos, 'dispatchConfirmacion');
   const servicio = new CitaCreateService(
     prisma, auditoria as unknown as AuditoriaService,
-    new CitaDomainService(conflictos, new CitaSlotsService(prisma), new CitaRecurrenceService(conflictos)), avisos,
+    new CitaDomainService(conflictos, new CitaSlotsService(prisma), new CitaRecurrenceService(conflictos)),
   );
   const fechas = ['2099-11-10', '2099-11-11', '2099-11-12'];
   const base = {
@@ -85,16 +83,19 @@ export async function verificarProtocoloAtomico(prisma: PrismaService, pacienteI
   });
   try {
     await prisma.cita.create({ data: { ...base, fecha: parseEcDate(fechas[1]) } });
-    const solicitud = fechas.map((fecha) => ({ ...base, fecha, tipo: 'EVALUACION', notificarWhatsapp: true }));
+    const solicitud = fechas.map((fecha) => ({
+      ...base, fecha, tipo: 'EVALUACION', notificarWhatsapp: true, correoConfirmacion: 'paciente@example.test',
+    }));
     await expect(servicio.crearProtocolo(solicitud, esp.usuarioId)).rejects.toThrow(ConflictException);
     expect(await prisma.cita.count({ where: { pacienteId, protocoloId: { not: null } } })).toBe(0);
     expect(auditoria.registrar).not.toHaveBeenCalled();
-    expect(confirmar).not.toHaveBeenCalled();
+    expect(await prisma.confirmacionCita.count({ where: { cita: { pacienteId } } })).toBe(0);
 
     const creadas = await servicio.crearProtocolo([solicitud[0], solicitud[2]], esp.usuarioId);
     expect(creadas).toHaveLength(2);
     expect(creadas[0].protocoloId).toBeTruthy();
     expect(creadas[1].protocoloId).toBe(creadas[0].protocoloId);
+    await verificarEnviosProtocolo(prisma, creadas.map(({ id }) => id));
   } finally {
     await prisma.horarioEspecialista.deleteMany({ where: { id: { in: horarios.map(({ id }) => id) } } });
   }

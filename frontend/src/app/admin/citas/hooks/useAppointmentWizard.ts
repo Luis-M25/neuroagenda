@@ -137,13 +137,16 @@ export function useAppointmentWizard() {
         );
 
         const creadas = await citasApi.crearProtocolo(payloads);
-        const incompletas = creadas.filter(({ confirmaciones }) =>
-          (wizard.notificarWhatsapp && confirmaciones?.whatsapp !== 'ACEPTADA') ||
-          (correo && confirmaciones?.email !== 'ACEPTADA'),
-        ).length;
+        const estados = creadas.flatMap(({ confirmaciones }) => [
+          ...(wizard.notificarWhatsapp ? [confirmaciones?.whatsapp] : []),
+          ...(correo ? [confirmaciones?.email] : []),
+        ]);
+        const fallos = estados.filter((estado) => !estado || ['NO_ENVIADA', 'SIN_CONTACTO', 'SIMULADA'].includes(estado)).length;
+        const pendientes = estados.filter((estado) => estado === 'PENDIENTE' || estado === 'ENVIANDO').length;
         const mensaje = `Se guardaron ${creadas.length} cita(s)`;
-        if (incompletas) toast.warning(`${mensaje}. No se enviaron todas las confirmaciones de ${incompletas} cita(s).`);
-        else toast.success(mensaje);
+        const enCola = pendientes ? ` ${pendientes} confirmación(es) en cola.` : '';
+        if (fallos) toast.warning(`${mensaje}. ${fallos} confirmación(es) sin enviar.${enCola}`);
+        else toast.success(`${mensaje}.${enCola}`);
         onSuccess();
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'No se pudo guardar el protocolo');

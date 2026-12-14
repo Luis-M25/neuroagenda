@@ -442,6 +442,7 @@ model Cita {
 
   consultaHCE ConsultaHCE?
   derivacionDestinos DerivacionDestino[]
+  enviosConfirmacion ConfirmacionCita[]
 
   atendidaPorId String?
   atendidaPor   Pasante? @relation(fields: [atendidaPorId], references: [id])
@@ -455,6 +456,39 @@ model Cita {
   @@index([especialistaId])
   @@index([estado])
   @@index([especialistaId, fecha])
+}
+
+enum CanalConfirmacionCita {
+  WHATSAPP
+  EMAIL
+}
+
+enum EstadoConfirmacionCita {
+  PENDIENTE
+  ENVIANDO
+  ACEPTADA
+  ENTREGADA
+  SIMULADA
+  NO_ENVIADA
+  SIN_CONTACTO
+}
+
+model ConfirmacionCita {
+  id             String                 @id @default(cuid())
+  citaId         String
+  cita           Cita                   @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  canal          CanalConfirmacionCita
+  estado         EstadoConfirmacionCita @default(PENDIENTE)
+  correoTemporal String?
+  proveedorId    String?                @unique
+  intentos       Int                    @default(0)
+  proximoIntento DateTime               @default(now())
+  entregadaEn    DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([citaId, canal])
+  @@index([estado, proximoIntento])
 }
 
 model BloqueoGrupal {

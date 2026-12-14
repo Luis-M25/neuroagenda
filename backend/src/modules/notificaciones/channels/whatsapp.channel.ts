@@ -6,7 +6,7 @@ import {
   CitaConfirmacionData,
   InasistenciaData,
   RecordatorioData,
-  ResultadoConfirmacion,
+  RespuestaConfirmacion,
 } from '../interfaces/notification-channel.interface';
 
 @Injectable()
@@ -16,11 +16,12 @@ export class WhatsAppChannel implements INotificationChannel {
 
   constructor(private whatsappService: WhatsappService) {}
 
-  async enviarConfirmacionCita(contact: string, data: CitaConfirmacionData): Promise<ResultadoConfirmacion> {
+  async enviarConfirmacionCita(contact: string, data: CitaConfirmacionData, referencia?: string): Promise<RespuestaConfirmacion> {
     const resultado: { simulated?: boolean; messages?: { id?: string }[] } =
-      await this.whatsappService.enviarConfirmacionCita(contact, data);
-    if (resultado?.simulated) return 'SIMULADA';
-    return resultado?.messages?.some(({ id }) => Boolean(id)) ? 'ACEPTADA' : 'NO_ENVIADA';
+      await this.whatsappService.enviarConfirmacionCita(contact, data, referencia);
+    if (resultado?.simulated) return { estado: 'SIMULADA' };
+    const proveedorId = resultado?.messages?.find(({ id }) => typeof id === 'string' && id)?.id;
+    return proveedorId ? { estado: 'ACEPTADA', proveedorId } : { estado: 'NO_ENVIADA' };
   }
 
   async notificarInasistencia(contact: string, data: InasistenciaData) {

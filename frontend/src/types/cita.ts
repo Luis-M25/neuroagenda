@@ -34,6 +34,14 @@ export interface CitaDerivada extends CitaResumen {
   paciente: { id: string; nombres: string; apellidos: string };
 }
 
+export type EstadoConfirmacion = 'PENDIENTE' | 'ENVIANDO' | 'ACEPTADA' | 'ENTREGADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
+
+export interface EnvioConfirmacion {
+  canal: 'WHATSAPP' | 'EMAIL';
+  estado: EstadoConfirmacion;
+  entregadaEn: string | null;
+}
+
 export interface Cita {
   id: string;
   pacienteId: string;
@@ -59,6 +67,7 @@ export interface Cita {
   citaOriginal?: CitaResumen;
   citaReagendada?: CitaResumen;
   citasDerivadas?: CitaDerivada[];
+  enviosConfirmacion?: EnvioConfirmacion[];
   createdAt: string;
   updatedAt: string;
 }

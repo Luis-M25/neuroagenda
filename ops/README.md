@@ -25,3 +25,11 @@ La copia clínica incluye PostgreSQL, el **contenido** del destino de `shared/up
 2. Restaura el volcado con `pg_restore --exit-on-error` en una **base nueva y vacía**. Extrae los archivos en directorios del entorno de recuperación y apunta el backend a ellos.
 3. Comprueba que el especialista puede abrir la consulta y descargar el PDF firmado y el examen. Compara ambos SHA-256 con el manifiesto, y comprueba que otro especialista no puede descargarlos. Las rutas históricas pueden ser absolutas; preserva el contenido de las versiones antiguas referenciadas por la base.
 4. Registra cuánto tardó la restauración y la antigüedad del respaldo verificado. Un resultado `success` del temporizador valida la ejecución, pero por sí solo no confirma los archivos incluidos ni que puedan restaurarse.
+
+Los documentos históricos sin una copia de los datos firmados requieren el PDF original. Una regeneración a partir de una copia firmada recupera el contenido; para conservar los bytes originales se restaura el archivo del respaldo.
+
+## Confirmaciones de citas
+
+La migración `20261213000000_confirmaciones_cita` crea la tabla de envíos. Cada confirmación se guarda con su cita y se procesa en segundo plano. Los reintentos son limitados y el correo de un solo uso se borra de la cola al terminar el envío; no se añade como contacto del paciente. Para WhatsApp, configura el webhook de Meta y su secreto de firma. «Aceptada por el proveedor» indica envío aceptado; «Entregada» requiere el aviso firmado de Meta. SMTP informa aceptación, no llegada al buzón.
+
+Una respuesta perdida del proveedor puede dar lugar a un reintento después de que este haya aceptado el mensaje. La aplicación concilia los estados de WhatsApp con la referencia del envío y no reenvía cuando ya conoce la aceptación o la entrega.

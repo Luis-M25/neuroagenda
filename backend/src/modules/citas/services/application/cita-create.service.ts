@@ -1,37 +1,33 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../common/prisma.service';
 import { AuditoriaService } from '../../../auditoria/auditoria.service';
-import { NotificationDispatcher } from '../../../notificaciones/dispatcher/notification-dispatcher.service';
+import { encolarConfirmaciones } from '../../../notificaciones/confirmaciones/encolar-confirmaciones';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
-import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
+import { normalizeTime } from '../../../../common/utils/time.utils';
 import { exigirDuracionCita, validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { fechaHoyEc, fechaIsoValida, parseEcDate } from '../../../../common/utils/date-ec.utils';
-import { telefonoWhatsapp } from '../../../../common/utils/telefono.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 
-type CitaCreada = Prisma.CitaGetPayload<{ include: { paciente: true; especialista: true } }>;
+type CitaCreada = Prisma.CitaGetPayload<{ include: { paciente: true; especialista: true } }>
+  & { confirmaciones?: Awaited<ReturnType<typeof encolarConfirmaciones>> };
 
 @Injectable()
 export class CitaCreateService {
-  private readonly logger = new Logger(CitaCreateService.name);
-
   constructor(
     private prisma: PrismaService,
     private auditoriaService: AuditoriaService,
     private domain: CitaDomainService,
-    private notificaciones: NotificationDispatcher,
   ) {}
 
   async create(dto: CreateCitaDto, creadoPorId: string) {
-    const cita = await transaccionAgenda(this.prisma, async (tx) => {
+    return transaccionAgenda(this.prisma, async (tx) => {
       const creada = await this.crearEnTx(dto, tx);
       await this.registrarAuditoria(tx, creadoPorId, [creada]);
       return creada;
     });
-    return this.notificarConfirmacion(cita, dto);
   }
 
   /** Crea todas las citas de un protocolo en una sola transacción. */
@@ -49,7 +45,7 @@ export class CitaCreateService {
     }
 
     const protocoloId = randomUUID();
-    const citas = await transaccionAgenda(this.prisma, async (tx) => {
+    return transaccionAgenda(this.prisma, async (tx) => {
       const creadas: CitaCreada[] = [];
       for (const dto of dtos) {
         creadas.push(await this.crearEnTx(dto, tx, protocoloId));
@@ -57,8 +53,6 @@ export class CitaCreateService {
       await this.registrarAuditoria(tx, creadoPorId, creadas);
       return creadas;
     });
-
-    return Promise.all(citas.map((cita, indice) => this.notificarConfirmacion(cita, dtos[indice])));
   }
 
   private async crearEnTx(
@@ -111,24 +105,6 @@ export class CitaCreateService {
     });
     if (evaluacionesPrevias === 0 && tipo !== 'EVALUACION') {
       throw new BadRequestException('El primer protocolo del paciente debe ser EVALUACION');
-    }
-
-    const diaSemana = fechaConsulta.getUTCDay();
-    const horariosDia = await tx.horarioEspecialista.findMany({
-      where: { especialistaId: dto.especialistaId, diaSemana, activo: true },
-    });
-    if (horariosDia.length === 0) {
-      throw new BadRequestException('El especialista no tiene horario para este dia de la semana');
-    }
-    const dtoStart = timeToMinutes(dto.horaInicio);
-    const dtoEnd = timeToMinutes(dto.horaFin);
-    const dentroDeHorario = horariosDia.some(h => {
-      const hStart = timeToMinutes(h.horaInicio);
-      const hEnd = timeToMinutes(h.horaFin);
-      return dtoStart >= hStart && dtoEnd <= hEnd;
-    });
-    if (!dentroDeHorario) {
-      throw new BadRequestException('La hora solicitada esta fuera del horario del especialista para este dia');
     }
 
     let atendidaId = dto.atendidaPorId || null;
@@ -187,10 +163,10 @@ export class CitaCreateService {
       },
       include: { paciente: true, especialista: true },
     });
-    if (dto.esRecurrente && (dto.recurrenciaDetalle?.length || dto.recurrenciaCantidad || dto.recurrenciaFechaFin)) {
-      await this.domain.recurrence.generarCitasRecurrentes(origen, dto, diasSemana ?? [], tx);
-    }
-    return origen;
+    const derivadas = dto.esRecurrente && (dto.recurrenciaDetalle?.length || dto.recurrenciaCantidad || dto.recurrenciaFechaFin)
+      ? await this.domain.recurrence.generarCitasRecurrentes(origen, dto, diasSemana ?? [], tx) : [];
+    const confirmaciones = await encolarConfirmaciones(tx, [origen.id, ...derivadas], dto, paciente.telefono);
+    return confirmaciones ? { ...origen, confirmaciones } : origen;
   }
 
   private async registrarAuditoria(tx: Prisma.TransactionClient, creadoPorId: string, citas: CitaCreada[]) {
@@ -211,27 +187,4 @@ export class CitaCreateService {
     }
   }
 
-  private async notificarConfirmacion(cita: CitaCreada, dto: CreateCitaDto) {
-    if (!dto.notificarWhatsapp && !dto.correoConfirmacion) return cita;
-    const { paciente, especialista } = cita;
-    const confirmaciones = await this.notificaciones.dispatchConfirmacion({
-      whatsapp: dto.notificarWhatsapp ? telefonoWhatsapp(paciente.telefono) : undefined,
-      email: dto.correoConfirmacion,
-    }, {
-      paciente: `${paciente.nombres} ${paciente.apellidos}`,
-      especialista: `${especialista.nombres} ${especialista.apellidos}`,
-      especialidad: cita.especialidad,
-      fecha: cita.fecha.toISOString().slice(0, 10),
-      hora: cita.horaInicio,
-      lugar: cita.lugar,
-    });
-    if (confirmaciones.whatsapp !== 'ACEPTADA') return { ...cita, confirmaciones };
-    try {
-      await this.prisma.cita.update({ where: { id: cita.id }, data: { whatsappEnviado: true } });
-      return { ...cita, whatsappEnviado: true, confirmaciones };
-    } catch {
-      this.logger.warn('WhatsApp aceptó una confirmación cuyo estado no se pudo registrar');
-      return { ...cita, confirmaciones };
-    }
-  }
 }

@@ -17,7 +17,7 @@ export class WebSocketChannel implements INotificationChannel {
 
   async enviarConfirmacionCita(_contact: string, data: CitaConfirmacionData) {
     this.gateway.emitToAdmision('notificacion:cita-confirmada', data);
-    return 'ACEPTADA' as const;
+    return { estado: 'ACEPTADA' as const };
   }
 
   async notificarInasistencia(_contact: string, data: InasistenciaData) {

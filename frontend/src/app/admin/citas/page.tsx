@@ -1,5 +1,6 @@
 'use client';
 
+import { EstadoConfirmacionesCita } from '@/components/calendario/EstadoConfirmacionesCita';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { citasApi, especialistasApi, pacientesApi } from '@/lib/api-client';
@@ -272,6 +273,7 @@ export default function CitasPage() {
                     <div><span className="block text-gray-500 font-medium">Estado</span><span className={cn('px-2 py-0.5 rounded-full text-xs font-medium inline-block', getEstadoCitaColor(citaDetail.showDetail.estado))}>{ESTADOS_CITA.find(e => e.value === citaDetail.showDetail.estado)?.label || citaDetail.showDetail.estado}</span></div>
                     <div><span className="block text-gray-500 font-medium">Lugar</span><span className="text-gray-900">{citaDetail.showDetail.lugar || '-'}</span></div>
                   </div>
+                  <EstadoConfirmacionesCita envios={citaDetail.showDetail.enviosConfirmacion} />
                 </div>
                 <div className="flex items-center justify-end p-6 border-t">
                   <button onClick={citaDetail.closeDetail} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cerrar</button>

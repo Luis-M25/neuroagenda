@@ -21,8 +21,8 @@ describe('Confirmación de citas', () => {
 
   it('envía solo al canal solicitado y al contacto de ese canal', async () => {
     sendMail.mockResolvedValue({ accepted: ['paciente@example.test'] });
-    await expect(dispatcher.dispatchConfirmacion({ email: 'paciente@example.test' }, datos))
-      .resolves.toEqual({ whatsapp: undefined, email: 'ACEPTADA' });
+    await expect(dispatcher.enviarConfirmacion('email', 'paciente@example.test', datos))
+      .resolves.toEqual({ estado: 'ACEPTADA' });
     expect(enviarConfirmacionCita).not.toHaveBeenCalled();
     expect(sendMail).toHaveBeenCalledWith(
       'paciente@example.test', 'Confirmación de cita', expect.stringContaining(datos.especialista),
@@ -33,11 +33,20 @@ describe('Confirmación de citas', () => {
   it('distingue simulaciones, fallos del proveedor y un teléfono ausente', async () => {
     enviarConfirmacionCita.mockResolvedValue({ simulated: true });
     sendMail.mockRejectedValue(new Error('Sin SMTP'));
-    await expect(dispatcher.dispatchConfirmacion({ email: 'paciente@example.test', whatsapp: '+593999999999' }, datos))
-      .resolves.toEqual({ whatsapp: 'SIMULADA', email: 'NO_ENVIADA' });
-    await expect(dispatcher.dispatchConfirmacion({ whatsapp: null }, datos))
-      .resolves.toEqual({ whatsapp: 'SIN_CONTACTO', email: undefined });
+    await expect(dispatcher.enviarConfirmacion('whatsapp', '+593999999999', datos))
+      .resolves.toEqual({ estado: 'SIMULADA' });
+    await expect(dispatcher.enviarConfirmacion('email', 'paciente@example.test', datos))
+      .resolves.toEqual({ estado: 'NO_ENVIADA' });
+    await expect(dispatcher.enviarConfirmacion('whatsapp', null, datos))
+      .resolves.toEqual({ estado: 'SIN_CONTACTO' });
     expect(enviarConfirmacionCita).toHaveBeenCalledTimes(1);
+  });
+
+  it('conserva la identificación de Meta para conciliar la entrega', async () => {
+    enviarConfirmacionCita.mockResolvedValue({ messages: [{ id: 'wamid.ficticio' }] });
+    await expect(dispatcher.enviarConfirmacion('whatsapp', '+593999999999', datos, 'referencia-de-prueba'))
+      .resolves.toEqual({ estado: 'ACEPTADA', proveedorId: 'wamid.ficticio' });
+    expect(enviarConfirmacionCita).toHaveBeenCalledWith('+593999999999', datos, 'referencia-de-prueba');
   });
 
   it.each([
