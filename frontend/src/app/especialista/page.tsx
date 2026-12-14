@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ROUTES } from '@/lib/routes';
-import { getEstadoCitaColor, etiquetaEstadoCita, cn, todayStr, formatDate, formatDateEs } from '@/lib/utils';
+import { getEstadoCitaColor, etiquetaEstadoCita, cn, hoyEcuador, formatDate, formatDateEs } from '@/lib/utils';
 import { useEspecialistaDashboard } from '@/hooks/useEspecialistaDashboard';
 import Link from 'next/link';
 import {
@@ -18,7 +18,7 @@ import { FiltroFechasDashboard, type RangoDashboard } from '@/components/shared/
 
 export default function EspecialistaDashboard() {
   const [rango, setRango] = useState<RangoDashboard>(() => {
-    const hoy = todayStr();
+    const hoy = hoyEcuador();
     return { fechaInicio: hoy, fechaFin: hoy };
   });
   const [revision, setRevision] = useState(0);

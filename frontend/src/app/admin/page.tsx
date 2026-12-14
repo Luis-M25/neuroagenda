@@ -5,7 +5,7 @@ import { reportesApi, citasApi, hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { ROUTES } from '@/lib/routes';
 import { getUser } from '@/lib/auth';
-import { cn, formatDate, formatDateEs, todayStr } from '@/lib/utils';
+import { cn, formatDate, formatDateEs, hoyEcuador } from '@/lib/utils';
 import type { DashboardData } from '@/types/api';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -43,7 +43,7 @@ export default function AdminDashboard() {
   }, [user, router]);
 
   const [rango, setRango] = useState<RangoDashboard>(() => {
-    const hoy = todayStr();
+    const hoy = hoyEcuador();
     return { fechaInicio: hoy, fechaFin: hoy };
   });
   const { fechaInicio, fechaFin } = rango;

@@ -14,32 +14,41 @@ function pulsar(nombre: string) {
 it('permite filtrar por días e impide un rango invertido', () => {
   const onChange = jest.fn();
   render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
-  cambiar('Fecha desde', '2026-01-12');
+  cambiar('Desde', '2026-01-12');
   pulsar('Filtrar');
   expect(screen.getByRole('alert')).toHaveTextContent(/posterior a Desde/);
   expect(onChange).not.toHaveBeenCalled();
 
-  cambiar('Fecha hasta', '2026-01-17');
+  cambiar('Hasta', '2026-01-17');
   pulsar('Filtrar');
   expect(onChange).toHaveBeenCalledWith({ fechaInicio: '2026-01-12', fechaFin: '2026-01-17' });
 });
 
-it('convierte semanas ISO a lunes y domingo, incluso al cambiar de año', () => {
+it('rechaza un rango con fechas incompletas', () => {
   const onChange = jest.fn();
   render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
-  pulsar('Semana');
-  expect(screen.getByLabelText('Semana desde')).toHaveValue('2026-W01');
-  cambiar('Semana hasta', '2026-W02');
+  cambiar('Desde', '');
   pulsar('Filtrar');
-  expect(onChange).toHaveBeenCalledWith({ fechaInicio: '2025-12-29', fechaFin: '2026-01-11' });
+  expect(screen.getByRole('alert')).toHaveTextContent(/fecha válida/);
+  expect(onChange).not.toHaveBeenCalled();
 });
 
-it('incluye el último día del mes, también en febrero bisiesto', () => {
-  const onChange = jest.fn();
-  render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
-  pulsar('Mes');
-  cambiar('Mes desde', '2023-12');
-  cambiar('Mes hasta', '2024-02');
-  pulsar('Filtrar');
-  expect(onChange).toHaveBeenCalledWith({ fechaInicio: '2023-12-01', fechaFin: '2024-02-29' });
+it('aplica los atajos de hoy, semana y mes con fechas estándar', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-01-14T15:00:00Z'));
+  try {
+    const onChange = jest.fn();
+    render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
+
+    pulsar('Hoy');
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-14', fechaFin: '2026-01-14' });
+
+    pulsar('Esta semana');
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-12', fechaFin: '2026-01-18' });
+
+    pulsar('Este mes');
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-01', fechaFin: '2026-01-31' });
+  } finally {
+    jest.useRealTimers();
+  }
 });
