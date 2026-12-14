@@ -7,17 +7,11 @@ export function rangoDelDia(fecha: string): RangoDashboard {
 }
 
 export function rangoDeLaSemana(fecha: string): RangoDashboard {
-  const [anio, mes, dia] = fecha.split('-').map(Number);
-  const diaSemana = new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay();
-  const lunes = addDaysStr(fecha, -((diaSemana + 6) % 7));
-  return { fechaInicio: lunes, fechaFin: addDaysStr(lunes, 6) };
+  return { fechaInicio: addDaysStr(fecha, -6), fechaFin: fecha };
 }
 
 export function rangoDelMes(fecha: string): RangoDashboard {
-  const [anio, mes] = fecha.split('-').map(Number);
-  const prefijo = fecha.slice(0, 7);
-  const ultimoDia = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
-  return { fechaInicio: `${prefijo}-01`, fechaFin: `${prefijo}-${String(ultimoDia).padStart(2, '0')}` };
+  return { fechaInicio: addDaysStr(fecha, -29), fechaFin: fecha };
 }
 
 export function esRangoValido(rango: RangoDashboard): boolean {

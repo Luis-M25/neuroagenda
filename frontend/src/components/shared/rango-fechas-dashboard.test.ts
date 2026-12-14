@@ -1,13 +1,13 @@
 import { esRangoValido, rangoDeLaSemana, rangoDelDia, rangoDelMes } from './rango-fechas-dashboard';
 
-it('calcula la semana de lunes a domingo, incluso si el día es domingo', () => {
-  expect(rangoDeLaSemana('2026-01-14')).toEqual({ fechaInicio: '2026-01-12', fechaFin: '2026-01-18' });
+it('calcula la semana como un rango de 7 días hasta la fecha indicada', () => {
+  expect(rangoDeLaSemana('2026-01-14')).toEqual({ fechaInicio: '2026-01-08', fechaFin: '2026-01-14' });
   expect(rangoDeLaSemana('2026-01-18')).toEqual({ fechaInicio: '2026-01-12', fechaFin: '2026-01-18' });
 });
 
-it('cierra el mes en el último día, también en febrero bisiesto', () => {
-  expect(rangoDelMes('2024-02-10')).toEqual({ fechaInicio: '2024-02-01', fechaFin: '2024-02-29' });
-  expect(rangoDelMes('2026-12-13')).toEqual({ fechaInicio: '2026-12-01', fechaFin: '2026-12-31' });
+it('calcula el mes como un rango de 30 días hasta la fecha indicada', () => {
+  expect(rangoDelMes('2024-02-10')).toEqual({ fechaInicio: '2024-01-12', fechaFin: '2024-02-10' });
+  expect(rangoDelMes('2026-12-13')).toEqual({ fechaInicio: '2026-11-14', fechaFin: '2026-12-13' });
 });
 
 it('valida que el rango tenga fechas reales y esté en orden', () => {

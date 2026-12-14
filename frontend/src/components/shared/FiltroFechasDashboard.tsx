@@ -43,15 +43,19 @@ export function FiltroFechasDashboard({ rango, onChange }: {
     }
   }
 
+  const esUnDia = mismosDias(borrador, rangoDelDia(hoy));
+  const campos = esUnDia ? (['fechaInicio'] as const) : (['fechaInicio', 'fechaFin'] as const);
+
   return (
     <form aria-label="Filtrar por rango de fechas" onSubmit={filtrar} className="space-y-2">
       <div className="flex flex-wrap items-end gap-2 sm:gap-3">
-        {(['fechaInicio', 'fechaFin'] as const).map((campo) => (
+        {campos.map((campo) => (
           <label key={campo} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-neutral-700">
-            {campo === 'fechaInicio' ? 'Desde' : 'Hasta'}
+            {esUnDia ? 'Fecha' : campo === 'fechaInicio' ? 'Desde' : 'Hasta'}
             <input type="date" value={borrador[campo]} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
               onChange={(event) => {
-                setBorrador({ ...borrador, [campo]: event.target.value });
+                const val = event.target.value;
+                setBorrador(esUnDia ? { fechaInicio: val, fechaFin: val } : { ...borrador, [campo]: val });
                 setError('');
               }}
               className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm focus-visible:outline-primary-600"

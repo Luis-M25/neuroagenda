@@ -44,10 +44,10 @@ it('aplica los atajos de hoy, semana y mes con fechas estándar', () => {
     expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-14', fechaFin: '2026-01-14' });
 
     pulsar('Esta semana');
-    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-12', fechaFin: '2026-01-18' });
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-08', fechaFin: '2026-01-14' });
 
     pulsar('Este mes');
-    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-01', fechaFin: '2026-01-31' });
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2025-12-16', fechaFin: '2026-01-14' });
   } finally {
     jest.useRealTimers();
   }
