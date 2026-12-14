@@ -48,7 +48,7 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
     <div className="min-h-dvh flex bg-surface">
       <Sidebar />
       <main className="flex-1 flex flex-col min-w-0">
-        <div className="sticky top-0 z-30 flex min-h-14 items-center justify-end border-b border-neutral-100 bg-surface/95 px-3 sm:px-6 xl:px-8">
+        <div className="fixed top-3 right-4 z-30 rounded-full border border-neutral-200 bg-white/95 shadow-sm backdrop-blur">
           <NotificationBell />
         </div>
         <div key={user.id} className={`flex-1 ${contentClass}`}>{children}</div>
