@@ -55,6 +55,21 @@ function nombreDesdeCorreo(correo: string): { nombres: string; apellidos: string
   return { nombres: partes[0], apellidos: partes.slice(1).join(' ') };
 }
 
+function generarCedulaValida(indice: number): string {
+  const base = `1300${String(indice).padStart(5, '0')}`;
+  let suma = 0;
+  for (let i = 0; i < 9; i += 1) {
+    let digito = Number(base[i]);
+    if (i % 2 === 0) {
+      digito *= 2;
+      if (digito > 9) digito -= 9;
+    }
+    suma += digito;
+  }
+  const verificador = (10 - (suma % 10)) % 10;
+  return `${base}${verificador}`;
+}
+
 async function main() {
   const passwordHash = await bcrypt.hash('Practic@s2026', 12);
 
@@ -95,10 +110,11 @@ async function main() {
       create: { email, passwordHash, rol: 'ESPECIALISTA', activo: true },
     });
 
-    const numeroIdentificacion = `139000${String(idx).padStart(4, '0')}`;
+    const numeroIdentificacion = generarCedulaValida(idx);
     await prisma.especialista.upsert({
       where: { usuarioId: usuario.id },
       update: {
+        numeroIdentificacion,
         especialidad: especialidades[0],
         subEspecialidad: especialidades[1] ?? null,
         sede: SEDE,
