@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { pacientesApi, auditoriaApi, hceApi } from '@/lib/api-client';
-import type { Paciente } from '@/types/api';
+import type { InasistenciaPaciente, Paciente } from '@/types/api';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,10 @@ import {
   AlertTriangle, Ban, CheckCircle, Edit, XCircle,
 } from 'lucide-react';
 import { EditPacienteModal } from './components/EditPacienteModal';
+import { InasistenciasPaciente } from './components/InasistenciasPaciente';
 import { TextoArea } from '@/components/forms/CampoConContador';
 import { TablasTrazabilidadHce } from '@/components/hce/TablasTrazabilidadHce';
+import { useAuth } from '@/lib/auth-context';
 interface PacienteDetalle extends Paciente {
   citas?: any[];
   [key: string]: any;
@@ -41,7 +43,7 @@ function calcEdad(fechaNac?: string) {
 
 export default function PacienteDetallePage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
+  const { user, hasPermission } = useAuth();
   const id = params?.id as string;
 
   const [tab, setTab] = useState<Tab>('datos');
@@ -51,7 +53,7 @@ export default function PacienteDetallePage() {
   const [citas, setCitas] = useState<any[]>([]);
   const [auditoria, setAuditoria] = useState<any[]>([]);
   const [showEdit, setShowEdit] = useState(false);
-  const [inasistencias, setInasistencias] = useState<any[]>([]);
+  const [inasistencias, setInasistencias] = useState<InasistenciaPaciente[]>([]);
   const [cancelModal, setCancelModal] = useState<{ open: boolean; especialidad: string; contador: number } | null>(null);
   const [cancelMotivo, setCancelMotivo] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -120,6 +122,8 @@ export default function PacienteDetallePage() {
   }
 
   const p = data;
+  const puedeCancelar = ['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'].some((rol) => user?.rol === rol || user?.roles?.includes(rol))
+    && hasPermission('cancelar_cita');
   const nombreCompleto = `${p.primerNombre || p.nombres || ''} ${p.segundoNombre || ''} ${p.primerApellido || p.apellidos || ''} ${p.segundoApellido || ''}`.trim();
 
   return (
@@ -278,54 +282,8 @@ export default function PacienteDetallePage() {
       )}
 
       {tab === 'progreso' && (
-        <Card className="p-4 space-y-4">
-          <h3 className="font-semibold text-neutral-900 flex items-center gap-2">
-            <AlertTriangle size={16} /> Inasistencias por especialidad
-          </h3>
-          {inasistencias.length === 0 ? (
-            <p className="text-sm text-neutral-500">Sin inasistencias registradas</p>
-          ) : (
-            <div className="space-y-3">
-              {inasistencias.map((inasis: any) => {
-                const contador = inasis.contador || 0;
-                const max = 3;
-                const percentage = Math.min((contador / max) * 100, 100);
-                const isLimit = contador >= max;
-                return (
-                  <div key={inasis.id} className="border rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-medium text-neutral-800">{inasis.especialidad}</span>
-                      <span className={`text-xs font-bold ${isLimit ? 'text-red-600' : contador >= 2 ? 'text-amber-600' : 'text-neutral-500'}`}>
-                        {contador} / {max}
-                      </span>
-                    </div>
-                    <div className="w-full bg-neutral-100 rounded-full h-2.5">
-                      <div
-                        className={`h-2.5 rounded-full transition-all ${isLimit ? 'bg-red-500' : contador >= 2 ? 'bg-amber-500' : 'bg-blue-500'}`}
-                        style={{ width: `${percentage}%` }}
-                      />
-                    </div>
-                    {inasis.ultimaInasistencia && (
-                      <p className="text-xs text-neutral-400 mt-1">
-                        Última: {new Date(inasis.ultimaInasistencia).toLocaleDateString('es-EC')}
-                      </p>
-                    )}
-                    {isLimit && (
-                      <div className="mt-3 pt-3 border-t">
-                        <button
-                          onClick={() => setCancelModal({ open: true, especialidad: inasis.especialidad, contador })}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700"
-                        >
-                          <XCircle size={14} /> Cancelar protocolo
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Card>
+        <InasistenciasPaciente inasistencias={inasistencias} puedeCancelar={puedeCancelar}
+          onCancelar={({ especialidad, contador }) => setCancelModal({ open: true, especialidad, contador })} />
       )}
 
       {tab === 'auditoria' && (

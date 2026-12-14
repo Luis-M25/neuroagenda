@@ -4,7 +4,8 @@ import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { NotificationDispatcher } from '../../../notificaciones/dispatcher/notification-dispatcher.service';
 import { NotificacionesService, TIPO_NOTIFICACION } from '../../../notificaciones/notificaciones.service';
 import { UpdateCitaEstadoDto } from '../../dto/actions.dto';
-import { fechaHoyEc } from '../../../../common/utils/date-ec.utils';
+import { fechaHoyEc, parseEcDate } from '../../../../common/utils/date-ec.utils';
+import { timeToMinutes } from '../../../../common/utils/time.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 import { admisionResponsable, LIMITE_INASISTENCIAS } from '../domain/inasistencias';
 import { citaOperativa } from '../../citas-acceso';
@@ -58,7 +59,7 @@ export class CitaEstadosService {
       CONFIRMADA: ['EN_ESPERA', 'EN_ATENCION', 'CANCELADA', 'NO_ASISTIO', 'REAGENDADA'],
       EN_ESPERA: ['EN_ATENCION', 'CANCELADA', 'NO_ASISTIO'],
       EN_ATENCION: ['ATENDIDA', 'CANCELADA'],
-      REAGENDADA: ['CONFIRMADA', 'EN_ESPERA', 'CANCELADA', 'NO_ASISTIO', 'REAGENDADA'],
+      REAGENDADA: ['CONFIRMADA', 'EN_ESPERA', 'CANCELADA', 'REAGENDADA'],
     };
 
     if (!transicionesValidas[cita.estado]?.includes(dto.estado)) {
@@ -81,8 +82,11 @@ export class CitaEstadosService {
       }
     }
 
-    if (dto.estado === 'NO_ASISTIO' && !['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'].includes(userRol)) {
-      throw new ForbiddenException('Solo admision puede marcar no asistio');
+    if (dto.estado === 'NO_ASISTIO') {
+      const fin = parseEcDate(cita.fecha.toISOString().slice(0, 10)).getTime() + timeToMinutes(cita.horaFin) * 60_000;
+      if (!Number.isFinite(fin) || Date.now() < fin) {
+        throw new BadRequestException('La inasistencia solo se registra después de que termine el horario de la cita');
+      }
     }
 
     const updateData: any = { estado: dto.estado };

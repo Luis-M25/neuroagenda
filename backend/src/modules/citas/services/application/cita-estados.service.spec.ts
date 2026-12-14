@@ -122,4 +122,25 @@ describe('CitaEstadosService', () => {
       service.updateEstado('cita-2', { estado: 'EN_ESPERA' }, 'portero-1', 'PORTERO'),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  it('registra una falta solo al terminar el horario, incluso con una fecha antigua en UTC', async () => {
+    mockPrisma.cita.findUnique.mockResolvedValue({
+      id: 'cita-1', estado: 'PENDIENTE', fecha: new Date('2026-12-12T00:00:00Z'), horaFin: '20:00',
+      paciente: { nombres: 'Ana', apellidos: 'Prueba' }, especialista: { usuarioId: 'esp' },
+    });
+    mockPrisma.inasistenciaPorEspecialidad.upsert.mockResolvedValue({ id: 'falta', contador: 1 });
+    mockPrisma.cita.update.mockResolvedValue({ estado: 'NO_ASISTIO' });
+    jest.useFakeTimers({ now: new Date('2026-12-13T00:59:59Z') });
+    const marcar = () => service.updateEstado('cita-1', { estado: 'NO_ASISTIO' }, 'admin', 'ADMIN');
+    try {
+      await expect(marcar()).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.cita.update).not.toHaveBeenCalled();
+      expect(mockPrisma.inasistenciaPorEspecialidad.upsert).not.toHaveBeenCalled();
+      jest.setSystemTime(new Date('2026-12-13T01:00:00Z'));
+      await expect(marcar()).resolves.toMatchObject({ estado: 'NO_ASISTIO' });
+      expect(mockPrisma.inasistenciaPorEspecialidad.upsert).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
