@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { ConflictException } from '@nestjs/common';
 import { existsSync } from 'node:fs';
 import * as path from 'path';
 import { PrismaService } from '../common/prisma.service';
@@ -42,13 +43,19 @@ async function main() {
     }
 
     let generados = 0;
+    let requierenRespaldo = 0;
 
     for (const consulta of optometrias) {
       const hcPath = rutaPdfConsulta(consulta.id);
       if (!existsSync(consulta.archivoPdfUrl ?? hcPath) && !existsSync(hcPath)) {
-        const datos = await cargarDocumentoFirmado(prisma, consulta.id, CIERRE_HC);
-        await buildHistoriaClinicaOptometriaPdf({ consulta: datos }, hcPath);
-        generados++;
+        try {
+          const datos = await cargarDocumentoFirmado(prisma, consulta.id, CIERRE_HC);
+          await buildHistoriaClinicaOptometriaPdf({ consulta: datos }, hcPath);
+          generados++;
+        } catch (error) {
+          if (!(error instanceof ConflictException)) throw error;
+          requierenRespaldo++;
+        }
       }
       const devolucionPath = path.join(path.dirname(hcPath), `devolucion-${consulta.id}.pdf`);
       if (existsSync(devolucionPath)) continue;
@@ -56,14 +63,23 @@ async function main() {
         where: { consultaId: consulta.id, tipo: DEVOLUCION_RESULTADOS },
       });
       if (firma) {
-        const datos = await cargarDocumentoFirmado(prisma, consulta.id, DEVOLUCION_RESULTADOS);
-        if (!datos.optometriaInforme) continue;
-        await buildDevolucionOptometriaPdf({ consulta: datos, hashDocumento: firma.hashDocumento }, devolucionPath);
-        generados++;
+        try {
+          const datos = await cargarDocumentoFirmado(prisma, consulta.id, DEVOLUCION_RESULTADOS);
+          if (!datos.optometriaInforme) continue;
+          await buildDevolucionOptometriaPdf({ consulta: datos, hashDocumento: firma.hashDocumento }, devolucionPath);
+          generados++;
+        } catch (error) {
+          if (!(error instanceof ConflictException)) throw error;
+          requierenRespaldo++;
+        }
       }
     }
 
     console.log(`PDF faltantes recuperados: ${generados}`);
+    if (requierenRespaldo) {
+      console.warn(`Documentos cuyo original debe recuperarse del respaldo: ${requierenRespaldo}`);
+      process.exitCode = 1;
+    }
   } finally {
     await prisma.$disconnect();
   }

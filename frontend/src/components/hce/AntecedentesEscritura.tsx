@@ -144,6 +144,11 @@ function Formulario({ registro, editable, guardar }: {
       const [clave] = campo;
       if (clave === 'estructuraDinamicaFamiliar' || clave === 'dispositivos') return null;
       if (clave === 'perdidaVisualAuditiva') return perdidaVisual(clave, entradaDispositivos);
+      if (clave === 'historialPerdidaVisualAuditiva') return datos[clave] && (
+        <p key={clave} className="whitespace-pre-wrap break-words text-sm">
+          <strong>{campo[1]}:</strong> {datos[clave]}
+        </p>
+      );
       if (clave === 'hitoMotorGrueso') return (
         <SeccionHce key={clave} titulo="Edad de alcance de logros referenciales" subseccion="h6">
           <fieldset aria-label="Edad de alcance de logros referenciales" className="space-y-1">

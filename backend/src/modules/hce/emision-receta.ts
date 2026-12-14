@@ -1,14 +1,20 @@
 import { ConflictException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
 import { unlink } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
+import { fechaHoyEc } from '../../common/utils/date-ec.utils';
+import { guardarVersionFirmada, hashDocumento } from './documento-firmado.version';
+import type { RecetaPdfData } from './receta-pdf.builder';
+
+export const referenciaReceta = (id: string) => `RECETA_MEDICA:${id}`;
+export const rutaPdfReceta = (id: string) => join(process.cwd(), 'uploads', 'hce', `receta-${id}.pdf`);
 
 export async function emitirRecetaUnica(
   prisma: PrismaService,
   datos: Omit<Prisma.RecetaUncheckedCreateInput, 'numeroReceta'>,
   usuarioId: string,
-  generarPdf: (id: string, hash: string, tx: Prisma.TransactionClient) => Promise<string>,
+  generarPdf: (id: string, datos: RecetaPdfData) => Promise<string>,
 ) {
   const { consultaId, especialistaId, pacienteId } = datos;
   let pdfPath: string | undefined;
@@ -22,23 +28,40 @@ export async function emitirRecetaUnica(
 
       const max = await tx.receta.aggregate({ where: { especialistaId }, _max: { numeroReceta: true } });
       const numeroReceta = (max._max.numeroReceta ?? 0) + 1;
-      const include = { items: { orderBy: { orden: 'asc' } }, paciente: true, especialista: true } as const;
+      const include = {
+        items: { orderBy: { orden: 'asc' } },
+        paciente: { select: { nombres: true, apellidos: true, genero: true, numeroIdentificacion: true, fechaNacimiento: true } },
+        especialista: { select: {
+          nombres: true, apellidos: true, primerNombre: true, segundoNombre: true, primerApellido: true,
+          segundoApellido: true, telefono: true, especialidad: true, codigoMsp: true,
+        } },
+      } as const;
       const receta = await tx.receta.create({ data: { ...datos, numeroReceta }, include });
-      const snapshot = JSON.stringify({
-        tipo: 'RECETA_MEDICA', recetaId: receta.id, consultaId, pacienteId, especialistaId,
-        numeroReceta, items: receta.items, indicaciones: receta.indicaciones,
-      });
-      const hashDocumento = createHash('sha256').update(snapshot).digest('hex');
-      await tx.firma.create({ data: { consultaId, usuarioId, tipo: 'RECETA', hashDocumento, algoritmoHash: 'sha256' } });
-      pdfPath = await generarPdf(receta.id, hashDocumento, tx);
+      const contenido: RecetaPdfData = {
+        numeroReceta, fecha: fechaHoyEc(receta.fecha), validezDias: receta.validezDias ?? 3,
+        estadoEnfermedad: receta.estadoEnfermedad, diagnostico: receta.diagnostico, signosAlarma: receta.signosAlarma,
+        recomendacionesNoFarmacologicas: receta.recomendacionesNoFarmacologicas,
+        peso: receta.peso, talla: receta.talla, alergias: receta.alergias,
+        paciente: { ...receta.paciente, fechaNacimiento: receta.paciente.fechaNacimiento?.toISOString().slice(0, 10) },
+        especialista: receta.especialista, items: receta.items,
+      };
+      const snapshot = JSON.stringify(contenido);
+      const hash = hashDocumento(snapshot);
+      await guardarVersionFirmada(tx, consultaId, usuarioId, referenciaReceta(receta.id), snapshot);
+      await tx.firma.create({ data: { consultaId, usuarioId, tipo: 'RECETA', hashDocumento: hash, algoritmoHash: 'sha256' } });
+      pdfPath = await generarPdf(receta.id, { ...contenido, hashDocumento: hash });
       return tx.receta.update({
         where: { id: receta.id },
-        data: { firmada: true, firmadaEn: new Date(), archivoPdfUrl: pdfPath, hashDocumento },
+        data: { firmada: true, firmadaEn: new Date(), archivoPdfUrl: pdfPath, hashDocumento: hash },
         include,
       });
     }, { isolationLevel: 'ReadCommitted', timeout: 30_000 });
   } catch (error) {
-    if (pdfPath) await unlink(pdfPath).catch(() => {});
+    if (pdfPath) {
+      const registrada = await prisma.receta.findFirst({ where: { archivoPdfUrl: pdfPath }, select: { id: true } })
+        .catch(() => undefined);
+      if (registrada === null) await unlink(pdfPath).catch(() => undefined);
+    }
     throw error;
   }
 }

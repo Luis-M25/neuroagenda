@@ -10,7 +10,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { RegistrarExamenesDto } from './dto/registrar-examenes.dto';
 import { HcePatientGuard } from './hce-patient.guard';
 import { HceService } from './hce.service';
-import { ExamenesResultadosService, MAX_PDF_EXAMEN, type ArchivoResultadoExamen } from './examenes-resultados.service';
+import { ExamenesResultadosService, MAX_PDF_EXAMEN, tiposAdjunto, type ArchivoResultadoExamen } from './examenes-resultados.service';
 
 class GuardarResultadoExamenDto {
   @IsUUID('4')
@@ -50,11 +50,6 @@ class SubirExamenDto {
   @IsString()
   fase?: string;
 }
-
-const tiposAdjunto: Record<string, string> = {
-  '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.tif': 'image/tiff', '.tiff': 'image/tiff', '.dico': 'application/dicom', '.dicom': 'application/dicom', '.dcm': 'application/dicom',
-};
 
 @Controller('hce/consulta/:id')
 @UseGuards(JwtAuthGuard, RolesGuard, HcePatientGuard)
@@ -96,5 +91,14 @@ export class HceExamenesController {
     @CurrentUser('sub') userId: string, @CurrentUser('rol') rol: string) {
     const buffer = await this.resultados.descargar(id, examenId, userId, rol);
     return new StreamableFile(buffer, { type: 'application/pdf', disposition: 'attachment; filename="resultado-examen.pdf"' });
+  }
+
+  @Get('examenes/:examenId/archivo')
+  @Roles('ADMIN', 'AUDITOR', 'ADMISION_PRINCIPAL', 'ESPECIALISTA')
+  @Header('Cache-Control', 'private, no-store')
+  async descargarAdjunto(@Param('id') id: string, @Param('examenId') examenId: string,
+    @CurrentUser('sub') userId: string, @CurrentUser('rol') rol: string) {
+    const { buffer, tipo, extension } = await this.resultados.leerAdjunto(id, examenId, userId, rol);
+    return new StreamableFile(buffer, { type: tipo, disposition: `attachment; filename="resultado-examen${extension}"` });
   }
 }

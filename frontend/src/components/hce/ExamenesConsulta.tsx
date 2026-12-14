@@ -14,6 +14,8 @@ export type ExamenConsulta = {
   tipo?: string;
   tipoDocumento?: string | null;
   storageKey?: string | null;
+  archivoUrl?: string | null;
+  mimeType?: string | null;
   adjunto?: boolean;
 };
 
@@ -69,19 +71,23 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
     }
   }
 
-  async function descargar(id: string) {
+  async function descargar(id: string, esPdf: boolean, extension: string) {
     setDescargando(id);
     try {
-      const respuesta = await authenticatedFetch(`${url}/${encodeURIComponent(id)}/resultado.pdf`, { cache: 'no-store' });
-      if (!respuesta.ok) throw new Error();
+      const ruta = esPdf ? 'resultado.pdf' : 'archivo';
+      const respuesta = await authenticatedFetch(`${url}/${encodeURIComponent(id)}/${ruta}`, { cache: 'no-store' });
+      if (!respuesta.ok) {
+        const error = await respuesta.json().catch(() => null);
+        throw new Error(typeof error?.message === 'string' ? error.message : 'No se pudo descargar el archivo del resultado.');
+      }
       const objeto = URL.createObjectURL(await respuesta.blob());
       const enlace = document.createElement('a');
       enlace.href = objeto;
-      enlace.download = 'resultado-examen.pdf';
+      enlace.download = `resultado-examen${esPdf ? '.pdf' : extension}`;
       enlace.click();
       window.setTimeout(() => URL.revokeObjectURL(objeto), 1_000);
-    } catch {
-      toast.error('No se pudo descargar el PDF del resultado.');
+    } catch (fallo) {
+      toast.error(fallo instanceof Error ? fallo.message : 'No se pudo descargar el archivo del resultado.');
     } finally {
       setDescargando(undefined);
     }
@@ -105,7 +111,11 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
         ) : (
           <ul className="space-y-2">
             {examenes.map((examen) => {
-              const tienePdf = Boolean(consultaId && (examen.adjunto || examen.storageKey?.startsWith('resultados-examenes/')));
+              const clave = examen.storageKey ?? examen.archivoUrl ?? '';
+              const extension = clave.match(/\.[a-z0-9]{2,5}$/i)?.[0]?.toLowerCase() ?? '';
+              const esPdf = examen.adjunto || examen.mimeType === 'application/pdf' || extension === '.pdf';
+              const tieneAdjunto = consultaId && (examen.adjunto || /^(resultados-examenes\/|\/uploads\/examenes\/)/.test(clave));
+              const etiquetaDescarga = esPdf ? 'Descargar PDF' : 'Descargar archivo';
               const fecha = examen.fecha ? new Date(examen.fecha) : null;
               const tipo = examen.tipoDocumento || (examen.tipo === 'LAB' ? 'Laboratorio' : examen.tipo);
               return (
@@ -118,10 +128,10 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
                         {fecha && Number.isFinite(fecha.getTime()) && <time dateTime={fecha.toISOString()}>{fechaEc.format(fecha)}</time>}
                       </div>
                     </div>
-                    {tienePdf && (
+                    {tieneAdjunto && (
                       <Button type="button" variant="outline" size="sm" icon={<Download size={14} aria-hidden="true" />}
-                        aria-label={`Descargar PDF: ${examen.nombre}`} disabled={!!descargando} loading={descargando === examen.id}
-                        onClick={() => void descargar(examen.id)}>Descargar PDF</Button>
+                        aria-label={`${etiquetaDescarga}: ${examen.nombre}`} disabled={!!descargando} loading={descargando === examen.id}
+                        onClick={() => void descargar(examen.id, !!esPdf, extension)}>{etiquetaDescarga}</Button>
                     )}
                   </div>
                   <div className="mt-2 rounded-md bg-neutral-50 px-3 py-2">

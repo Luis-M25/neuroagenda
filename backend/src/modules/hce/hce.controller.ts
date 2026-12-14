@@ -137,8 +137,8 @@ export class HceController {
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
   @ApiOperation({ summary: 'Crear consulta', description: 'Crea una nueva consulta en la historia clínica' })
   @ApiResponse({ status: 201, description: 'Consulta creada exitosamente' })
-  createConsulta(@Body() dto: CreateConsultaDto, @CurrentUser('sub') userId: string) {
-    return this.hceService.createConsulta(dto, userId);
+  createConsulta(@Body() dto: CreateConsultaDto, @CurrentUser('sub') userId: string, @CurrentUser('rol') rol: string) {
+    return this.hceService.createConsulta(dto, userId, rol);
   }
 
   @Get('consulta/by-cita/:citaId')
@@ -703,8 +703,8 @@ export class HceController {
 
   @Get('paciente/:id/recetas')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
-  getRecetasPaciente(@Param('id') pacienteId: string) {
-    return this.hceService.getRecetasPaciente(pacienteId);
+  getRecetasPaciente(@Param('id') pacienteId: string, @CurrentUser('rol') rol: string, @CurrentUser('sub') userId: string) {
+    return this.hceService.getRecetasPaciente(pacienteId, rol === 'ESPECIALISTA' ? userId : undefined);
   }
 
   @Get('recetas')
@@ -752,8 +752,8 @@ export class HceController {
 
   @Get('paciente/:id/certificados')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
-  getCertificadosPaciente(@Param('id') pacienteId: string) {
-    return this.hceService.getCertificadosPaciente(pacienteId);
+  getCertificadosPaciente(@Param('id') pacienteId: string, @CurrentUser('rol') rol: string, @CurrentUser('sub') userId: string) {
+    return this.hceService.getCertificadosPaciente(pacienteId, rol === 'ESPECIALISTA' ? userId : undefined);
   }
 
   @Get('certificado-medico/:id/pdf')

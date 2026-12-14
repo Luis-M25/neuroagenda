@@ -3,6 +3,7 @@ import * as bcrypt from 'bcryptjs';
 import { HceService } from './hce.service';
 import { PrismaService } from '../../common/prisma.service';
 import { verificarAgenda, verificarProtocoloAtomico } from './test/verificar-agenda';
+import { verificarCertificadoPdf } from './test/verificar-certificado-pdf';
 import { verificarFirmaConcurrente } from './test/verificar-firma-concurrente';
 import { verificarAvisoProtocolo } from './test/verificar-aviso-protocolo';
 import { verificarHttpHistorial } from './test/verificar-http-historial';
@@ -329,6 +330,8 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
   });
   it('revierte todo el protocolo cuando la segunda cita tiene conflicto', () =>
     verificarProtocoloAtomico(prisma, pacienteId, espVinculado, ESPECIALIDAD));
+  it('recupera el certificado desde el contenido firmado y conserva el original si existe', () =>
+    verificarCertificadoPdf(prisma, pacienteId, espVinculado));
   it('notifica a los responsables a las tres faltas antes de permitir una cancelación', () =>
     verificarAvisoProtocolo(prisma, pacienteId, ESPECIALIDAD, usuarios.ADMIN, espVinculado, espSinVinculo));
 });

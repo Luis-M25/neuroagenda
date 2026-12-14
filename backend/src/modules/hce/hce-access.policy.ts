@@ -26,7 +26,7 @@ export function puedeVerEvoluciones(userRol?: string): boolean {
 }
 
 export async function assertPuedeVerPaciente(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   pacienteId: string,
   userId?: string,
   userRol?: string,

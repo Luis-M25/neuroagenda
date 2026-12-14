@@ -5,7 +5,8 @@ import * as path from 'path';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { ActualizarPedidoDto } from './dto/pedido-resultado.dto';
-import { assertPuedeDescargarConsulta } from './hce-access.policy';
+import { assertPuedeDescargarConsulta, escribirConsultaEditable } from './hce-access.policy';
+import type { Prisma } from '@prisma/client';
 import { generarOrdenPdf } from './orden-pdf.builder';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'uploads', 'pedidos');
@@ -72,51 +73,60 @@ export class PedidosOrdenesService {
     return filename;
   }
 
-  private async auditar(accion: string, id: string, usuarioId?: string, detalle?: unknown) {
+  private async auditar(tx: Prisma.TransactionClient, accion: string, id: string, usuarioId?: string, detalle?: unknown) {
     await this.auditoria.registrar({
       usuarioId: usuarioId || 'SISTEMA',
       accion,
       entidad: 'PedidoExamen',
       entidadId: id,
       detalle,
-    });
+    }, tx);
   }
 
   async actualizarResultado(id: string, dto: ActualizarPedidoDto, usuarioId?: string) {
     const pedido = await this.findPedido(id);
-    if (dto.resultadoUrl) this.filenameFromUrl(dto.resultadoUrl);
-
-    const datos: { estado?: string; resultadoUrl?: string } = {};
-    if (dto.estado) datos.estado = dto.estado;
-    if (dto.resultadoUrl) datos.resultadoUrl = dto.resultadoUrl;
-
-    const actualizado = await this.prisma.pedidoExamen.update({ where: { id }, data: datos });
-    await this.auditar('ACTUALIZAR_PEDIDO_EXAMEN', id, usuarioId, {
-      consultaId: pedido.consultaId,
-      ...datos,
+    if (dto.resultadoUrl && dto.resultadoUrl !== pedido.resultadoUrl) {
+      throw new BadRequestException('Adjunta el resultado en el pedido correspondiente');
+    }
+    return escribirConsultaEditable(this.prisma, pedido.consultaId, async (tx) => {
+      const actualizado = await tx.pedidoExamen.update({ where: { id }, data: { estado: dto.estado } });
+      await this.auditar(tx, 'ACTUALIZAR_PEDIDO_EXAMEN', id, usuarioId, { consultaId: pedido.consultaId, estado: dto.estado });
+      return actualizado;
     });
-    return actualizado;
   }
 
   async subirResultado(id: string, file: ArchivoResultado | undefined, usuarioId?: string) {
     const pedido = await this.findPedido(id);
     const archivo = this.validarArchivo(file);
 
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
     const filename = `${randomUUID()}${path.extname(archivo.originalname).toLowerCase()}`;
-    fs.writeFileSync(path.join(UPLOAD_DIR, filename), archivo.buffer);
+    const filepath = path.join(UPLOAD_DIR, filename);
     const resultadoUrl = `${URL_PREFIX}${filename}`;
-
-    const actualizado = await this.prisma.pedidoExamen.update({
-      where: { id },
-      data: { resultadoUrl, estado: 'REALIZADO' },
-    });
-    await this.auditar('SUBIR_RESULTADO_PEDIDO', id, usuarioId, {
-      consultaId: pedido.consultaId,
-      resultadoUrl,
-      estado: 'REALIZADO',
-    });
-    return actualizado;
+    let escrito = false;
+    try {
+      return await escribirConsultaEditable(this.prisma, pedido.consultaId, async (tx) => {
+        await fs.promises.mkdir(UPLOAD_DIR, { recursive: true });
+        const destino = await fs.promises.open(filepath, 'wx', 0o600);
+        escrito = true;
+        try {
+          await destino.writeFile(archivo.buffer);
+          await destino.sync();
+        } finally {
+          await destino.close();
+        }
+        const data = { resultadoUrl, estado: 'REALIZADO' };
+        const actualizado = await tx.pedidoExamen.update({ where: { id }, data });
+        await this.auditar(tx, 'SUBIR_RESULTADO_PEDIDO', id, usuarioId, { consultaId: pedido.consultaId, ...data });
+        return actualizado;
+      });
+    } catch (error) {
+      if (escrito) {
+        const registrado = await this.prisma.pedidoExamen.findFirst({ where: { resultadoUrl }, select: { id: true } })
+          .catch(() => undefined);
+        if (registrado === null) await fs.promises.unlink(filepath).catch(() => undefined);
+      }
+      throw error;
+    }
   }
 
   async rutaResultado(id: string, usuarioId?: string, userRol?: string) {

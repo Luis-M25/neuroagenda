@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException, ValidationPipe, type ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
@@ -59,9 +59,12 @@ describe('Resultados de exámenes de la consulta', () => {
     });
     const examen = await servicio.guardar('consulta', 'titular', dto, archivo);
     expect(await readdir(bucket)).toHaveLength(1);
-    examenes.findFirst.mockResolvedValue({ storageKey: examen.storageKey });
+    examenes.findFirst.mockResolvedValue({ storageKey: examen.storageKey, checksum: examen.checksum });
     await expect(servicio.descargar('consulta', dto.id, 'titular', 'ESPECIALISTA')).resolves.toEqual(archivo.buffer);
-    expect(examenes.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: dto.id, consultaId: 'consulta', mimeType: 'application/pdf' } }));
+    expect(examenes.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: dto.id, consultaId: 'consulta' } }));
+    const [nombre] = await readdir(bucket);
+    await writeFile(join(bucket, nombre), Buffer.from('daño sintético'));
+    await expect(servicio.descargar('consulta', dto.id, 'titular', 'ESPECIALISTA')).rejects.toThrow(/no coincide/);
   });
 
   it('rechaza un resultado vacío, un PDF falso, otro especialista y una nueva escritura después de firmar', async () => {

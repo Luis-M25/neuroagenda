@@ -16,6 +16,10 @@ export async function verificarEvaluacionEspecializada(
   await expect(controller.consultar(consultaId, otro)).rejects.toThrow(ForbiddenException);
   await expect(controller.guardar(consultaId, { apgar: '8/9' }, otro)).rejects.toThrow(ForbiddenException);
   await expect(controller.guardar(consultaId, { id: 'no permitido' }, titular)).rejects.toThrow(BadRequestException);
+  await expect(controller.guardar(consultaId, { perdidaVisualAuditiva: 'Cambiar nota anterior' }, titular))
+    .rejects.toThrow(/solo lectura/);
+  await expect(controller.guardar(consultaId, { historialPerdidaVisualAuditiva: 'Cambiar nota familiar' }, titular))
+    .rejects.toThrow(/solo lectura/);
 
   await Promise.all([
     controller.guardar(consultaId, { apgar: ' 8/9 ', estructuraDinamicaFamiliar: 'Dato familiar' }, titular),

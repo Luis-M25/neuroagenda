@@ -40,6 +40,7 @@ describe('HceService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         aggregate: jest.fn(),
       },
+      cita: { findUnique: jest.fn() },
       firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
       diagnostico: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
       $executeRaw: jest.fn().mockResolvedValue(1),
@@ -65,13 +66,21 @@ describe('HceService', () => {
   describe('createConsulta', () => {
     it('createConsulta con citaId existente devuelve la misma', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
-
-      const result = await service.createConsulta({ citaId: 'cita-1', pacienteId: 'pac-1', especialistaId: 'esp-1' } as any, 'user-1');
+      mockPrisma.cita.findUnique.mockResolvedValue({
+        pacienteId: 'pac-1', especialistaId: 'esp-1', especialista: { usuarioId: 'user-1' },
+      });
+      const dto = { citaId: 'cita-1', pacienteId: 'pac-1', especialistaId: 'esp-1' };
+      const result = await service.createConsulta(dto, 'user-1', 'ESPECIALISTA');
 
       expect(mockPrisma.consultaHCE.findUnique).toHaveBeenCalledWith(
         expect.objectContaining({ where: { citaId: 'cita-1' } }),
       );
       expect(result).toEqual({ id: 'consulta-1', tieneConsultaPrevia: false });
+      expect(service.getConsulta).toHaveBeenCalledWith('consulta-1', 'user-1', 'ESPECIALISTA');
+      await expect(service.createConsulta(dto, 'otro', 'ESPECIALISTA')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.createConsulta({ ...dto, pacienteId: 'otro' }, 'user-1', 'ESPECIALISTA'))
+        .rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.consultaHCE.create).not.toHaveBeenCalled();
     });
   });
 
