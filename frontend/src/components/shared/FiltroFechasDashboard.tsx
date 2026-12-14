@@ -44,39 +44,17 @@ export function FiltroFechasDashboard({ rango, onChange }: {
     }
   }
 
-  const esUnDia = rango.fechaInicio === rango.fechaFin;
-
   return (
-    <form aria-label="Filtrar por rango de fechas" onSubmit={filtrar} className="space-y-2">
-      <div className="flex flex-wrap items-end gap-2 sm:gap-3">
-        {esUnDia ? (
-          <>
-            <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-neutral-700">
-              Fecha
-              <input type="date" value={borrador.fechaInicio} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
-                onChange={(event) => {
-                  const val = event.target.value;
-                  setBorrador({ fechaInicio: val, fechaFin: val });
-                  setError('');
-                }}
-                className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm focus-visible:outline-primary-600"
-              />
-            </label>
-            <Button type="submit" size="sm">Filtrar</Button>
-          </>
-        ) : (
-          <CalendarioRango rango={borrador} onChange={aplicar} />
-        )}
-        <div role="group" aria-label="Períodos rápidos" className="flex flex-wrap gap-1">
-          {atajos.map((atajo) => (
-            <Button key={atajo.label} type="button" size="sm" variant={mismosDias(rango, atajo.rango) ? 'secondary' : 'outline'}
-              aria-pressed={mismosDias(rango, atajo.rango)} onClick={() => aplicar(atajo.rango)}>
-              {atajo.label}
-            </Button>
-          ))}
-        </div>
+    <div aria-label="Filtrar por rango de fechas" className="flex flex-wrap items-center gap-2 sm:gap-3">
+      <CalendarioRango rango={rango} onChange={onChange} />
+      <div role="group" aria-label="Períodos rápidos" className="flex flex-wrap gap-1">
+        {atajos.map((atajo) => (
+          <Button key={atajo.label} type="button" size="sm" variant={mismosDias(rango, atajo.rango) ? 'secondary' : 'outline'}
+            aria-pressed={mismosDias(rango, atajo.rango)} onClick={() => onChange(atajo.rango)}>
+            {atajo.label}
+          </Button>
+        ))}
       </div>
-      {error && <p id={errorId} role="alert" className="text-sm text-danger-700">{error}</p>}
-    </form>
+    </div>
   );
 }

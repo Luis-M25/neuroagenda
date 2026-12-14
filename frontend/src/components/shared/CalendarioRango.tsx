@@ -62,7 +62,11 @@ export function CalendarioRango({ rango, onChange }: {
         className="flex h-9 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-800 hover:bg-neutral-50 focus-visible:outline-primary-600"
       >
         <CalendarIcon className="h-4 w-4 text-neutral-500" />
-        <span>{formatDateEs(rango.fechaInicio)} – {formatDateEs(rango.fechaFin)}</span>
+        <span>
+          {rango.fechaInicio === rango.fechaFin
+            ? formatDateEs(rango.fechaInicio)
+            : `${formatDateEs(rango.fechaInicio)} – ${formatDateEs(rango.fechaFin)}`}
+        </span>
       </button>
 
       {abierto && (
