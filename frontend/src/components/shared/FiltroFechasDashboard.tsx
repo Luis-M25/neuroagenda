@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { hoyEcuador, isValidDate } from '@/lib/utils';
+import { CalendarioRango } from './CalendarioRango';
 import { esRangoValido, rangoDelDia, rangoDelMes, rangoDeLaSemana, type RangoDashboard } from './rango-fechas-dashboard';
 
 export type { RangoDashboard } from './rango-fechas-dashboard';
@@ -43,26 +44,29 @@ export function FiltroFechasDashboard({ rango, onChange }: {
     }
   }
 
-  const esUnDia = mismosDias(borrador, rangoDelDia(hoy));
-  const campos = esUnDia ? (['fechaInicio'] as const) : (['fechaInicio', 'fechaFin'] as const);
+  const esUnDia = rango.fechaInicio === rango.fechaFin;
 
   return (
     <form aria-label="Filtrar por rango de fechas" onSubmit={filtrar} className="space-y-2">
       <div className="flex flex-wrap items-end gap-2 sm:gap-3">
-        {campos.map((campo) => (
-          <label key={campo} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-neutral-700">
-            {esUnDia ? 'Fecha' : campo === 'fechaInicio' ? 'Desde' : 'Hasta'}
-            <input type="date" value={borrador[campo]} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
-              onChange={(event) => {
-                const val = event.target.value;
-                setBorrador(esUnDia ? { fechaInicio: val, fechaFin: val } : { ...borrador, [campo]: val });
-                setError('');
-              }}
-              className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm focus-visible:outline-primary-600"
-            />
-          </label>
-        ))}
-        <Button type="submit" size="sm">Filtrar</Button>
+        {esUnDia ? (
+          <>
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-neutral-700">
+              Fecha
+              <input type="date" value={borrador.fechaInicio} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
+                onChange={(event) => {
+                  const val = event.target.value;
+                  setBorrador({ fechaInicio: val, fechaFin: val });
+                  setError('');
+                }}
+                className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm focus-visible:outline-primary-600"
+              />
+            </label>
+            <Button type="submit" size="sm">Filtrar</Button>
+          </>
+        ) : (
+          <CalendarioRango rango={borrador} onChange={aplicar} />
+        )}
         <div role="group" aria-label="Períodos rápidos" className="flex flex-wrap gap-1">
           {atajos.map((atajo) => (
             <Button key={atajo.label} type="button" size="sm" variant={mismosDias(rango, atajo.rango) ? 'secondary' : 'outline'}
