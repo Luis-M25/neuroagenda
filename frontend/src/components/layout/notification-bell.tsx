@@ -133,6 +133,9 @@ export function NotificationBell() {
   return (
     <div className="relative" ref={bellRef}>
       <button
+        type="button"
+        aria-label="Notificaciones"
+        aria-expanded={open}
         onClick={() => { setOpen(!open); if (!open) cargarNotificaciones(); }}
         className={cn(
           'relative p-2 rounded-lg hover:bg-neutral-100 transition-colors',

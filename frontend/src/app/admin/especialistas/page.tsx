@@ -201,11 +201,11 @@ export default function EspecialistasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageHeader actionsBelow
         title="Especialistas"
         description="Gestión de especialistas con credenciales y permisos"
         actions={
-          <Button onClick={handleOpenCreate} icon={<Plus size={18} />}>
+          <Button onClick={handleOpenCreate} icon={<Plus size={18} />} className="min-h-11 bg-primary-800 hover:bg-primary-900">
             Nuevo especialista
           </Button>
         }

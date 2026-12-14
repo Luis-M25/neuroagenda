@@ -9,7 +9,7 @@ import { ROUTES } from '@/lib/routes';
 
 import { PageSkeleton } from '@/components/ui/skeleton';
 
-const contentClass = 'w-full min-w-0 px-3 py-4 sm:px-6 sm:py-6 xl:px-8';
+const contentClass = 'w-full min-w-0 px-3 pb-4 pt-16 sm:px-6 sm:pb-6 lg:pt-6 xl:px-8';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;

@@ -121,8 +121,13 @@ export default function CitasPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Citas" description="Gestión de citas médicas" actions={<Button onClick={openWizard} icon={<Plus size={18} />}>Nueva cita</Button>} />
+    <div className="space-y-4 sm:space-y-5">
+      <PageHeader
+        title="Citas"
+        description="Gestión de citas médicas"
+        actionsBelow
+        actions={<Button onClick={openWizard} icon={<Plus size={18} />} className="min-h-11 bg-primary-800 hover:bg-primary-900">Nueva cita</Button>}
+      />
 
       <AppointmentFilters
         filtroFechaInicio={filtroFechaInicio} filtroFechaFin={filtroFechaFin}

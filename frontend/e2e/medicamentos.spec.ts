@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
+import { verificarDisenoAdaptable } from './diseno-admin';
 const { withMedicamentosFixture } = require('../../backend/test/medicamentos-e2e-fixture.cjs');
 type Cuenta = { email: string; password: string };
 type Fixture = {
@@ -23,39 +24,6 @@ async function entrar(page: Page, cuenta: Cuenta, destino: RegExp) {
   return { accessToken: (await response.json()).accessToken as string, api: response.url().replace('/auth/login', '') };
 }
 
-async function verificarDisenoAdaptable(page: Page) {
-  const original = page.viewportSize();
-  await page.setViewportSize({ width: 360, height: 520 });
-  const menu = page.getByRole('button', { name: 'Abrir menú' });
-  await menu.click();
-  await expect(page.locator('#navegacion-principal')).toBeVisible();
-  await page.getByRole('button', { name: 'Cerrar menú' }).click();
-  await expect(page.locator('#navegacion-principal')).toBeHidden();
-
-  for (const path of ['/admin', '/admin/pacientes', '/admin/citas']) {
-    await page.goto(path);
-    const table = page.getByRole('table').first();
-    for (const width of [360, 768, 1920]) {
-      await page.setViewportSize({ width, height: 800 });
-      await expect(table.getByRole('cell').first()).toBeVisible();
-      await expect(table.locator('tbody tr').first()).toHaveCSS('display', width < 1280 ? 'grid' : 'table-row');
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      if (width === 1920) {
-        expect((await table.boundingBox())?.width).toBeGreaterThan(1350);
-      }
-    }
-  }
-
-  await page.setViewportSize({ width: 360, height: 520 });
-  await page.getByRole('button', { name: 'Nueva cita', exact: true }).click();
-  const wizard = page.getByRole('dialog', { name: 'Nueva cita' });
-  await expect(wizard.getByRole('button', { name: 'Siguiente' })).toBeInViewport();
-  await expect(wizard.getByRole('button', { name: 'Cerrar nueva cita' })).toBeInViewport();
-  expect((await wizard.boundingBox())?.width).toBe(360);
-  await wizard.getByRole('button', { name: 'Cerrar nueva cita' }).click();
-  await expect(wizard).toBeHidden();
-  if (original) await page.setViewportSize(original);
-}
 test('admisión gestiona el catálogo y el especialista escribe la cantidad de la receta', async ({ page, browser, datos }) => {
   test.setTimeout(120_000);
   await entrar(page, datos.admision, /\/admin$/);

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { formatDate, todayStr } from '@/lib/utils';
+import { cantidadConUnidad, formatDate, todayStr } from '@/lib/utils';
 import AppointmentRow from './AppointmentRow';
 
 interface AppointmentTableProps {
@@ -66,10 +66,12 @@ export default function AppointmentTable({
       ) : (
         grouped.map((group) => (
           <div key={group.fecha} className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <div className="bg-primary-50 border-b border-primary-100 px-4 py-2 flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-primary-500" />
-              <span className="text-sm font-semibold text-primary-800">{group.label}</span>
-              <span className="text-xs text-primary-500 ml-auto">{group.items.length} cita{group.items.length !== 1 ? 's' : ''}</span>
+            <div className="flex items-center gap-2 border-b border-primary-100 bg-primary-50 px-3 py-2 sm:px-4">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary-500" />
+              <span className="min-w-0 text-sm font-semibold text-primary-800">{group.label}</span>
+              <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-primary-900">
+                {cantidadConUnidad(group.items.length, 'cita', 'citas')}
+              </span>
             </div>
             <div className="overflow-x-auto">
               <table className="responsive-list-table w-full text-sm" role="table" aria-label={`Citas: ${group.label}`}>

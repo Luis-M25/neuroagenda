@@ -245,8 +245,8 @@ export default function PacientesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Pacientes" description="Gestión de pacientes" actions={
-         <Button onClick={openCreate} icon={<Plus size={18} />}>Nuevo paciente</Button>
+      <PageHeader title="Pacientes" description="Gestión de pacientes" actionsBelow actions={
+        <Button onClick={openCreate} icon={<Plus size={18} />} className="min-h-11 bg-primary-800 hover:bg-primary-900">Nuevo paciente</Button>
       } />
 
       <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-3 sm:p-4">
