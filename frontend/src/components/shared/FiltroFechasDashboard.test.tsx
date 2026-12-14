@@ -15,6 +15,7 @@ it('permite seleccionar un rango de inicio a fin en un solo calendario', () => {
   const onChange = jest.fn();
   render(<FiltroFechasDashboard rango={{ fechaInicio: '2026-01-10', fechaFin: '2026-01-16' }} onChange={onChange} />);
 
+  pulsar('Esta semana');
   pulsar('Seleccionar rango de fechas');
   fireEvent.click(screen.getByRole('button', { name: '12' }));
   fireEvent.click(screen.getByRole('button', { name: '17' }));
