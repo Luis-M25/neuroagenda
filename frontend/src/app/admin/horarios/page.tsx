@@ -222,7 +222,7 @@ export default function HorariosPage() {
         await horariosApi.update(editingBloqueId, { ...form, especialistaId });
         toast.success('Bloque actualizado');
       } else {
-        await horariosApi.create({ ...form, especialistaId });
+        const [hIni] = form.horaInicio.split(':').map(Number); const [hFin] = form.horaFin.split(':').map(Number); for (let h = hIni; h < hFin; h += 1) { await horariosApi.create({ ...form, horaInicio: `${String(h).padStart(2, '0')}:00`, horaFin: `${String(h + 1).padStart(2, '0')}:00`, especialistaId }); }
         toast.success('Bloque creado');
       }
       setShowForm(false);
