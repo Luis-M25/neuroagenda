@@ -44,9 +44,15 @@ export function FiltroFechasDashboard({ rango, onChange }: {
     }
   }
 
+  const maxDias = mismosDias(rango, rangoDeLaSemana(hoy))
+    ? 7
+    : mismosDias(rango, rangoDelMes(hoy))
+      ? 30
+      : undefined;
+
   return (
     <div aria-label="Filtrar por rango de fechas" className="flex flex-wrap items-center gap-2 sm:gap-3">
-      <CalendarioRango rango={rango} onChange={onChange} />
+      <CalendarioRango rango={rango} maxDias={maxDias} onChange={onChange} />
       <div role="group" aria-label="Períodos rápidos" className="flex flex-wrap gap-1">
         {atajos.map((atajo) => (
           <Button key={atajo.label} type="button" size="sm" variant={mismosDias(rango, atajo.rango) ? 'secondary' : 'outline'}

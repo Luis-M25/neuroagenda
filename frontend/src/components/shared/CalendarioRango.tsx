@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn, formatDateEs } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type { RangoDashboard } from './rango-fechas-dashboard';
 
 const DIAS_CORTOS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
@@ -10,13 +10,27 @@ const MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 function aIso(anio: number, mes: number, dia: number): string {
   return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 }
 
-export function CalendarioRango({ rango, onChange }: {
+function formatoCorto(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  if (!anio || !mes || !dia) return fecha;
+  return `${dia} ${MESES_CORTOS[mes - 1]} ${anio}`;
+}
+
+function diffDias(a: string, b: string): number {
+  const [ya, ma, da] = a.split('-').map(Number);
+  const [yb, mb, db] = b.split('-').map(Number);
+  return Math.round((Date.UTC(ya, ma - 1, da) - Date.UTC(yb, mb - 1, db)) / 86_400_000);
+}
+
+export function CalendarioRango({ rango, maxDias, onChange }: {
   rango: RangoDashboard;
+  maxDias?: number;
   onChange: (nuevo: RangoDashboard) => void;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -64,8 +78,8 @@ export function CalendarioRango({ rango, onChange }: {
         <CalendarIcon className="h-4 w-4 text-neutral-500" />
         <span>
           {rango.fechaInicio === rango.fechaFin
-            ? formatDateEs(rango.fechaInicio)
-            : `${formatDateEs(rango.fechaInicio)} – ${formatDateEs(rango.fechaFin)}`}
+            ? formatoCorto(rango.fechaInicio)
+            : `${formatoCorto(rango.fechaInicio)} – ${formatoCorto(rango.fechaFin)}`}
         </span>
       </button>
 
@@ -93,16 +107,19 @@ export function CalendarioRango({ rango, onChange }: {
               const fecha = aIso(vista.anio, vista.mes, dia);
               const esExtremo = fecha === inicioActivo || fecha === finActivo;
               const enRango = fecha > inicioActivo && fecha < finActivo;
+              const deshabilitado = !!inicioTemp && !!maxDias && Math.abs(diffDias(fecha, inicioTemp)) >= maxDias;
               return (
                 <button
                   key={fecha}
                   type="button"
+                  disabled={deshabilitado}
                   onClick={() => seleccionarDia(fecha)}
                   className={cn(
                     'h-8 rounded-md text-xs font-medium transition-colors',
                     esExtremo && 'bg-primary-600 text-white',
                     enRango && 'bg-primary-100 text-primary-900',
-                    !esExtremo && !enRango && 'text-neutral-700 hover:bg-neutral-100',
+                    !esExtremo && !enRango && !deshabilitado && 'text-neutral-700 hover:bg-neutral-100',
+                    deshabilitado && 'cursor-not-allowed text-neutral-300',
                   )}
                 >
                   {dia}
