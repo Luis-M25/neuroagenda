@@ -434,11 +434,11 @@ export default function HorariosPage() {
                           return (
                             <td key={dia} className={cn(
                               'p-1 border relative align-top',
-                              isStart ? 'bg-primary-50/40' : 'bg-primary-30/20'
+                              isStart ? 'bg-primary-50/40' : 'bg-primary-50/60'
                             )}>
                               <div className={cn(
                                 'rounded-lg p-2 text-xs',
-                                isStart ? 'bg-primary-50 border border-primary-200' : 'bg-primary-30/10 border border-primary-100'
+                                isStart ? 'bg-primary-50 border border-primary-200' : 'bg-primary-100/60 border border-primary-200/70'
                               )}>
                                 {isStart ? (
                                   <>
