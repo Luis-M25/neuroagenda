@@ -14,7 +14,7 @@ Pasaron 197 pruebas de backend, 133 de frontend, 43 de integración en PostgreSQ
 ## Verificación en producción
 
 - [ ] Verificar CI y publicar el SHA aprobado.
-- [ ] Restaurar el respaldo de producción en un entorno aislado antes de aplicar la migración.
+- [x] Restaurar el respaldo de producción en un entorno aislado antes de aplicar la migración. Se restauraron PostgreSQL y ambos depósitos, se comprobaron los SHA-256 de los PDF y se ensayó la migración. El depósito de exámenes estaba vacío.
 - [ ] Aplicar la migración de confirmaciones y validar `/api/v1/health/ready` con la versión publicada. El script instalado ya usa esa sonda.
 - [ ] Restablecer el entorno de la presentación tras confirmar el destino y la cuenta principal que se conservará.
 - [ ] Comprobar la recepción de WhatsApp y correo con destinatarios autorizados. Aplazado hasta contar con las claves de los proveedores.
