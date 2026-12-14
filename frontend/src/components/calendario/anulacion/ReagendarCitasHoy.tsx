@@ -3,7 +3,7 @@
 import { minutosEntreHoras } from '@/lib/duracion-cita';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { cn, getEstadoCitaColor, ESTADOS_CITA } from '@/lib/utils';
-import { citasApi, horariosApi } from '@/lib/api-client';
+import { horariosApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import {
   ArrowLeft, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Clock, Search, User, Stethoscope,
@@ -12,6 +12,7 @@ import { WeeklySlotPicker, getWeekDates, type SlotCell, type SelectedSlot } from
 import FiltrosEspecialidadEspecialista, { type EspecialistaConCitas } from './FiltrosEspecialidadEspecialista';
 import ListaCitasReagendar, { type CitaItem, type CitaConReagendamiento, type EstadoReagendamiento } from './ListaCitasReagendar';
 import DialogoResumen from './DialogoResumen';
+import { aplicarReagendamiento } from './aplicar-reagendamiento';
 
 interface CitaDia extends CitaItem {
   duracionMinutos: number;
@@ -374,41 +375,11 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
   };
 
   const handleAplicarCambios = async () => {
-    const reagendadas = citasConEstado.filter((c) => c.estadoReagendamiento === 'reagendada' && c.nuevaFecha);
-    const canceladas = citasConEstado.filter((c) => c.estadoReagendamiento === 'cancelada');
-
-    if (reagendadas.length === 0 && canceladas.length === 0) {
-      toast.error('No hay cambios para aplicar');
-      return;
-    }
-
     setProcesando(true);
     try {
-      await Promise.all([
-        ...reagendadas.map((p) =>
-          citasApi
-            .update(p.cita.id, {
-              fecha: p.nuevaFecha,
-              horaInicio: p.nuevaHoraInicio,
-              horaFin: p.nuevaHoraFin,
-              notasModificacion: `Reagendada desde ${fecha}`,
-            })
-            .catch((e: any) => toast.error(`Error en ${p.cita.paciente}: ${e.message}`)),
-        ),
-        ...canceladas.map((c) =>
-          citasApi
-            .updateEstado(c.cita.id, {
-              estado: 'CANCELADA',
-              motivoCancelacion: 'Día no laborable',
-              canceladaPor: 'ADMIN',
-            })
-            .catch((e) => console.error('Error cancelando cita:', e)),
-        ),
-      ]);
-      toast.success(`${reagendadas.length} citas reagendadas, ${canceladas.length} canceladas`);
-      onComplete();
-    } catch (e: any) {
-      toast.error(e.message || 'Error al aplicar cambios');
+      const resultado = await aplicarReagendamiento(citasConEstado, fecha);
+      if (resultado.completo) onComplete();
+      else setCitasConEstado((previas) => previas.filter(({ cita }) => !resultado.aplicadas.has(cita.id)));
     } finally {
       setProcesando(false);
     }

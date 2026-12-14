@@ -4,13 +4,14 @@ import { DURACION_CITA_MINUTOS } from '@/lib/duracion-cita';
 
 import { useState, useEffect, useMemo } from 'react';
 import { cn, getEstadoCitaColor } from '@/lib/utils';
-import { citasApi, horariosApi } from '@/lib/api-client';
+import { horariosApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import {
   Zap, AlertTriangle, CheckCircle2, ArrowLeft, HelpCircle, XCircle, ArrowRight, Clock, Pencil,
 } from 'lucide-react';
 import BarraProgreso from './BarraProgreso';
 import DialogoResumen from './DialogoResumen';
+import { aplicarReagendamiento } from './aplicar-reagendamiento';
 import { WeeklySlotPicker, getWeekDates, type SlotCell } from '@/components/calendario/WeeklySlotPicker';
 import type { CitaItem, CitaConReagendamiento, EstadoReagendamiento } from './ListaCitasReagendar';
 
@@ -241,31 +242,9 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
   const handleAplicar = async () => {
     setProcesando(true);
     try {
-      const reagendar = citasResultado.filter((c) => c.estadoReagendamiento === 'reagendada' && c.nuevaFecha);
-      const cancelar = citasResultado.filter((c) => c.estadoReagendamiento === 'cancelada');
-
-      await Promise.all([
-        ...reagendar.map((p) =>
-          citasApi.update(p.cita.id, {
-            fecha: p.nuevaFecha,
-            horaInicio: p.nuevaHoraInicio,
-            horaFin: p.nuevaHoraFin,
-            notasModificacion: `Reagendada desde ${fecha}`,
-          }).catch((e: any) => toast.error(`Error en ${p.cita.paciente}: ${e.message}`)),
-        ),
-        ...cancelar.map((c) =>
-          citasApi.updateEstado(c.cita.id, {
-            estado: 'CANCELADA',
-            motivoCancelacion: 'Día no laborable',
-            canceladaPor: 'ADMIN',
-          }).catch((e) => console.error('Error cancelando cita:', e)),
-        ),
-      ]);
-
-      toast.success(`${reagendar.length} reagendadas, ${cancelar.length} canceladas`);
-      onComplete();
-    } catch (e: any) {
-      toast.error(e.message || 'Error al aplicar cambios');
+      const resultado = await aplicarReagendamiento(citasResultado, fecha);
+      if (resultado.completo) onComplete();
+      else setCitasResultado((previas) => previas.filter(({ cita }) => !resultado.aplicadas.has(cita.id)));
     } finally {
       setProcesando(false);
     }

@@ -163,6 +163,7 @@ export class HorariosService {
 
     // Check suspension temporal individual con fechas
     const esp = await this.prisma.especialista.findUnique({ where: { id: especialistaId } });
+    if (!esp || esp.estado === 'DESHABILITADO') return [];
     if (esp?.estado === 'SUSPENDIDO_TEMPORAL' && esp.fechaInicioSuspension) {
       const fin = esp.fechaFinSuspension || new Date(8640000000000000);
       if (esp.fechaInicioSuspension < rango.lt && fin >= rango.gte) return [];

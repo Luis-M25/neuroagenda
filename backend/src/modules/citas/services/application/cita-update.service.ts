@@ -77,6 +77,8 @@ export class CitaUpdateService {
     }
 
     const especialistaIdUsar = dto.especialistaId || cita.especialistaId;
+    const cambioEspecialista = especialistaIdUsar !== cita.especialistaId;
+    if (cambioEspecialista) data.atendidaPorId = null;
 
     const citaEditada = await transaccionAgenda(this.prisma, async (tx) => {
       const actual = await tx.cita.findUnique({ where: { id }, select: { estado: true, updatedAt: true } });
@@ -98,7 +100,7 @@ export class CitaUpdateService {
           dto.horaFin || cita.horaFin,
           id,
           tx,
-          cita.atendidaPorId ?? undefined,
+          cambioEspecialista ? undefined : cita.atendidaPorId ?? undefined,
         );
       }
 
@@ -122,18 +124,17 @@ export class CitaUpdateService {
         },
       });
 
+      await this.auditoriaService.registrar({
+        usuarioId: userId,
+        accion: 'EDITAR_CITA',
+        entidad: 'Cita',
+        entidadId: id,
+        detalle: {
+          campos: Object.keys(data).filter(k => !['notasModificacion', 'modificadaPorId', 'fechaModificacion'].includes(k)),
+          notasModificacion: dto.notasModificacion,
+        },
+      }, tx);
       return updated;
-    });
-
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'EDITAR_CITA',
-      entidad: 'Cita',
-      entidadId: id,
-      detalle: {
-        campos: Object.keys(data).filter(k => !['notasModificacion', 'modificadaPorId', 'fechaModificacion'].includes(k)),
-        notasModificacion: dto.notasModificacion,
-      },
     });
 
     return citaEditada;

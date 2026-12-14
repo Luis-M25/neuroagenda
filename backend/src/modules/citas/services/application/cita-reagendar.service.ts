@@ -67,15 +67,14 @@ export class CitaReagendarService {
         },
       });
 
+      await this.auditoriaService.registrar({
+        usuarioId: userId,
+        accion: 'REAGENDAR_CITA',
+        entidad: 'Cita',
+        entidadId: id,
+        detalle: { nuevaFecha: dto.fecha, nuevaHoraInicio: dto.horaInicio, nuevaHoraFin: dto.horaFin },
+      }, tx);
       return nc;
-    });
-
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'REAGENDAR_CITA',
-      entidad: 'Cita',
-      entidadId: id,
-      detalle: { nuevaFecha: dto.fecha, nuevaHoraInicio: dto.horaInicio, nuevaHoraFin: dto.horaFin },
     });
 
     return {

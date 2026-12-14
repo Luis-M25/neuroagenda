@@ -1,7 +1,7 @@
 import { Injectable, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../common/prisma.service';
-import { hasOverlap } from '../../../../common/utils/time.utils';
+import { hasOverlap, timeToMinutes } from '../../../../common/utils/time.utils';
 import { rangoDiasAgenda } from '../../../../common/utils/date-ec.utils';
 import { motivoBloqueoAgenda } from './cita-bloqueo-dia';
 
@@ -26,11 +26,22 @@ export class CitaConflictsService {
 
     const esp = await prismaTx.especialista.findUnique({ where: { id: especialistaId } });
     if (!esp) throw new NotFoundException('Especialista no encontrado');
+    if (esp.estado === 'DESHABILITADO') throw new BadRequestException('El especialista no está habilitado');
     if (esp.estado === 'SUSPENDIDO_TEMPORAL' && esp.fechaInicioSuspension) {
       const fe = esp.fechaFinSuspension || new Date(8640000000000000);
       if (esp.fechaInicioSuspension < rango.lt && fe >= rango.gte) {
         throw new BadRequestException('El especialista esta suspendido temporalmente en esta fecha');
       }
+    }
+
+    const horarios = await prismaTx.horarioEspecialista.findMany({
+      where: { especialistaId, diaSemana: rango.gte.getUTCDay(), activo: true },
+      select: { horaInicio: true, horaFin: true },
+    });
+    const inicio = timeToMinutes(horaInicio);
+    const fin = timeToMinutes(horaFin);
+    if (!horarios.some((horario) => inicio >= timeToMinutes(horario.horaInicio) && fin <= timeToMinutes(horario.horaFin))) {
+      throw new BadRequestException('La hora solicitada está fuera del horario del especialista para este día');
     }
 
     const whereBase: Prisma.CitaWhereInput = {

@@ -1,4 +1,5 @@
-import { IsString, IsOptional, IsDateString, IsIn } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsString, IsOptional, IsDateString, IsIn, IsNotEmpty, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class UpdateCitaEstadoDto {
   @IsString()
@@ -33,13 +34,18 @@ export class ReagendarCitaDto {
   notasModificacion?: string;
 }
 
+export class ReagendarCitaEnLoteDto extends ReagendarCitaDto {
+  @IsString()
+  @IsNotEmpty()
+  id: string;
+}
+
 export class ReagendarMasivoDto {
-  citas: {
-    id: string;
-    fecha: string;
-    horaInicio: string;
-    horaFin: string;
-  }[];
+  @IsArray()
+  @ArrayNotEmpty()
+  @ValidateNested({ each: true })
+  @Type(() => ReagendarCitaEnLoteDto)
+  citas: ReagendarCitaEnLoteDto[];
 
   @IsOptional()
   @IsString()
