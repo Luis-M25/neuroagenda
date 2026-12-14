@@ -5,14 +5,12 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { citasApi, especialistasApi, pacientesApi } from '@/lib/api-client';
 import { cantidadConUnidad, cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
 import { requirePermission } from '@/lib/use-permission';
 import { ROUTES } from '@/lib/routes';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
-import { Plus, X, ArrowRight } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
 import { usePacienteSearch } from '../hooks/usePacienteSearch';
 import { usePacienteQuick } from '../hooks/usePacienteQuick';
 import { useCitaDetail } from '../hooks/useCitaDetail';
@@ -21,6 +19,7 @@ import { useCitasPaginadas } from './hooks/useCitasPaginadas';
 
 import AppointmentFilters from './components/AppointmentFilters';
 import AppointmentTable from './components/AppointmentTable/AppointmentTable';
+import { CitasEncabezado } from './components/CitasEncabezado';
 import { CitasPagination } from './components/CitasPagination';
 import { WizardModal } from './components/WizardModal';
 import { ModificarCitaModal } from './components/ModificarCitaModal';
@@ -29,10 +28,11 @@ import { useAppointmentHce } from './hooks/useAppointmentHce';
 import { useAppointmentWizard } from './hooks/useAppointmentWizard';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { limiteIdentificacion } from '@/components/forms/limites-texto';
+import type { UsuarioConEspecialista } from '@/types/especialista';
 
 export default function CitasPage() {
   const searchParams = useSearchParams();
-  const [especialistas, setEspecialistas] = useState<any[]>([]);
+  const [especialistas, setEspecialistas] = useState<UsuarioConEspecialista[]>([]);
   const [especialidades, setEspecialidades] = useState<string[]>([]);
 
   const calcEdadCita = (fechaNac?: string) => {
@@ -88,7 +88,7 @@ export default function CitasPage() {
     }
   }, [wizard.pacienteId]);
 
-  const { citas, loading, pagina, totalPaginas, totalCitas, cargarPagina, loadCitas } = useCitasPaginadas({
+  const { citas, loading, pagina, limite, totalPaginas, totalCitas, cargarPagina, loadCitas } = useCitasPaginadas({
     fechaInicio: filtroFechaInicio,
     fechaFin: filtroFechaFin,
     especialidad: filtroEspecialidad,
@@ -121,13 +121,8 @@ export default function CitasPage() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <PageHeader
-        title="Citas"
-        description="Gestión de citas médicas"
-        actionsBelow
-        actions={<Button onClick={openWizard} icon={<Plus size={18} />} className="min-h-11 bg-primary-800 hover:bg-primary-900">Nueva cita</Button>}
-      />
+    <div className="mx-auto w-full max-w-5xl space-y-3">
+      <CitasEncabezado onNuevaCita={openWizard} />
 
       <AppointmentFilters
         filtroFechaInicio={filtroFechaInicio} filtroFechaFin={filtroFechaFin}
@@ -149,17 +144,18 @@ export default function CitasPage() {
         }}
       />
 
-      <AppointmentTable
-        citas={citas}
-        expandedRecurrente={expandedRecurrente}
-        onToggleExpand={(id) => { const s = new Set(expandedRecurrente); expandedRecurrente.has(id) ? s.delete(id) : s.add(id); setExpandedRecurrente(s); }}
-        onOpenDetail={(c) => citaDetail.openDetail(c)}
-        onOpenModify={(c) => setCitaModify(c)}
-        onOpenCancel={(c) => citaCancel.openCancel(c)}
-        onReload={loadCitas}
-      />
-
-      <CitasPagination total={totalCitas} pagina={pagina} totalPaginas={totalPaginas} onCambiar={cargarPagina} />
+      <section className="rounded-xl border border-neutral-200 bg-white shadow-sm" aria-label="Resultados de citas">
+        <AppointmentTable
+          citas={citas}
+          expandedRecurrente={expandedRecurrente}
+          onToggleExpand={(id) => { const s = new Set(expandedRecurrente); expandedRecurrente.has(id) ? s.delete(id) : s.add(id); setExpandedRecurrente(s); }}
+          onOpenDetail={citaDetail.openDetail}
+          onOpenModify={setCitaModify}
+          onOpenCancel={citaCancel.openCancel}
+          onReload={loadCitas}
+        />
+        <CitasPagination total={totalCitas} pagina={pagina} limite={limite} visibles={citas.length} totalPaginas={totalPaginas} onCambiar={cargarPagina} />
+      </section>
 
       {/* --- Modals (keep inline for now to avoid massive refactor) --- */}
 

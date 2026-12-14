@@ -18,13 +18,22 @@ export async function verificarDisenoAdaptable(page: Page) {
   const campana = page.getByRole('button', { name: 'Notificaciones', exact: true });
   for (const vista of vistas) {
     await page.goto(vista.ruta);
-    for (const width of [360, 768, 1920]) {
-      await page.setViewportSize({ width, height: 800 });
+    const esCitas = vista.ruta === '/admin/citas';
+    for (const width of esCitas ? [360, 768, 1366, 1920] : [360, 768, 1920]) {
+      await page.setViewportSize({ width, height: width === 1366 ? 600 : 800 });
       if (vista.tablaAdaptable) {
         const tabla = page.getByRole('table').first();
         await expect(tabla.getByRole('cell').first()).toBeVisible();
         await expect(tabla.locator('tbody tr').first()).toHaveCSS('display', width < 1280 ? 'grid' : 'table-row');
-        if (width === 1920) expect((await tabla.boundingBox())?.width).toBeGreaterThan(1350);
+        if (width === 1920) {
+          const ancho = (await tabla.boundingBox())!.width;
+          if (esCitas) expect(ancho).toBeLessThanOrEqual(1024);
+          else expect(ancho).toBeGreaterThan(1350);
+        }
+        if (width === 1366) {
+          expect((await tabla.boundingBox())!.y).toBeLessThan(350);
+          await expect(tabla.locator('tbody tr').first()).toBeInViewport();
+        }
       }
       if (vista.accion) {
         const accion = page.getByRole('button', { name: vista.accion, exact: true });
@@ -33,18 +42,45 @@ export async function verificarDisenoAdaptable(page: Page) {
         const cajaCampana = (await campana.boundingBox())!;
         expect(cajaAccion.y, `${vista.ruta} a ${width}px`).toBeGreaterThanOrEqual(cajaCampana.y + cajaCampana.height);
       }
-      if (vista.ruta === '/admin/citas') {
-        const filtros = page.getByRole('form', { name: 'Filtros de citas' });
+      if (esCitas) {
+        const filtros = page.getByRole('form', { name: 'Filtros de búsqueda' });
         const buscar = await filtros.getByRole('searchbox', { name: 'Buscar paciente' }).boundingBox();
         const desde = await filtros.getByLabel('Fecha inicial').boundingBox();
         const hasta = await filtros.getByLabel('Fecha final').boundingBox();
-        expect(buscar?.height).toBeGreaterThanOrEqual(40);
+        expect(buscar?.height).toBeGreaterThanOrEqual(width < 640 ? 44 : 32);
         expect([desde?.height, hasta?.height]).toEqual([buscar?.height, buscar?.height]);
         expect(buscar?.width).toBeGreaterThan(desde!.width);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
   }
+
+  const filtros = page.getByRole('form', { name: 'Filtros de búsqueda' });
+  await filtros.getByRole('button', { name: 'Hoy', exact: true }).click();
+  const hoy = await filtros.getByLabel('Fecha inicial').inputValue();
+  expect(hoy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(filtros.getByLabel('Fecha final')).toHaveValue(hoy);
+  await filtros.getByRole('button', { name: 'Esta semana', exact: true }).click();
+  const inicioSemana = await filtros.getByLabel('Fecha inicial').inputValue();
+  const finSemana = await filtros.getByLabel('Fecha final').inputValue();
+  expect(new Date(`${inicioSemana}T00:00:00Z`).getUTCDay()).toBe(1);
+  expect(new Date(`${finSemana}T00:00:00Z`).getUTCDay()).toBe(0);
+  const estado = filtros.getByRole('button', { name: 'Confirmada', exact: true });
+  await estado.click();
+  await expect(estado).toHaveAttribute('aria-pressed', 'true');
+  await expect(filtros.getByLabel('Estado de la cita')).toHaveValue('CONFIRMADA');
+  await filtros.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(filtros.getByLabel('Fecha inicial')).toHaveValue('');
+  await expect(filtros.getByLabel('Estado de la cita')).toHaveValue('');
+
+  const primeraFila = page.getByRole('table', { name: 'Citas', exact: true }).locator('tbody tr').first();
+  const mas = primeraFila.getByRole('button', { name: 'Más acciones' });
+  await mas.click();
+  const cancelar = primeraFila.getByRole('button', { name: 'Cancelar cita', exact: true });
+  await expect(cancelar).toBeVisible();
+  await cancelar.press('Escape');
+  await expect(cancelar).toBeHidden();
+  await expect(mas).toBeFocused();
 
   await page.setViewportSize({ width: 360, height: 520 });
   await page.getByRole('button', { name: 'Nueva cita', exact: true }).click();

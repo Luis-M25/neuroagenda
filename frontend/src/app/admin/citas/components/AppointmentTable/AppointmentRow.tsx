@@ -1,32 +1,34 @@
 'use client';
 
-import React from 'react';
+import { Fragment } from 'react';
 import { cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate } from '@/lib/utils';
 import { ChevronRight, CalendarClock, Eye, XCircle, Unlock, UserX, RotateCcw } from 'lucide-react';
 import { requirePermission } from '@/lib/use-permission';
 import AppointmentActions from './AppointmentActions';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
+import type { Cita, CitaDerivada } from '@/types/cita';
 
 interface AppointmentRowProps {
-  cita: any;
+  cita: Cita;
+  fechaVisible: string;
   isExpanded: boolean;
   onToggleExpand: () => void;
-  onOpenDetail: (c: any) => void;
-  onOpenModify: (c: any) => void;
-  onOpenCancel: (c: any) => void;
+  onOpenDetail: (c: Cita | CitaDerivada) => void;
+  onOpenModify: (c: Cita | CitaDerivada) => void;
+  onOpenCancel: (c: Cita | CitaDerivada) => void;
   onReload: () => void;
 }
 
 export default function AppointmentRow({
-  cita, isExpanded, onToggleExpand, onOpenDetail, onOpenModify, onOpenCancel, onReload,
+  cita, fechaVisible, isExpanded, onToggleExpand, onOpenDetail, onOpenModify, onOpenCancel, onReload,
 }: AppointmentRowProps) {
-  const derivadas: any[] = cita.citasDerivadas || [];
-  const isRecurrente = cita.esRecurrente && derivadas.length > 0;
-  const atendidas = derivadas.filter((d: any) => d.estado === 'ATENDIDA').length;
-  const canceladas = derivadas.filter((d: any) => d.estado === 'CANCELADA').length;
+  const derivadas = cita.citasDerivadas ?? [];
+  const isRecurrente = !!cita.esRecurrente && derivadas.length > 0;
+  const atendidas = derivadas.filter((d) => d.estado === 'ATENDIDA').length;
+  const canceladas = derivadas.filter((d) => d.estado === 'CANCELADA').length;
 
-  const handleNoAsistio = async (c: any) => {
+  const handleNoAsistio = async (c: CitaDerivada) => {
     if (!window.confirm('¿Registrar la inasistencia a esta cita?')) return;
     try {
       await citasApi.updateEstado(c.id, { estado: 'NO_ASISTIO' });
@@ -35,7 +37,7 @@ export default function AppointmentRow({
     } catch (e: any) { toast.error(e.message); }
   };
 
-  const handleLiberarHorario = async (c: any) => {
+  const handleLiberarHorario = async (c: CitaDerivada) => {
     if (!window.confirm('¿Liberar el horario de esta cita cancelada? El horario quedará disponible para nuevas citas.')) return;
     try {
       await citasApi.liberarHorario(c.id);
@@ -44,67 +46,63 @@ export default function AppointmentRow({
     } catch (e: any) { toast.error(e.message); }
   };
 
-  const estadoColorMap: Record<string, string> = {
-    PENDIENTE: 'border-l-4 border-l-yellow-400',
-    CONFIRMADA: 'border-l-4 border-l-blue-400',
-    ATENDIENDO: 'border-l-4 border-l-green-400',
-    ATENDIDA: 'border-l-4 border-l-neutral-300',
-    NO_ASISTIO: 'border-l-4 border-l-red-400',
-    CANCELADA: 'border-l-4 border-l-red-600',
-    REAGENDADA: 'border-l-4 border-l-purple-400',
-  };
-
   return (
-    <React.Fragment>
+    <Fragment>
       <tr
         role="row"
-        className={cn('border-b transition-colors', estadoColorMap[cita.estado] || '', cita.estado === 'ATENDIDA' ? 'bg-neutral-50/60' : 'hover:bg-neutral-50')}
+        className="cursor-pointer border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50"
         onClick={() => onOpenDetail(cita)}
       >
-        <td role="cell" data-label="Paciente" className="p-3">
-          <div className="flex items-center gap-2 min-w-0">
-            {cita.citaOrigenId && <span className="text-[10px] text-purple-500 bg-purple-50 px-1 rounded shrink-0">↳</span>}
+        <td role="cell" data-label="Paciente" className="px-3 py-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {cita.citaOrigenId && <span className="shrink-0 rounded bg-purple-50 px-1 text-xs text-purple-700" aria-label="Cita de una serie">↳</span>}
             {isRecurrente && (
-              <button onClick={(e) => { e.stopPropagation(); onToggleExpand(); }} className="p-0.5 hover:bg-neutral-200 rounded shrink-0">
-                <ChevronRight size={14} className={cn('transition-transform text-neutral-400', isExpanded && 'rotate-90')} />
+              <button type="button" onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
+                aria-label={isExpanded ? 'Ocultar sesiones' : 'Mostrar sesiones'} aria-expanded={isExpanded}
+                className="grid size-7 shrink-0 place-items-center rounded hover:bg-neutral-100">
+                <ChevronRight size={14} className={cn('text-neutral-700', isExpanded && 'rotate-90')} />
               </button>
             )}
-            <span className="break-words font-medium text-neutral-900" title={`${cita.paciente?.nombres} ${cita.paciente?.apellidos}`}>
-              {cita.paciente?.nombres} {cita.paciente?.apellidos}
-            </span>
+            <div className="min-w-0">
+              <div className="font-medium text-neutral-900">
+                {cita.paciente ? `${cita.paciente.nombres} ${cita.paciente.apellidos}` : '—'}
+              </div>
+              {cita.paciente?.numeroIdentificacion && (
+                <div className="text-xs tabular-nums text-neutral-700">{cita.paciente.numeroIdentificacion}</div>
+              )}
+            </div>
           </div>
         </td>
-        <td role="cell" data-label="Especialista" className="p-3 text-neutral-600" title={`${cita.especialista?.nombres} ${cita.especialista?.apellidos}`}>
-          {cita.especialista?.nombres} {cita.especialista?.apellidos}
-        </td>
-        <td role="cell" data-label="Hora" className="p-3 text-neutral-600 whitespace-nowrap font-mono text-xs">{cita.horaInicio}</td>
-        <td role="cell" data-label="Especialidad" className="p-3 text-neutral-600" title={cita.especialidad}>{cita.especialidad}</td>
-        <td role="cell" data-label="Estado" className="p-3">
-          {isRecurrente ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', getEstadoCitaColor(cita.estado))}>
-                {etiquetaEstadoCita(cita.estado)}
-              </span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700">{atendidas}/{derivadas.length} sesiones</span>
-              {canceladas > 0 && <span className="text-[10px] text-red-500">{canceladas} cancel.</span>}
-              {cita.citaReagendadaId && <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700 flex items-center gap-0.5"><RotateCcw size={9} /> Reagendada</span>}
-              {cita.notasModificacion && <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 flex items-center gap-0.5"><RotateCcw size={9} /> Modificada</span>}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', getEstadoCitaColor(cita.estado))}>
-                {etiquetaEstadoCita(cita.estado)}
-              </span>
-              {cita.citaReagendadaId && <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700 flex items-center gap-0.5"><RotateCcw size={9} /> Reagendada</span>}
-              {cita.notasModificacion && <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 flex items-center gap-0.5"><RotateCcw size={9} /> Modificada</span>}
-            </div>
+        <td role="cell" data-label="Especialidad / Especialista" className="px-3 py-1.5">
+          <div className="font-medium text-neutral-900">{cita.especialidad || '—'}</div>
+          {cita.especialista && (
+            <div className="text-xs text-neutral-700">{cita.especialista.nombres} {cita.especialista.apellidos}</div>
           )}
         </td>
-        <td role="cell" data-wide="" className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
+        <td role="cell" data-label="Fecha y hora" className="px-3 py-1.5 tabular-nums text-neutral-800">
+          {fechaVisible}{cita.horaInicio && <>, <span className="whitespace-nowrap">{cita.horaInicio}</span></>}
+        </td>
+        <td role="cell" data-label="Consultorio" className="px-3 py-1.5 text-neutral-800">
+          {cita.lugar || '—'}
+        </td>
+        <td role="cell" data-label="Estado" className="px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', getEstadoCitaColor(cita.estado))}>
+              {etiquetaEstadoCita(cita.estado)}
+            </span>
+            {isRecurrente && <span className="text-xs text-purple-700">{atendidas}/{derivadas.length} sesiones</span>}
+            {isRecurrente && canceladas > 0 && <span className="text-xs text-danger-700">{canceladas} cancel.</span>}
+            {cita.citaReagendadaId && <span className="flex items-center gap-0.5 text-xs text-purple-700"><RotateCcw size={10} /> Reagendada</span>}
+            {cita.notasModificacion && <span className="flex items-center gap-0.5 text-xs text-amber-800"><RotateCcw size={10} /> Modificada</span>}
+          </div>
+        </td>
+        <td role="cell" data-wide="" className="px-3 py-1.5 text-right" onClick={(e) => e.stopPropagation()}>
           <AppointmentActions
             cita={cita}
             isRecurrente={isRecurrente}
+            isExpanded={isExpanded}
             derivadas={derivadas}
+            onToggleExpand={onToggleExpand}
             onOpenDetail={onOpenDetail}
             onOpenModify={onOpenModify}
             onOpenCancel={onOpenCancel}
@@ -117,7 +115,7 @@ export default function AppointmentRow({
           <td role="cell" data-wide="" colSpan={6} className="p-0 bg-purple-50/30">
             <div className="space-y-2 px-2 py-3 sm:px-6 sm:py-4">
               <p className="text-xs font-semibold text-purple-700 mb-2">Citas derivadas — acciones individuales</p>
-              {derivadas.map((d: any) => (
+              {derivadas.map((d) => (
                 <div key={d.id} className={cn(
                    'flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border text-sm',
                   d.estado === 'ATENDIDA' ? 'bg-green-50 border-green-200' :
@@ -159,6 +157,6 @@ export default function AppointmentRow({
           </td>
         </tr>
       )}
-    </React.Fragment>
+    </Fragment>
   );
 }

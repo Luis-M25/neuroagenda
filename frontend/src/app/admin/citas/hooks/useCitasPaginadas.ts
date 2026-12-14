@@ -64,5 +64,5 @@ export function useCitasPaginadas(filtros: FiltrosCitas) {
     return () => solicitud.current?.abort();
   }, [cargarPagina]);
 
-  return { citas, loading, pagina, totalPaginas, totalCitas, cargarPagina, loadCitas };
+  return { citas, loading, pagina, limite: LIMITE_PAGINA, totalPaginas, totalCitas, cargarPagina, loadCitas };
 }

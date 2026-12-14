@@ -32,6 +32,7 @@ export interface CitaResumen {
 
 export interface CitaDerivada extends CitaResumen {
   paciente: { id: string; nombres: string; apellidos: string };
+  slotLiberado?: boolean;
 }
 
 export type EstadoConfirmacion = 'PENDIENTE' | 'ENVIANDO' | 'ACEPTADA' | 'ENTREGADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
@@ -64,6 +65,9 @@ export interface Cita {
   motivoCancelacion?: string;
   fechaCancelacion?: string;
   slotLiberado?: boolean;
+  esRecurrente?: boolean;
+  citaOrigenId?: string | null;
+  citaReagendadaId?: string | null;
   citaOriginal?: CitaResumen;
   citaReagendada?: CitaResumen;
   citasDerivadas?: CitaDerivada[];

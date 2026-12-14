@@ -1,81 +1,117 @@
 'use client';
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
-import { cn, getEstadoCitaColor, formatDate, ESTADOS_CITA } from '@/lib/utils';
-import {
-  ChevronRight, CalendarDays, Eye, CalendarX,
-  CalendarClock, XCircle, Unlock, UserX,
-} from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { EllipsisVertical, Eye, Pencil } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cantidadConUnidad, cn } from '@/lib/utils';
 import { requirePermission } from '@/lib/use-permission';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
+import type { Cita, CitaDerivada } from '@/types/cita';
 
 interface AppointmentActionsProps {
-  cita: any;
+  cita: Cita;
   isRecurrente: boolean;
-  derivadas: any[];
-  onOpenDetail: (c: any) => void;
-  onOpenModify: (c: any) => void;
-  onOpenCancel: (c: any) => void;
+  isExpanded: boolean;
+  derivadas: CitaDerivada[];
+  onToggleExpand: () => void;
+  onOpenDetail: (c: Cita) => void;
+  onOpenModify: (c: Cita) => void;
+  onOpenCancel: (c: Cita) => void;
   onReload: () => void;
 }
 
+const enfoque = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-800';
+const control = cn('min-h-8 gap-1 border-neutral-500 px-1.5 text-neutral-800', enfoque);
+const opcion = cn('block min-h-9 w-full rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-neutral-100', enfoque);
+
 export default function AppointmentActions({
-  cita, isRecurrente, derivadas,
+  cita, isRecurrente, isExpanded, derivadas, onToggleExpand,
   onOpenDetail, onOpenModify, onOpenCancel, onReload,
 }: AppointmentActionsProps) {
-  const router = useRouter();
-  const handleNoAsistio = async (c: any) => {
-    if (!window.confirm('¿Registrar la inasistencia a esta cita?')) return;
-    try {
-      await citasApi.updateEstado(c.id, { estado: 'NO_ASISTIO' });
-      toast.success('Cita marcada como no asistió');
-      onReload();
-    } catch (e: any) { toast.error(e.message); }
-  };
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const botonMenu = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const cancelada = cita.estado === 'CANCELADA';
 
-  const handleLiberarHorario = async (c: any) => {
+  function cerrarMenu() {
+    setMenuAbierto(false);
+    botonMenu.current?.focus();
+  }
+
+  async function liberarHorario() {
+    cerrarMenu();
     if (!window.confirm('¿Liberar el horario de esta cita cancelada? El horario quedará disponible para nuevas citas.')) return;
     try {
-      await citasApi.liberarHorario(c.id);
+      await citasApi.liberarHorario(cita.id);
       toast.success('Horario liberado');
       onReload();
     } catch (e: any) { toast.error(e.message); }
-  };
+  }
 
-  if (isRecurrente) {
-    return (
-      <div className="flex items-center justify-end gap-0.5">
-        <button onClick={() => router.push(`/admin/citas?recurrenteId=${cita.id}`)} className="p-1.5 text-purple-600 hover:bg-purple-50 rounded-lg" title="Ver citas recurrentes"><CalendarDays size={15} /></button>
-        <button onClick={() => onOpenDetail(cita)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded-lg" title="Detalle"><Eye size={15} /></button>
-        <button
-          onClick={() => {
-            const n = derivadas.length;
-            if (!window.confirm(n === 1 ? '¿Cancelar la cita de esta serie?' : `¿Cancelar las ${n} citas de esta serie?`)) return;
-            Promise.all(derivadas.map((d: any) => citasApi.updateEstado(d.id, { estado: 'CANCELADA', motivoCancelacion: 'Cancelación masiva', canceladaPor: 'ADMIN' }).catch((e) => console.error('Error cancelando cita:', e))))
-              .then(() => { toast.success(`${n} citas canceladas`); onReload(); })
-              .catch(() => toast.error('Error al cancelar'));
-          }}
-          className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="Cancelar todas las sesiones"
-        ><CalendarX size={15} /></button>
-      </div>
-    );
+  async function cancelarSerie() {
+    cerrarMenu();
+    if (!requirePermission('cancelarCita')) return;
+    const total = derivadas.length;
+    if (!window.confirm(total === 1 ? '¿Cancelar la cita de esta serie?' : `¿Cancelar las ${total} citas de esta serie?`)) return;
+
+    const resultados = await Promise.allSettled(derivadas.map(({ id }) => citasApi.updateEstado(id, {
+      estado: 'CANCELADA', motivoCancelacion: 'Cancelación masiva', canceladaPor: 'ADMIN',
+    })));
+    const canceladas = resultados.filter((resultado) => resultado.status === 'fulfilled').length;
+    if (canceladas === total) toast.success(cantidadConUnidad(canceladas, 'cita cancelada', 'citas canceladas'));
+    else toast.error(`Se cancelaron ${canceladas} de ${total} citas de la serie.`);
+    onReload();
   }
 
   return (
-    <div className="flex items-center justify-end gap-0.5">
-      {cita.estado !== 'CANCELADA' ? (
-        <>
-          <button onClick={() => { if (!requirePermission('editarCita')) return; onOpenModify(cita); }} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="Reagendar cita"><CalendarClock size={15} /></button>
-          <button onClick={() => { if (!requirePermission('cancelarCita')) return; onOpenCancel(cita); }} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="Cancelar"><XCircle size={15} /></button>
-        </>
-      ) : (
-        !cita.slotLiberado && (
-          <button onClick={() => handleLiberarHorario(cita)} className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg" title="Liberar horario"><Unlock size={15} /></button>
-        )
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      <Button type="button" variant="outline" size="sm" icon={<Eye size={13} aria-hidden="true" />} className={control}
+        onClick={() => onOpenDetail(cita)}>Ver</Button>
+      {!isRecurrente && !cancelada && (
+        <Button type="button" variant="outline" size="sm" icon={<Pencil size={13} aria-hidden="true" />} className={control}
+          onClick={() => { if (requirePermission('editarCita')) onOpenModify(cita); }}>Editar</Button>
       )}
-      <button onClick={() => onOpenDetail(cita)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded-lg" title="Ver detalle"><Eye size={15} /></button>
+      {(isRecurrente || !cancelada || !cita.slotLiberado) && (
+        <div
+          className="relative"
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setMenuAbierto(false); }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !menuAbierto) return;
+            event.stopPropagation();
+            cerrarMenu();
+          }}
+        >
+          <button
+            ref={botonMenu}
+            type="button"
+            aria-label="Más acciones"
+            aria-expanded={menuAbierto}
+            aria-controls={menuAbierto ? menuId : undefined}
+            onClick={() => setMenuAbierto((abierto) => !abierto)}
+            className={cn('inline-flex items-center rounded-lg border bg-white py-1 text-xs font-medium hover:bg-neutral-50', control)}
+          >
+            <EllipsisVertical size={13} aria-hidden="true" /> Más
+          </button>
+          {menuAbierto && (
+            <div id={menuId} className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-lg border border-neutral-200 bg-white p-1 text-left shadow-lg">
+              {isRecurrente ? (
+                <>
+                  <button type="button" className={opcion} onClick={() => { cerrarMenu(); onToggleExpand(); }}>
+                    {isExpanded ? 'Ocultar sesiones' : 'Ver sesiones'}
+                  </button>
+                  <button type="button" className={cn(opcion, 'text-danger-700')} onClick={cancelarSerie}>Cancelar todas las sesiones</button>
+                </>
+              ) : cancelada ? (
+                <button type="button" className={opcion} onClick={liberarHorario}>Liberar horario</button>
+              ) : (
+                <button type="button" className={cn(opcion, 'text-danger-700')}
+                  onClick={() => { cerrarMenu(); if (requirePermission('cancelarCita')) onOpenCancel(cita); }}>Cancelar cita</button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
