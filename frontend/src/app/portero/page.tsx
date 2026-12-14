@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { citasApi, pacientesApi } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { cn, getEstadoCitaColor } from '@/lib/utils';
+import { cn, formatDateEs, getEstadoCitaColor, hoyEcuador } from '@/lib/utils';
 import { ROUTES } from '@/lib/routes';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +13,6 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { Search, User, Clock, LogOut, ShieldCheck, CalendarDays } from 'lucide-react';
-import { todayStr } from '@/lib/utils';
 import Link from 'next/link';
 import { TextoInput } from '@/components/forms/CampoConContador';
 
@@ -42,8 +41,7 @@ export default function PorteroPage() {
       if (user?.permisos?.includes('ver_pacientes')) {
         setSearchResults(await pacientesApi.getAll({ q }));
       } else {
-        const hoy = todayStr();
-        const resultados = await citasApi.getAll({ searchPaciente: q, fechaInicio: hoy, fechaFin: hoy });
+        const resultados = await citasApi.getAll({ searchPaciente: q });
         const pacientes = new Map(resultados.flatMap(({ paciente }) => paciente ? [[paciente.id, paciente] as const] : []));
         const exacto = pacientes.size === 0 && !/\s/.test(q) ? await pacientesApi.findByIdentificacion(q) : null;
         setSearchResults(exacto ? [exacto] : Array.from(pacientes.values()));
@@ -76,7 +74,7 @@ export default function PorteroPage() {
 
   const handleEspera = async (cita: any) => {
     const fechaStr = cita.fecha?.slice(0, 10) || '';
-    if (fechaStr !== todayStr()) {
+    if (fechaStr !== hoyEcuador()) {
       toast.error('Solo puede marcar en espera citas del día de hoy');
       return;
     }
@@ -215,7 +213,7 @@ export default function PorteroPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm">{c.horaInicio}</span>
-                        <span className="text-xs text-gray-400">{new Date(c.fecha).toLocaleDateString('es-EC')}</span>
+                        <span className="text-xs text-gray-400">{formatDateEs(c.fecha.slice(0, 10))}</span>
                         <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
                           {c.estado}
                         </span>
@@ -226,7 +224,7 @@ export default function PorteroPage() {
                     </div>
                     {c.estado === 'EN_ESPERA' ? (
                       <span className="text-xs font-medium text-green-700 bg-green-100 px-2 py-1 rounded">En espera ✓</span>
-                    ) : c.fecha?.slice(0, 10) !== todayStr() ? (
+                    ) : c.fecha?.slice(0, 10) !== hoyEcuador() ? (
                       <span className="text-xs text-gray-400">Otra fecha</span>
                     ) : c.estado !== 'PENDIENTE' && c.estado !== 'CONFIRMADA' ? (
                       <span className="text-xs text-gray-400">{c.estado}</span>

@@ -107,6 +107,10 @@ export function todayStr(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+export function hoyEcuador(ahora = new Date()): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(ahora);
+}
+
 export function toDateInputValue(value: string | Date | null | undefined): string {
   if (!value) return '';
   if (typeof value === 'string') return value.slice(0, 10);

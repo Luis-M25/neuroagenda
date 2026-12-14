@@ -1,5 +1,9 @@
 import type { Prisma } from '@prisma/client';
 
+export const identidadPaciente = {
+  id: true, nombres: true, apellidos: true, numeroIdentificacion: true,
+} satisfies Prisma.PacienteSelect;
+
 export function contieneBusqueda(texto: string): Prisma.StringFilter {
   return { contains: texto.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' };
 }

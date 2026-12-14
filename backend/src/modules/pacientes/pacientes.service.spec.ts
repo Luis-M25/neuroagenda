@@ -56,6 +56,19 @@ describe('PacientesService', () => {
     });
   });
 
+  it('limita la búsqueda de Portería a la identidad y exige un criterio al listar', async () => {
+    expect(await service.findAll({}, 'PORTERO')).toEqual([]);
+    expect(mockPrisma.paciente.findMany).not.toHaveBeenCalled();
+    mockPrisma.paciente.findMany.mockResolvedValue([]);
+    await service.findAll({ q: 'Paciente', bloqueado: true }, 'PORTERO');
+    await service.findByIdentificacion('Documento de prueba', 'PORTERO');
+    const select = { id: true, nombres: true, apellidos: true, numeroIdentificacion: true };
+    expect(mockPrisma.paciente.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({ select, take: 30 }));
+    expect(mockPrisma.paciente.findMany.mock.calls[0][0].where).not.toHaveProperty('bloqueado');
+    expect(mockPrisma.paciente.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ select }));
+    expect(mockPrisma.paciente.findMany.mock.calls[1][0]).not.toHaveProperty('include');
+  });
+
   describe('bloquear', () => {
     it('setea bloqueado true y registra auditoria', async () => {
       mockPrisma.paciente.findUnique.mockResolvedValue({ id: 'pac-1', especialidadesBloqueadas: null });

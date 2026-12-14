@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
+import { identidadPaciente } from '../../common/utils/busqueda-paciente';
 
 export type ActorCitas = { sub: string; rol: string; permisos?: string[] };
 
@@ -24,7 +25,7 @@ export function alcanceCitas(actor: ActorCitas): Prisma.CitaWhereInput {
 export const citaOperativa = {
   id: true, especialistaId: true, pacienteId: true, fecha: true, horaInicio: true, horaFin: true,
   estado: true, lugar: true, duracionMinutos: true, especialidad: true,
-  paciente: { select: { id: true, nombres: true, apellidos: true, numeroIdentificacion: true } },
+  paciente: { select: identidadPaciente },
   especialista: { select: { id: true, nombres: true, apellidos: true, especialidad: true, sede: true, consultorioPredeterminado: true } },
 } satisfies Prisma.CitaSelect;
 

@@ -30,7 +30,7 @@ describe('Visibilidad de eventos del calendario', () => {
     expect(cita.findMany).not.toHaveBeenCalled();
   });
 
-  it('mantiene el filtro por profesional para Admisión y omite el teléfono para Portería', async () => {
+  it('mantiene el filtro por profesional para Admisión', async () => {
     cita.findMany.mockResolvedValue([{
       id: 'cita-prueba', fecha: new Date(`${inicio}T05:00:00.000Z`), horaInicio: '09:00', horaFin: '09:30', estado: 'CONFIRMADA',
       especialista: { id: 'propio', nombres: 'Profesional', apellidos: 'Prueba' },
@@ -41,8 +41,27 @@ describe('Visibilidad de eventos del calendario', () => {
       where: expect.objectContaining({ especialistaId: 'propio' }),
     }));
     expect(admision).toMatchObject({ start: `${inicio}T09:00:00`, extendedProps: { pacienteTelefono: '0000000000' } });
-    const [porteria] = await calendario.getEventos(inicio, fin, undefined, 'portero', 'PORTERO');
-    expect(porteria.extendedProps).not.toHaveProperty('pacienteTelefono');
+  });
+
+  it('limita Portería al día de Ecuador y omite motivo y teléfono', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-05T01:00:00Z') });
+    try {
+      expect(await calendario.getEventos('2026-12-05', fin, undefined, 'portero', 'PORTERO')).toEqual([]);
+      expect(cita.findMany).not.toHaveBeenCalled();
+      cita.findMany.mockResolvedValue([{
+        id: 'cita-prueba', fecha: new Date('2026-12-04T00:00:00Z'), horaInicio: '09:00', horaFin: '10:00', estado: 'CONFIRMADA',
+        especialista: { id: 'propio', nombres: 'Profesional', apellidos: 'Prueba' },
+        paciente: { nombres: 'Paciente', apellidos: 'Prueba', telefono: '0000000000' }, motivo: 'Clínico',
+      }]);
+      const [evento] = await calendario.getEventos(inicio, fin, undefined, 'portero', 'PORTERO');
+      expect(cita.findMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ fecha: { gte: new Date('2026-12-04T00:00:00Z'), lt: new Date('2026-12-05T00:00:00Z') } }),
+      }));
+      expect(evento.extendedProps).not.toHaveProperty('pacienteTelefono');
+      expect(evento.extendedProps).not.toHaveProperty('motivo');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

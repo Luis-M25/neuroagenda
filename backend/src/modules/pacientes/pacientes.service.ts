@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
-import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
+import { buscarPacientePorDocumento, listarPacientes } from './pacientes-busqueda';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreatePacienteDto, UpdatePacienteDto } from './dto/create-paciente.dto';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
@@ -157,18 +157,8 @@ export class PacientesService {
     return this.findOne(paciente.id);
   }
 
-  async findAll(filters?: { nombre?: string; identificacion?: string; bloqueado?: boolean; q?: string }) {
-    const identificacion = typeof filters?.identificacion === 'string' ? filters.identificacion.trim() : '';
-
-    return this.prisma.paciente.findMany({
-      where: {
-        AND: [filtroNombrePaciente(filters?.nombre), filtroNombrePaciente(filters?.q, true)]
-          .filter((filtro) => filtro !== undefined),
-        numeroIdentificacion: identificacion ? contieneBusqueda(identificacion) : undefined,
-        bloqueado: filters?.bloqueado,
-      },
-      orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
-    });
+  findAll(filters?: Parameters<typeof listarPacientes>[1], rol?: string) {
+    return listarPacientes(this.prisma, filters, rol);
   }
 
   async findOne(id: string) {
@@ -190,14 +180,8 @@ export class PacientesService {
     return paciente;
   }
 
-  async findByIdentificacion(numero: string) {
-    const documento = numero.trim();
-    const coincidencias = await this.prisma.paciente.findMany({
-      where: { numeroIdentificacion: { equals: documento, mode: 'insensitive' } },
-      include: { inasistencias: true, antecedentes: true },
-    });
-    return coincidencias.find((p) => p.numeroIdentificacion === documento)
-      ?? (coincidencias.length === 1 ? coincidencias[0] : null);
+  findByIdentificacion(numero: string, rol?: string) {
+    return buscarPacientePorDocumento(this.prisma, numero, rol);
   }
 
   async update(id: string, dto: UpdatePacienteDto, actualizadoPorId: string) {

@@ -17,8 +17,11 @@ export class CalendarioService {
     if (!fechaIsoValida(fechaInicio) || !fechaIsoValida(fechaFin) || fechaInicio > fechaFin) {
       throw new BadRequestException('Rango de fechas del calendario inválido');
     }
+    const porteria = userRol === 'PORTERO';
+    const hoy = fechaHoyEc();
+    if (porteria && (hoy < fechaInicio || hoy > fechaFin)) return [];
     const where: Prisma.CitaWhereInput = {
-      fecha: rangoDiasAgenda(fechaInicio, fechaFin),
+      fecha: porteria ? rangoDiasAgenda(hoy) : rangoDiasAgenda(fechaInicio, fechaFin),
       estado: { notIn: ['CANCELADA'] },
     };
 
@@ -35,9 +38,10 @@ export class CalendarioService {
 
     const citas = await this.prisma.cita.findMany({
       where,
-      include: {
-        paciente: { select: { nombres: true, apellidos: true, telefono: true } },
-        especialista: { select: { id: true, nombres: true, apellidos: true, especialidad: true, sede: true, consultorioPredeterminado: true } },
+      select: {
+        id: true, fecha: true, horaInicio: true, horaFin: true, estado: true, lugar: true, motivo: !porteria,
+        paciente: { select: { nombres: true, apellidos: true, telefono: !porteria } },
+        especialista: { select: { id: true, nombres: true, apellidos: true, especialidad: true } },
       },
       orderBy: [{ fecha: 'asc' }, { horaInicio: 'asc' }],
     });
@@ -67,8 +71,7 @@ export class CalendarioService {
         especialistaId: cita.especialista.id,
         especialidad: cita.especialista.especialidad,
         paciente: `${cita.paciente.nombres} ${cita.paciente.apellidos}`,
-        ...(userRol !== 'PORTERO' ? { pacienteTelefono: cita.paciente.telefono } : {}),
-        motivo: cita.motivo,
+        ...(!porteria ? { pacienteTelefono: cita.paciente.telefono, motivo: cita.motivo } : {}),
         lugar: cita.lugar,
       },
     }));
