@@ -74,3 +74,25 @@ jobs:
         run: |
           npm audit --prefix backend --omit=dev --audit-level=critical
           npm audit --prefix frontend --omit=dev --audit-level=critical
+
+  desplegar:
+    needs: validar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/mvp-cierre'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Desplegar en zamvera por SSH
+        env:
+          SSH_KEY: ${{ secrets.ZAMVERA_SSH_KEY }}
+          SSH_HOST: ${{ secrets.ZAMVERA_HOST }}
+          SSH_USER: ${{ secrets.ZAMVERA_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" "
+            cd ~/neuroagenda &&
+            git fetch origin fix/mvp-cierre &&
+            git reset --hard origin/fix/mvp-cierre &&
+            npm --prefix frontend run build &&
+            (pm2 restart all || true)
+          "
