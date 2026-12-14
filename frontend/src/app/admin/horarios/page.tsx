@@ -459,7 +459,7 @@ export default function HorariosPage() {
                                     {block.observaciones && <div className="text-neutral-400 truncate">{block.observaciones}</div>}
                                   </>
                                 ) : (
-                                  <div className="text-neutral-300 text-center text-[10px]">...</div>
+                                  <div className="text-primary-700 font-medium">{hora} - {String(hHora + 1).padStart(2, '0')}:00 · Asignado</div>
                                 )}
                               </div>
                             </td>
