@@ -459,7 +459,7 @@ export default function HorariosPage() {
                                     {block.observaciones && <div className="text-neutral-400 truncate">{block.observaciones}</div>}
                                   </>
                                 ) : (
-                                  <div className="font-medium text-primary-800">{hora} - {String(hHora + 1).padStart(2, '0')}:00</div><div className="text-neutral-500 mt-0.5">1 hora por cita · 1 turno</div>
+                                  <><div className="font-medium text-primary-800">{hora} - {String(hHora + 1).padStart(2, '0')}:00</div><div className="text-neutral-500 mt-0.5">1 hora por cita · 1 turno</div></>
                                 )}
                               </div>
                             </td>
