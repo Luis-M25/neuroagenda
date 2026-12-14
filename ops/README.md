@@ -1,6 +1,8 @@
 # CI/CD de NeuroAgenda
 
-El push a `fix/mvp-cierre` ejecuta `.github/workflows/ci.yml`. Las pruebas usan PostgreSQL desechable y cuentas ficticias. El servidor comprueba el resultado cada dos minutos: solo activa el SHA actual de la rama si su ejecución de tipo `push` terminó correctamente. GitHub no necesita una llave del servidor.
+El push a `fix/mvp-cierre` ejecuta `.github/workflows/ci.yml`. Las pruebas usan PostgreSQL desechable y cuentas ficticias. Cuando CI termina correctamente, `.github/workflows/cd.yml` activa `neuroagenda-deploy.service` por SSH y compara el SHA activo con el aprobado. El temporizador del servidor también comprueba GitHub cada dos minutos. En ambos casos, el servicio solo activa el SHA actual de la rama si su ejecución de tipo `push` terminó correctamente.
+
+El flujo de GitHub usa los secretos `TS_AUTHKEY`, `ZAMVERA_HOST`, `ZAMVERA_USER` y `ZAMVERA_CD_SSH_KEY`. La última es una clave privada dedicada, sin frase de paso. En `~/.ssh/authorized_keys`, su clave pública se instala con `restrict` y un comando obligatorio que inicia `neuroagenda-deploy.service` y lee `deployed.sha`. El flujo verifica la clave pública del servidor fijada en `cd.yml`.
 
 Los archivos privados viven en `~/.local/share/neuroagenda/shared/` (`backend.env`, `frontend.env.production`, `config.yml` y el enlace `uploads`). Los PDF privados conservan su depósito configurado. Cada versión instala las dependencias de sus lockfiles, se compila antes de activarse y restaura la versión anterior si falla la comprobación de los servicios. Las versiones se conservan porque los PDF históricos pueden apuntar a sus rutas.
 
