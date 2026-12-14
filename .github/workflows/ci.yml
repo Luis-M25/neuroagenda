@@ -80,6 +80,10 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/fix/mvp-cierre'
     runs-on: ubuntu-latest
     steps:
+      - name: Conectar a Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
       - name: Desplegar en zamvera por SSH
         env:
           SSH_KEY: ${{ secrets.ZAMVERA_SSH_KEY }}
