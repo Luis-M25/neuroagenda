@@ -444,7 +444,7 @@ export default function HorariosPage() {
                                   <>
                                     <div className="flex items-center justify-between">
                                       <span className="font-medium text-primary-800">
-                                        {block.horaInicio} - {block.horaFin}
+                                        {hora} - {String(hHora + 1).padStart(2, '0')}:00
                                       </span>
                                       <div className="flex gap-0.5">
                                         <button onClick={() => openEdit(block)} className="p-0.5 text-primary-600 hover:bg-primary-100 rounded">
@@ -455,11 +455,11 @@ export default function HorariosPage() {
                                         </button>
                                       </div>
                                     </div>
-                                    <div className="text-neutral-500 mt-0.5">1 hora por cita · {Math.floor(minutosEntreHoras(block.horaInicio, block.horaFin) / DURACION_CITA_MINUTOS)} turnos</div>
+                                    <div className="text-neutral-500 mt-0.5">1 hora por cita · 1 turno</div>
                                     {block.observaciones && <div className="text-neutral-400 truncate">{block.observaciones}</div>}
                                   </>
                                 ) : (
-                                  <div className="text-primary-700 font-medium">{hora} - {String(hHora + 1).padStart(2, '0')}:00 · Asignado</div>
+                                  <div className="font-medium text-primary-800">{hora} - {String(hHora + 1).padStart(2, '0')}:00</div><div className="text-neutral-500 mt-0.5">1 hora por cita · 1 turno</div>
                                 )}
                               </div>
                             </td>
