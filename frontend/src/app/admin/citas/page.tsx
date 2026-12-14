@@ -19,7 +19,7 @@ import { useCitasPaginadas } from './hooks/useCitasPaginadas';
 
 import AppointmentFilters from './components/AppointmentFilters';
 import AppointmentTable from './components/AppointmentTable/AppointmentTable';
-import { CitasEncabezado } from './components/CitasEncabezado';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
 import { CitasPagination } from './components/CitasPagination';
 import { WizardModal } from './components/WizardModal';
 import { ModificarCitaModal } from './components/ModificarCitaModal';
@@ -121,8 +121,7 @@ export default function CitasPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-3">
-      <CitasEncabezado onNuevaCita={openWizard} />
+    <PaginaAdminCompacta titulo="Citas" descripcion="Gestión y control de citas médicas" accion={{ etiqueta: 'Nueva cita', onClick: openWizard }}>
 
       <AppointmentFilters
         filtroFechaInicio={filtroFechaInicio} filtroFechaFin={filtroFechaFin}
@@ -337,6 +336,6 @@ export default function CitasPage() {
           </div>
         </div>
       )}
-    </div>
+    </PaginaAdminCompacta>
   );
 }

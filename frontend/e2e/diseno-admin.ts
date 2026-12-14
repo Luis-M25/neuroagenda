@@ -3,9 +3,26 @@ import { expect, type Page } from '@playwright/test';
 const vistas = [
   { ruta: '/admin', tablaAdaptable: true },
   { ruta: '/admin/pacientes', tablaAdaptable: true, accion: 'Nuevo paciente' },
-  { ruta: '/admin/especialistas', tablaAdaptable: false, accion: 'Nuevo especialista' },
+  { ruta: '/admin/especialistas', tablaAdaptable: true, accion: 'Nuevo especialista' },
+  { ruta: '/admin/horarios', tablaAdaptable: false, accion: 'Nuevo bloque' },
   { ruta: '/admin/citas', tablaAdaptable: true, accion: 'Nueva cita' },
 ];
+
+async function seleccionarHorario(page: Page) {
+  const nuevo = page.getByRole('button', { name: 'Nuevo bloque', exact: true });
+  await expect(nuevo).toBeDisabled();
+  const filtros = page.getByRole('form', { name: 'Filtros de búsqueda' });
+  await filtros.getByRole('button', { name: 'Especialista', exact: true }).press('Enter');
+  await filtros.getByRole('button', { name: /^Especialista Pruebas/ }).click();
+  await expect(nuevo).toBeEnabled();
+
+  const tabla = page.getByRole('table', { name: 'Horario semanal' });
+  await expect(tabla.getByRole('columnheader')).toHaveCount(8);
+  await expect(tabla.locator('tbody tr').first().getByRole('cell')).toHaveCount(7);
+  await tabla.getByRole('button', { name: 'Agregar bloque el domingo' }).click();
+  await expect(page.locator('select[name="diaSemana"]')).toHaveValue('0');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+}
 
 export async function verificarDisenoAdaptable(page: Page) {
   const original = page.viewportSize();
@@ -18,22 +35,24 @@ export async function verificarDisenoAdaptable(page: Page) {
   const campana = page.getByRole('button', { name: 'Notificaciones', exact: true });
   for (const vista of vistas) {
     await page.goto(vista.ruta);
+    const compacta = vista.ruta !== '/admin';
     const esCitas = vista.ruta === '/admin/citas';
-    for (const width of esCitas ? [360, 768, 1366, 1920] : [360, 768, 1920]) {
+    const esHorarios = vista.ruta === '/admin/horarios';
+    if (esHorarios) await seleccionarHorario(page);
+    for (const width of compacta ? [360, 768, 1366, 1920] : [360, 768, 1920]) {
       await page.setViewportSize({ width, height: width === 1366 ? 600 : 800 });
-      if (vista.tablaAdaptable) {
-        const tabla = page.getByRole('table').first();
-        await expect(tabla.getByRole('cell').first()).toBeVisible();
-        await expect(tabla.locator('tbody tr').first()).toHaveCSS('display', width < 1280 ? 'grid' : 'table-row');
-        if (width === 1920) {
-          const ancho = (await tabla.boundingBox())!.width;
-          if (esCitas) expect(ancho).toBeLessThanOrEqual(1024);
-          else expect(ancho).toBeGreaterThan(1350);
-        }
-        if (width === 1366) {
-          expect((await tabla.boundingBox())!.y).toBeLessThan(350);
-          await expect(tabla.locator('tbody tr').first()).toBeInViewport();
-        }
+      const tabla = page.getByRole('table').first();
+      const fila = tabla.locator('tbody tr').first();
+      await expect(fila).toBeVisible();
+      if (vista.tablaAdaptable) await expect(fila).toHaveCSS('display', width < 1280 ? 'grid' : 'table-row');
+      if (width === 1920) {
+        const ancho = (await tabla.boundingBox())!.width;
+        if (compacta) expect(ancho).toBeLessThanOrEqual(1024);
+        else expect(ancho).toBeGreaterThan(1350);
+      }
+      if (width === 1366) {
+        expect((await tabla.boundingBox())!.y).toBeLessThan(350);
+        await expect(fila).toBeInViewport();
       }
       if (vista.accion) {
         const accion = page.getByRole('button', { name: vista.accion, exact: true });
@@ -52,6 +71,14 @@ export async function verificarDisenoAdaptable(page: Page) {
         expect(buscar?.width).toBeGreaterThan(desde!.width);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    if (compacta) {
+      const filtros = page.getByRole('form', { name: 'Filtros de búsqueda' });
+      const resumen = page.locator('summary').filter({ hasText: 'Filtros de búsqueda' });
+      await resumen.click();
+      await expect(filtros).toBeHidden();
+      await resumen.press('Enter');
+      await expect(filtros).toBeVisible();
     }
   }
 

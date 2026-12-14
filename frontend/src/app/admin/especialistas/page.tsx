@@ -2,30 +2,23 @@
 import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
 import { especialistasApi, especialidadesApi, consultoriosApi, sedesApi } from '@/lib/api-client';
 import { cn, generatePassword } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
+import { BuscarFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
+import { TablaEspecialistas } from './components/TablaEspecialistas';
 import { requirePermission } from '@/lib/use-permission';
 import { toast } from 'sonner';
 import {
-  Plus, Search, Pencil, ToggleLeft, User, X,
-  ChevronLeft, ChevronRight, Eye, EyeOff, RotateCw,
+  X, ChevronLeft, ChevronRight, Eye, EyeOff, RotateCw,
 } from 'lucide-react';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { useEspecialistaForm, ESTADO_CIVIL_OPTS, DOMINIO_CORREO_INSTITUCIONAL } from '../hooks/useEspecialistaForm';
 import { useEspecialistaEstado } from '../hooks/useEspecialistaEstado';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
 import { usePermisos } from '@/lib/use-permisos';
-import Link from 'next/link';
 import { TextoInput } from '@/components/forms/CampoConContador';
-const ESTADO_COLOR: Record<string, string> = {
-  HABILITADO: 'bg-green-100 text-green-700 ring-green-200',
-  DESHABILITADO: 'bg-red-100 text-red-700 ring-red-200',
-  SUSPENDIDO_TEMPORAL: 'bg-amber-100 text-amber-700 ring-amber-200',
-};
 
 export default function EspecialistasPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -199,259 +192,46 @@ export default function EspecialistasPage() {
     return <PageSkeleton />;
   }
 
-  return (
-    <div className="space-y-6">
-      <PageHeader actionsBelow
-        title="Especialistas"
-        description="Gestión de especialistas con credenciales y permisos"
-        actions={
-          <Button onClick={handleOpenCreate} icon={<Plus size={18} />} className="min-h-11 bg-primary-800 hover:bg-primary-900">
-            Nuevo especialista
-          </Button>
-        }
-      />
+  const busqueda = search.trim().toLowerCase();
+  const filteredItems = items.filter((item) => {
+    const esp = item.especialista || {};
+    const coincideBusqueda = coincidePersona(esp, busqueda) || (item.email || '').toLowerCase().includes(busqueda)
+      || (esp.emailInstitucional || '').toLowerCase().includes(busqueda);
+    return coincideBusqueda
+      && (!filterEspecialidad || esp.especialidad === filterEspecialidad)
+      && (!filterEstado || esp.estado === filterEstado)
+      && (!filterSede || esp.sede === filterSede);
+  });
 
-      {/* Filtros */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
-            <TextoInput
-              type="text"
-              placeholder="Buscar (nombre, identificación, correo)..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-sm border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-          <select
-            value={filterEspecialidad}
-            onChange={(e) => setFilterEspecialidad(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
-          >
-            <option value="">Todas las especialidades</option>
-            {especialidades.map((e) => (
-              <option key={e.id} value={e.nombre}>{e.nombre}</option>
-            ))}
-          </select>
-          <select
-            value={filterEstado}
-            onChange={(e) => setFilterEstado(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
-          >
-            <option value="">Todos los estados</option>
+  return (
+    <PaginaAdminCompacta titulo="Especialistas" descripcion="Gestión de especialistas con credenciales y permisos"
+      accion={{ etiqueta: 'Nuevo especialista', onClick: handleOpenCreate }}>
+      <PanelFiltrosCompacto>
+        <div className="grid gap-x-3 gap-y-2 [@container(min-width:19rem)]:grid-cols-2 [@container(min-width:43rem)]:grid-cols-[2fr_1fr_1fr_1fr]">
+          <BuscarFiltro etiqueta="Buscar especialista" value={search} onChange={setSearch} placeholder="Nombre, identificación o correo" />
+          <SelectorFiltro etiqueta="Especialidad" value={filterEspecialidad} onChange={setFilterEspecialidad}>
+            <option value="">Todas</option>
+            {especialidades.map(({ id, nombre }) => <option key={id} value={nombre}>{nombre}</option>)}
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Estado" value={filterEstado} onChange={setFilterEstado}>
+            <option value="">Todos</option>
             <option value="HABILITADO">Habilitado</option>
             <option value="DESHABILITADO">Deshabilitado</option>
             <option value="SUSPENDIDO_TEMPORAL">Suspendido</option>
-          </select>
-          <select
-            value={filterSede}
-            onChange={(e) => setFilterSede(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
-          >
-            <option value="">Todas las sedes</option>
-            {sedes.map((s) => (
-              <option key={s.id} value={s.nombre}>{s.nombre}</option>
-            ))}
-          </select>
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Sede" value={filterSede} onChange={setFilterSede}>
+            <option value="">Todas</option>
+            {sedes.map(({ id, nombre }) => <option key={id} value={nombre}>{nombre}</option>)}
+          </SelectorFiltro>
         </div>
-      </Card>
-
-      {/* Vista de Especialistas Adaptativa (Cards en móvil, Tabla fija en escritorio) */}
-      <div className="space-y-3">
-        {/* Filtro de resultados activos */}
-        {(() => {
-          const filteredItems = items.filter((e) => {
-            const esp = e.especialista || {};
-            const s = search.trim().toLowerCase();
-            const matchSearch = coincidePersona(esp, s)
-              || (e.email || '').toLowerCase().includes(s)
-              || (esp.emailInstitucional || '').toLowerCase().includes(s);
-            const matchEsp = !filterEspecialidad || esp.especialidad === filterEspecialidad;
-            const matchEst = !filterEstado || esp.estado === filterEstado;
-            const matchSede = !filterSede || esp.sede === filterSede;
-            return matchSearch && matchEsp && matchEst && matchSede;
-          });
-
-          if (filteredItems.length === 0) {
-            return (
-              <Card className="p-8 text-center text-neutral-500">
-                No se encontraron especialistas con los criterios seleccionados
-              </Card>
-            );
-          }
-
-          return (
-            <>
-              {/* Tarjetas Móviles (visible solo en pantallas pequeñas) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
-                {filteredItems.map((e) => {
-                  const esp = e.especialista || {};
-                  const estado = esp.estado || 'HABILITADO';
-                  const labelEstado = estado === 'SUSPENDIDO_TEMPORAL' ? 'Suspendido'
-                    : estado === 'DESHABILITADO' ? 'Deshabilitado'
-                    : 'Habilitado';
-                  const nombreCompleto = [esp.primerNombre, esp.segundoNombre, esp.primerApellido, esp.segundoApellido].filter(Boolean).join(' ').trim() || `${esp.nombres || ''} ${esp.apellidos || ''}`.trim();
-
-                  return (
-                    <div key={e.id} className="bg-white rounded-2xl border border-neutral-100 p-4 shadow-xs space-y-3">
-                      <div className="flex items-start gap-3">
-                        {esp.fotoUrl ? (
-                          <Image src={esp.fotoUrl} alt="" width={48} height={48} className="w-12 h-12 rounded-full object-cover shrink-0 ring-1 ring-neutral-100" />
-                        ) : (
-                          <div className="w-12 h-12 rounded-full bg-primary-50 flex items-center justify-center shrink-0">
-                            <User className="w-6 h-6 text-primary-600" />
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <Link href={`/admin/especialistas/${e.id}`} className="font-semibold text-sm text-neutral-900 hover:text-primary-600 truncate block">
-                            {nombreCompleto || 'Sin nombre'}
-                          </Link>
-                          <p className="text-xs text-primary-700 font-medium truncate mt-0.5">{esp.especialidad || 'Especialidad no asignada'}</p>
-                          <p className="text-[11px] text-neutral-400 font-mono mt-0.5">{esp.numeroIdentificacion || 'Sin ID'}</p>
-                        </div>
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ring-1 ${ESTADO_COLOR[estado] || ESTADO_COLOR.HABILITADO}`}>
-                          {labelEstado}
-                        </span>
-                      </div>
-
-                      <div className="pt-2 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500">
-                        <div className="truncate pr-2">
-                          <span className="font-medium text-neutral-700">Sede:</span> {esp.sede || '-'}
-                          {esp.consultorioPredeterminado && <span className="ml-1 text-neutral-400">({esp.consultorioPredeterminado})</span>}
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Link href={`/admin/especialistas/${e.id}`} className="p-1.5 text-primary-600 hover:bg-primary-50 rounded-lg" title="Ver detalle">
-                            <Eye size={16} />
-                          </Link>
-                          <button
-                            onClick={() => {
-                              if (!can('editar_especialista')) { toast.error('No tienes permiso para editar'); return; }
-                              openEdit(e);
-                            }}
-                            className="p-1.5 text-neutral-600 hover:bg-neutral-100 rounded-lg"
-                            title="Editar"
-                          >
-                            <Pencil size={16} />
-                          </button>
-                          <button
-                            onClick={() => {
-                              if (!can('deshabilitar_especialista')) { toast.error('No tienes permiso para deshabilitar'); return; }
-                              openEstado(e);
-                            }}
-                            className="p-1.5 text-warning-600 hover:bg-warning-50 rounded-lg"
-                            title="Cambiar estado"
-                          >
-                            <ToggleLeft size={16} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Tabla de Escritorio (visible a partir de md: 768px) */}
-              <Card className="p-0 overflow-hidden hidden md:block">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm table-fixed min-w-[900px]">
-                    <colgroup>
-                      <col className="w-[8%]" />
-                      <col className="w-[28%]" />
-                      <col className="w-[20%]" />
-                      <col className="w-[13%]" />
-                      <col className="w-[13%]" />
-                      <col style={{ width: '160px' }} />
-                    </colgroup>
-                    <thead>
-                      <tr className="text-left text-neutral-400 border-b bg-neutral-50/50">
-                        <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Foto</th>
-                        <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Especialista</th>
-                        <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Especialidad</th>
-                        <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Estado</th>
-                        <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Sede</th>
-                        <th className="p-3.5 font-medium text-xs uppercase tracking-wider text-right">Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
-                      {filteredItems.map((e) => {
-                        const esp = e.especialista || {};
-                        const estado = esp.estado || 'HABILITADO';
-                        const labelEstado = estado === 'SUSPENDIDO_TEMPORAL' ? 'Suspendido'
-                          : estado === 'DESHABILITADO' ? 'Deshabilitado'
-                          : 'Habilitado';
-                        const nombreCompleto = [esp.primerNombre, esp.segundoNombre, esp.primerApellido, esp.segundoApellido].filter(Boolean).join(' ').trim() || `${esp.nombres || ''} ${esp.apellidos || ''}`.trim();
-
-                        return (
-                          <tr key={e.id} className="hover:bg-neutral-50/60 transition-colors">
-                            <td className="p-3.5">
-                              {esp.fotoUrl ? (
-                                <Image src={esp.fotoUrl} alt="" width={36} height={36} className="w-9 h-9 rounded-full object-cover ring-1 ring-neutral-100" />
-                              ) : (
-                                <div className="w-9 h-9 rounded-full bg-primary-50 flex items-center justify-center">
-                                  <User className="w-4 h-4 text-primary-600" />
-                                </div>
-                              )}
-                            </td>
-                            <td className="p-3.5 truncate">
-                              <Link href={`/admin/especialistas/${e.id}`} className="font-semibold text-neutral-900 hover:text-primary-600 truncate block" title={nombreCompleto}>
-                                {nombreCompleto}
-                              </Link>
-                              <div className="text-xs text-neutral-400 font-mono mt-0.5 truncate">{esp.numeroIdentificacion}</div>
-                            </td>
-                            <td className="p-3.5 truncate" title={esp.especialidad}>
-                              <span className="font-medium text-neutral-700">{esp.especialidad}</span>
-                              {esp.subEspecialidad && <span className="text-xs text-neutral-400 block truncate">{esp.subEspecialidad}</span>}
-                            </td>
-                            <td className="p-3.5 whitespace-nowrap">
-                              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${ESTADO_COLOR[estado] || ESTADO_COLOR.HABILITADO}`}>
-                                {labelEstado}
-                              </span>
-                            </td>
-                            <td className="p-3.5 truncate text-neutral-600">
-                              <span>{esp.sede || '-'}</span>
-                              {esp.consultorioPredeterminado && (
-                                <span className="text-xs text-neutral-400 block truncate">Cons: {esp.consultorioPredeterminado}</span>
-                              )}
-                            </td>
-                            <td className="p-3.5 text-right whitespace-nowrap">
-                              <div className="flex items-center justify-end gap-1">
-                                <Link href={`/admin/especialistas/${e.id}`} className="p-1.5 text-primary-600 hover:bg-primary-50 rounded-lg" title="Ver detalle">
-                                  <Eye size={16} />
-                                </Link>
-                                <button
-                                  onClick={() => {
-                                    if (!can('editar_especialista')) { toast.error('No tienes permiso para editar'); return; }
-                                    openEdit(e);
-                                  }}
-                                  className="p-1.5 text-neutral-600 hover:bg-neutral-100 rounded-lg"
-                                  title="Editar"
-                                >
-                                  <Pencil size={16} />
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    if (!can('deshabilitar_especialista')) { toast.error('No tienes permiso para deshabilitar'); return; }
-                                    openEstado(e);
-                                  }}
-                                  className="p-1.5 text-warning-600 hover:bg-warning-50 rounded-lg"
-                                  title="Cambiar estado"
-                                >
-                                  <ToggleLeft size={16} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-            </>
-          );
-        })()}
-      </div>
+      </PanelFiltrosCompacto>
+      <TablaEspecialistas items={filteredItems} onEditar={(item) => {
+        if (!can('editar_especialista')) { toast.error('No tienes permiso para editar'); return; }
+        openEdit(item);
+      }} onCambiarEstado={(item) => {
+        if (!can('deshabilitar_especialista')) { toast.error('No tienes permiso para deshabilitar'); return; }
+        openEstado(item);
+      }} />
 
       {/* Modal del Formulario */}
       {showForm && (
@@ -679,7 +459,7 @@ export default function EspecialistasPage() {
           </div>
         </div>
       )}
-    </div>
+    </PaginaAdminCompacta>
   );
 }
 

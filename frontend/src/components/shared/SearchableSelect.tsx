@@ -21,6 +21,7 @@ interface SearchableSelectProps {
   disabled?: boolean;
   ariaLabel?: string;
   selectedLabel?: string;
+  compacto?: boolean;
 }
 
 export function SearchableSelect({
@@ -33,11 +34,13 @@ export function SearchableSelect({
   disabled,
   ariaLabel,
   selectedLabel,
+  compacto = false,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const espacioControl = compacto ? 'min-h-11 rounded-lg px-2 sm:min-h-8' : 'rounded-xl px-3 py-2';
 
   const selected = useMemo(() => options.find((o) => o.value === value), [options, value]);
 
@@ -76,8 +79,10 @@ export function SearchableSelect({
     <div ref={containerRef} className={cn('relative', className)}>
       {open || query ? (
         <div className={cn(
-          'flex items-center border rounded-xl px-3 py-2 transition-all',
+          'flex items-center border transition-colors', espacioControl,
           disabled ? 'bg-neutral-50 border-neutral-200' : 'bg-white focus-within:ring-2 focus-within:ring-primary-500/40 focus-within:border-primary-500 border-neutral-200',
+          compacto && '[&_.campo-texto-contador]:hidden',
+          compacto && !disabled && 'border-neutral-500',
         )}>
           <Search size={16} className="text-neutral-400 shrink-0 mr-2" />
           <TextoInput
@@ -89,7 +94,7 @@ export function SearchableSelect({
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setOpen(true)}
             placeholder={selectedLabel ?? selected?.label ?? placeholder}
-            className="flex-1 text-sm bg-transparent outline-none min-w-0"
+            className={cn('flex-1 bg-transparent outline-none min-w-0 text-sm', compacto && 'text-base sm:text-sm')}
             autoComplete="off"
             disabled={disabled}
           />
@@ -119,14 +124,16 @@ export function SearchableSelect({
             }
           }}
           className={cn(
-            'flex items-center gap-2 w-full border rounded-xl px-3 py-2 transition-colors text-left',
+            'flex items-center gap-2 w-full border transition-colors text-left', espacioControl,
             disabled
               ? 'bg-neutral-50 border-neutral-200 text-neutral-400 cursor-not-allowed'
               : 'bg-white border-neutral-200 hover:border-neutral-300 cursor-pointer',
+            compacto && !disabled && 'border-neutral-500',
           )}
         >
           <Search size={16} className="text-neutral-400 shrink-0" />
-          <span className={cn('flex-1 text-sm', selected ? (disabled ? 'text-neutral-400' : 'text-neutral-800') : 'text-neutral-400')}>
+          <span className={cn('flex-1 text-sm', selected ? (disabled ? 'text-neutral-400' : 'text-neutral-800') : 'text-neutral-400',
+            compacto && 'min-w-0 truncate text-base sm:text-sm', compacto && !disabled && 'text-neutral-700')}>
             {selectedLabel ?? selected?.label ?? placeholder}
           </span>
           {value && !disabled && (

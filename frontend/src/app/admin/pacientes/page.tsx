@@ -6,18 +6,18 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { pacientesApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
+import { BuscarFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
+import { accionTabla, MasAccionesTabla } from '../components/MasAccionesTabla';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { requirePermission } from '@/lib/use-permission';
 import { usePacienteForm, TIPOS_IDENTIFICACION, GENEROS, ESTADOS_CIVIL, TIPOS_SEGURO, GRUPOS_SANGUINEOS, FIELD_SECTION } from './hooks/usePacienteForm';
 import { ChipsInput } from './components/ChipsInput';
 import {
-  Plus, Pencil, Search, X, User, Phone, Stethoscope,
-  AlertTriangle, Ban, CheckCircle, Eye, FileText, Calendar, AlertCircle,
+  Pencil, X, User, Phone, Stethoscope,
+  AlertTriangle, CheckCircle, Eye, FileText, Calendar, AlertCircle,
 } from 'lucide-react';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
@@ -244,112 +244,83 @@ export default function PacientesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Pacientes" description="Gestión de pacientes" actionsBelow actions={
-        <Button onClick={openCreate} icon={<Plus size={18} />} className="min-h-11 bg-primary-800 hover:bg-primary-900">Nuevo paciente</Button>
-      } />
-
-      <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-3 sm:p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="relative lg:col-span-2">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-            <TextoInput
-              type="text"
-              placeholder="Buscar por nombre, identificación, teléfono..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-            />
-          </div>
-          <div>
-            <select
-              value={estadoFilter}
-              onChange={(e) => setEstadoFilter(e.target.value)}
-              className="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm text-neutral-700"
-            >
-              <option value="TODOS">Todos los estados</option>
-              <option value="ACTIVO">Activo</option>
-              <option value="BLOQUEADO">Bloqueado</option>
-            </select>
-          </div>
-          <div>
-            <select
-              value={citaFilter}
-              onChange={(e) => setCitaFilter(e.target.value)}
-              className="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm text-neutral-700"
-            >
-              <option value="TODOS">Todas las citas</option>
-              <option value="CON_CITA">Con próxima cita</option>
-              <option value="SIN_CITA">Sin próxima cita</option>
-            </select>
-          </div>
+    <PaginaAdminCompacta titulo="Pacientes" descripcion="Gestión de pacientes" accion={{ etiqueta: 'Nuevo paciente', onClick: openCreate }}>
+      <PanelFiltrosCompacto>
+        <div className="grid gap-x-3 gap-y-2 [@container(min-width:19rem)]:grid-cols-2 [@container(min-width:38rem)]:grid-cols-4">
+          <BuscarFiltro etiqueta="Buscar paciente" value={search} onChange={setSearch}
+            placeholder="Nombre, identificación o teléfono" className="col-span-full [@container(min-width:38rem)]:col-span-2" />
+          <SelectorFiltro etiqueta="Estado" value={estadoFilter} onChange={setEstadoFilter}>
+            <option value="TODOS">Todos los estados</option>
+            <option value="ACTIVO">Activo</option>
+            <option value="BLOQUEADO">Bloqueado</option>
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Próxima cita" value={citaFilter} onChange={setCitaFilter}>
+            <option value="TODOS">Todas las citas</option>
+            <option value="CON_CITA">Con próxima cita</option>
+            <option value="SIN_CITA">Sin próxima cita</option>
+          </SelectorFiltro>
         </div>
-      </div>
+      </PanelFiltrosCompacto>
 
-      <div className="bg-white rounded-xl shadow-sm border border-neutral-100 overflow-hidden">
-        <div className="overflow-x-auto">
+      <section aria-label="Resultados de pacientes" className="rounded-xl border border-neutral-200 bg-white shadow-sm">
           <table className="responsive-list-table w-full text-sm" role="table" aria-label="Pacientes">
             <colgroup>
-              <col className="w-[27%]" />
+              <col className="w-[29%]" />
               <col className="w-[16%]" />
-              <col className="w-[15%]" />
-              <col className="w-[14%]" />
-              <col className="w-[10%]" />
-              <col style={{ width: '160px' }} />
+              <col className="w-[20%]" />
+              <col className="w-[13%]" />
+              <col className="w-[22%]" />
             </colgroup>
             <thead role="rowgroup">
-              <tr role="row" className="text-left text-neutral-600 border-b bg-neutral-50/50">
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Nombre</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Identificación</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Teléfono</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Próxima Cita</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Estado</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider text-right">Acciones</th>
+              <tr role="row" className="border-b border-neutral-200 bg-neutral-50 text-left text-neutral-900">
+                {['Paciente', 'Teléfono', 'Próxima cita', 'Estado', 'Acciones'].map((columna) => (
+                  <th key={columna} scope="col" className="px-3 py-2 text-xs font-semibold first:rounded-tl-xl last:rounded-tr-xl last:text-right">{columna}</th>
+                ))}
               </tr>
             </thead>
             <tbody role="rowgroup">
               {filtered.map((p) => (
-                <tr role="row" key={p.id} className="border-b last:border-0 hover:bg-neutral-50/60 transition-colors">
-                  <td role="cell" data-label="Nombre" data-wide="" className="p-3.5 font-medium text-neutral-900">
-                    <button onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="block w-full text-left hover:underline">
+                <tr role="row" key={p.id} className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50">
+                  <td role="cell" data-label="Paciente" data-wide="" className="px-3 py-1.5">
+                    <button type="button" onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="text-left font-medium text-neutral-900 hover:underline">
                       {p.nombres} {p.apellidos}
                     </button>
+                    <p className="text-xs tabular-nums text-neutral-700">{p.numeroIdentificacion}</p>
                   </td>
-                  <td role="cell" data-label="Identificación" className="p-3.5 text-neutral-600 font-mono text-xs">{p.numeroIdentificacion}</td>
-                  <td role="cell" data-label="Teléfono" className="p-3.5 text-neutral-600">{p.telefono}</td>
-                  <td role="cell" data-label="Próxima cita" className="p-3.5 whitespace-nowrap">
+                  <td role="cell" data-label="Teléfono" className="px-3 py-1.5 tabular-nums text-neutral-700">{p.telefono || '—'}</td>
+                  <td role="cell" data-label="Próxima cita" className="px-3 py-1.5">
                     {proximasCitas[p.id] ? (
                       <span className="text-xs text-neutral-600">{formatDate(proximasCitas[p.id]!.fecha)}</span>
                     ) : (
                       <span className="text-xs text-neutral-400">-</span>
                     )}
                   </td>
-                  <td role="cell" data-label="Estado" className="p-3.5 whitespace-nowrap">
+                  <td role="cell" data-label="Estado" className="px-3 py-1.5">
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', p.bloqueado ? 'bg-danger-50 text-danger-700 border border-danger-200' : 'bg-success-50 text-success-700 border border-success-200')}>
                       {p.bloqueado ? 'Bloqueado' : 'Activo'}
                     </span>
                   </td>
-                  <td role="cell" data-wide="" className="p-3.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="p-1.5 text-primary-600 hover:bg-primary-50 rounded-lg" title="Ver detalle"><Eye size={16} /></button>
-                      <button onClick={() => openEdit(p)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded-lg" title="Editar"><Pencil size={16} /></button>
-                      {p.bloqueado ? (
-                        <button onClick={() => handleDesbloquear(p)} className="p-1.5 text-success-600 hover:bg-success-50 rounded-lg" title="Desbloquear"><CheckCircle size={16} /></button>
-                      ) : (
-                        <button onClick={() => handleBloquear(p)} className="p-1.5 text-danger-600 hover:bg-danger-50 rounded-lg" title="Bloquear"><Ban size={16} /></button>
-                      )}
-                      <button onClick={() => openInasistencias(p)} className="p-1.5 text-warning-600 hover:bg-warning-50 rounded-lg" title="Inasistencias"><AlertTriangle size={16} /></button>
+                  <td role="cell" data-wide="" className="px-3 py-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      <Button type="button" variant="outline" size="sm" icon={<Eye size={13} aria-hidden="true" />} className={accionTabla}
+                        onClick={() => router.push(`/admin/pacientes/${p.id}`)}>Ver</Button>
+                      <Button type="button" variant="outline" size="sm" icon={<Pencil size={13} aria-hidden="true" />} className={accionTabla}
+                        onClick={() => openEdit(p)}>Editar</Button>
+                      <MasAccionesTabla opciones={[
+                        { etiqueta: 'Inasistencias', onClick: () => openInasistencias(p) },
+                        p.bloqueado ? { etiqueta: 'Desbloquear', onClick: () => handleDesbloquear(p) }
+                          : { etiqueta: 'Bloquear', onClick: () => handleBloquear(p), peligrosa: true },
+                      ]} />
                     </div>
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr role="row"><td role="cell" data-wide="" colSpan={6} className="p-8 text-center text-gray-500">No se encontraron pacientes</td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={5} className="p-4 text-center text-neutral-700">No se encontraron pacientes</td></tr>
               )}
             </tbody>
           </table>
-        </div>
-      </div>
+      </section>
 
       {/* Form Modal */}
       {showForm && (
@@ -766,7 +737,7 @@ export default function PacientesPage() {
           </div>
         </div>
       )}
-    </div>
+    </PaginaAdminCompacta>
   );
 }
 
