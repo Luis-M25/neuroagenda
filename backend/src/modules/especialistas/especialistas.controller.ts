@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Patch, Body, Param, Query, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Patch, Body, Param, Query, UseGuards, ForbiddenException, HttpCode, HttpStatus } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -8,7 +8,7 @@ import {
   ApiBadRequestResponse,
 } from '@nestjs/swagger';
 import { EspecialistasService } from './especialistas.service';
-import { CreateEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
+import { CreateEspecialistaDto, IdentificacionEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
 import { UpdateEspecialistaEstadoDto } from './dto/update-especialista-estado.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -31,6 +31,15 @@ export class EspecialistasController {
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
   create(@Body() dto: CreateEspecialistaDto, @CurrentUser('sub') userId: string) {
     return this.svc.create(dto, userId);
+  }
+
+  @Post('validar-identificacion')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
+  @RequirePermiso('crear_especialista')
+  @ApiOperation({ summary: 'Validar el documento para el alta de un especialista' })
+  async validarIdentificacion(@Body() dto: IdentificacionEspecialistaDto): Promise<void> {
+    await this.svc.validarIdentificacion(dto);
   }
 
   @Get()

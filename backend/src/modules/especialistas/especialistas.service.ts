@@ -2,9 +2,9 @@ import { Injectable, NotFoundException, ConflictException, ForbiddenException, B
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { CreateEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
+import { CreateEspecialistaDto, IdentificacionEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
 import { UpdateEspecialistaEstadoDto } from './dto/update-especialista-estado.dto';
-import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
+import { manejarConflictoIdentificacion, validarIdentificacionDisponible } from './especialista-identificacion';
 import { parseEcDate } from '../../common/utils/date-ec.utils';
 
 @Injectable()
@@ -41,19 +41,14 @@ export class EspecialistasService {
     }
   }
 
-  async create(dto: CreateEspecialistaDto, creadoPorId: string) {
-    if (dto.tipoIdentificacion === 'CEDULA') {
-      const v = validateCedulaEcuador(dto.numeroIdentificacion);
-      if (!v.valid) throw new BadRequestException(v.message ?? 'La cédula no es válida');
-    }
+  validarIdentificacion(dto: IdentificacionEspecialistaDto) {
+    return validarIdentificacionDisponible(this.prisma, dto);
+  }
 
+  async create(dto: CreateEspecialistaDto, creadoPorId: string) {
+    const numeroIdentificacion = await this.validarIdentificacion(dto);
     const existingEmail = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
     if (existingEmail) throw new ConflictException('El email ya esta registrado');
-
-    const existingDoc = await this.prisma.especialista.findUnique({
-      where: { numeroIdentificacion: dto.numeroIdentificacion },
-    });
-    if (existingDoc) throw new ConflictException('El número de identificación ya está registrado');
 
     if (dto.codigoMsp) {
       const existingMsp = await this.prisma.especialista.findFirst({ where: { codigoMsp: dto.codigoMsp } });
@@ -106,7 +101,7 @@ export class EspecialistasService {
             primerApellido: dto.primerApellido,
             segundoApellido: dto.segundoApellido,
             tipoIdentificacion: dto.tipoIdentificacion,
-            numeroIdentificacion: dto.numeroIdentificacion,
+            numeroIdentificacion,
             genero: dto.genero,
             fechaNacimiento: dto.fechaNacimiento ? new Date(dto.fechaNacimiento) : null,
             estadoCivil: dto.estadoCivil,
@@ -135,7 +130,7 @@ export class EspecialistasService {
         },
       },
       include: { especialista: true },
-    });
+    }).catch(manejarConflictoIdentificacion);
 
     await this.auditoriaService.registrar({
       usuarioId: creadoPorId,
@@ -181,10 +176,13 @@ export class EspecialistasService {
   }
 
   async findByIdentificacion(numero: string) {
-    return this.prisma.especialista.findUnique({
+    const especialista = await this.prisma.especialista.findUnique({
       where: { numeroIdentificacion: numero },
       include: { usuario: true, horarios: true },
     });
+    if (!especialista) return null;
+    const { passwordHash: _omit, ...usuario } = especialista.usuario;
+    return { ...especialista, usuario };
   }
 
   async update(id: string, dto: UpdateEspecialistaDto, actualizadoPorId: string) {
