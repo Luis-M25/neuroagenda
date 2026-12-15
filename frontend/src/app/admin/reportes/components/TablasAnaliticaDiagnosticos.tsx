@@ -12,17 +12,18 @@ import { ReportPagination } from './ReportPagination';
 import { formatFechaEc } from './reportes.utils';
 
 const columnas = [
-  { campo: 'sistema', texto: 'Sistema' }, { campo: 'codigo', texto: 'Código' }, { campo: 'nombre', texto: 'Diagnóstico' },
-  { campo: 'pacientes', texto: 'Pacientes' }, { campo: 'registros', texto: 'Registros' },
-  { campo: 'presuntivos', texto: 'Presuntivos' }, { campo: 'confirmados', texto: 'Confirmados' }, { campo: 'porcentaje', texto: '% pacientes' },
+  { campo: 'codigo', texto: 'Código' }, { campo: 'nombre', texto: 'Diagnóstico' },
+  { campo: 'pacientes', texto: 'Pacientes' }, { campo: 'porcentaje', texto: '%' }, { campo: 'registros', texto: 'Registros' },
+  { campo: 'confirmados', texto: 'Confirmados' }, { campo: 'presuntivos', texto: 'Presuntivos' },
 ] as const;
+const numericas = 2;
 type Columna = typeof columnas[number]['campo'];
 const porPagina = [10, 25, 50, 100];
 const filaHover = 'hover:bg-slate-50 dark:hover:bg-slate-800';
 const cabecera = 'bg-slate-50 text-left dark:bg-slate-800';
 
-export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle, clinico }: {
-  data: AnaliticaDiagnosticos; buscar: string; onBuscar: (texto: string) => void; onDetalle: (fila: FilaDiagnostico) => void; clinico: boolean;
+export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle }: {
+  data: AnaliticaDiagnosticos; buscar: string; onBuscar: (texto: string) => void; onDetalle: (fila: FilaDiagnostico) => void;
 }) {
   const [orden, setOrden] = useState<{ campo: Columna; ascendente: boolean }>({ campo: 'pacientes', ascendente: false });
   const [page, setPage] = useState(1);
@@ -44,14 +45,12 @@ export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle, c
     <Card className={`space-y-3 ${superficie}`}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold">{clinico ? 'Ranking clínico completo' : 'Detalle de diagnósticos'}</h3>
-          <p className={`text-sm ${secundario}`}>{numero.format(ordenados.length)} diagnósticos agrupados · % sobre {numero.format(data.basePacientes)} pacientes de la base</p>
+          <h3 className="text-base font-semibold">Todos los diagnósticos</h3>
+          <p className={`text-sm ${secundario}`}>{numero.format(ordenados.length)} diagnósticos · % sobre {numero.format(data.basePacientes)} pacientes · selecciona uno para ver sus pacientes</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm">Buscar en la tabla
-            <input type="search" value={buscar} maxLength={120} className={`${campoAnalitica} block`}
-              placeholder="Código o diagnóstico" onChange={(event) => { onBuscar(event.target.value); setPage(1); }} />
-          </label>
+          <input type="search" aria-label="Buscar en la tabla" value={buscar} maxLength={120} className={`${campoAnalitica} w-56`}
+            placeholder="Buscar código o diagnóstico" onChange={(event) => { onBuscar(event.target.value); setPage(1); }} />
           <LimiteTabla limit={limit} onChange={(nuevo) => { setLimit(nuevo); setPage(1); }} />
         </div>
       </div>
@@ -64,29 +63,32 @@ export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle, c
                 {columnas.map(({ campo, texto }, index) => {
                   const activo = orden.campo === campo;
                   const Icono = activo ? (orden.ascendente ? ArrowUp : ArrowDown) : ArrowUpDown;
-                  return <th key={campo} scope="col" className={`whitespace-nowrap px-3 py-2 ${index >= 3 ? 'text-right' : ''}`}
+                  return <th key={campo} scope="col" className={`whitespace-nowrap px-3 py-2 ${index >= numericas ? 'text-right' : ''}`}
                     aria-sort={activo ? (orden.ascendente ? 'ascending' : 'descending') : undefined}>
                     <button type="button" className="inline-flex items-center gap-1 rounded hover:underline focus-visible:ring-2 focus-visible:ring-primary-500"
-                      onClick={() => { setOrden({ campo, ascendente: activo ? !orden.ascendente : index < 3 }); setPage(1); }}>
+                      onClick={() => { setOrden({ campo, ascendente: activo ? !orden.ascendente : index < numericas }); setPage(1); }}>
                       {texto}<Icono size={13} aria-hidden="true" />
                     </button>
                   </th>;
                 })}
-                <th scope="col" className="px-3 py-2">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
               {ordenados.slice((paginaValida - 1) * limit, paginaValida * limit).map((fila) => (
                 <tr key={fila.id} className={filaHover}>
-                  <td className={`whitespace-nowrap px-3 py-2 font-semibold ${fila.sistema === 'DSM5' ? 'text-violet-700 dark:text-violet-300' : 'text-primary-800 dark:text-primary-200'}`}>{sistemaLabel(fila.sistema)}</td>
-                  <td className="whitespace-nowrap px-3 py-2 font-mono">{fila.codigo}</td>
-                  <th scope="row" className="min-w-48 px-3 py-2 text-left font-medium" title={fila.nombre}>{fila.nombre}</th>
-                  {[fila.pacientes, fila.registros, fila.presuntivos, fila.confirmados].map((valor, index) => (
+                  <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    <span className={`mr-1.5 text-xs font-semibold ${fila.sistema === 'DSM5' ? 'text-violet-700 dark:text-violet-300' : 'text-primary-800 dark:text-primary-200'}`}>{sistemaLabel(fila.sistema)}</span>
+                    {fila.codigo}
+                  </td>
+                  <th scope="row" className="min-w-48 px-3 py-2 text-left font-medium">
+                    <button type="button" className="rounded text-left hover:text-primary-800 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-primary-200"
+                      aria-label={`Ver detalle: ${sistemaLabel(fila.sistema)} ${fila.codigo} ${fila.nombre}`} onClick={() => onDetalle(fila)}>{fila.nombre}</button>
+                  </th>
+                  <td className="px-3 py-2 text-right font-semibold tabular-nums">{numero.format(fila.pacientes)}</td>
+                  <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${secundario}`}>{porCiento(fila.pacientes, data.basePacientes)}</td>
+                  {[fila.registros, fila.confirmados, fila.presuntivos].map((valor, index) => (
                     <td key={index} className="px-3 py-2 text-right tabular-nums">{numero.format(valor)}</td>
                   ))}
-                  <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{porCiento(fila.pacientes, data.basePacientes)}</td>
-                  <td className="px-3 py-2"><Button type="button" size="sm" variant="ghost" className="whitespace-nowrap"
-                    aria-label={`Ver detalle: ${sistemaLabel(fila.sistema)} ${fila.codigo} ${fila.nombre}`} onClick={() => onDetalle(fila)}>Ver detalle</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -108,9 +110,7 @@ function LimiteTabla({ limit, onChange }: { limit: number; onChange: (limite: nu
   );
 }
 
-export function TablaRegistrosDiagnosticos({ filtros, onDetalle }: {
-  filtros: FiltrosAnalitica; onDetalle: (registro: RegistroAnalitica) => void;
-}) {
+export function TablaRegistrosDiagnosticos({ filtros }: { filtros: FiltrosAnalitica }) {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [reintento, setReintento] = useState(0);
@@ -128,8 +128,8 @@ export function TablaRegistrosDiagnosticos({ filtros, onDetalle }: {
   return (
     <Card className={`space-y-3 ${superficie}`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h3 className="text-base font-semibold">Registros diagnósticos individuales</h3>
-          <p className={`text-sm ${secundario}`}>Información de consulta · ordenada del registro más reciente al más antiguo.</p>
+        <div><h3 className="text-base font-semibold">Registros individuales</h3>
+          <p className={`text-sm ${secundario}`}>{datos ? `${numero.format(datos.total)} registros · ` : ''}del más reciente al más antiguo</p>
         </div>
         <LimiteTabla limit={limit} onChange={(nuevo) => { setLimit(nuevo); setPage(1); }} />
       </div>
@@ -142,16 +142,24 @@ export function TablaRegistrosDiagnosticos({ filtros, onDetalle }: {
             <table className="w-full text-sm">
               <caption className="sr-only">Registros diagnósticos individuales</caption>
               <thead className={cabecera}><tr>
-                {['Fecha', 'Identificación', 'Paciente', 'Sistema', 'Código', 'Diagnóstico', 'Especialidad', 'Especialista', 'Estado', 'Firma HC', 'Acciones'].map((label) =>
+                {['Fecha', 'Paciente', 'Diagnóstico', 'Especialista', 'Estado', 'Firma HC'].map((label) =>
                   <th key={label} scope="col" className="whitespace-nowrap px-3 py-2">{label}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                {datos.items.map((fila) => <tr key={fila.id} className={filaHover}>
-                  {[formatFechaEc(fila.fecha), fila.identificacion, fila.paciente, sistemaLabel(fila.sistema), fila.codigo,
-                    fila.descripcion, fila.especialidad, fila.especialista, estadoDiagnosticoLabel(fila.estado), fila.firmada ? 'Firmada' : 'Sin firmar']
-                    .map((valor, index) => <td key={index} className={`px-3 py-2 ${index === 5 ? 'min-w-40' : 'whitespace-nowrap'}`}>{valor}</td>)}
-                  <td className="px-3 py-2"><Button type="button" size="sm" variant="ghost" onClick={() => onDetalle(fila)}
-                    aria-label={`Ver registro del ${formatFechaEc(fila.fecha)}: ${fila.paciente}`}>Ver</Button></td>
+                {datos.items.map((fila) => <tr key={fila.id} className={`align-top ${filaHover}`}>
+                  <td className="whitespace-nowrap px-3 py-2 tabular-nums">{formatFechaEc(fila.fecha)}</td>
+                  <td className="px-3 py-2"><span className="block">{fila.paciente}</span>
+                    <span className={`text-xs ${secundario}`}>{fila.identificacion}</span></td>
+                  <td className="min-w-48 px-3 py-2"><span className={`mr-1.5 font-mono text-xs font-semibold ${secundario}`}>{sistemaLabel(fila.sistema)} {fila.codigo}</span>
+                    {fila.descripcion}</td>
+                  <td className="px-3 py-2"><span className="block">{fila.especialista}</span>
+                    <span className={`text-xs ${secundario}`}>{fila.especialidad}</span></td>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${fila.estado === 'DEFINITIVO' ? 'bg-green-50 text-green-800 dark:bg-slate-800 dark:text-green-300' : 'bg-amber-50 text-amber-800 dark:bg-slate-800 dark:text-amber-300'}`}>
+                      {estadoDiagnosticoLabel(fila.estado)}
+                    </span>
+                  </td>
+                  <td className={`whitespace-nowrap px-3 py-2 text-xs ${secundario}`}>{fila.firmada ? 'Firmada' : 'Sin firmar'}</td>
                 </tr>)}
               </tbody>
             </table>

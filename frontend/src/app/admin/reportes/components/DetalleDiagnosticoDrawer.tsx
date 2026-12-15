@@ -3,10 +3,9 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { reportesApi } from '@/lib/api/reportes.api';
-import type { AnaliticaDiagnosticos, FilaDiagnostico, FiltrosAnalitica, RegistroAnalitica } from '@/types/diagnosticos-analitica';
+import type { AnaliticaDiagnosticos, FilaDiagnostico, FiltrosAnalitica } from '@/types/diagnosticos-analitica';
 import type { PacientesPorDiagnosticoReporte } from '@/types/reportes';
-import { conteoSobreTotal, estadoDiagnosticoLabel, numero, secundario, sistemaLabel } from './analitica.utils';
-import { formatFechaEc } from './reportes.utils';
+import { numero, secundario, sistemaLabel } from './analitica.utils';
 import { ReportPagination } from './ReportPagination';
 
 function PanelLateral({ titulo, onClose, children }: { titulo: string; onClose: () => void; children: ReactNode }) {
@@ -37,21 +36,18 @@ function PanelLateral({ titulo, onClose, children }: { titulo: string; onClose: 
   );
 }
 
-export function DetalleDiagnosticoDrawer({ fila, filtros, onClose, onRegistros, onAnalizar }: {
-  fila: FilaDiagnostico; filtros: FiltrosAnalitica; onClose: () => void; onRegistros: () => void; onAnalizar: () => void;
+export function DetalleDiagnosticoDrawer({ fila, filtros, onClose, onRegistros }: {
+  fila: FilaDiagnostico; filtros: FiltrosAnalitica; onClose: () => void; onRegistros: () => void;
 }) {
-  const [datos, setDatos] = useState<{ resumen: AnaliticaDiagnosticos; registros: RegistroAnalitica[] } | null>();
+  const [resumen, setResumen] = useState<AnaliticaDiagnosticos | null>();
   const [reintento, setReintento] = useState(0);
   const { codigo, sistema, variante } = fila;
   const consulta = useMemo(() => ({ ...filtros, codigo, sistema, variante }), [filtros, codigo, sistema, variante]);
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      reportesApi.getAnaliticaDiagnosticos(consulta, controller.signal),
-      reportesApi.getRegistrosAnalitica({ ...consulta, page: 1, limit: 8 }, controller.signal),
-    ]).then(([resumen, lista]) => {
-      if (!controller.signal.aborted) setDatos({ resumen, registros: lista.items });
-    }).catch(() => { if (!controller.signal.aborted) setDatos(null); });
+    reportesApi.getAnaliticaDiagnosticos(consulta, controller.signal)
+      .then((datos) => { if (!controller.signal.aborted) setResumen(datos); })
+      .catch(() => { if (!controller.signal.aborted) setResumen(null); });
     return () => controller.abort();
   }, [consulta, reintento]);
 
@@ -62,48 +58,20 @@ export function DetalleDiagnosticoDrawer({ fila, filtros, onClose, onRegistros, 
         <h4 className="mt-1 text-xl font-semibold">{fila.nombre}</h4>
       </div>
       <Medidas filas={[
-        ['Pacientes únicos', numero.format(fila.pacientes)], ['Registros diagnósticos', numero.format(fila.registros)],
-        ['Confirmados', numero.format(fila.confirmados)], ['Presuntivos', numero.format(fila.presuntivos)],
+        ['Pacientes únicos', numero.format(fila.pacientes)], ['Registros', numero.format(fila.registros)],
+        ['Confirmados / presuntivos', `${numero.format(fila.confirmados)} / ${numero.format(fila.presuntivos)}`],
       ]} />
-      {datos === undefined && <div role="status" aria-label="Cargando detalle"><Skeleton className="h-40 w-full" /></div>}
-      {datos === null && <p role="alert" className="text-sm">No se pudo cargar el detalle.{' '}
-        <button type="button" className="underline" onClick={() => { setDatos(undefined); setReintento((valor) => valor + 1); }}>Reintentar</button></p>}
-      {datos && (
-        <>
-          <p className={`text-sm ${secundario}`}>
-            Con este diagnóstico: {conteoSobreTotal(datos.resumen.total.pacientes, datos.resumen.basePacientes, 'pacientes')}.
-          </p>
-          <section className="space-y-2">
-            <PacientesAsociados filtros={consulta} />
-          </section>
-          <section className="space-y-2">
-            <h4 className="text-sm font-semibold">Pacientes únicos por especialidad</h4>
-            <Medidas filas={datos.resumen.especialidades.map(({ nombre, pacientes }) => [nombre, numero.format(pacientes)])} />
-          </section>
-          <section className="space-y-2">
-            <h4 className="text-sm font-semibold">Registros asociados recientes</h4>
-            {datos.registros.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 dark:bg-slate-800"><tr>
-                    {['Fecha', 'Paciente', 'Estado', 'Especialista'].map((label) => <th key={label} scope="col" className="px-2 py-2">{label}</th>)}
-                  </tr></thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                    {datos.registros.map((registro) => <tr key={registro.id}>
-                      <td className="whitespace-nowrap px-2 py-2">{formatFechaEc(registro.fecha)}</td><td className="px-2 py-2">{registro.paciente}</td>
-                      <td className="px-2 py-2">{estadoDiagnosticoLabel(registro.estado)}</td><td className="px-2 py-2">{registro.especialista}</td>
-                    </tr>)}
-                  </tbody>
-                </table>
-              </div>
-            ) : <p className={`text-sm ${secundario}`}>No hay registros asociados para estos filtros.</p>}
-          </section>
-        </>
+      <section className="space-y-2"><PacientesAsociados filtros={consulta} /></section>
+      {resumen === undefined && <div role="status" aria-label="Cargando detalle"><Skeleton className="h-24 w-full" /></div>}
+      {resumen === null && <p role="alert" className="text-sm">No se pudo cargar el reparto por especialidad.{' '}
+        <button type="button" className="underline" onClick={() => { setResumen(undefined); setReintento((valor) => valor + 1); }}>Reintentar</button></p>}
+      {resumen && resumen.especialidades.length > 0 && (
+        <section className="space-y-2">
+          <h4 className="text-sm font-semibold">Pacientes por especialidad</h4>
+          <Medidas filas={resumen.especialidades.map(({ nombre, pacientes }) => [nombre, numero.format(pacientes)])} />
+        </section>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={onRegistros}>Ver registros del diagnóstico</Button>
-        <Button type="button" variant="outline" className="dark:text-slate-200" onClick={onAnalizar}>Analizar este diagnóstico</Button>
-      </div>
+      <Button type="button" onClick={onRegistros}>Ver todos sus registros</Button>
     </PanelLateral>
   );
 }
@@ -136,21 +104,6 @@ function PacientesAsociados({ filtros }: { filtros: FiltrosAnalitica }) {
           onPageChange={(nueva) => { setResultado(undefined); setPage(nueva); }} />
       </> : <p className={`text-sm ${secundario}`}>No hay pacientes en esta página.</p>)}
     </>
-  );
-}
-
-export function DetalleRegistroDrawer({ registro, onClose }: { registro: RegistroAnalitica; onClose: () => void }) {
-  return (
-    <PanelLateral titulo="Registro diagnóstico" onClose={onClose}>
-      <p className={`font-mono text-sm ${secundario}`}>{sistemaLabel(registro.sistema)} · {registro.codigo}</p>
-      <h4 className="text-xl font-semibold">{registro.descripcion}</h4>
-      <Medidas filas={[
-        ['Fecha de registro', formatFechaEc(registro.fecha)], ['Paciente', registro.paciente], ['Identificación', registro.identificacion],
-        ['Especialidad', registro.especialidad], ['Especialista', registro.especialista], ['Estado', estadoDiagnosticoLabel(registro.estado)],
-        ['Firma de la historia clínica', registro.firmada ? 'Firmada' : 'Sin firmar'],
-      ]} />
-      <p className={`text-sm ${secundario}`}>Vista de solo lectura.</p>
-    </PanelLateral>
   );
 }
 

@@ -19,7 +19,8 @@ export function DemografiaDiagnosticos({ data, referencia, dimension, onDimensio
     <>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
-          <TarjetaGrafico titulo="Pacientes por grupo etario" nota={`Edad al ${fechaDia(referencia)} · años cumplidos`}>
+          <TarjetaGrafico titulo="Pacientes por grupo etario"
+            nota={`Edad al ${fechaDia(referencia)}${edadPromedio === null ? '' : ` · promedio ${numero.format(edadPromedio)} años`}`}>
             {poblacion ? (
               <ol className="grid grid-cols-3 gap-3 sm:grid-cols-7">
                 {valores.map(({ id, nombre, pacientes }) => {
@@ -38,13 +39,8 @@ export function DemografiaDiagnosticos({ data, referencia, dimension, onDimensio
             ) : <VacioGrafico />}
           </TarjetaGrafico>
         </div>
-        <DonutDiagnosticos titulo="Género registrado" nota="Distribución de pacientes únicos" datos={porGenero} metrica="pacientes" />
+        <DonutDiagnosticos titulo="Género registrado" nota="Pacientes únicos" datos={porGenero} metrica="pacientes" />
       </div>
-      <Card className={superficie}>
-        <h3 className="text-base font-semibold">Edad promedio</h3>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{edadPromedio === null ? 'Sin información' : `${numero.format(edadPromedio)} años`}</p>
-        <p className={`mt-1 text-sm ${secundario}`}>Promedio entre pacientes únicos con fecha de nacimiento válida al {fechaDia(referencia)}.</p>
-      </Card>
       <MatrizDiagnosticos data={data} edad={cruceEdad} genero={cruceGenero} dimension={dimension} onDimension={onDimension} />
     </>
   );
@@ -70,7 +66,7 @@ function MatrizDiagnosticos({ data, edad, genero, dimension, onDimension }: {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-base font-semibold">Diagnósticos por {dimension === 'edad' ? 'grupo etario' : 'género registrado'}</h3>
-          <p className={`text-sm ${secundario}`}>Pacientes únicos por combinación. El valor numérico acompaña a la intensidad de color.</p>
+          <p className={`text-sm ${secundario}`}>Pacientes únicos por diagnóstico y grupo.</p>
         </div>
         <select aria-label="Cruce demográfico" value={dimension} className={`${campoAnalitica} w-auto`}
           onChange={(event) => { onDimension(event.target.value === 'edad' ? 'edad' : 'genero'); setPage(1); }}>

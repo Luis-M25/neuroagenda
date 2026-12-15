@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ChevronDown, CircleCheck, ClipboardList, Clock, Download, Users, X } from 'lucide-react';
+import { ChevronDown, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,18 +9,18 @@ import { reportesApi } from '@/lib/api/reportes.api';
 import { isValidDate } from '@/lib/utils';
 import type {
   AnaliticaDiagnosticos, DimensionDemografica, FilaDiagnostico, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica,
-  PestañaDiagnostica, RegistroAnalitica,
+  PestañaDiagnostica,
 } from '@/types/diagnosticos-analitica';
-import { conteoSobreTotal, edadLabel, estadoDiagnosticoLabel, etiquetaDiagnostico, fechaDia, firmaLabel, numero, porCiento, secundario, sistemaLabel, superficie } from './analitica.utils';
+import { edadLabel, estadoDiagnosticoLabel, etiquetaDiagnostico, fechaDia, firmaLabel, secundario, sistemaLabel, superficie } from './analitica.utils';
 import { DemografiaDiagnosticos } from './DemografiaDiagnosticos';
-import { DetalleDiagnosticoDrawer, DetalleRegistroDrawer } from './DetalleDiagnosticoDrawer';
+import { DetalleDiagnosticoDrawer } from './DetalleDiagnosticoDrawer';
 import { FiltrosPacientesDiagnostico } from './FiltrosPacientesDiagnostico';
-import { GraficosClinicos, GraficosPrincipales } from './GraficosAnaliticaDiagnosticos';
+import { GraficosResumen } from './GraficosAnaliticaDiagnosticos';
+import { KpisDiagnosticos } from './KpisDiagnosticos';
 import { TablaAgrupadaDiagnosticos, TablaRegistrosDiagnosticos } from './TablasAnaliticaDiagnosticos';
 
 const tabs: Array<{ id: PestañaDiagnostica; nombre: string }> = [
-  { id: 'resumen', nombre: 'Resumen general' }, { id: 'clinico', nombre: 'Análisis clínico' },
-  { id: 'demografia', nombre: 'Demografía' }, { id: 'registros', nombre: 'Registros' },
+  { id: 'resumen', nombre: 'Resumen' }, { id: 'demografia', nombre: 'Demografía' }, { id: 'registros', nombre: 'Registros' },
 ];
 const sinDiagnostico = { codigo: undefined, sistema: undefined, variante: undefined };
 
@@ -51,7 +51,6 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
   const [error, setError] = useState('');
   const [buscarTabla, setBuscarTabla] = useState('');
   const [detalle, setDetalle] = useState<FilaDiagnostico>();
-  const [registro, setRegistro] = useState<RegistroAnalitica>();
   const [exportando, setExportando] = useState(false);
   const [errorExportacion, setErrorExportacion] = useState(false);
   const datos = respuesta?.filtros === aplicados ? respuesta.datos : undefined;
@@ -79,7 +78,6 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
     setSeleccionado(opcion);
     setSeleccionAplicada(opcion);
     setDetalle(undefined);
-    setRegistro(undefined);
     setError('');
     setErrorExportacion(false);
   }
@@ -114,7 +112,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
     setExportando(true);
     setErrorExportacion(false);
     try {
-      await reportesApi.exportarAnalitica(aplicados, formato, tab, tab === 'resumen' || tab === 'clinico' ? buscarTabla : '',
+      await reportesApi.exportarAnalitica(aplicados, formato, tab, tab === 'resumen' ? buscarTabla : '',
         tab === 'demografia' ? dimension : undefined);
     } catch {
       setErrorExportacion(true);
@@ -167,7 +165,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
             <span aria-hidden="true">/</span><span aria-current="page">Diagnósticos</span>
           </nav>
           <h2 id="reporte-diagnosticos-titulo" className="text-2xl font-semibold tracking-tight sm:text-[28px]">Reporte de diagnósticos</h2>
-          <p className={`mt-0.5 text-sm ${secundario}`}>Análisis clínico de los diagnósticos registrados en el instituto.</p>
+          <p className={`mt-0.5 text-sm ${secundario}`}>Qué se diagnostica, a quién y por quién en el período elegido.</p>
         </div>
         {datos && (
           <details className="relative">
@@ -198,15 +196,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
       <FiltrosPacientesDiagnostico key={reinicioFormulario} filtros={filtros} rangoValido={!validarRango(filtros)} seleccionado={seleccionado} error={error}
         onChange={cambiarBorrador} onDiagnostico={(opcion) => { setSeleccionado(opcion); setFiltros({ ...filtros, ...ajusteDiagnostico(opcion) }); }}
         onAplicar={enviar} onRestablecer={restablecer} onOpciones={setOpciones} />
-      <div aria-label="Filtros aplicados" className={`space-y-1.5 px-0.5 py-0.5 text-xs ${secundario}`}>
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span><strong>Período:</strong> {fechaDia(aplicados.fechaInicio)} – {fechaDia(aplicados.fechaFin)}</span>
-          {datos && <span><span aria-hidden="true" className="mr-2">·</span><strong>Base general:</strong> {numero.format(datos.basePacientes)} pacientes únicos</span>}
-          {datos && aplicados.codigo && <span><strong>Con este diagnóstico:</strong> {conteoSobreTotal(datos.total.pacientes, datos.basePacientes, 'pacientes')}</span>}
-          {datos && <time dateTime={datos.generadoEn} className={`text-xs ${secundario}`}>
-            Actualizado: {new Date(datos.generadoEn).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })}
-          </time>}
-        </div>
+      {(chips.length > 0 || pendientes) && <div aria-label="Filtros aplicados" className={`flex flex-wrap items-center gap-2 px-0.5 text-xs ${secundario}`}>
         {chips.length > 0 && <ul className="flex flex-wrap gap-2">
           {chips.map(({ label, quitar, esDiagnostico }) => <li key={Object.keys(quitar)[0]} className="min-w-0">
             <button type="button" aria-label={`Quitar filtro: ${label}`} onClick={() => aplicar({ ...aplicados, ...quitar }, esDiagnostico ? undefined : seleccionAplicada)}
@@ -215,62 +205,38 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
             </button>
           </li>)}
         </ul>}
-        {pendientes && <p role="status" className={`text-xs ${secundario}`}>Hay cambios sin aplicar. La vista corresponde a los filtros indicados arriba.</p>}
-      </div>
+        {pendientes && <p role="status">Hay cambios sin aplicar: la vista muestra {fechaDia(aplicados.fechaInicio)} – {fechaDia(aplicados.fechaFin)}.</p>}
+      </div>}
       <div role="tabpanel" id="diagnostico-vista" aria-labelledby={`diagnostico-tab-${tab}`} aria-busy={datos === undefined} className="min-w-0 space-y-3">
         {datos === undefined && <CargaDiagnosticos />}
         {datos === null && <Card className={superficie}><p role="alert" className="mb-3">No se pudo cargar el reporte de diagnósticos.</p>
           <Button type="button" onClick={() => setAplicados({ ...aplicados })}>Reintentar</Button></Card>}
         {datos && <>
-          <Kpis data={datos} />
+          <KpisDiagnosticos data={datos} onFiltrar={pendientes ? undefined : aplicarDesdeGrafico} />
           {!datos.total.registros && <div className="flex flex-wrap items-center gap-2"><p role="status" className={`text-sm ${secundario}`}>No existen diagnósticos para los filtros seleccionados.</p>
             <Button type="button" variant="ghost" size="sm" onClick={restablecer}>Restablecer filtros</Button></div>}
-          {(tab === 'resumen' || tab === 'clinico') && <>
-            <GraficosPrincipales data={datos} onDetalle={setDetalle}
+          {tab === 'resumen' && <>
+            <GraficosResumen data={datos} onDetalle={setDetalle}
               onFiltrar={pendientes ? undefined : aplicarDesdeGrafico}
               onAgrupar={(agrupacion) => {
                 setAplicados({ ...aplicados, agrupacion });
                 setFiltros((actual) => ({ ...actual, agrupacion }));
               }} />
-            {tab === 'clinico' && <GraficosClinicos data={datos} onDetalle={setDetalle} />}
-            <TablaAgrupadaDiagnosticos key={filtrosClave} data={datos} buscar={buscarTabla} onBuscar={setBuscarTabla}
-              onDetalle={setDetalle} clinico={tab === 'clinico'} />
+            <TablaAgrupadaDiagnosticos key={filtrosClave} data={datos} buscar={buscarTabla} onBuscar={setBuscarTabla} onDetalle={setDetalle} />
           </>}
           {tab === 'demografia' && <DemografiaDiagnosticos key={filtrosClave} data={datos} referencia={aplicados.fechaFin}
             dimension={dimension} onDimension={setDimension} />}
-          {tab === 'registros' && <TablaRegistrosDiagnosticos key={filtrosClave} filtros={aplicados} onDetalle={setRegistro} />}
+          {tab === 'registros' && <TablaRegistrosDiagnosticos key={filtrosClave} filtros={aplicados} />}
         </>}
-        <aside className={`rounded-lg border px-4 py-3 text-sm ${superficie} ${secundario}`}>
-          <h3 className="mb-1 font-semibold">Cómo se leen estas cifras</h3>
-          <p>Se cuentan diagnósticos activos por fecha de registro, en horario de Ecuador. Los pacientes únicos se cuentan una vez por grupo. La base aplica los filtros generales antes de limitar por código. Un paciente puede presentar más de un diagnóstico; por eso los porcentajes por diagnóstico pueden sumar más del 100 %.</p>
-          <p className="mt-1">La edad se calcula al cierre del período y el género es el valor registrado en la ficha del paciente. El reporte describe registros del instituto; no mide incidencia ni prevalencia poblacional.</p>
-        </aside>
+        <details className={`rounded-lg border px-4 py-2 text-xs ${superficie} ${secundario}`}>
+          <summary className="cursor-pointer font-medium">¿Cómo se calculan estas cifras?</summary>
+          <p className="mt-1">Se cuentan diagnósticos activos por fecha de registro (hora de Ecuador). Un paciente puede tener varios diagnósticos, por eso los porcentajes pueden sumar más del 100 %. La edad se calcula al cierre del período. Son registros del instituto, no prevalencia poblacional.</p>
+        </details>
       </div>
       {detalle && <DetalleDiagnosticoDrawer fila={detalle} filtros={aplicados} onClose={() => setDetalle(undefined)}
-        onRegistros={() => abrirVistaDiagnostico(detalle, 'registros')} onAnalizar={() => abrirVistaDiagnostico(detalle, 'clinico')} />}
-      {registro && <DetalleRegistroDrawer registro={registro} onClose={() => setRegistro(undefined)} />}
+        onRegistros={() => abrirVistaDiagnostico(detalle, 'registros')} />}
     </section>
   );
-}
-
-function Kpis({ data }: { data: AnaliticaDiagnosticos }) {
-  const { total } = data;
-  const kpis = [
-    { label: 'Pacientes únicos', valor: total.pacientes, detalle: 'Pacientes diagnosticados', Icono: Users, color: 'bg-primary-50 text-primary-800 dark:bg-slate-800 dark:text-primary-200' },
-    { label: 'Diagnósticos registrados', valor: total.registros, detalle: 'Total de registros clínicos', Icono: ClipboardList, color: 'bg-indigo-50 text-indigo-700 dark:bg-slate-800 dark:text-indigo-200' },
-    { label: 'Confirmados', valor: total.confirmados, detalle: `${porCiento(total.confirmados, total.registros)} de los registros`, Icono: CircleCheck, color: 'bg-green-50 text-green-700 dark:bg-slate-800 dark:text-green-300' },
-    { label: 'Presuntivos', valor: total.presuntivos, detalle: `${porCiento(total.presuntivos, total.registros)} de los registros`, Icono: Clock, color: 'bg-amber-50 text-amber-800 dark:bg-slate-800 dark:text-amber-300' },
-  ];
-  return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-    {kpis.map(({ label, valor, detalle, Icono, color }) => <Card key={label} padding="sm" className={superficie}>
-      <div className="flex items-start justify-between gap-1.5">
-        <h3 className={`pt-0.5 text-xs font-medium sm:text-[13px] ${secundario}`}>{label}</h3>
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${color}`}><Icono size={15} aria-hidden="true" /></span>
-      </div>
-      <p className="mt-0.5 text-3xl font-bold leading-tight tracking-tight tabular-nums">{numero.format(valor)}</p>
-      <p className={`mt-1 text-xs ${secundario}`}>{detalle}</p>
-    </Card>)}
-  </div>;
 }
 
 function CargaDiagnosticos() {

@@ -1,7 +1,7 @@
 import type { CodigoDiagnosticoReporte, FiltrosDiagnosticosReporte } from './reportes';
 
 export type AgrupacionDiagnostica = 'dia' | 'semana' | 'mes' | 'anio';
-export type PestañaDiagnostica = 'resumen' | 'clinico' | 'demografia' | 'registros';
+export type PestañaDiagnostica = 'resumen' | 'demografia' | 'registros';
 export type DimensionDemografica = 'edad' | 'genero';
 export type FiltrosAnalitica = FiltrosDiagnosticosReporte & {
   variante?: string;

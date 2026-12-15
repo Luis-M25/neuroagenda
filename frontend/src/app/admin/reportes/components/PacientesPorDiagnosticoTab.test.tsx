@@ -50,9 +50,9 @@ it('carga el mes de Ecuador, combina filtros con autocomplete de teclado y conse
   render(<PacientesPorDiagnosticoTab />);
   expect(screen.getByLabelText('Desde')).toHaveValue(rango.fechaInicio);
   expect(screen.getByLabelText('Hasta')).toHaveValue(rango.fechaFin);
-  await screen.findByRole('heading', { name: 'Pacientes únicos' });
+  await screen.findByRole('heading', { name: 'Pacientes diagnosticados' });
   expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledWith(rango, expect.any(AbortSignal));
-  expect(screen.getByRole('img', { name: /Sistema diagnóstico: 4 registros/ })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Sistema: CIE-10 3, DSM-5 1' })).toBeInTheDocument();
   await screen.findByRole('option', { name: 'Neurología' });
   fireEvent.change(screen.getByLabelText('Especialidad'), { target: { value: 'Neurología' } });
   expect(within(screen.getByLabelText('Especialista')).queryByText('Especialista B')).not.toBeInTheDocument();
@@ -73,9 +73,9 @@ it('carga el mes de Ecuador, combina filtros con autocomplete de teclado y conse
   const filtros = { ...rango, especialidad: 'Neurología', especialistaId: 'esp-1', sistemaFiltro: 'CIE10', sistema: 'CIE10',
     codigo: 'Z00', variante: '', estado: 'DEFINITIVO', firma: 'FIRMADA' };
   expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenLastCalledWith(filtros, expect.any(AbortSignal));
-  await screen.findByRole('heading', { name: 'Pacientes únicos' });
+  await screen.findByRole('heading', { name: 'Pacientes diagnosticados' });
   fireEvent.click(screen.getByRole('tab', { name: 'Demografía' }));
-  expect(screen.getByRole('heading', { name: 'Edad promedio' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Pacientes por grupo etario' })).toBeInTheDocument();
   expect(screen.getByLabelText('Especialidad')).toHaveValue('Neurología');
   expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledTimes(2);
   fireEvent.change(screen.getByLabelText('Cruce demográfico'), { target: { value: 'genero' } });
@@ -93,11 +93,11 @@ it('pagina registros en el servidor sin recalcular indicadores', async () => {
   jest.mocked(reportesApi.getRegistrosAnalitica).mockResolvedValueOnce({ page: 1, limit: 10, total: 11, items })
     .mockResolvedValueOnce({ page: 2, limit: 10, total: 11, items: [{ ...items[0], id: 'r2', paciente: 'Segundo paciente' }] });
   render(<PacientesPorDiagnosticoTab />);
-  await screen.findByRole('heading', { name: 'Pacientes únicos' });
+  await screen.findByRole('heading', { name: 'Pacientes diagnosticados' });
   fireEvent.click(screen.getByRole('tab', { name: 'Registros' }));
-  await screen.findByRole('cell', { name: 'Paciente ficticio' });
+  await screen.findByText('Paciente ficticio');
   fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
-  await screen.findByRole('cell', { name: 'Segundo paciente' });
+  await screen.findByText('Segundo paciente');
   expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledTimes(1);
   expect(reportesApi.getRegistrosAnalitica).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, limit: 10 }), expect.any(AbortSignal));
 });
