@@ -32,10 +32,10 @@ export class AuthController {
 
   @Post('login')
   @Header('Cache-Control', 'no-store')
-  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   @ApiOperation({
     summary: 'Login de usuario',
-    description: 'Autentica un usuario con email y contraseña. Máximo 5 intentos por minuto.',
+    description: 'Autentica un usuario con email y contraseña. Máximo 20 solicitudes por minuto por IP.',
   })
   @ApiResponse({
     status: 200,
@@ -43,8 +43,12 @@ export class AuthController {
   })
   @ApiUnauthorizedResponse({ description: 'Email o contraseña inválidos' })
   @ApiBadRequestResponse({ description: 'Campos requeridos faltantes' })
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.login(dto);
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(dto, req.ip ?? 'desconocida');
     res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
     const { refreshToken, ...safe } = result;
     return safe;

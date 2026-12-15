@@ -33,8 +33,18 @@ async function bootstrap() {
   app.use(json({ limit: '10mb' }));
   app.use(urlencoded({ limit: '10mb', extended: true }));
 
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  if (trustProxy) {
+    if (/^\d+$/.test(trustProxy)) app.set('trust proxy', Number(trustProxy));
+    else if (trustProxy === 'true' || trustProxy === 'false') app.set('trust proxy', trustProxy === 'true');
+    else app.set('trust proxy', trustProxy);
+  } else if (process.env.NODE_ENV === 'production') {
+    // Por defecto se asume un solo proxy (Nginx). Si hay otro salto delante
+    // (p. ej. un túnel cloudflared), define TRUST_PROXY con el total de saltos.
+    app.set('trust proxy', 1);
+  }
+
   if (process.env.NODE_ENV === 'production') {
-    app.enable('trust proxy');
     app.use((_req: any, res: any, next: any) => {
       if (!_req.secure) {
         const host = _req.get('host') || 'localhost';
@@ -84,6 +94,7 @@ async function bootstrap() {
     origin: origins.length > 0 ? origins : false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id'],
+    exposedHeaders: ['Retry-After'],
     credentials: true,
     maxAge: 86400,
   });

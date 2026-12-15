@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -8,11 +8,15 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { PermisosService } from '../permisos/permisos.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { LoginThrottleService } from './login-throttle.service';
+import { errorBloqueo, errorCredenciales } from './login-errors';
 
 const REFRESH_TOKEN_BYTES = 48;
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
-const LOGIN_THROTTLE_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_MAX_FAILURES = 5;
+
+// Hash ficticio con el mismo costo que los reales: iguala el tiempo de
+// respuesta cuando el email no existe o la cuenta está inactiva.
+const HASH_FICTICIO = bcrypt.hashSync('neuroagenda-login-ficticio', 10);
 
 function computeRefreshHmac(token: string): string {
   const secret = process.env.JWT_REFRESH_SECRET;
@@ -54,13 +58,12 @@ function parseJwtExpiresIn(value: string | number | undefined): number {
 
 @Injectable()
 export class AuthService {
-  private loginFailures = new Map<string, { count: number; firstAttempt: number }>();
-
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private auditoriaService: AuditoriaService,
     private permisosService: PermisosService,
+    private loginThrottle: LoginThrottleService,
   ) {}
 
   private async buildAuthPayload(userId: string, email: string, rol: string) {
@@ -71,13 +74,15 @@ export class AuthService {
     return { sub: userId, email, rol, roles, permisos };
   }
 
-  private recordLoginFailure(email: string, now: number) {
-    const fail = this.loginFailures.get(email);
-    if (!fail || (now - fail.firstAttempt) >= LOGIN_THROTTLE_WINDOW_MS) {
-      this.loginFailures.set(email, { count: 1, firstAttempt: now });
-    } else {
-      fail.count += 1;
+  private falloLogin(clave: string) {
+    const resultado = this.loginThrottle.registrarFallo(clave);
+    if (resultado.retryAfterSegundos !== undefined) {
+      return errorBloqueo({
+        retryAfterSegundos: resultado.retryAfterSegundos,
+        bloqueadoHasta: resultado.bloqueadoHasta,
+      });
     }
+    return errorCredenciales(resultado.intentosRestantes);
   }
 
   private async issueTokens(userId: string, email: string, rol: string) {
@@ -105,52 +110,57 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
-    const now = Date.now();
-    const fail = this.loginFailures.get(dto.email);
-    if (fail && fail.count >= LOGIN_MAX_FAILURES && (now - fail.firstAttempt) < LOGIN_THROTTLE_WINDOW_MS) {
-      throw new HttpException('Demasiados intentos fallidos. Intente nuevamente en 15 minutos.', HttpStatus.TOO_MANY_REQUESTS);
-    }
+  async login(dto: LoginDto, ip = 'desconocida') {
+    const clave = this.loginThrottle.clave(dto.email, ip);
+    const reserva = this.loginThrottle.reservar(clave);
+    if (!reserva.permitida) throw errorBloqueo(reserva);
 
-    const user = await this.prisma.usuario.findUnique({
-      where: { email: dto.email },
-      include: { administracion: { include: { permisos: true } } },
-    });
-    if (!user || !user.activo) {
-      this.recordLoginFailure(dto.email, now);
-      throw new UnauthorizedException('Credenciales inválidas');
+    let resuelto = false;
+    try {
+      const user = await this.prisma.usuario.findUnique({
+        where: { email: dto.email },
+        include: { administracion: { include: { permisos: true } } },
+      });
+      if (!user || !user.activo) {
+        await bcrypt.compare(dto.password, HASH_FICTICIO);
+        resuelto = true;
+        throw this.falloLogin(clave);
+      }
+      const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
+      if (!passwordValid) {
+        resuelto = true;
+        throw this.falloLogin(clave);
+      }
+      this.loginThrottle.registrarExito(clave);
+      resuelto = true;
+      await this.prisma.usuario.update({
+        where: { id: user.id },
+        data: { ultimoAcceso: new Date() },
+      });
+      await this.auditoriaService.registrar({
+        usuarioId: user.id,
+        accion: 'INICIO_SESION',
+        entidad: 'Usuario',
+        entidadId: user.id,
+        detalle: { email: user.email, rol: user.rol },
+      });
+      const tokens = await this.issueTokens(user.id, user.email, user.rol);
+      return {
+        ...tokens,
+        user: {
+          id: user.id,
+          email: user.email,
+          rol: user.rol,
+          roles: tokens.payload.roles,
+          permisos: tokens.payload.permisos,
+          administracion: user.administracion
+            ? { permisos: user.administracion.permisos }
+            : undefined,
+        },
+      };
+    } finally {
+      if (!resuelto) this.loginThrottle.liberar(clave);
     }
-    const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!passwordValid) {
-      this.recordLoginFailure(dto.email, now);
-      throw new UnauthorizedException('Credenciales inválidas');
-    }
-    this.loginFailures.delete(dto.email);
-    await this.prisma.usuario.update({
-      where: { id: user.id },
-      data: { ultimoAcceso: new Date() },
-    });
-    await this.auditoriaService.registrar({
-      usuarioId: user.id,
-      accion: 'INICIO_SESION',
-      entidad: 'Usuario',
-      entidadId: user.id,
-      detalle: { email: user.email, rol: user.rol },
-    });
-    const tokens = await this.issueTokens(user.id, user.email, user.rol);
-    return {
-      ...tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        rol: user.rol,
-        roles: tokens.payload.roles,
-        permisos: tokens.payload.permisos,
-        administracion: user.administracion
-          ? { permisos: user.administracion.permisos }
-          : undefined,
-      },
-    };
   }
 
   // evita O(n) bcrypt scan: HMAC lookup via Sesion table (indexed refreshHash)

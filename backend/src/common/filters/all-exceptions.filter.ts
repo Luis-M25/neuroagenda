@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 
+const CAMPOS_LOGIN = ['intentosRestantes', 'retryAfterSegundos', 'bloqueadoHasta', 'motivo'] as const;
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ExceptionFilter');
@@ -32,6 +34,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = typeof resp.message === 'string' ? resp.message : exception.message;
         if (Array.isArray(resp.errors)) details.errors = resp.errors;
         if (typeof resp.field === 'string') details.field = resp.field;
+        for (const campo of CAMPOS_LOGIN) {
+          if (resp[campo] !== undefined) details[campo] = resp[campo];
+        }
       }
     }
 
@@ -41,6 +46,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     this.logger.error(`${request.method} ${request.route?.path ?? '<sin ruta>'} -> ${status}`);
+
+    if (status === HttpStatus.TOO_MANY_REQUESTS && typeof details.retryAfterSegundos === 'number') {
+      response.setHeader('Retry-After', String(Math.max(1, Math.ceil(details.retryAfterSegundos))));
+    }
 
     response.status(status).json({
       statusCode: status,

@@ -131,6 +131,12 @@ export async function apiClient<T = unknown>(
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({ message: 'Error desconocido' }));
+    const retryAfter = Number(res.headers?.get('Retry-After'));
+    const retryAfterSegundos = typeof errorBody?.retryAfterSegundos === 'number'
+      ? errorBody.retryAfterSegundos
+      : Number.isFinite(retryAfter) && retryAfter > 0
+        ? retryAfter
+        : undefined;
 
     if (
       RETRYABLE_STATUSES.has(res.status) &&
@@ -142,7 +148,11 @@ export async function apiClient<T = unknown>(
       return apiClient<T>(endpoint, options, retryCount + 1);
     }
 
-    throw new ApiError({ ...errorBody, statusCode: res.status });
+    throw new ApiError({
+      ...errorBody,
+      statusCode: res.status,
+      ...(retryAfterSegundos !== undefined ? { retryAfterSegundos } : {}),
+    });
   }
 
   const text = await res.text();

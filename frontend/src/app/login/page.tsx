@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { login } from '@/lib/auth';
@@ -10,12 +10,13 @@ import { ROUTES } from '@/lib/routes';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Clock, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-
-type LoginAlert = {
-  kind: 'credentials' | 'throttled' | 'network' | 'unknown';
-  title: string;
-  detail: string;
-};
+import { useCountdown } from '@/hooks/use-countdown';
+import {
+  leerBloqueo, limpiarBloqueos, registrarBloqueo, type LoginBloqueo,
+} from '@/lib/login-lockout';
+import {
+  formatearEspera, getLoginAlert, getLoginBloqueo, type LoginAlert,
+} from './login-alert';
 
 const ALERT_ICONS = {
   credentials: AlertCircle,
@@ -24,39 +25,6 @@ const ALERT_ICONS = {
   unknown: AlertCircle,
 } as const;
 
-function getLoginAlert(err: unknown): LoginAlert {
-  const apiError = err as { data?: { statusCode?: number; message?: string }; message?: string };
-  const status = apiError?.data?.statusCode;
-  const message = apiError?.data?.message || apiError?.message || '';
-
-  if (status === 429 || /demasiados intentos/i.test(message)) {
-    return {
-      kind: 'throttled',
-      title: 'Demasiados intentos fallidos',
-      detail: 'Espera 15 minutos antes de volver a intentarlo.',
-    };
-  }
-  if (status === 401 || /credenciales|unauthorized|invalida/i.test(message)) {
-    return {
-      kind: 'credentials',
-      title: 'Correo o contraseña incorrectos',
-      detail: 'Revisa los datos e inténtalo de nuevo. Si no recuerdas tu contraseña, comunícate con la administración.',
-    };
-  }
-  if (!status && /fetch|red|conexi|expirada|caducado/i.test(message)) {
-    return {
-      kind: 'network',
-      title: 'No pudimos conectar con el servidor',
-      detail: 'Revisa tu conexión e inténtalo de nuevo.',
-    };
-  }
-  return {
-    kind: 'unknown',
-    title: 'No se pudo iniciar sesión',
-    detail: message || 'Inténtalo de nuevo en unos minutos.',
-  };
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const alertRef = useRef<HTMLDivElement>(null);
@@ -64,9 +32,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginAlert, setLoginAlert] = useState<LoginAlert | null>(null);
+  const [bloqueo, setBloqueo] = useState<LoginBloqueo | null>(null);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const segundosBloqueo = useCountdown(bloqueo?.fin ?? null);
+
+  useEffect(() => {
+    // Se lee en un efecto para no tocar localStorage durante el render/SSR.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza con el almacenamiento del navegador
+    setBloqueo(leerBloqueo(email));
+  }, [email]);
 
   const validateField = useCallback((field: string, value: string) => {
     let err = '';
@@ -82,6 +58,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (segundosBloqueo > 0) return;
     setTouched({ email: true, password: true });
     validateField('email', email);
     validateField('password', password);
@@ -96,12 +73,19 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await login(email, password);
+      limpiarBloqueos();
+      setBloqueo(null);
       if (data.user.rol === 'ESPECIALISTA') router.replace(ROUTES.especialista.dashboard);
       else if (data.user.rol === 'PORTERO') router.replace(ROUTES.portero.root);
       else if (data.user.rol === 'ENFERMERO') router.replace('/enfermero');
       else if (data.user.rol === 'AUDITOR') router.replace(ROUTES.auditor.dashboard);
       else router.replace(ROUTES.admin.dashboard);
     } catch (err) {
+      const nuevoBloqueo = getLoginBloqueo(err);
+      if (nuevoBloqueo) {
+        registrarBloqueo(email, nuevoBloqueo);
+        setBloqueo(leerBloqueo(email));
+      }
       setLoginAlert(getLoginAlert(err));
       setTimeout(() => alertRef.current?.focus(), 0);
     } finally {
@@ -111,7 +95,9 @@ export default function LoginPage() {
 
   const emailError = touched.email ? fieldErrors.email : '';
   const passwordError = touched.password ? fieldErrors.password : '';
-  const AlertIcon = loginAlert ? ALERT_ICONS[loginAlert.kind] : null;
+  const alertaVencida = loginAlert?.kind === 'throttled' && bloqueo !== null && segundosBloqueo === 0;
+  const alertaVisible = loginAlert !== null && !alertaVencida;
+  const AlertIcon = alertaVisible && loginAlert ? ALERT_ICONS[loginAlert.kind] : null;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface p-4">
@@ -131,7 +117,7 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {loginAlert && AlertIcon && (
+            {alertaVisible && loginAlert && AlertIcon && (
               <div
                 ref={alertRef}
                 id="login-error"
@@ -174,8 +160,8 @@ export default function LoginPage() {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              aria-invalid={loginAlert ? true : undefined}
-              aria-describedby={loginAlert ? 'login-error' : undefined}
+              aria-invalid={alertaVisible ? true : undefined}
+              aria-describedby={alertaVisible ? 'login-error' : undefined}
               required
             />
 
@@ -189,8 +175,8 @@ export default function LoginPage() {
               error={passwordError}
               placeholder="••••••••"
               autoComplete="current-password"
-              aria-invalid={loginAlert ? true : undefined}
-              aria-describedby={loginAlert ? 'login-error' : undefined}
+              aria-invalid={alertaVisible ? true : undefined}
+              aria-describedby={alertaVisible ? 'login-error' : undefined}
               trailing={
                 <button
                   type="button"
@@ -207,8 +193,25 @@ export default function LoginPage() {
               required
             />
 
-            <Button type="submit" loading={loading} aria-busy={loading} className="w-full" size="lg">
-              Iniciar sesión <ArrowRight size={16} />
+            <Button
+              type="submit"
+              loading={loading}
+              aria-busy={loading}
+              disabled={segundosBloqueo > 0}
+              aria-label={segundosBloqueo > 0
+                ? 'Iniciar sesión no disponible durante el bloqueo temporal'
+                : undefined}
+              className="w-full"
+              size="lg"
+            >
+              {segundosBloqueo > 0 ? (
+                <>
+                  <Clock size={16} aria-hidden="true" />
+                  <span aria-hidden="true">Espera {formatearEspera(segundosBloqueo)}</span>
+                </>
+              ) : (
+                <>Iniciar sesión <ArrowRight size={16} /></>
+              )}
             </Button>
           </form>
 

@@ -24,12 +24,13 @@ function okResponse(data: unknown) {
   };
 }
 
-function errorResponse(status: number, body = '{}') {
+function errorResponse(status: number, body = '{}', headers: Record<string, string> = {}) {
   return {
     ok: false,
     status,
     json: async () => JSON.parse(body),
     text: async () => body,
+    headers: { get: (name: string) => headers[name] ?? null },
   };
 }
 
@@ -127,6 +128,38 @@ describe('apiClient', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('ante 429 adjunta el Retry-After de la cabecera si el cuerpo no lo trae', async () => {
+    fetchMock.mockResolvedValue(
+      errorResponse(
+        429,
+        JSON.stringify({ statusCode: 429, message: 'ThrottlerException: Too Many Requests' }),
+        { 'Retry-After': '60' },
+      ),
+    );
+
+    await expect(
+      apiClient('/auth/login', { method: 'POST', body: JSON.stringify({}) }),
+    ).rejects.toMatchObject({
+      data: { statusCode: 429, retryAfterSegundos: 60 },
+    });
+  });
+
+  it('conserva retryAfterSegundos del cuerpo por encima de la cabecera', async () => {
+    fetchMock.mockResolvedValue(
+      errorResponse(
+        429,
+        JSON.stringify({ statusCode: 429, motivo: 'cuenta', retryAfterSegundos: 900 }),
+        { 'Retry-After': '60' },
+      ),
+    );
+
+    await expect(
+      apiClient('/auth/login', { method: 'POST', body: JSON.stringify({}) }),
+    ).rejects.toMatchObject({
+      data: { statusCode: 429, motivo: 'cuenta', retryAfterSegundos: 900 },
+    });
   });
 
   it('ante 500, reintenta hasta agotar los reintentos y lanza ApiError', async () => {
