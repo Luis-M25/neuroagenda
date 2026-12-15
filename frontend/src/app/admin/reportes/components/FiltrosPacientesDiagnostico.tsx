@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { reportesApi } from '@/lib/api/reportes.api';
 import type { FiltrosAnalitica, OpcionesAnalitica } from '@/types/diagnosticos-analitica';
 import { BotonesSistema } from './PanelDiagnosticos';
-import { campoAnalitica, generoLabel, gruposEdad, secundario, superficie } from './analitica.utils';
+import { campoAnalitica, GENEROS, generoLabel, gruposEdad, secundario, superficie } from './analitica.utils';
 
 export const camposAvanzados = ['estado', 'firma', 'genero', 'grupoEtario', 'tipoDiagnostico'] as const;
 
@@ -111,8 +111,8 @@ export function FiltrosPacientesDiagnostico({
             </Selector>
             <Selector label="Género registrado" valor={filtros.genero} onChange={(genero) => onChange({ ...filtros, genero })}>
               <option value="">Todos</option>
-              {filtros.genero && !opciones?.generos.includes(filtros.genero) && <option value={filtros.genero}>{generoLabel(filtros.genero)}</option>}
-              {opciones?.generos.map((genero) => <option key={genero} value={genero}>{generoLabel(genero)}</option>)}
+              {Array.from(new Set([...GENEROS, ...(opciones?.generos ?? []), ...(filtros.genero ? [filtros.genero] : [])])).map((genero) =>
+                <option key={genero} value={genero}>{generoLabel(genero)}</option>)}
             </Selector>
             <Selector label="Grupo etario" valor={filtros.grupoEtario} onChange={(grupoEtario) => onChange({ ...filtros, grupoEtario })}>
               <option value="">Todos los grupos</option>

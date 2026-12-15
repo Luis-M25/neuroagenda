@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import type { AnaliticaDiagnosticos, DimensionDemografica, DistribucionDiagnostica, FilaDiagnostico } from '@/types/diagnosticos-analitica';
 import { TarjetaGrafico, VacioGrafico } from './GraficosAnaliticaDiagnosticos';
 import {
-  campoAnalitica, edadLabel, fechaDia, generoLabel, gruposEdad, numero, porCiento, proporcion, secundario, sistemaLabel, superficie,
+  campoAnalitica, completarGeneros, edadLabel, fechaDia, generoLabel, gruposEdad, numero, porCiento, proporcion, secundario, sistemaLabel, superficie,
 } from './analitica.utils';
 import { ReportPagination } from './ReportPagination';
 
@@ -23,7 +23,7 @@ export function DemografiaDiagnosticos({ data, referencia, dimension, onDimensio
       <div className="grid gap-3 lg:grid-cols-2">
         <EdadesDemografia porEdad={porEdad} total={pacientes} />
         <TarjetaGrafico titulo="Pacientes por género" nota="Género registrado en la ficha del paciente">
-          <BarrasPacientes total={pacientes} filas={porGenero.map(({ nombre, pacientes: n }) => ({ nombre: generoLabel(nombre), pacientes: n }))} />
+          <BarrasPacientes total={pacientes} filas={completarGeneros(porGenero).map(({ nombre, pacientes: n }) => ({ nombre: generoLabel(nombre), pacientes: n }))} />
         </TarjetaGrafico>
       </div>
       <MatrizDiagnosticos data={data} filas={data.diagnosticos} dimension={dimension} onDimension={onDimension} />
@@ -70,7 +70,9 @@ function MatrizDiagnosticos({ data, filas, dimension, onDimension }: {
   const cruce = dimension === 'edad' ? data.demografia.cruceEdad : data.demografia.cruceGenero;
   const grupos = dimension === 'edad'
     ? gruposEdad.filter(({ id }) => id !== 'sin-dato' || cruce.some((fila) => fila.grupo === id)).map(({ id }) => ({ id, nombre: edadLabel(id) }))
-    : Array.from(new Set(cruce.map(({ grupo }) => grupo))).sort((a, b) => a.localeCompare(b, 'es')).map((id) => ({ id, nombre: generoLabel(id) }));
+    : completarGeneros(cruce.map(({ grupo }) => ({ nombre: grupo, pacientes: 0 })))
+      .filter((fila, indice, todas) => todas.findIndex(({ nombre }) => nombre === fila.nombre) === indice)
+      .map(({ nombre }) => ({ id: nombre, nombre: generoLabel(nombre) }));
   const valores = useMemo(() => new Map(cruce.map(({ id, grupo, pacientes }) => [JSON.stringify([id, grupo]), pacientes])), [cruce]);
   const limite = 10;
   const pagina = Math.min(page, Math.max(1, Math.ceil(filas.length / limite)));

@@ -22,6 +22,12 @@ export const gruposEdad = [
   { id: 'sin-dato', nombre: 'Sin información' },
 ] as const;
 export const edadLabel = (id: string) => gruposEdad.find((grupo) => grupo.id === id)?.nombre ?? id;
+/** Géneros que admite la ficha del paciente: siempre se muestran, aunque tengan 0 pacientes. */
+export const GENEROS = ['MASCULINO', 'FEMENINO', 'OTRO'] as const;
+export function completarGeneros<T extends { nombre: string; pacientes: number }>(filas: T[]): Array<{ nombre: string; pacientes: number }> {
+  const extra = filas.filter(({ nombre }) => !(GENEROS as readonly string[]).includes(nombre));
+  return [...GENEROS.map((nombre) => ({ nombre, pacientes: filas.find((fila) => fila.nombre === nombre)?.pacientes ?? 0 })), ...extra];
+}
 /** FEMENINO → Femenino (el backend guarda el género en mayúsculas). */
 export const generoLabel = (valor: string) => valor.charAt(0).toLocaleUpperCase('es-EC') + valor.slice(1).toLocaleLowerCase('es-EC');
 

@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { adminsApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn } from '@/lib/utils';
+import { cn, etiquetaDatoPaciente } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -541,7 +541,7 @@ export default function AdminsPage() {
                   </div>
                   {touched.apellidos && fieldErrors.apellidos && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.apellidos}</p>}
                 </div>
-                <div><label className="block text-sm font-medium text-gray-700 mb-1">Tipo ID</label><select name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2">{TIPO_ID_OPTS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Tipo ID</label><select name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2">{TIPO_ID_OPTS.map(o => <option key={o} value={o}>{etiquetaDatoPaciente(o)}</option>)}</select></div>
                 <div>
                   <label className={cn('block text-sm font-medium mb-1', touched.numeroIdentificacion && fieldErrors.numeroIdentificacion ? 'text-red-700' : 'text-gray-700')}>
                     Número ID <span className="text-red-500">*</span>

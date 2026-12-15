@@ -3,7 +3,7 @@ import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useState, useEffect, useRef } from 'react';
 import { especialistasApi, especialidadesApi, consultoriosApi, sedesApi } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
+import { cn, etiquetaDatoPaciente } from '@/lib/utils';
 import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
 import { BuscarFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
 import { TablaEspecialistas } from './components/TablaEspecialistas';
@@ -558,12 +558,12 @@ function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handle
         <div>
           <label className="text-sm font-medium mb-1 block">Género</label>
           <FieldSelect name="genero" value={form.genero} onChange={handleChange}
-            options={[{ value: 'MASCULINO', label: 'MASCULINO' }, { value: 'FEMENINO', label: 'FEMENINO' }, { value: 'OTRO', label: 'OTRO' }]} />
+            options={[{ value: 'MASCULINO', label: 'Masculino' }, { value: 'FEMENINO', label: 'Femenino' }, { value: 'OTRO', label: 'Otro' }]} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Estado civil</label>
           <FieldSelect name="estadoCivil" value={form.estadoCivil} onChange={handleChange}
-            options={ESTADO_CIVIL_OPTS.map((e) => ({ value: e, label: e }))} />
+            options={ESTADO_CIVIL_OPTS.map((e) => ({ value: e, label: etiquetaDatoPaciente(e) }))} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Fecha nacimiento</label>
@@ -879,12 +879,12 @@ function EditModeForm(props: any) {
         <div>
           <label className="text-sm font-medium mb-1 block">Género</label>
           <FieldSelect name="genero" value={form.genero} onChange={handleChange}
-            options={[{ value: 'MASCULINO', label: 'MASCULINO' }, { value: 'FEMENINO', label: 'FEMENINO' }, { value: 'OTRO', label: 'OTRO' }]} />
+            options={[{ value: 'MASCULINO', label: 'Masculino' }, { value: 'FEMENINO', label: 'Femenino' }, { value: 'OTRO', label: 'Otro' }]} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Estado civil</label>
           <FieldSelect name="estadoCivil" value={form.estadoCivil} onChange={handleChange}
-            options={ESTADO_CIVIL_OPTS.map((e) => ({ value: e, label: e }))} />
+            options={ESTADO_CIVIL_OPTS.map((e) => ({ value: e, label: etiquetaDatoPaciente(e) }))} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Fecha nacimiento</label>

@@ -19,7 +19,7 @@ export const useEspecialistaUI = () => {
   ], []);
 
   const getEstadoOptions = useMemo(() => ESTADO_OPTS.map((o) => 
-    o === 'SUSPENDIDO_TEMPORAL' ? 'Suspendido Temporal' : 
+    o === 'SUSPENDIDO_TEMPORAL' ? 'Suspendido temporalmente' : 
     o === 'DESHABILITADO' ? 'Deshabilitado' : 'Habilitado'
   ), []);
 
@@ -71,7 +71,7 @@ export const useEspecialistaUI = () => {
   );
 
   const getEstadoSelectOption = (estado: string) => {
-    return estado === 'SUSPENDIDO_TEMPORAL' ? 'Suspendido Temporal' : 
+    return estado === 'SUSPENDIDO_TEMPORAL' ? 'Suspendido temporalmente' : 
            estado === 'DESHABILITADO' ? 'Deshabilitado' : 'Habilitado';
   };
 

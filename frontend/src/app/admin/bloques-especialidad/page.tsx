@@ -20,7 +20,7 @@ const ESTADO_OPTS = ['HABILITADO', 'DESHABILITADO', 'SUSPENDIDO_TEMPORAL'];
 const estadoLabel: Record<string, string> = {
   HABILITADO: 'Habilitado',
   DESHABILITADO: 'Deshabilitado',
-  SUSPENDIDO_TEMPORAL: 'Suspendido Temporal',
+  SUSPENDIDO_TEMPORAL: 'Suspendido temporalmente',
 };
 
 export default function BloquesEspecialidadPage() {

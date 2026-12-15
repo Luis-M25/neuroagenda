@@ -7,6 +7,12 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
   opciones: FilaDiagnostico[]; seleccion: string[]; onChange: (seleccion: string[]) => void; cargando: boolean;
 }) {
   const [buscar, setBuscar] = useState('');
+  const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set());
+  const verDescripcion = (id: string) => setAbiertos((actual) => {
+    const siguiente = new Set(actual);
+    if (siguiente.has(id)) siguiente.delete(id); else siguiente.add(id);
+    return siguiente;
+  });
   const elegidos = new Set(seleccion);
   const texto = normalizarTexto(buscar);
   const visibles = opciones.filter((fila) => normalizarTexto(`${sistemaLabel(fila.sistema)} ${fila.codigo} ${fila.nombre}`).includes(texto));
@@ -14,7 +20,7 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
   const todosVisibles = visibles.length > 0 && visibles.every(({ id }) => elegidos.has(id));
 
   return (
-    <aside aria-label="Diagnósticos del reporte" className={`flex min-w-0 flex-col rounded-lg border lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] ${superficie}`}>
+    <aside aria-label="Diagnósticos del reporte" className={`flex min-w-0 flex-col rounded-lg border lg:order-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] ${superficie}`}>
       <div className="space-y-2 border-b border-slate-200 p-3 dark:border-slate-700">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Diagnósticos</h3>
@@ -42,7 +48,7 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
                       ? seleccion.filter((id) => !visibles.some((fila) => fila.id === id))
                       : Array.from(new Set([...seleccion, ...visibles.map(({ id }) => id)])))} />
                 </th>
-                <th scope="col" className="px-1 py-2">Diagnóstico</th>
+                <th scope="col" className="px-1 py-2">Código</th>
                 <th scope="col" className="px-3 py-2 text-right" title="Pacientes con el diagnóstico">Pac.</th>
               </tr>
             </thead>
@@ -56,12 +62,16 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
                         checked={elegidos.has(fila.id)} onChange={() => alternar(fila.id)} />
                     </td>
                     <td className="px-1 py-1.5">
-                      <label htmlFor={`diag-${fila.id}`} className="block cursor-pointer">
-                        <span className={`block font-mono text-xs font-semibold ${fila.sistema === 'DSM5' ? 'text-violet-700 dark:text-violet-300' : 'text-primary-800 dark:text-primary-200'}`}>
-                          {sistemaLabel(fila.sistema)} {fila.codigo}
-                        </span>
-                        <span className="break-words">{fila.nombre}</span>
+                      <label htmlFor={`diag-${fila.id}`} title={fila.nombre}
+                        className={`block cursor-pointer font-mono text-xs font-semibold ${fila.sistema === 'DSM5' ? 'text-violet-700 dark:text-violet-300' : 'text-primary-800 dark:text-primary-200'}`}>
+                        {sistemaLabel(fila.sistema)} {fila.codigo}
                       </label>
+                      <button type="button" aria-expanded={abiertos.has(fila.id)} aria-controls={`desc-${fila.id}`}
+                        className={`text-[11px] underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 ${secundario}`}
+                        onClick={() => verDescripcion(fila.id)}>
+                        {abiertos.has(fila.id) ? 'Ocultar descripción' : 'Ver descripción'}
+                      </button>
+                      {abiertos.has(fila.id) && <p id={`desc-${fila.id}`} className="mt-0.5 break-words text-xs">{fila.nombre}</p>}
                     </td>
                     <td className={`px-3 py-1.5 text-right align-top tabular-nums ${secundario}`}>{numero.format(fila.pacientes)}</td>
                   </tr>

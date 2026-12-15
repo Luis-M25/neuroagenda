@@ -227,9 +227,9 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
         </ul>}
         {pendientes && <p role="status">Hay cambios sin aplicar: la vista muestra {fechaDia(aplicados.fechaInicio)} – {fechaDia(aplicados.fechaFin)}.</p>}
       </div>}
-      <div className="grid gap-3 lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
       <PanelDiagnosticos opciones={opcionesPanel ?? []} seleccion={marcados} onChange={cambiarSeleccion} cargando={opcionesPanel === undefined} />
-      <div className="min-w-0 space-y-3">
+      <div className="min-w-0 space-y-3 lg:order-1">
       <div role="tablist" aria-label="Vistas del reporte de diagnósticos" className="flex gap-2 overflow-x-auto border-b border-slate-200 dark:border-slate-700 sm:gap-5">
         {tabs.map(({ id, nombre }, index) => <button key={id} id={`diagnostico-tab-${id}`} role="tab" type="button"
           aria-selected={tab === id} aria-controls="diagnostico-vista" tabIndex={tab === id ? 0 : -1}

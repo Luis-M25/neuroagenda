@@ -81,6 +81,9 @@ it('los diagnósticos marcados en el panel lateral filtran Resumen, Demografía,
   render(<PacientesPorDiagnosticoTab />);
   await screen.findByRole('heading', { name: 'Pacientes diagnosticados' });
   const panel = screen.getByRole('complementary', { name: 'Diagnósticos del reporte' });
+  expect(within(panel).queryByText('Examen general', { selector: 'p' })).not.toBeInTheDocument();
+  fireEvent.click(within(panel).getAllByRole('button', { name: 'Ver descripción' })[0]);
+  expect(within(panel).getByText('Examen general', { selector: 'p' })).toBeInTheDocument();
   fireEvent.click(within(panel).getByRole('checkbox', { name: 'CIE-10 Z00 · Examen general' }));
   expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledTimes(1);
   act(() => { jest.advanceTimersByTime(350); });
@@ -92,6 +95,9 @@ it('los diagnósticos marcados en el panel lateral filtran Resumen, Demografía,
   fireEvent.click(screen.getByRole('tab', { name: 'Demografía' }));
   expect(screen.getByRole('heading', { name: 'Pacientes por grupo etario' })).toBeInTheDocument();
   expect(screen.getByText('Femenino', { selector: 'span' })).toBeInTheDocument();
+  // Los tres géneros de la ficha aparecen siempre, aunque no tengan pacientes.
+  expect(screen.getByText('Otro', { selector: 'span' })).toBeInTheDocument();
+  expect(screen.getByText('Masculino', { selector: 'span' })).toBeInTheDocument();
   expect(within(panel).getByRole('checkbox', { name: 'CIE-10 Z00 · Examen general' })).toBeChecked();
   fireEvent.click(screen.getByText('Exportar', { exact: true }));
   fireEvent.click(screen.getByRole('button', { name: 'Exportar a CSV' }));

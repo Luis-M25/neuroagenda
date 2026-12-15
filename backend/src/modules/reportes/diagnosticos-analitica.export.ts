@@ -15,6 +15,7 @@ const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 export const generoLabel = (valor: string) => valor ? valor.charAt(0).toLocaleUpperCase('es-EC') + valor.slice(1).toLocaleLowerCase('es-EC') : valor;
 export const edadLabel = (valor: string) => valor === 'sin-dato' ? 'Sin información'
   : valor === '60+' ? '60 años o más' : /^\d+-\d+$/.test(valor) ? `${valor.replace('-', ' a ')} años` : valor;
+const ordenGenero = (valor: string) => { const i = ['MASCULINO', 'FEMENINO', 'OTRO'].indexOf(valor); return i < 0 ? 9 : i; };
 const ordenEdad = ['0-5', '6-11', '12-17', '18-29', '30-59', '60+', 'sin-dato'];
 const normalizar = (valor: string) => valor.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -125,7 +126,9 @@ export async function exportarAnaliticaDiagnosticos(servicio: DiagnosticosAnalit
     return { nombre, tipo: 'text/csv; charset=utf-8', contenido: serializar([
       ['Sección', 'Diagnóstico', 'Grupo', 'Pacientes únicos', '% de pacientes'],
       ...edades.map((fila) => ['Grupo etario', alcance, edadLabel(fila.nombre), fila.pacientes, porcentaje(fila.pacientes, total.pacientes)]),
-      ...demografia.porGenero.map((fila) => ['Género', alcance, generoLabel(fila.nombre), fila.pacientes, porcentaje(fila.pacientes, total.pacientes)]),
+      ...['MASCULINO', 'FEMENINO', 'OTRO'].filter((genero) => !demografia.porGenero.some(({ nombre }) => nombre === genero))
+        .map((genero) => ({ nombre: genero, pacientes: 0 })).concat(demografia.porGenero)
+        .sort((a, b) => ordenGenero(a.nombre) - ordenGenero(b.nombre)).map((fila) => ['Género', alcance, generoLabel(fila.nombre), fila.pacientes, porcentaje(fila.pacientes, total.pacientes)]),
       ...(esGenero ? demografia.cruceGenero : demografia.cruceEdad).map((fila) => [
         esGenero ? 'Diagnóstico por género' : 'Diagnóstico por grupo etario', nombres.get(fila.id) ?? '', etiqueta(fila.grupo), fila.pacientes, '']),
     ]) };
