@@ -9,7 +9,7 @@ import { ROUTES } from '@/lib/routes';
 
 import { PageSkeleton } from '@/components/ui/skeleton';
 
-const contentClass = 'w-full min-w-0 px-3 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-5 lg:pt-6 xl:px-8';
+const contentClass = 'mx-auto w-full max-w-[100rem] min-w-0 px-3 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-5 lg:pt-6 xl:px-8';
 /** Barra superior (móvil y tableta): aloja el botón de menú y las notificaciones sin tapar el contenido. */
 const barraClass = 'sticky top-0 z-30 flex h-14 shrink-0 items-center justify-end border-b border-neutral-100 bg-white/90 px-3 backdrop-blur sm:px-6 lg:hidden';
 

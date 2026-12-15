@@ -432,17 +432,17 @@ export default function AdminsPage() {
         )
       } />
 
-      <div className="flex border-b">
-        <button onClick={() => setActiveTab('admins')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'admins' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
+      <div className="flex overflow-x-auto border-b">
+        <button onClick={() => setActiveTab('admins')} className={cn('shrink-0 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 sm:px-6 transition-colors', activeTab === 'admins' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <Shield size={14} className="inline mr-1.5" /> Administradores
         </button>
-        <button onClick={() => setActiveTab('porteros')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'porteros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
+        <button onClick={() => setActiveTab('porteros')} className={cn('shrink-0 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 sm:px-6 transition-colors', activeTab === 'porteros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <ShieldCheck size={14} className="inline mr-1.5" /> Porteros
         </button>
-        <button onClick={() => setActiveTab('auditores')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'auditores' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
+        <button onClick={() => setActiveTab('auditores')} className={cn('shrink-0 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 sm:px-6 transition-colors', activeTab === 'auditores' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <Shield size={14} className="inline mr-1.5" /> Auditores
         </button>
-        <button onClick={() => setActiveTab('enfermeros')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'enfermeros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
+        <button onClick={() => setActiveTab('enfermeros')} className={cn('shrink-0 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 sm:px-6 transition-colors', activeTab === 'enfermeros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <User size={14} className="inline mr-1.5" /> Enfermeros
         </button>
       </div>
@@ -465,14 +465,14 @@ export default function AdminsPage() {
             <tbody>
               {admins.map((a) => (
                 <tr key={a.id} className="border-b last:border-0 hover:bg-neutral-50">
-                  <td className="p-4 font-medium text-neutral-900">{a.administracion?.nombres || a.nombres} {a.administracion?.apellidos || a.apellidos}</td>
+                  <td className="p-4 font-medium text-neutral-900">{[a.administracion?.nombres || a.nombres, a.administracion?.apellidos || a.apellidos].filter(Boolean).join(' ') || <span className="font-normal text-neutral-500">Sin nombre registrado</span>}</td>
                   <td className="p-4">{a.usuario?.email || a.email}</td>
                   <td className="p-4">
                     <span className={cn(
                       'px-2 py-1 rounded-full text-xs font-medium',
                       a.rol === 'ADMISION_PRINCIPAL' ? 'bg-purple-100 text-purple-800' : 'bg-info-100 text-info-800'
                     )}>
-                      {a.rol === 'ADMISION_PRINCIPAL' ? 'Admin Principal' : 'Admisión'}
+                      {a.rol === 'ADMISION_PRINCIPAL' ? 'Administrador principal' : 'Admisión'}
                     </span>
                   </td>
                   <td className="p-4">{a.telefono}</td>

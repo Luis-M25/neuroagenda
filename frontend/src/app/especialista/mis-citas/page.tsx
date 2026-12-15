@@ -107,7 +107,7 @@ export default function MisCitasPage() {
             return (
               <button key={cita.id} onClick={() => router.push(ROUTES.especialista.atencion(cita.id))}
                 className={cn(
-                  'bg-white rounded-xl border p-3 hover:shadow-md transition-shadow text-left flex items-center gap-3 w-full h-[68px]',
+                  'bg-white rounded-xl border p-3 hover:shadow-md transition-shadow text-left flex items-center gap-3 w-full min-w-0 h-[68px]',
                   cita.estado === 'PENDIENTE' ? 'border-l-4 border-l-warning-400 bg-warning-50/20' :
                   cita.estado === 'CONFIRMADA' ? 'border-l-4 border-l-info-400 bg-info-50/20' :
                   cita.estado === 'EN_ESPERA' ? 'border-l-4 border-l-purple-400 bg-purple-50/20' :
@@ -118,15 +118,15 @@ export default function MisCitasPage() {
                   'border-l-4 border-l-neutral-200'
                 )}>
                 <div className={cn('w-14 shrink-0 text-center rounded-lg py-1.5', esHoy ? 'bg-primary-50 ring-1 ring-primary-200' : 'bg-neutral-50')}>
-                  <span className={cn('text-sm font-bold font-mono', esHoy ? 'text-primary-600' : 'text-neutral-700')}>{cita.horaInicio?.slice(0, 5)}</span>
+                  <span className={cn('text-sm font-bold tabular-nums', esHoy ? 'text-primary-600' : 'text-neutral-700')}>{cita.horaInicio?.slice(0, 5)}</span>
                 </div>
-                <span className="text-xs font-medium text-neutral-500 w-[95px] shrink-0 truncate">{formatCitaFecha(cita.fecha)}</span>
+                <span className="hidden text-xs font-medium text-neutral-500 w-[95px] shrink-0 truncate sm:block">{formatCitaFecha(cita.fecha)}</span>
                 <div className="flex-1 min-w-0 pr-2">
                   <p className="font-semibold text-sm text-neutral-900 truncate" title={`${cita.paciente?.nombres} ${cita.paciente?.apellidos}`}>
                     {cita.paciente?.nombres} {cita.paciente?.apellidos}
                   </p>
                   <p className="text-xs text-neutral-400 truncate mt-0.5" title={`${cita.especialidad} · ${cita.lugar || ''}${cita.motivo ? ` · ${cita.motivo}` : ''}`}>
-                    {cita.especialidad} · {cita.lugar || 'Consultorio'}{cita.motivo ? ` · ${cita.motivo}` : ''}
+                    <span className="sm:hidden">{formatCitaFecha(cita.fecha)} · </span>{cita.especialidad} · {cita.lugar || 'Consultorio'}{cita.motivo ? ` · ${cita.motivo}` : ''}
                   </p>
                 </div>
                 <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium shrink-0 whitespace-nowrap', getEstadoCitaColor(cita.estado))}>

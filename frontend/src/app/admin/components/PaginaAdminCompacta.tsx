@@ -13,7 +13,7 @@ interface PaginaAdminCompactaProps {
 
 export function PaginaAdminCompacta({ titulo, descripcion, accion, children }: PaginaAdminCompactaProps) {
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-3">
+    <div className="w-full space-y-3">
       <div className="space-y-1.5">
         <nav aria-label="Ruta de navegación" className="flex min-h-5 items-center gap-2 text-xs">
           <Link href={ROUTES.admin.dashboard} className="rounded font-medium text-primary-900 hover:underline">Inicio</Link>

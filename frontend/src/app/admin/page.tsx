@@ -5,7 +5,7 @@ import { reportesApi, citasApi, hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { ROUTES } from '@/lib/routes';
 import { getUser } from '@/lib/auth';
-import { cn, formatDate, formatDateEs, hoyEcuador } from '@/lib/utils';
+import { cn, etiquetaEstadoCita, formatDate, formatDateEs, hoyEcuador } from '@/lib/utils';
 import type { DashboardData } from '@/types/api';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -130,7 +130,7 @@ export default function AdminDashboard() {
       ) : <>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {[
           { icon: CalendarDays, label: variosDias ? 'Citas del período' : 'Citas del día', value: stats?.total || 0 },
           { icon: Stethoscope, label: 'Especialistas con citas', value: stats?.especialistasConCitas || 0 },
@@ -160,11 +160,11 @@ export default function AdminDashboard() {
           return (
             <Card key={est} padding="none">
               <div className="px-5 py-3 border-b border-neutral-100 flex items-center gap-2 bg-neutral-50/50">
-                <Badge variant={badge.variant}>{est}</Badge>
+                <Badge variant={badge.variant}>{etiquetaEstadoCita(est)}</Badge>
                 <span className="text-xs text-neutral-500">({items.length})</span>
               </div>
               <div className="overflow-x-auto">
-                <table className="responsive-list-table w-full text-sm" role="table" aria-label={`Citas: ${est}`}>
+                <table className="responsive-list-table w-full text-sm" role="table" aria-label={`Citas: ${etiquetaEstadoCita(est)}`}>
                   <colgroup>
                     <col className="w-[9%]" />
                     <col className="w-[21%]" />
@@ -186,7 +186,7 @@ export default function AdminDashboard() {
                   <tbody role="rowgroup">
                     {items.map((cita: any) => (
                       <tr role="row" key={cita.id} onClick={() => openDetail(cita)} className="border-t border-neutral-100 hover:bg-primary-50/30 cursor-pointer transition-colors">
-                        <td role="cell" data-label={variosDias ? 'Fecha y hora' : 'Hora'} className="px-4 py-3 font-medium text-neutral-800 font-mono text-xs">
+                        <td role="cell" data-label={variosDias ? 'Fecha y hora' : 'Hora'} className="px-4 py-3 font-medium tabular-nums text-neutral-800">
                           {variosDias && <span className="block">{formatDate(cita.fecha)}</span>}{cita.horaInicio}
                         </td>
                         <td role="cell" data-label="Paciente" className="px-4 py-3 text-neutral-800">{cita.paciente?.nombres} {cita.paciente?.apellidos}</td>

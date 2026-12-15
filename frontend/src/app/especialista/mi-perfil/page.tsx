@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { authApi } from '@/lib/api-client';
 import { BACKEND_PASSWORD_MESSAGE, meetsBackendPasswordPolicy, validateRequired, validatePasswordStrength } from '@/lib/validators';
-import { Card } from '@/components/ui/card';
+import { Card } from '@/components/ui/card'; import { etiquetaDatoPaciente } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -60,15 +60,16 @@ export default function MiPerfilPage() {
   const esp = profile?.especialista;
 
   return (
-    <div className="max-w-2xl space-y-6 animate-fade-in">
+    <div className="animate-fade-in">
       <PageHeader title="Mi perfil" />
+      <div className="grid items-start gap-6 xl:grid-cols-2">
 
       <Card>
         <h3 className="font-semibold text-neutral-900 pb-3 mb-3 border-b border-neutral-100">Datos personales</h3>
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div><span className="text-neutral-500 text-xs">Nombre</span><p className="font-medium text-neutral-800">{esp?.nombres} {esp?.apellidos}</p></div>
           <div><span className="text-neutral-500 text-xs">Identificación</span><p className="font-medium text-neutral-800">{esp?.numeroIdentificacion}</p></div>
-          <div><span className="text-neutral-500 text-xs">Género</span><p className="font-medium text-neutral-800">{esp?.genero}</p></div>
+          <div><span className="text-neutral-500 text-xs">Género</span><p className="font-medium text-neutral-800">{etiquetaDatoPaciente(esp?.genero)}</p></div>
           <div><span className="text-neutral-500 text-xs">Código del MSP</span><p className="font-medium text-neutral-800">{esp?.codigoMsp}</p></div>
         </div>
       </Card>
@@ -126,6 +127,7 @@ export default function MiPerfilPage() {
           {aviso && <p role={aviso.tipo === 'error' ? 'alert' : 'status'} className={aviso.tipo === 'error' ? 'text-sm text-danger-700' : 'text-sm text-success-800'}>{aviso.texto}</p>}
         </form>
       </Card>
+      </div>
     </div>
   );
 }

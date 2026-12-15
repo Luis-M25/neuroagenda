@@ -47,8 +47,9 @@ export async function verificarDisenoAdaptable(page: Page) {
       if (vista.tablaAdaptable) await expect(fila).toHaveCSS('display', width < 1280 ? 'grid' : 'table-row');
       if (width === 1920) {
         const ancho = (await tabla.boundingBox())!.width;
-        if (compacta) expect(ancho).toBeLessThanOrEqual(1024);
-        else expect(ancho).toBeGreaterThan(1350);
+        // Todas las páginas usan el ancho disponible, con un tope común de 1600 px.
+        expect(ancho).toBeGreaterThan(1350);
+        expect(ancho).toBeLessThanOrEqual(1600);
       }
       if (width === 1366) {
         expect((await tabla.boundingBox())!.y).toBeLessThan(350);
