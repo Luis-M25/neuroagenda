@@ -3,12 +3,10 @@ import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useState, useEffect, useRef } from 'react';
 import { especialistasApi, especialidadesApi, consultoriosApi, sedesApi } from '@/lib/api-client';
-import { cn, generatePassword } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
 import { BuscarFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
 import { TablaEspecialistas } from './components/TablaEspecialistas';
-import { requirePermission } from '@/lib/use-permission';
 import { toast } from 'sonner';
 import {
   X, ChevronLeft, ChevronRight, Eye, EyeOff, RotateCw,
@@ -19,6 +17,8 @@ import { useEspecialistaEstado } from '../hooks/useEspecialistaEstado';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
 import { usePermisos } from '@/lib/use-permisos';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { CampoIdentificacionEspecialista } from './components/CampoIdentificacionEspecialista';
+import { useValidarIdentificacion } from './use-validar-identificacion';
 
 export default function EspecialistasPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -34,10 +34,7 @@ export default function EspecialistasPage() {
   const [emailSource, setEmailSource] = useState<'institucional' | 'secundario' | 'personal'>('institucional');
 
   const [wizardStep, setWizardStep] = useState(1);
-  const [idChecking, setIdChecking] = useState(false);
-  const [idError, setIdError] = useState('');
-  const idCheckRef = useRef(0);
-  const idCheckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pasoRef = useRef<HTMLDivElement | null>(null);
 
   const { can } = usePermisos();
 
@@ -46,6 +43,9 @@ export default function EspecialistasPage() {
     touched, setTouched, fieldErrors, handleChange, openCreate, openEdit, handleSave,
     generatePassword: regeneratePassword, showPassword, toggleShowPassword,
   } = useEspecialistaForm();
+  const { estado: identificacion, reiniciar, reintentar, marcarRechazada } = useValidarIdentificacion(
+    form.tipoIdentificacion, form.numeroIdentificacion, showForm && !editingId,
+  );
 
   const {
     showEstadoModal, setShowEstadoModal, estadoTarget, estadoData, setEstadoData,
@@ -86,32 +86,9 @@ export default function EspecialistasPage() {
     });
   }, [emailSource, form.emailInstitucional, form.emailSecundario, form.emailPersonal, setForm]);
 
-  const checkIdentificacionExists = async (numero: string) => {
-    if (!numero || editingId) return;
-    const seq = ++idCheckRef.current;
-    setIdError('');
-    setIdChecking(true);
-    try {
-      const result: any = await especialistasApi.findByIdentificacion(numero);
-      if (seq !== idCheckRef.current) return;
-      if (result?.exists || result?.especialista) {
-        setIdError('Ya existe un especialista registrado con esta identificación');
-      }
-    } catch (e: any) {
-      if (seq === idCheckRef.current) {
-        setIdError(e?.data?.message || e?.message || 'Error al verificar identificación');
-      }
-    } finally {
-      if (seq === idCheckRef.current) setIdChecking(false);
-    }
-  };
-
-  const handleIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleIdChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    reiniciar();
     handleChange(e);
-    if (idCheckTimerRef.current) clearTimeout(idCheckTimerRef.current);
-    const v = e.target.value;
-    if (v.length < 8) { setIdError(''); setIdChecking(false); return; }
-    idCheckTimerRef.current = setTimeout(() => checkIdentificacionExists(v), 400);
   };
 
   const handleOpenCreate = () => {
@@ -120,16 +97,18 @@ export default function EspecialistasPage() {
       return;
     }
     setWizardStep(1);
-    setIdError('');
-    setIdChecking(false);
+    reiniciar();
     openCreate();
   };
 
-  const handleBlurId = (name: string, value: string) => {
-    if (name === 'numeroIdentificacion') {
-      if (idCheckTimerRef.current) clearTimeout(idCheckTimerRef.current);
-      checkIdentificacionExists(value);
+  const guardarNuevo = async () => {
+    const errorIdentificacion = await handleSave();
+    if (errorIdentificacion) {
+      marcarRechazada(errorIdentificacion);
+      setWizardStep(1);
+      return;
     }
+    loadList();
   };
 
   const validateStep = (step: number): boolean => {
@@ -152,10 +131,6 @@ export default function EspecialistasPage() {
 
     setTouched(newTouched);
 
-    if (step === 1 && idError) {
-      toast.error('Corrija la identificación antes de continuar');
-      return false;
-    }
     if (missing.length > 0) {
       const labels: Record<string, string> = {
         primerNombre: 'Primer nombre',
@@ -174,6 +149,10 @@ export default function EspecialistasPage() {
       toast.error(`Campos obligatorios: ${missing.map((f) => labels[f] || f).join(', ')}`);
       return false;
     }
+    if (step === 1 && identificacion.estado !== 'disponible') {
+      toast.error('Verifica la identificación antes de continuar');
+      return false;
+    }
     return true;
   };
 
@@ -185,6 +164,17 @@ export default function EspecialistasPage() {
     if (!validateStep(wizardStep)) return;
     setWizardStep(step);
   };
+
+  useEffect(() => {
+    if (!showForm || editingId) return;
+    const body = pasoRef.current;
+    if (!body) return;
+    body.scrollTop = 0;
+    const firstField = body.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+    );
+    firstField?.focus({ preventScroll: true });
+  }, [wizardStep, showForm, editingId]);
 
   const consultoriosFiltrados = consultorios.filter((c) => c.sede === form.sede);
 
@@ -269,7 +259,7 @@ export default function EspecialistasPage() {
               </div>
             )}
 
-            <div className="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
+            <div ref={pasoRef} className="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
               {/* Modo edición: mostramos todo en una sola vista */}
               {editingId ? (
                 <EditModeForm
@@ -278,12 +268,6 @@ export default function EspecialistasPage() {
                   touched={touched}
                   fieldErrors={fieldErrors}
                   handleChange={handleChange}
-                  handleBlur={(name: string, value: string) => {
-                    if (name === 'numeroIdentificacion') handleBlurId(name, value);
-                  }}
-                  handleIdChange={handleChange}
-                  idError={idError}
-                  idChecking={idChecking}
                   especialidades={especialidades}
                   sedes={sedes}
                   consultoriosFiltrados={consultoriosFiltrados}
@@ -298,8 +282,8 @@ export default function EspecialistasPage() {
                       fieldErrors={fieldErrors}
                       handleChange={handleChange}
                       handleIdChange={handleIdChange}
-                      idError={idError}
-                      idChecking={idChecking}
+                      identificacion={identificacion}
+                      reintentar={reintentar}
                     />
                   )}
                   {wizardStep === 2 && (
@@ -367,14 +351,15 @@ export default function EspecialistasPage() {
                 ) : wizardStep < 4 ? (
                   <button
                     onClick={() => goToStep(wizardStep + 1)}
-                    className="flex items-center gap-1 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                    disabled={wizardStep === 1 && identificacion.estado === 'consultando'}
+                    className="flex items-center gap-1 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
                   >
                     Siguiente <ChevronRight size={16} />
                   </button>
                 ) : (
                   <button
-                    onClick={async () => { await handleSave(); loadList(); }}
-                    disabled={saving || idChecking}
+                    onClick={guardarNuevo}
+                    disabled={saving || identificacion.estado !== 'disponible'}
                     className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
                   >
                     {saving ? 'Guardando...' : 'Crear Especialista'}
@@ -528,7 +513,7 @@ function FieldSelect({ name, value, onChange, onBlur, error, touched, options, p
   );
 }
 
-function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handleIdChange, idError, idChecking }: any) {
+function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handleIdChange, identificacion, reintentar }: any) {
   return (
     <>
       <h3 className="font-semibold text-neutral-900">Datos personales</h3>
@@ -558,21 +543,18 @@ function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handle
         <div>
           <label className="text-sm font-medium mb-1 block">Tipo ID</label>
           <FieldSelect
-            name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange}
+            name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleIdChange}
             options={[{ value: 'CEDULA', label: 'Cédula' }, { value: 'PASAPORTE', label: 'Pasaporte' }]}
           />
         </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">
-            Número ID <span className="text-red-500">*</span>
-          </label>
-          <FieldInput name="numeroIdentificacion" value={form.numeroIdentificacion}
-            onChange={handleIdChange} error={fieldErrors.numeroIdentificacion} touched={touched.numeroIdentificacion} />
-          {idChecking && (
-            <p className="text-[10px] text-neutral-400 mt-1">Verificando disponibilidad...</p>
-          )}
-          {idError && <p className="text-xs text-red-500 mt-1">{idError}</p>}
-        </div>
+        <CampoIdentificacionEspecialista
+          tipo={form.tipoIdentificacion}
+          numero={form.numeroIdentificacion}
+          validacion={identificacion}
+          mostrarRequerido={!!touched.numeroIdentificacion}
+          onChange={handleIdChange}
+          onReintentar={reintentar}
+        />
         <div>
           <label className="text-sm font-medium mb-1 block">Género</label>
           <FieldSelect name="genero" value={form.genero} onChange={handleChange}
@@ -605,12 +587,12 @@ function Step2Contacto({ form, touched, fieldErrors, handleChange }: any) {
             onFocus={({ currentTarget }) => { if (currentTarget.value === DOMINIO_CORREO_INSTITUCIONAL) currentTarget.setSelectionRange(0, 0); }} error={fieldErrors.emailInstitucional} touched={touched.emailInstitucional} placeholder={`usuario${DOMINIO_CORREO_INSTITUCIONAL}`} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Correo secundario (opcional, para acceso alternativo)</label>
+          <label className="text-sm font-medium mb-1 block min-h-10">Correo secundario (opcional, para acceso alternativo)</label>
           <FieldInput type="email" name="emailSecundario" value={form.emailSecundario} onChange={handleChange}
             error={fieldErrors.emailSecundario} touched={touched.emailSecundario} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Correo personal</label>
+          <label className="text-sm font-medium mb-1 block min-h-10">Correo personal</label>
           <FieldInput type="email" name="emailPersonal" value={form.emailPersonal} onChange={handleChange}
             error={fieldErrors.emailPersonal} touched={touched.emailPersonal} />
         </div>
@@ -855,7 +837,7 @@ function Step4Profesional({ form, touched, fieldErrors, handleChange, sedes, con
 }
 
 function EditModeForm(props: any) {
-  const { form, setForm, touched, fieldErrors, handleChange, handleIdChange, idError, idChecking,
+  const { form, setForm, touched, fieldErrors, handleChange,
     especialidades, sedes, consultoriosFiltrados } = props;
 
   return (
@@ -892,8 +874,7 @@ function EditModeForm(props: any) {
             Número ID <span className="text-red-500">*</span>
           </label>
           <FieldInput name="numeroIdentificacion" value={form.numeroIdentificacion}
-            onChange={handleIdChange} error={fieldErrors.numeroIdentificacion} touched={touched.numeroIdentificacion} />
-          {idError && <p className="text-xs text-red-500 mt-1">{idError}</p>}
+            onChange={handleChange} error={fieldErrors.numeroIdentificacion} touched={touched.numeroIdentificacion} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Género</label>

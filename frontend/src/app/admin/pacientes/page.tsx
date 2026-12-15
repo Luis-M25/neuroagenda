@@ -7,6 +7,7 @@ import { pacientesApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
 import { BuscarFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
 import { accionTabla, MasAccionesTabla } from '../components/MasAccionesTabla';
@@ -15,6 +16,7 @@ import { toast } from 'sonner';
 import { requirePermission } from '@/lib/use-permission';
 import { usePacienteForm, TIPOS_IDENTIFICACION, GENEROS, ESTADOS_CIVIL, TIPOS_SEGURO, GRUPOS_SANGUINEOS, FIELD_SECTION } from './hooks/usePacienteForm';
 import { ChipsInput } from './components/ChipsInput';
+import { FieldInput, FieldSelect, FieldErrorIcon } from './components/CamposPaciente';
 import {
   Pencil, X, User, Phone, Stethoscope,
   AlertTriangle, CheckCircle, Eye, FileText, Calendar, AlertCircle,
@@ -25,15 +27,6 @@ import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { limiteIdentificacion } from '@/components/forms/limites-texto';
 const CONVENIO_OPTS = ['PUBLICA', 'PRIVADA'];
 
-function FieldErrorIcon() {
-  return (
-    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-      <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-      </svg>
-    </div>
-  );
-}
 export default function PacientesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -324,11 +317,10 @@ export default function PacientesPage() {
 
       {/* Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6">
-          <div className="w-full max-w-5xl rounded-xl bg-white shadow-2xl">
+        <DialogoModal tituloId="paciente-form-titulo" onClose={() => setShowForm(false)} className="max-w-5xl">
             <div className="flex items-center justify-between p-6 border-b">
-               <h2 className="text-lg font-bold">{editingId ? 'Editar paciente' : 'Nuevo paciente'}</h2>
-              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+               <h2 id="paciente-form-titulo" className="text-lg font-bold">{editingId ? 'Editar paciente' : 'Nuevo paciente'}</h2>
+              <button type="button" aria-label="Cerrar formulario de paciente" onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
             </div>
 
             <div className="flex border-b overflow-x-auto">
@@ -336,9 +328,10 @@ export default function PacientesPage() {
                 <button
                   key={s.label}
                   onClick={() => setSection(i)}
+                  aria-pressed={section === i}
                   className={cn(
                     'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap',
-                    section === i ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+                    section === i ? 'border-primary-800 text-primary-800' : 'border-transparent text-gray-600 hover:text-gray-700'
                   )}
                 >
                   <s.icon size={16} /> {s.label}
@@ -382,12 +375,14 @@ export default function PacientesPage() {
                      onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                   <div>
-                    <label className={cn('block text-sm font-medium text-gray-700 mb-1', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'text-red-700' : '')}>
-                      Número ID <span className="text-red-500">*</span>
+                    <label htmlFor="paciente-numero-id" className={cn('block text-sm font-medium text-gray-700 mb-1', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'text-red-700' : '')}>
+                      Número ID <span aria-hidden="true" className="text-red-700">*</span>
                     </label>
                     <div className="relative">
                       <TextoInput
-                        name="numeroIdentificacion" maxLength={limiteIdentificacion(form.tipoIdentificacion)}
+                        id="paciente-numero-id" name="numeroIdentificacion" maxLength={limiteIdentificacion(form.tipoIdentificacion)}
+                        required aria-invalid={!!((touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError)}
+                        aria-describedby="paciente-numero-id-estado"
                         value={form.numeroIdentificacion}
                         onChange={(e) => { handleChange(e); checkIdentificacionExists(e.target.value); }}
                         onBlur={() => { handleBlur('numeroIdentificacion', form.numeroIdentificacion); checkIdentificacionExists(form.numeroIdentificacion); }}
@@ -399,9 +394,11 @@ export default function PacientesPage() {
                           ? <div className="absolute inset-y-0 right-0 flex items-center pr-3"><svg className="animate-spin h-4 w-4 text-primary-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg></div>
                           : null}
                     </div>
-                    {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.numeroIdentificacion}</p>}
-                    {idError && <p role="alert" className="text-xs text-red-500 mt-1">{idError}</p>}
-                    {idChecking && <p className="text-xs text-primary-500 mt-1">Verificando cédula...</p>}
+                    <div id="paciente-numero-id-estado" role="status" className="text-xs mt-1">
+                      {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p className="text-red-700">{fieldErrors.numeroIdentificacion}</p>}
+                      {idError && <p className="text-red-700">{idError}</p>}
+                      {idChecking && <p className="text-primary-800">Verificando identificación…</p>}
+                    </div>
                   </div>
                   <FieldSelect
                     label="Género" required name="genero" value={form.genero}
@@ -525,13 +522,12 @@ export default function PacientesPage() {
               </div>
               <div className="flex gap-2">
                 <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
-                <button onClick={onSave} disabled={saving} className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50">
+                <button onClick={onSave} disabled={saving} className="px-6 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-900 disabled:opacity-50">
                   {saving ? 'Guardando...' : editingId ? 'Actualizar' : 'Crear'}
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </DialogoModal>
       )}
 
       {/* Detalle Modal */}
@@ -738,45 +734,5 @@ export default function PacientesPage() {
         </div>
       )}
     </PaginaAdminCompacta>
-  );
-}
-
-function FieldInput({ type = 'text', label, required, name, value, onChange, onBlur, error, touched }: {
-  type?: string; label: string; required?: boolean; name: string; value: any;
-  onChange: (e: any) => void; onBlur?: () => void; error?: string; touched?: boolean;
-}) {
-  return (
-    <div>
-      <label className={cn('block text-sm font-medium text-gray-700 mb-1', touched && error ? 'text-red-700' : '')}>
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-      <div className="relative">
-        <TextoInput
-          type={type} name={name} value={value ?? ''} onChange={onChange} onBlur={onBlur}
-          className={cn('w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500', touched && error ? 'border-red-400 bg-red-50 pr-10' : '')}
-        />
-        {touched && error && <FieldErrorIcon />}
-      </div>
-      {touched && error && <p role="alert" className="text-xs text-red-500 mt-1">{error}</p>}
-    </div>
-  );
-}
-
-function FieldSelect({ label, required, name, value, onChange, options }: {
-  label: string; required?: boolean; name: string; value: any; onChange: (e: any) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-      <select
-        name={name} value={value} onChange={onChange}
-        className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500"
-      >
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </div>
   );
 }

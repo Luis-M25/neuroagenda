@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { formatDateEs, toDateInputValue } from '@/lib/utils';
 import { CitaCalendarPicker } from '../../components/CitaCalendarPicker';
 import { Button } from '@/components/ui/button';
+import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { X } from 'lucide-react';
 import { TextoArea } from '@/components/forms/CampoConContador';
 
@@ -21,12 +22,14 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
   const [horaFin, setHoraFin] = useState(cita.horaFin || '');
   const [notas, setNotas] = useState(cita.notasModificacion || '');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const submit = async () => {
     if (!horaInicio || !horaFin) {
-      toast.error('Selecciona un horario disponible');
+      setError('Selecciona un horario disponible');
       return;
     }
+    setError('');
     setSaving(true);
     try {
       await citasApi.update(cita.id, {
@@ -38,20 +41,19 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
       toast.success('Cita modificada');
       onSuccess();
       onClose();
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo modificar la cita');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'No se pudo modificar la cita');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-10 pb-10 overflow-y-auto bg-black/50">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-scale-in">
+    <DialogoModal tituloId="modificar-cita-titulo" onClose={onClose} className="max-w-lg rounded-2xl">
         <div className="flex items-start justify-between gap-4 p-6 border-b">
           <div>
-            <h2 className="text-lg font-bold text-neutral-900">Modificar cita</h2>
-            <p className="text-sm text-neutral-500">
+            <h2 id="modificar-cita-titulo" className="text-lg font-bold text-neutral-900">Modificar cita</h2>
+            <p className="text-sm text-neutral-600">
               {cita.paciente?.nombres} {cita.paciente?.apellidos} · {cita.especialidad || '-'}
             </p>
           </div>
@@ -61,7 +63,7 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
         </div>
 
         <div className="p-6 space-y-4">
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-neutral-600">
             Cita actual: {formatDateEs(toDateInputValue(cita.fecha))} · {cita.horaInicio} - {cita.horaFin}
           </p>
 
@@ -89,13 +91,13 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 p-6 border-t">
+        {error && <p role="alert" className="px-6 pb-3 text-sm text-red-700">{error}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-3 p-6 border-t">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button onClick={submit} disabled={saving}>
+          <Button onClick={submit} disabled={saving} className="bg-primary-800 hover:bg-primary-900">
             {saving ? 'Guardando...' : 'Guardar Cambios'}
           </Button>
         </div>
-      </div>
-    </div>
+    </DialogoModal>
   );
 }

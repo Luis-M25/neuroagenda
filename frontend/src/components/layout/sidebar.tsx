@@ -154,8 +154,8 @@ export function Sidebar() {
           'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150',
           collapsed && 'justify-center px-2',
           active
-            ? 'bg-primary-50 text-primary-700 font-medium'
-            : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
+             ? 'bg-primary-50 text-primary-800 font-medium'
+             : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-800',
         )}
       >
         <Icon aria-hidden="true" size={18} strokeWidth={1.75} className={cn('shrink-0', active ? 'text-primary-600' : 'text-neutral-500')} />
@@ -181,7 +181,7 @@ export function Sidebar() {
           className={cn(
             'flex items-center gap-3 px-3 py-2.5 w-full rounded-xl text-sm transition-all duration-150 text-left',
             collapsed && 'justify-center px-2',
-            groupActive ? 'bg-primary-50 text-primary-700 font-medium' : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
+             groupActive ? 'bg-primary-50 text-primary-800 font-medium' : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-800',
           )}
         >
           <Icon aria-hidden="true" size={18} strokeWidth={1.75} className={cn('shrink-0', groupActive ? 'text-primary-600' : 'text-neutral-500')} />
@@ -206,7 +206,7 @@ export function Sidebar() {
                     onClick={() => setMobileOpen(false)}
                     className={cn(
                       'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors',
-                      itemActive ? 'bg-primary-50 text-primary-600 font-medium' : 'text-neutral-500 hover:text-neutral-700 hover:bg-neutral-50',
+                       itemActive ? 'bg-primary-50 text-primary-800 font-medium' : 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-50',
                     )}
                   >
                     <ItemIcon aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
@@ -247,7 +247,7 @@ export function Sidebar() {
         <div className={cn('border-b border-neutral-100 flex items-center', collapsed ? 'justify-center px-2 py-3' : 'px-3 py-2')}>
           {collapsed ? (
             <div className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center">
-              <span className="text-xs font-bold text-primary-600">IN</span>
+              <span className="text-xs font-bold text-primary-800">IN</span>
             </div>
           ) : (
             <Link href={isEspecialista ? ROUTES.especialista.dashboard : isEnfermero ? ROUTES.enfermero.dashboard : isAuditor ? ROUTES.auditor.dashboard : isPortero ? ROUTES.portero.root : ROUTES.admin.dashboard} className="block w-full">
@@ -256,7 +256,7 @@ export function Sidebar() {
           )}
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5 scrollbar-thin">
+        <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5 scrollbar-thin">
           {links.filter((link) => 'key' in link
             ? (link.key === 'hce' && puedeConfigurarCatalogo) ||
               ((!link.permiso || hasPermission(link.permiso)) && (!isAdmision || !!link.permiso))
@@ -271,11 +271,11 @@ export function Sidebar() {
             <div className="px-2 py-2 rounded-lg bg-neutral-50 mb-1">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-primary-100 flex items-center justify-center shrink-0">
-                  <span className="text-[11px] font-bold text-primary-600 uppercase">{user?.email?.charAt(0) || '?'}</span>
+                  <span className="text-[11px] font-bold text-primary-900 uppercase">{user?.email?.charAt(0) || '?'}</span>
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-neutral-700 truncate">{user?.email}</p>
-                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary-50 text-primary-600">
+                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary-50 text-primary-800">
                     {isEspecialista ? 'Especialista' : isEnfermero ? 'Enfermería' : isAuditor ? 'Auditoría' : isPortero ? 'Portería' : user?.rol === 'ADMIN' ? 'Administrador' : user?.rol === 'ADMISION_PRINCIPAL' ? 'Admisión principal' : 'Admisión'}
                   </span>
                 </div>
@@ -287,7 +287,7 @@ export function Sidebar() {
             title="Cerrar sesión"
             className={cn(
               'flex items-center gap-3 w-full rounded-xl text-sm font-medium transition-all duration-150',
-              collapsed ? 'justify-center px-2 py-2 text-neutral-400 hover:text-danger-600 hover:bg-danger-50' : 'px-3 py-2 text-neutral-400 hover:text-danger-600 hover:bg-danger-50',
+              collapsed ? 'justify-center px-2 py-2 text-neutral-600 hover:text-red-700 hover:bg-danger-50' : 'px-3 py-2 text-neutral-600 hover:text-red-700 hover:bg-danger-50',
             )}
           >
             <LogOut size={18} />
@@ -296,7 +296,7 @@ export function Sidebar() {
           <button
             onClick={() => { setMobileOpen(false); setCollapsed(!collapsed); }}
             className={cn(
-              'hidden lg:flex items-center gap-3 w-full rounded-xl text-sm text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50 transition-all duration-150',
+              'hidden lg:flex items-center gap-3 w-full rounded-xl text-sm text-neutral-600 hover:text-neutral-800 hover:bg-neutral-50 transition-all duration-150',
               collapsed ? 'justify-center px-2 py-2' : 'px-3 py-2',
             )}
             title={collapsed ? 'Expandir menú' : 'Contraer menú'}

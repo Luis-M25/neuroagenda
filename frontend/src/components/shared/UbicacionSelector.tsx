@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { cn } from '@/lib/utils';
 import { getProvincias, getCantones, getParroquias, getProvinciaByNombre } from '@/lib/ubicaciones';
 
@@ -24,6 +25,7 @@ export function UbicacionSelector({
   errors,
   touched,
 }: UbicacionSelectorProps) {
+  const id = useId();
   const provinciasList = getProvincias();
   const cantonesList = provincia ? getCantones(provincia) : [];
   const parroquiasList = provincia && canton ? getParroquias(provincia, canton) : [];
@@ -60,11 +62,13 @@ export function UbicacionSelector({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
-        <label className={cn('block text-sm font-medium mb-1', provinciaError ? 'text-red-700' : 'text-gray-700')}>
+        <label htmlFor={`${id}-provincia`} className={cn('block text-sm font-medium mb-1', provinciaError ? 'text-red-700' : 'text-gray-700')}>
           Provincia <span className="text-red-500">*</span>
         </label>
         <div className="relative">
           <select
+            id={`${id}-provincia`} required aria-invalid={!!provinciaError}
+            aria-describedby={provinciaError ? `${id}-provincia-error` : undefined}
             value={currentProvinciaCodigo}
             onChange={(e) => handleProvinciaChange(e.target.value)}
             onBlur={() => onBlur?.('provincia', provincia)}
@@ -89,15 +93,17 @@ export function UbicacionSelector({
             </div>
           )}
         </div>
-        {provinciaError && <p role="alert" className="text-xs text-red-500 mt-1">{errors.provincia}</p>}
+        {provinciaError && <p id={`${id}-provincia-error`} role="alert" className="text-xs text-red-700 mt-1">{errors?.provincia}</p>}
       </div>
 
       <div>
-        <label className={cn('block text-sm font-medium mb-1', cantonError ? 'text-red-700' : 'text-gray-700')}>
+        <label htmlFor={`${id}-canton`} className={cn('block text-sm font-medium mb-1', cantonError ? 'text-red-700' : 'text-gray-700')}>
           Cantón <span className="text-red-500">*</span>
         </label>
         <div className="relative">
           <select
+            id={`${id}-canton`} required aria-invalid={!!cantonError}
+            aria-describedby={cantonError ? `${id}-canton-error` : undefined}
             value={currentCanton?.codigo || ''}
             onChange={(e) => handleCantonChange(currentProvinciaCodigo, e.target.value)}
             onBlur={() => onBlur?.('canton', canton)}
@@ -124,14 +130,15 @@ export function UbicacionSelector({
             </div>
           )}
         </div>
-        {cantonError && <p role="alert" className="text-xs text-red-500 mt-1">{errors.canton}</p>}
+        {cantonError && <p id={`${id}-canton-error`} role="alert" className="text-xs text-red-700 mt-1">{errors?.canton}</p>}
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor={`${id}-parroquia`} className="block text-sm font-medium text-gray-700 mb-1">
           Parroquia
         </label>
         <select
+          id={`${id}-parroquia`}
           value={filteredParroquias.find((p) => p.nombre === parroquia)?.codigo || ''}
           onChange={(e) => {
             const name = getParroquiaNameFromCode(currentProvinciaCodigo, currentCanton?.codigo || '', e.target.value);
@@ -155,8 +162,9 @@ export function UbicacionSelector({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Zona</label>
+        <label htmlFor={`${id}-zona`} className="block text-sm font-medium text-gray-700 mb-1">Zona</label>
         <select
+          id={`${id}-zona`}
           value={zona}
           onChange={(e) => onChange('zona', e.target.value)}
           onBlur={() => onBlur?.('zona', zona)}

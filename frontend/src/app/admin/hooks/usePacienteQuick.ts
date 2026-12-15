@@ -45,6 +45,7 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
     tipoSeguro: 'PARTICULAR',
   });
   const [savingQuick, setSavingQuick] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState('');
   const [quickTouched, setQuickTouched] = useState<Record<string, boolean>>({});
   const [consultaCedula, setConsultaCedula] = useState<{
     numero: string;
@@ -106,10 +107,11 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
 
   const handleQuickSave = async () => {
     if (savingQuick || verificandoCedula || cedulaRegistrada) return;
+    setErrorGuardado('');
     setQuickTouched(Object.fromEntries(Object.keys(quickErrors).map((campo) => [campo, true])));
     const primerError = Object.values(quickErrors).find(Boolean);
     if (primerError) {
-      toast.error(primerError);
+      setErrorGuardado(primerError);
       return;
     }
 
@@ -145,8 +147,8 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
       });
       setQuickTouched({});
       toast.success('Paciente creado rápidamente');
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (error) {
+      setErrorGuardado(error instanceof Error ? error.message : 'No se pudo guardar el paciente.');
     } finally {
       setSavingQuick(false);
     }
@@ -176,6 +178,7 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
       tipoSeguro: 'PARTICULAR',
     });
     setQuickTouched({});
+    setErrorGuardado('');
     setShowQuickPaciente(true);
   }, []);
 
@@ -185,6 +188,7 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
     quickPaciente,
     setQuickPaciente,
     savingQuick,
+    errorGuardado,
     setSavingQuick,
     quickTouched,
     setQuickTouched,

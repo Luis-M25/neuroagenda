@@ -48,27 +48,27 @@ export default function WeeklyCalendar() {
   const detailModalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!detailModal) return;
     const el = detailModalRef.current;
-    if (!el) return;
-    const focusable = el.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    first?.focus();
+    if (!detailModal || !el) return;
+    const activador = document.activeElement;
+    const controles = () => Array.from(el.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex="0"]'))
+      .filter((control) => !control.matches(':disabled, [tabindex="-1"]') && control.getClientRects().length > 0);
+    controles()[0]?.focus();
     const trap = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || !first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.key !== 'Tab') return;
+      const opciones = controles();
+      const primero = opciones[0];
+      const ultimo = opciones.at(-1);
+      if (document.activeElement === (e.shiftKey ? primero : ultimo)) {
         e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
+        (e.shiftKey ? ultimo : primero)?.focus();
       }
     };
     el.addEventListener('keydown', trap);
-    return () => el.removeEventListener('keydown', trap);
+    return () => {
+      el.removeEventListener('keydown', trap);
+      if (activador instanceof HTMLElement && activador.isConnected) activador.focus({ preventScroll: true });
+    };
   }, [detailModal]);
 
   const dates = useMemo(() => {

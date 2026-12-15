@@ -11,6 +11,7 @@ import {
   CalendarDays, Clock, CircleCheck as CheckCircle,
 } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { ConfirmacionCitaFields } from './ConfirmacionCitaFields';
 interface WizardModalProps {
   wizard: WizardState;
@@ -137,12 +138,11 @@ export function WizardModal({
   const totalAsignadas = wizard.especialistas.reduce((s, e) => s + e.citasCount, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 sm:p-4 lg:p-6">
-      <div role="dialog" aria-modal="true" aria-labelledby="nueva-cita-titulo" className="flex h-dvh w-full max-w-screen-2xl overflow-hidden bg-white shadow-2xl sm:h-[calc(100dvh-2rem)] sm:rounded-xl lg:h-[calc(100dvh-3rem)]">
+    <DialogoModal tituloId="nueva-cita-titulo" onClose={onClose} className="h-[calc(100dvh-1rem)] max-w-screen-2xl overflow-hidden open:flex sm:h-[calc(100dvh-2rem)] lg:h-[calc(100dvh-3rem)]">
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center justify-between p-4 border-b shrink-0">
             <div><h2 id="nueva-cita-titulo" className="text-lg font-bold">Nueva cita</h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p role="status" className="text-xs text-gray-600 mt-0.5">
                 {step === 1 && 'Buscar paciente'}{step === 2 && 'Protocolo y especialistas'}{step === 3 && `Agendar ${cantidadConUnidad(wizard.totalCitas, 'cita', 'citas')}`}
               </p>
             </div>
@@ -152,7 +152,7 @@ export function WizardModal({
           <div className="flex px-4 pt-3 gap-1.5 shrink-0">
             {[1, 2, 3].map((s) => (
               <div key={s} className="flex items-center gap-1.5">
-                <div className={cn('w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold', step >= s ? 'bg-primary-600 text-white' : 'bg-gray-200 text-gray-500')}>{s}</div>
+                <div aria-current={step === s ? 'step' : undefined} className={cn('w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold', step >= s ? 'bg-primary-800 text-white' : 'bg-gray-200 text-gray-700')}>{s}</div>
                 {s < 3 && <div className={cn('w-10 h-0.5', step > s ? 'bg-primary-400' : 'bg-gray-200')} />}
               </div>
             ))}
@@ -181,7 +181,7 @@ export function WizardModal({
                     <CheckCircle size={16} className="text-green-600 shrink-0" /><span className="font-medium text-green-800">{wizard.pacienteNombre}</span><span className="text-green-600">({wizard.pacienteIdentificacion})</span>
                   </div>
                 )}
-                <button onClick={() => pacienteQuick.openQuickPaciente()} className="text-sm text-primary-600 hover:text-primary-800 flex items-center gap-1"><Plus size={14} /> Registro rápido de pacientes</button>
+                <button onClick={() => pacienteQuick.openQuickPaciente()} className="min-h-6 text-sm text-primary-800 hover:underline flex items-center gap-1"><Plus size={14} /> Registro rápido de pacientes</button>
               </div>
             )}
 
@@ -191,24 +191,24 @@ export function WizardModal({
                   <label className="block text-sm font-semibold text-gray-800 mb-2">Protocolo de atención</label>
                   <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                     {PROTOCOLOS.map((p) => (
-                      <button key={p.value} onClick={() => selectProtocolo(p.value)}
+                       <button key={p.value} onClick={() => selectProtocolo(p.value)} aria-pressed={wizard.tipo === p.value}
                         className={cn('text-left p-3 rounded-lg border-2 transition-all', wizard.tipo === p.value ? 'border-primary-500 bg-primary-50 shadow-sm' : 'border-gray-200 bg-white hover:border-primary-200')}>
-                        <div className="font-semibold text-sm">{p.label}</div><div className="text-xs text-gray-500 mt-0.5">{p.desc}</div><div className="text-xs font-bold text-primary-600 mt-1">{p.citas} cita{p.citas !== 1 ? 's' : ''}</div>
+                         <div className="font-semibold text-sm">{p.label}</div><div className="text-xs text-gray-600 mt-0.5">{p.desc}</div><div className="text-xs font-bold text-primary-800 mt-1">{p.citas} cita{p.citas !== 1 ? 's' : ''}</div>
                       </button>
                     ))}
                   </div>
                   {wizard.tipo && wizard.tipo !== 'UNICA' && (
                     <div className="mt-2 bg-gray-50 rounded-lg p-2 flex items-center gap-2 text-sm">
-                      <span className="text-gray-600">Total citas:</span>
-                      <input type="number" min={1} max={20} value={wizard.totalCitas} onChange={(e) => setWizard((prev) => ({ ...prev, totalCitas: Math.max(1, parseInt(e.target.value) || 1) }))} className="w-16 border rounded px-2 py-1 font-bold text-center text-sm" />
+                       <label htmlFor="total-citas-protocolo" className="text-gray-600">Total citas:</label>
+                       <input id="total-citas-protocolo" type="number" min={1} max={20} value={wizard.totalCitas} onChange={(e) => setWizard((prev) => ({ ...prev, totalCitas: Math.max(1, parseInt(e.target.value) || 1) }))} className="w-16 border rounded px-2 py-1 font-bold text-center text-sm" />
                     </div>
                   )}
                   {wizardErrors.tipo && <p className="text-xs text-red-500 mt-1">{wizardErrors.tipo}</p>}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-800 mb-2">Especialidad <span className="text-red-500">*</span></label>
-                  <select value={wizard.especialidad} onChange={(e) => setWizard((prev) => ({ ...prev, especialidad: e.target.value }))}
+                   <label htmlFor="especialidad-nueva-cita" className="block text-sm font-semibold text-gray-800 mb-2">Especialidad <span aria-hidden="true" className="text-red-700">*</span></label>
+                   <select id="especialidad-nueva-cita" required value={wizard.especialidad} onChange={(e) => setWizard((prev) => ({ ...prev, especialidad: e.target.value }))}
                     className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500', wizardErrors.especialidad && 'border-red-400')}>
                     <option value="">Selecciona una especialidad</option>{especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
                   </select>
@@ -217,19 +217,19 @@ export function WizardModal({
 
                 {wizard.especialidad && (
                   <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">Agregar especialistas</label>
+                     <label htmlFor="buscar-especialista-cita" className="block text-sm font-semibold text-gray-800 mb-2">Agregar especialistas</label>
                     {wizard.tipo === 'UNICA' && wizard.especialistas.length >= 1 ? (
-                      <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Cita única: solo se permite 1 especialista</p>
+                       <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Cita única: solo se permite 1 especialista</p>
                     ) : (
-                      <div className="relative">
-                        <TextoInput type="text" value={busquedaEspecialista} onChange={(e) => { setBusquedaEspecialista(e.target.value); setShowEspecialistaList(true); }} onFocus={() => setShowEspecialistaList(true)} onBlur={() => setTimeout(() => setShowEspecialistaList(false), 200)}
+                       <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setShowEspecialistaList(false); }}>
+                         <TextoInput id="buscar-especialista-cita" type="text" value={busquedaEspecialista} onChange={(e) => { setBusquedaEspecialista(e.target.value); setShowEspecialistaList(true); }} onFocus={() => setShowEspecialistaList(true)}
                           placeholder="Escriba para buscar especialista..." className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
                         {showEspecialistaList && (
                           <div className="absolute z-10 top-full mt-1 w-full border rounded-lg bg-white shadow-lg max-h-40 overflow-y-auto">
                             {(() => {
                               const filtered = disponibleSinCita.filter((e: any) => `${e.especialista?.nombres} ${e.especialista?.apellidos}`.toLowerCase().includes(busquedaEspecialista.toLowerCase()));
-                              if (filtered.length === 0) return <div className="px-3 py-2 text-xs text-gray-400">Sin resultados</div>;
-                              return filtered.map((e: any) => (<button key={e.especialista?.id} onMouseDown={() => addEspecialista(e)} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50">{e.especialista?.nombres} {e.especialista?.apellidos}</button>));
+                               if (filtered.length === 0) return <div className="px-3 py-2 text-xs text-gray-600">Sin resultados</div>;
+                               return filtered.map((e: any) => (<button key={e.especialista?.id} type="button" onClick={() => addEspecialista(e)} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50">{e.especialista?.nombres} {e.especialista?.apellidos}</button>));
                             })()}
                           </div>
                         )}
@@ -242,8 +242,8 @@ export function WizardModal({
                   <div className="space-y-1.5"><label className="block text-xs font-medium text-gray-500">Seleccionados ({wizard.especialistas.length})</label>
                     {wizard.especialistas.map((esp) => (
                       <div key={esp.id} className="flex items-center gap-2 border rounded-lg px-3 py-2 bg-gray-50 text-sm">
-                        <div className="flex-1 min-w-0"><span className="font-medium truncate block">{esp.nombre}</span><span className="text-xs text-gray-400">{esp.especialidad}</span></div>
-                        <button onClick={() => removeEspecialista(esp.id)} className="p-1 text-red-400 hover:text-red-600"><X size={16} /></button>
+                         <div className="flex-1 min-w-0"><span className="font-medium truncate block">{esp.nombre}</span><span className="text-xs text-gray-600">{esp.especialidad}</span></div>
+                         <button aria-label={`Quitar a ${esp.nombre}`} onClick={() => removeEspecialista(esp.id)} className="p-1 text-red-700 hover:text-red-800"><X size={16} /></button>
                       </div>
                     ))}
                   </div>
@@ -257,7 +257,7 @@ export function WizardModal({
                 {wizard.especialistas.map((esp) => (
                   <div key={esp.id} className="border rounded-xl p-3 space-y-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-gray-800 truncate">{esp.nombre}</p><p className="text-xs text-gray-400">{esp.especialidad}</p></div>
+                       <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-gray-800 truncate">{esp.nombre}</p><p className="text-xs text-gray-600">{esp.especialidad}</p></div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="text-xs text-gray-500">Citas:</span>
                         <button onClick={() => updateEspCitasCount(esp.id, esp.citasCount - 1)} disabled={esp.citasCount <= 0 || wizard.tipo === 'UNICA'} className="w-6 h-6 rounded border bg-white text-xs hover:bg-gray-100 disabled:opacity-30">-</button>
@@ -278,24 +278,24 @@ export function WizardModal({
                 ))}
 
                 <div className="flex items-center gap-2 text-sm">
-                  <span className={cn('font-bold', totalAsignadas === wizard.totalCitas && totalCitasAgendadas === wizard.totalCitas ? 'text-green-600' : 'text-amber-600')}>
+                   <span className={cn('font-bold', totalAsignadas === wizard.totalCitas && totalCitasAgendadas === wizard.totalCitas ? 'text-green-800' : 'text-amber-800')}>
                     Progreso: {totalCitasAgendadas} / {wizard.totalCitas} agendadas
                   </span>
-                  {totalAsignadas !== wizard.totalCitas && <span className="text-xs text-gray-400">({totalAsignadas} asignadas)</span>}
+                   {totalAsignadas !== wizard.totalCitas && <span className="text-xs text-gray-600">({totalAsignadas} asignadas)</span>}
                 </div>
                 {wizardErrors.citasCount && <p className="text-xs text-red-500">{wizardErrors.citasCount}</p>}
-                {wizardErrors.fechas && <p className="text-xs text-red-500">{wizardErrors.fechas}</p>}
+                {wizardErrors.fechas && <p role="alert" className="text-xs text-red-700">{wizardErrors.fechas}</p>}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Motivo de la consulta (opcional)</label>
-                  <TextoArea value={wizard.motivo} onChange={(e) => setWizard((prev) => ({ ...prev, motivo: e.target.value }))} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Describa el motivo de la consulta..." />
+                   <label htmlFor="motivo-nueva-cita" className="block text-sm font-medium text-gray-700 mb-1">Motivo de la consulta (opcional)</label>
+                   <TextoArea id="motivo-nueva-cita" value={wizard.motivo} onChange={(e) => setWizard((prev) => ({ ...prev, motivo: e.target.value }))} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Describa el motivo de la consulta..." />
                 </div>
 
                 <ConfirmacionCitaFields wizard={wizard} disabled={saving} error={wizardErrors.correoConfirmacion}
                   onCambiar={(cambio) => setWizard((prev) => ({ ...prev, ...cambio }))} />
 
                 <button onClick={() => handleSaveAll(onSuccess)} disabled={saving}
-                  className="w-full py-2.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2">
+                   className="w-full py-2.5 text-sm font-medium text-white bg-green-700 rounded-lg hover:bg-green-800 disabled:opacity-50 flex items-center justify-center gap-2">
                   {saving ? <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> Guardando…</> : `Guardar ${cantidadConUnidad(totalCitasAgendadas, 'cita', 'citas')}`}
                 </button>
               </div>
@@ -305,15 +305,14 @@ export function WizardModal({
           <div className="flex items-center justify-between p-4 border-t shrink-0">
             <button onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">Anterior</button>
             {step < 3 ? (
-              <button onClick={() => goToStep(step + 1)} disabled={step === 1 && !wizard.pacienteId} className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50">Siguiente</button>
+               <button onClick={() => goToStep(step + 1)} disabled={step === 1 && !wizard.pacienteId} className="px-4 py-2 text-sm font-medium text-white bg-primary-800 rounded-lg hover:bg-primary-900 disabled:opacity-50">Siguiente</button>
             ) : null}
           </div>
         </div>
 
         {/* Right Panel */}
         <SidePanel pacienteData={pacienteData} pacienteId={wizard.pacienteId} />
-      </div>
-    </div>
+    </DialogoModal>
   );
 }
 
@@ -379,20 +378,20 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
                     <div className="flex items-center gap-1 flex-wrap">
                       <CalendarDays size={10} className="text-gray-400 shrink-0" />
                       <span className="text-gray-600">{formatFecha(c.fecha)}</span>
-                      {c.horaInicio && <span className="text-gray-400">{c.horaInicio.slice(0, 5)}</span>}
+                       {c.horaInicio && <span className="text-gray-600">{c.horaInicio.slice(0, 5)}</span>}
                       <span className="text-gray-300">·</span>
                       <span className="font-medium text-gray-700 truncate">{c.especialidad || '-'}</span>
                     </div>
-                    <div className="flex items-center gap-1 text-gray-400">
+                     <div className="flex items-center gap-1 text-gray-600">
                       {c.especialista && <span className="truncate">{c.especialista.nombres?.split(' ')[0]} {c.especialista.apellidos?.split(' ')[0]}</span>}
                       {c.estado && (
                         <>
                           <span className="text-gray-300">·</span>
                           <span className={cn(
-                            c.estado === 'ATENDIDA' && 'text-green-600',
-                            c.estado === 'PENDIENTE' && 'text-blue-600',
-                            c.estado === 'CANCELADA' && 'text-red-500',
-                            c.estado === 'NO_ASISTIO' && 'text-orange-600',
+                             c.estado === 'ATENDIDA' && 'text-green-800',
+                             c.estado === 'PENDIENTE' && 'text-blue-800',
+                             c.estado === 'CANCELADA' && 'text-red-700',
+                             c.estado === 'NO_ASISTIO' && 'text-orange-800',
                           )}>{etiquetaEstadoCita(c.estado)}</span>
                         </>
                       )}
@@ -404,7 +403,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
           )}
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center text-xs text-gray-400 p-4 text-center">
+        <div className="flex-1 flex items-center justify-center text-xs text-gray-600 p-4 text-center">
           {pacienteId ? 'Cargando…' : 'Selecciona un paciente'}
         </div>
       )}
@@ -499,12 +498,12 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <button onClick={() => { if (globalCalMonth === 0) { setGlobalCalMonth(11); setGlobalCalYear(globalCalYear - 1); } else { setGlobalCalMonth(globalCalMonth - 1); } }} className="p-1 hover:bg-gray-100 rounded"><ChevronLeft size={14} /></button>
+         <button aria-label="Mes anterior" onClick={() => { if (globalCalMonth === 0) { setGlobalCalMonth(11); setGlobalCalYear(globalCalYear - 1); } else { setGlobalCalMonth(globalCalMonth - 1); } }} className="p-1.5 hover:bg-gray-100 rounded"><ChevronLeft size={14} /></button>
         <span className="text-xs font-semibold">{new Date(globalCalYear, globalCalMonth).toLocaleString('es-EC', { month: 'short', year: 'numeric' })}</span>
-        <button onClick={() => { if (globalCalMonth === 11) { setGlobalCalMonth(0); setGlobalCalYear(globalCalYear + 1); } else { setGlobalCalMonth(globalCalMonth + 1); } }} className="p-1 hover:bg-gray-100 rounded"><ChevronRight size={14} /></button>
+         <button aria-label="Mes siguiente" onClick={() => { if (globalCalMonth === 11) { setGlobalCalMonth(0); setGlobalCalYear(globalCalYear + 1); } else { setGlobalCalMonth(globalCalMonth + 1); } }} className="p-1.5 hover:bg-gray-100 rounded"><ChevronRight size={14} /></button>
       </div>
       <div className="grid grid-cols-7 gap-0.5">
-        {['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'].map((d) => <div key={d} className="text-center text-[10px] font-semibold text-gray-400 py-0.5">{d}</div>)}
+         {['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'].map((d) => <div key={d} className="text-center text-[10px] font-semibold text-gray-600 py-0.5">{d}</div>)}
         {(() => {
           const firstDay = new Date(globalCalYear, globalCalMonth, 1).getDay();
           const daysInMonth = new Date(globalCalYear, globalCalMonth + 1, 0).getDate();
@@ -515,7 +514,7 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
             const status = getDayStatus(d);
             const isSel = fechaSel === fechaStr;
             cells.push(
-              <button key={d} disabled={!status.clickable} onClick={() => handleDayClick(d)}
+               <button key={d} disabled={!status.clickable} onClick={() => handleDayClick(d)} aria-pressed={isSel}
                 className={cn('text-[10px] p-0.5 rounded text-center relative', status.color, isSel && 'ring-2 ring-primary-500 ring-offset-1')}
                 title={status.title}>
                 <div className="font-semibold">{d}</div>
@@ -531,20 +530,20 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
         <span className="bg-green-100 text-green-700 border border-green-300 rounded px-1">Libre/Disp.</span>
         <span className="bg-orange-100 text-orange-700 border border-orange-400 rounded px-1">Cita paciente</span>
         <span className="bg-purple-200 text-purple-700 border border-purple-400 rounded px-1">Feriado</span>
-        <span className="bg-red-100 text-red-600 border border-red-300 rounded px-1">Bloqueo</span>
+         <span className="bg-red-100 text-red-800 border border-red-300 rounded px-1">Bloqueo</span>
       </div>
 
       {fechaSel && (
         <div>
           <p className="mb-1 text-xs font-medium text-neutral-700">Turnos de 1 hora</p>
           {loadingSlots ? (
-            <div className="text-[10px] text-gray-400 flex items-center gap-1"><div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary-600" /> Cargando horarios...</div>
+             <div role="status" className="text-[10px] text-gray-600 flex items-center gap-1"><div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary-600" /> Cargando horarios...</div>
           ) : slots.length > 0 ? (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1">
               {slots.filter((s: any) => s.estado === 'DISPONIBLE').map((s: any, i: number) => (
                  <button key={i} onClick={() => setHoraInicio(s.horaInicio)}
                    aria-label={`Disponible de ${s.horaInicio} a ${s.horaFin}`} aria-pressed={horaInicio === s.horaInicio}
-                  className={cn('py-0.5 px-0.5 rounded text-[10px] font-semibold border text-center', horaInicio === s.horaInicio ? 'bg-primary-600 text-white' : 'bg-white text-gray-700 border-gray-300 hover:border-primary-400')}>
+                   className={cn('min-h-6 px-0.5 rounded text-[10px] font-semibold border text-center', horaInicio === s.horaInicio ? 'bg-primary-800 text-white' : 'bg-white text-gray-700 border-gray-300 hover:border-primary-400')}>
                   {s.horaInicio.slice(0, 5)}
                 </button>
               ))}
@@ -556,12 +555,12 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
                 const title = s.estado === 'OCUPADO_PACIENTE' ? 'El paciente ya tiene cita' : s.estado === 'OCUPADO_ESPECIALISTA' ? 'Ocupado — especialista' : 'Ocupado — pasante';
                 return (
                   <div key={`oc-${i}`} className={cn('py-0.5 px-0.5 rounded text-center border cursor-not-allowed', color)} title={title}>
-                    <div className="text-[10px] font-bold line-through">{s.horaInicio.slice(0, 5)}</div>
+                     <div className="text-[10px] font-bold line-through">{s.horaInicio.slice(0, 5)} <span className="sr-only">{title}</span></div>
                   </div>
                 );
               })}
             </div>
-          ) : <p className="text-[10px] text-gray-400">Sin horarios para esta fecha (verificá horario del especialista)</p>}
+           ) : <p className="text-[10px] text-gray-600">Sin horarios para esta fecha</p>}
         </div>
       )}
 
@@ -572,10 +571,10 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
           addFecha(esp.id, { fecha: fechaSel, horaInicio, horaFin: slot.horaFin, duracionMinutos: slot.duracionMinutos, consultorio: esp.consultorio });
           setFechaSel(''); setHoraInicio('');
         }}
-          className="px-2.5 py-1 bg-primary-600 text-white rounded text-xs hover:bg-primary-700">Agendar {new Date(fechaSel + 'T00:00:00').toLocaleDateString('es-EC', { day: 'numeric', month: 'short' })} {horaInicio.slice(0, 5)}</button>
+           className="min-h-6 px-2.5 py-1 bg-primary-800 text-white rounded text-xs hover:bg-primary-900">Agendar {new Date(fechaSel + 'T00:00:00').toLocaleDateString('es-EC', { day: 'numeric', month: 'short' })} {horaInicio.slice(0, 5)}</button>
       )}
       {fechaSel && horaInicio && esp.fechas.length >= esp.citasCount && (
-        <p className="text-[10px] text-amber-600">Ya agendaste todas las citas para este especialista</p>
+         <p className="text-[10px] text-amber-800">Ya agendaste todas las citas para este especialista</p>
       )}
 
       {esp.fechas.length > 0 && (
@@ -586,7 +585,7 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
               <span className="font-medium">{new Date(f.fecha + 'T00:00:00').toLocaleDateString('es-EC', { day: '2-digit', month: '2-digit' })}</span>
               <Clock size={10} className="text-green-600 shrink-0" />
               <span>{f.horaInicio.slice(0, 5)}</span>
-              <button onClick={() => removeFecha(esp.id, i)} className="text-red-400 hover:text-red-600"><X size={10} /></button>
+               <button aria-label={`Quitar cita del ${f.fecha} a las ${f.horaInicio}`} onClick={() => removeFecha(esp.id, i)} className="grid min-h-6 min-w-6 place-items-center text-red-700 hover:text-red-800"><X size={12} /></button>
             </div>
           ))}
         </div>

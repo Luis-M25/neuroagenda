@@ -61,12 +61,11 @@ export default function AppointmentDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
       onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
       tabIndex={-1}
     >
-      <div className="absolute inset-0 bg-black/40" />
       <div
         ref={detailModalRef}
         className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
@@ -82,7 +81,7 @@ export default function AppointmentDetailModal({
             </div>
             <div>
               <h3 className="text-base font-semibold text-neutral-900">Detalle de cita</h3>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-neutral-600">
                 {isCita(detailModal)
                   ? `${detailModal.paciente.nombres} ${detailModal.paciente.apellidos}`
                   : detailModal.paciente}
@@ -91,12 +90,12 @@ export default function AppointmentDetailModal({
           </div>
           <div className="flex items-center gap-3">
             <span
-              className="px-3 py-1 rounded-full text-xs font-semibold text-white"
-              style={{ backgroundColor: STATUS_COLORS[detailModal.estado] || '#6b7280' }}
+              className="px-3 py-1 rounded-full text-xs font-semibold text-neutral-900"
+              style={{ backgroundColor: `${STATUS_COLORS[detailModal.estado] || '#6b7280'}26` }}
             >
               {STATUS_LABELS[detailModal.estado] || detailModal.estado}
             </span>
-            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-neutral-200 text-neutral-500">
+            <button aria-label="Cerrar detalle de cita" onClick={onClose} className="p-1.5 rounded-lg hover:bg-neutral-200 text-neutral-600">
               <X size={20} />
             </button>
           </div>
@@ -107,11 +106,12 @@ export default function AppointmentDetailModal({
             <button
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
+              aria-pressed={activeTab === tab.key}
               className={cn(
                 'flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors',
                 activeTab === tab.key
-                  ? 'text-primary-600 border-b-2 border-primary-600 bg-primary-50/50'
-                  : 'text-neutral-500 hover:text-neutral-700 hover:bg-neutral-50',
+                  ? 'text-primary-800 border-b-2 border-primary-800 bg-primary-50/50'
+                  : 'text-neutral-600 hover:text-neutral-700 hover:bg-neutral-50',
               )}
             >
               <tab.icon size={16} />
@@ -130,7 +130,7 @@ export default function AppointmentDetailModal({
               {activeTab === 'estado' && (
                 <div className="space-y-4">
                   <div className="bg-neutral-50 rounded-xl p-4">
-                    <p className="text-xs text-neutral-500 uppercase font-semibold mb-2">Estado actual</p>
+                    <p className="text-xs text-neutral-600 uppercase font-semibold mb-2">Estado actual</p>
                     <div className="flex items-center gap-2">
                       <span className="w-3 h-3 rounded-full" style={{ backgroundColor: STATUS_COLORS[detailModal.estado] || '#6b7280' }} />
                       <span className="font-medium text-neutral-900">{STATUS_LABELS[detailModal.estado] || detailModal.estado}</span>
@@ -138,15 +138,15 @@ export default function AppointmentDetailModal({
                   </div>
 
                   <div>
-                    <p className="text-xs text-neutral-500 uppercase font-semibold mb-3">Cambiar estado</p>
+                    <p className="text-xs text-neutral-600 uppercase font-semibold mb-3">Cambiar estado</p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {(['CONFIRMADA', 'EN_ESPERA'] as EstadoCita[]).map((est) => (
                         <button
                           key={est}
                           onClick={() => onChangeEstado(detailModal.id, est)}
                           disabled={detailModal.estado === est}
-                          className="py-2.5 rounded-lg text-xs font-medium text-white transition-opacity hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
-                          style={{ backgroundColor: STATUS_COLORS[est] }}
+                            className="py-2.5 rounded-lg border border-neutral-500 text-xs font-medium text-neutral-900 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+                            style={{ backgroundColor: `${STATUS_COLORS[est]}26` }}
                         >
                           {STATUS_LABELS[est]}
                         </button>
@@ -156,16 +156,16 @@ export default function AppointmentDetailModal({
                           <button
                             onClick={() => onChangeEstado(detailModal.id, 'EN_ATENCION')}
                             disabled={detailModal.estado === 'EN_ATENCION'}
-                            className="py-2.5 rounded-lg text-xs font-medium text-white transition-opacity hover:opacity-80 disabled:opacity-50"
-                            style={{ backgroundColor: STATUS_COLORS.EN_ATENCION }}
+                            className="py-2.5 rounded-lg border border-neutral-500 text-xs font-medium text-neutral-900 hover:underline disabled:opacity-50"
+                            style={{ backgroundColor: `${STATUS_COLORS.EN_ATENCION}26` }}
                           >
                             {STATUS_LABELS.EN_ATENCION}
                           </button>
                           <button
                             onClick={() => onChangeEstado(detailModal.id, 'ATENDIDA')}
                             disabled={detailModal.estado === 'ATENDIDA'}
-                            className="py-2.5 rounded-lg text-xs font-medium text-white transition-opacity hover:opacity-80 disabled:opacity-50"
-                            style={{ backgroundColor: STATUS_COLORS.ATENDIDA }}
+                            className="py-2.5 rounded-lg border border-neutral-500 text-xs font-medium text-neutral-900 hover:underline disabled:opacity-50"
+                            style={{ backgroundColor: `${STATUS_COLORS.ATENDIDA}26` }}
                           >
                             {STATUS_LABELS.ATENDIDA}
                           </button>
@@ -176,16 +176,16 @@ export default function AppointmentDetailModal({
                           <button
                             onClick={() => onChangeEstado(detailModal.id, 'NO_ASISTIO')}
                             disabled={detailModal.estado === 'NO_ASISTIO'}
-                            className="py-2.5 rounded-lg text-xs font-medium text-white transition-opacity hover:opacity-80 disabled:opacity-50"
-                            style={{ backgroundColor: STATUS_COLORS.NO_ASISTIO }}
+                            className="py-2.5 rounded-lg border border-neutral-500 text-xs font-medium text-neutral-900 hover:underline disabled:opacity-50"
+                            style={{ backgroundColor: `${STATUS_COLORS.NO_ASISTIO}26` }}
                           >
                             {STATUS_LABELS.NO_ASISTIO}
                           </button>
                           <button
                             onClick={() => onCancelCita(detailModal.id)}
                             disabled={detailModal.estado === 'CANCELADA'}
-                            className="py-2.5 rounded-lg text-xs font-medium text-white transition-opacity hover:opacity-80 disabled:opacity-50"
-                            style={{ backgroundColor: STATUS_COLORS.CANCELADA }}
+                            className="py-2.5 rounded-lg border border-neutral-500 text-xs font-medium text-neutral-900 hover:underline disabled:opacity-50"
+                            style={{ backgroundColor: `${STATUS_COLORS.CANCELADA}26` }}
                           >
                             {STATUS_LABELS.CANCELADA}
                           </button>
@@ -215,9 +215,9 @@ export default function AppointmentDetailModal({
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 mb-1">Especialista</label>
+                      <label htmlFor="cita-detalle-especialista" className="block text-xs font-medium text-neutral-600 mb-1">Especialista</label>
                       <select
-                        value={editForm.especialistaId}
+                        id="cita-detalle-especialista" value={editForm.especialistaId}
                         onChange={(e) => onEditFormChange({ ...editForm, especialistaId: e.target.value })}
                         disabled={!canEditCita}
                         className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
@@ -230,9 +230,9 @@ export default function AppointmentDetailModal({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 mb-1">Especialidad</label>
+                      <label htmlFor="cita-detalle-especialidad" className="block text-xs font-medium text-neutral-600 mb-1">Especialidad</label>
                       <select
-                        value={editForm.especialidad}
+                        id="cita-detalle-especialidad" value={editForm.especialidad}
                         onChange={(e) => onEditFormChange({ ...editForm, especialidad: e.target.value })}
                         disabled={!canEditCita}
                         className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
@@ -244,9 +244,9 @@ export default function AppointmentDetailModal({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 mb-1">Fecha</label>
+                      <label htmlFor="cita-detalle-fecha" className="block text-xs font-medium text-neutral-600 mb-1">Fecha</label>
                       <input
-                        type="date"
+                        id="cita-detalle-fecha" type="date"
                         value={editForm.fecha}
                         onChange={(e) => onEditFormChange({ ...editForm, fecha: e.target.value })}
                         disabled={!canEditCita}
@@ -255,9 +255,9 @@ export default function AppointmentDetailModal({
                     </div>
                      <CitaHorarioFields form={editForm} cambioTurno={cambioTurno} editable={canEditCita} onChange={onEditFormChange} />
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 mb-1">Lugar</label>
+                      <label htmlFor="cita-detalle-lugar" className="block text-xs font-medium text-neutral-600 mb-1">Lugar</label>
                       <TextoInput
-                        type="text"
+                        id="cita-detalle-lugar" type="text"
                         value={editForm.lugar}
                         onChange={(e) => onEditFormChange({ ...editForm, lugar: e.target.value })}
                         disabled={!canEditCita}
@@ -265,9 +265,9 @@ export default function AppointmentDetailModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 mb-1">Motivo</label>
+                      <label htmlFor="cita-detalle-motivo" className="block text-xs font-medium text-neutral-600 mb-1">Motivo</label>
                       <TextoInput
-                        type="text"
+                        id="cita-detalle-motivo" type="text"
                         value={editForm.motivo}
                         onChange={(e) => onEditFormChange({ ...editForm, motivo: e.target.value })}
                         disabled={!canEditCita}
@@ -278,9 +278,9 @@ export default function AppointmentDetailModal({
 
                   {canEditCita && isCita(detailModal) && (
                     <div>
-                      <label className="block text-xs font-medium text-neutral-600 mb-1">Notas de modificación</label>
+                      <label htmlFor="cita-detalle-notas" className="block text-xs font-medium text-neutral-600 mb-1">Notas de modificación</label>
                       <TextoArea
-                        value={editForm.notasModificacion}
+                        id="cita-detalle-notas" value={editForm.notasModificacion}
                         onChange={(e) => onEditFormChange({ ...editForm, notasModificacion: e.target.value })}
                         rows={3}
                         className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
@@ -294,7 +294,7 @@ export default function AppointmentDetailModal({
                       <button
                         onClick={onSave}
                         disabled={saving}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 transition-colors"
                       >
                         <Save size={16} />
                         {saving ? 'Guardando...' : 'Guardar cambios'}

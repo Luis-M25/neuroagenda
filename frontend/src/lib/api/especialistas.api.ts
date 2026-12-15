@@ -11,6 +11,12 @@ export const especialistasApi = {
   },
   getById: (id: string) => apiClient<Especialista>(`/especialistas/${id}`),
   findByIdentificacion: (numero: string) => apiClient<Especialista>(`/especialistas/identificacion/${numero}`),
+  validarIdentificacion: (tipoIdentificacion: string, numeroIdentificacion: string, signal: AbortSignal) =>
+    apiClient<void>('/especialistas/validar-identificacion', {
+      method: 'POST',
+      body: JSON.stringify({ tipoIdentificacion, numeroIdentificacion }),
+      signal,
+    }),
   getEspecialidades: () => apiClient<string[]>('/especialistas/especialidades'),
   create: (data: Partial<Especialista>) =>
     apiClient<Especialista>('/especialistas', { method: 'POST', body: JSON.stringify(data) }),

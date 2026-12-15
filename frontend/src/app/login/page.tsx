@@ -113,7 +113,7 @@ export default function LoginPage() {
               priority
             />
             <h1 className="text-lg font-bold text-neutral-900">Instituto de Neurociencias</h1>
-            <p className="text-sm text-neutral-500 mt-1">Sistema de agendamiento de citas</p>
+            <p className="text-sm text-neutral-600 mt-1">Sistema de agendamiento de citas</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -185,7 +185,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   aria-pressed={showPassword}
                   title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-200"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-neutral-600 transition-colors hover:text-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -201,7 +201,7 @@ export default function LoginPage() {
               aria-label={segundosBloqueo > 0
                 ? 'Iniciar sesión no disponible durante el bloqueo temporal'
                 : undefined}
-              className="w-full"
+              className="w-full bg-primary-800 hover:bg-primary-900"
               size="lg"
             >
               {segundosBloqueo > 0 ? (
@@ -217,8 +217,8 @@ export default function LoginPage() {
 
           {process.env.NODE_ENV === 'development' && (
             <div className="mt-6 p-3 bg-neutral-50 rounded-xl border border-neutral-100">
-              <p className="text-[11px] text-neutral-500 font-medium mb-2">Credenciales de prueba:</p>
-              <div className="text-[11px] text-neutral-400 space-y-0.5">
+              <p className="text-[11px] text-neutral-600 font-medium mb-2">Credenciales de prueba:</p>
+              <div className="text-[11px] text-neutral-600 space-y-0.5">
                 <p>Admin: <strong className="text-neutral-600">admin@clinica.com</strong> / <strong className="text-neutral-600">admin123</strong></p>
                 <p>Sub: <strong className="text-neutral-600">subadmin@clinica.com</strong> / <strong className="text-neutral-600">admin456</strong></p>
                 <p>Dr. Paredes: <strong className="text-neutral-600">dr.paredes@clinica.com</strong> / <strong className="text-neutral-600">especialista123</strong></p>

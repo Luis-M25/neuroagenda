@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { especialistasApi } from '@/lib/api-client';
+import { ApiError, especialistasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import {
   validateNombres,
@@ -363,76 +363,49 @@ export const useEspecialistaForm = () => {
       return;
     }
 
+    const perfil = {
+      primerNombre: form.primerNombre,
+      segundoNombre: form.segundoNombre || undefined,
+      primerApellido: form.primerApellido,
+      segundoApellido: form.segundoApellido || undefined,
+      nombres: form.nombres,
+      apellidos: form.apellidos,
+      tipoIdentificacion: form.tipoIdentificacion,
+      numeroIdentificacion: form.numeroIdentificacion,
+      genero: form.genero,
+      fechaNacimiento: form.fechaNacimiento || undefined,
+      estadoCivil: form.estadoCivil,
+      codigoMsp: form.codigoMsp,
+      especialidad: form.especialidad,
+      subEspecialidad: form.subEspecialidad || undefined,
+      tituloProfesional: form.tituloProfesional,
+      emailInstitucional: form.emailInstitucional,
+      emailSecundario: form.emailSecundario || undefined,
+      emailPersonal: form.emailPersonal || undefined,
+      telefono: form.telefono,
+      telefonoSecundario: form.telefonoSecundario || undefined,
+      direccion: form.direccion,
+      sede: form.sede,
+      consultorioPredeterminado: form.consultorioPredeterminado || undefined,
+      tienePasantes: form.tienePasantes,
+      colorCalendario: form.colorCalendario || undefined,
+      codigoAlfabetico: form.codigoAlfabetico || undefined,
+    };
+
     setSaving(true);
     try {
-      if (isEdit) {
-        const payload: any = {
-          primerNombre: form.primerNombre,
-          segundoNombre: form.segundoNombre || undefined,
-          primerApellido: form.primerApellido,
-          segundoApellido: form.segundoApellido || undefined,
-          nombres: form.nombres,
-          apellidos: form.apellidos,
-          tipoIdentificacion: form.tipoIdentificacion,
-          numeroIdentificacion: form.numeroIdentificacion,
-          genero: form.genero,
-          fechaNacimiento: form.fechaNacimiento || undefined,
-          estadoCivil: form.estadoCivil,
-          codigoMsp: form.codigoMsp,
-          especialidad: form.especialidad,
-          subEspecialidad: form.subEspecialidad || undefined,
-          tituloProfesional: form.tituloProfesional,
-          emailInstitucional: form.emailInstitucional,
-          emailSecundario: form.emailSecundario || undefined,
-          emailPersonal: form.emailPersonal || undefined,
-          telefono: form.telefono,
-          telefonoSecundario: form.telefonoSecundario || undefined,
-          direccion: form.direccion,
-          sede: form.sede,
-          consultorioPredeterminado: form.consultorioPredeterminado || undefined,
-          tienePasantes: form.tienePasantes,
-          colorCalendario: form.colorCalendario || undefined,
-          codigoAlfabetico: form.codigoAlfabetico || undefined,
-        };
-        await especialistasApi.update(editingId, payload);
+      if (editingId) {
+        await especialistasApi.update(editingId, perfil);
         toast.success('Especialista actualizado');
       } else {
-        const payload: any = {
-          email: form.email,
-          password: form.password,
-          primerNombre: form.primerNombre,
-          segundoNombre: form.segundoNombre || undefined,
-          primerApellido: form.primerApellido,
-          segundoApellido: form.segundoApellido || undefined,
-          nombres: form.nombres,
-          apellidos: form.apellidos,
-          tipoIdentificacion: form.tipoIdentificacion,
-          numeroIdentificacion: form.numeroIdentificacion,
-          genero: form.genero,
-          fechaNacimiento: form.fechaNacimiento || undefined,
-          estadoCivil: form.estadoCivil,
-          codigoMsp: form.codigoMsp,
-          especialidad: form.especialidad,
-          subEspecialidad: form.subEspecialidad || undefined,
-          tituloProfesional: form.tituloProfesional,
-          emailInstitucional: form.emailInstitucional,
-          emailSecundario: form.emailSecundario || undefined,
-          emailPersonal: form.emailPersonal || undefined,
-          telefono: form.telefono,
-          telefonoSecundario: form.telefonoSecundario || undefined,
-          direccion: form.direccion,
-          sede: form.sede,
-          consultorioPredeterminado: form.consultorioPredeterminado || undefined,
-          tienePasantes: form.tienePasantes,
-          colorCalendario: form.colorCalendario || undefined,
-          codigoAlfabetico: form.codigoAlfabetico || undefined,
-        };
-        await especialistasApi.create(payload);
+        const datos = { ...perfil, email: form.email, password: form.password };
+        await especialistasApi.create(datos);
         toast.success('Especialista creado');
       }
       setShowForm(false);
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (error) {
+      if (!isEdit && error instanceof ApiError && error.data?.field === 'numeroIdentificacion') return error.message;
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el especialista.');
     } finally {
       setSaving(false);
     }

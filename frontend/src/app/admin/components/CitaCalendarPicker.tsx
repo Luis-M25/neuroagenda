@@ -130,34 +130,34 @@ export function CitaCalendarPicker({
           Fecha seleccionada: <strong>{formatDateEs(toDateInputValue(fecha))}</strong>
         </p>
         <div className="flex items-center justify-between mb-2">
-          <button type="button" onClick={() => cambiarMes(-1)} aria-label="Mes anterior" className="p-1 rounded hover:bg-neutral-100 text-neutral-500">
+           <button type="button" onClick={() => cambiarMes(-1)} aria-label="Mes anterior" className="p-1 rounded hover:bg-neutral-100 text-neutral-600">
             <ChevronLeft size={16} />
           </button>
           <span className="text-xs font-semibold capitalize">
             {new Date(calYear, calMonth).toLocaleDateString('es-EC', { month: 'long', year: 'numeric' })}
           </span>
-          <button type="button" onClick={() => cambiarMes(1)} aria-label="Mes siguiente" className="p-1 rounded hover:bg-neutral-100 text-neutral-500">
+           <button type="button" onClick={() => cambiarMes(1)} aria-label="Mes siguiente" className="p-1 rounded hover:bg-neutral-100 text-neutral-600">
             <ChevronRight size={16} />
           </button>
         </div>
         <div className="grid grid-cols-7 gap-0.5">
           {['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'].map((dia) => (
-            <div key={dia} className="text-center text-[10px] font-semibold text-neutral-400 py-0.5">{dia}</div>
+             <div key={dia} className="text-center text-[10px] font-semibold text-neutral-600 py-0.5">{dia}</div>
           ))}
           {dias}
         </div>
         <div className="flex flex-wrap gap-2 mt-2 text-[9px] text-neutral-400">
-          <span className="bg-green-100 text-green-700 border border-green-300 rounded px-1">Disponible</span>
-          <span className="bg-amber-100 text-amber-700 border border-amber-300 rounded px-1">Con citas</span>
-          <span className="bg-orange-100 text-orange-700 border border-orange-300 rounded px-1">Feriado</span>
-          <span className="bg-purple-100 text-purple-700 border border-purple-300 rounded px-1">Bloqueado</span>
+           <span className="bg-green-100 text-green-800 border border-green-300 rounded px-1">Disponible</span>
+           <span className="bg-amber-100 text-amber-800 border border-amber-300 rounded px-1">Con citas</span>
+           <span className="bg-orange-100 text-orange-800 border border-orange-300 rounded px-1">Feriado</span>
+           <span className="bg-purple-100 text-purple-800 border border-purple-300 rounded px-1">Bloqueado</span>
         </div>
       </div>
 
       <div>
         <p className="text-sm font-medium text-neutral-700 mb-2">Turnos de 1 hora</p>
         {loadingSlots ? (
-          <p className="text-sm text-neutral-500">Cargando horarios...</p>
+           <p role="status" className="text-sm text-neutral-600">Cargando horarios...</p>
         ) : slotError ? (
           <p role="alert" className="text-sm text-danger-600">{slotError}</p>
         ) : slots.length > 0 ? (
@@ -180,7 +180,7 @@ export function CitaCalendarPicker({
                   className={cn(
                     'rounded-lg border px-1 py-1.5 text-xs font-medium transition-colors',
                     !disponible && 'cursor-not-allowed border-neutral-100 bg-neutral-50 text-neutral-400 line-through',
-                    disponible && seleccionado && 'border-primary-600 bg-primary-600 text-white',
+                     disponible && seleccionado && 'border-primary-800 bg-primary-800 text-white',
                     disponible && !seleccionado && 'border-neutral-200 bg-white text-neutral-700 hover:border-primary-400 hover:bg-primary-50',
                   )}
                 >
@@ -190,7 +190,7 @@ export function CitaCalendarPicker({
             })}
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">No hay horarios para esta fecha.</p>
+           <p role="status" className="text-sm text-neutral-600">No hay horarios para esta fecha.</p>
         )}
         {horaInicio && (
           <p className="mt-2 text-xs text-neutral-600">

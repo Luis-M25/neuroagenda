@@ -33,25 +33,28 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
   const maxVisible = 2;
 
   return (
-    <div className="flex-1 bg-white rounded-2xl border border-neutral-100 overflow-auto shadow-sm">
+    <div role="region" aria-label="Vista semanal desplazable" tabIndex={0}
+      className="flex-1 bg-white rounded-2xl border border-neutral-100 overflow-auto shadow-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-800">
       {loading ? (
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin h-8 w-8 border-2 border-primary-500 border-t-transparent rounded-full" />
         </div>
       ) : (
         <table className="w-full border-collapse min-w-[700px]">
+          <caption className="sr-only">Calendario semanal de citas</caption>
           <thead>
             <tr className="sticky top-0 z-10 bg-neutral-50/80 backdrop-blur-sm">
-              <th className="border-b border-neutral-200 p-2 w-14 text-[11px] text-neutral-400 font-medium" />
+              <th scope="col" className="border-b border-neutral-200 p-2 w-14 text-[11px] text-neutral-600 font-medium">Hora</th>
               {dates.map((d, i) => {
                 const dk = fmtDate(d);
                 const blocked = bloqueados.has(dk);
                 return (
                   <th
                     key={i}
+                    scope="col"
                     className={cn(
                       'border-b p-2 text-sm font-semibold',
-                      dk === todayStr && !blocked ? 'text-primary-600 bg-primary-50/60' : '',
+                      dk === todayStr && !blocked ? 'text-primary-800 bg-primary-50/60' : '',
                       blocked ? `text-[${BLOQUEADO_COLOR}] bg-[${BLOQUEADO_BG}]` : 'text-neutral-700',
                     )}
                     style={blocked ? { color: BLOQUEADO_COLOR, backgroundColor: BLOQUEADO_BG } : {}}
@@ -60,14 +63,14 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                       {blocked && <Ban size={12} className="shrink-0" />}
                       <span>{DAY_NAMES[i]}</span>
                     </div>
-                    <div className={cn('text-xs font-normal', blocked ? 'opacity-90' : 'text-neutral-400')}>
+                    <div className={cn('text-xs font-normal', blocked ? 'opacity-90' : 'text-neutral-600')}>
                       {d.getDate()}/{d.getMonth() + 1}
                       {blocked && <span className="ml-1 text-[10px] font-medium">(bloqueado)</span>}
                       {userRole !== 'ESPECIALISTA' && userRole !== 'PORTERO' && (
                         <div className="flex items-center gap-0.5 ml-1">
                           <button
                             onClick={(e) => { e.stopPropagation(); actions.onReagendarDia(dk); }}
-                            className="text-[10px] text-primary-600 hover:text-primary-800 hover:bg-primary-50 rounded px-1 py-0.5 inline-flex items-center gap-0.5"
+                            className="inline-flex min-h-6 min-w-6 items-center justify-center gap-0.5 rounded px-1 text-[10px] text-primary-800 hover:bg-primary-50"
                             title="Reagendar / Anular día"
                             aria-label={`Reagendar o anular día ${DAY_NAMES[i]}`}
                           >
@@ -76,7 +79,7 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); actions.onBloquearDia(dk); }}
-                            className="text-[10px] text-red-600 hover:text-red-800 hover:bg-red-50 rounded px-1 py-0.5 inline-flex items-center gap-0.5"
+                            className="inline-flex min-h-6 min-w-6 items-center justify-center gap-0.5 rounded px-1 text-[10px] text-red-700 hover:bg-red-50"
                             title="Bloquear día"
                             aria-label={`Bloquear día ${DAY_NAMES[i]}`}
                           >
@@ -94,16 +97,16 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
           <tbody>
             {selectedIds.size === 0 && (
               <tr>
-                <td colSpan={6} className="text-center py-16 text-neutral-400 text-sm">
+                <td colSpan={6} className="text-center py-16 text-neutral-600 text-sm">
                   Selecciona al menos un especialista para ver las citas
                 </td>
               </tr>
             )}
             {HOURS.map((hour) => (
               <tr key={hour}>
-                <td className="border-b border-neutral-100 p-2 text-[11px] text-neutral-400 font-medium align-top sticky left-0 bg-white">
+                <th scope="row" className="border-b border-neutral-100 p-2 text-[11px] text-neutral-600 font-medium align-top sticky left-0 bg-white">
                   {hour}
-                </td>
+                </th>
                 {dates.map((d, di) => {
                   const dk = fmtDate(d);
                   const blocked = bloqueados.has(dk);
@@ -141,8 +144,9 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                                 }}
                                 aria-label={`Cita de ${ep.paciente || ev.title || 'paciente'} - ${STATUS_LABELS[st]}`}
                               >
-                                <span className="truncate flex-1 font-medium text-neutral-800 leading-tight">
-                                  {ep.paciente || ev.title || ''}
+                                 <span className="min-w-0 flex-1 leading-tight">
+                                   <span className="block truncate font-medium text-neutral-800">{ep.paciente || ev.title || ''}</span>
+                                   <span className="block truncate text-neutral-700">{STATUS_LABELS[st]}</span>
                                 </span>
                                 {(ev as any)._clamped && (
                                   <span className="shrink-0" title={`Hora original: ${(ev as any)._horaOriginal}`}>
@@ -150,8 +154,8 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                                   </span>
                                 )}
                                 <span
-                                  className="shrink-0 w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold text-white"
-                                  style={{ backgroundColor: color }}
+                                   className="shrink-0 w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold text-neutral-900"
+                                   style={{ backgroundColor: `${color}33` }}
                                   title={espNombre}
                                 >
                                   {badge}
@@ -162,7 +166,7 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                           {overflow > 0 && !isExpanded && (
                             <button
                               onClick={() => actions.onExpandChange({ day: dk, hour })}
-                              className="w-full text-center text-[11px] text-primary-600 font-medium hover:text-primary-800 py-0.5"
+                              className="w-full min-h-6 text-center text-[11px] text-primary-800 font-medium hover:underline"
                               aria-label={`Mostrar ${overflow} citas más`}
                             >
                               ▼ {overflow} más
@@ -171,7 +175,7 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                           {isExpanded && (
                             <button
                               onClick={() => actions.onExpandChange(null)}
-                              className="w-full text-center text-[11px] text-primary-400 py-0.5"
+                              className="w-full min-h-6 text-center text-[11px] text-primary-800 hover:underline"
                               aria-label="Colapsar citas"
                             >
                               ▲ Colapsar

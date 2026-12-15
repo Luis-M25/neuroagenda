@@ -150,7 +150,7 @@ export function useAppointmentWizard() {
         else toast.success(`${mensaje}${enCola}`);
         onSuccess();
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'No se pudo guardar el protocolo');
+        setWizardErrors({ fechas: error instanceof Error ? error.message : 'No se pudo guardar el protocolo' });
       } finally {
         enviando.current = false;
         setSaving(false);

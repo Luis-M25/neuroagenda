@@ -10,6 +10,7 @@ import { ROUTES } from '@/lib/routes';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
+import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { X, ArrowRight } from 'lucide-react';
 import { usePacienteSearch } from '../hooks/usePacienteSearch';
 import { usePacienteQuick } from '../hooks/usePacienteQuick';
@@ -175,17 +176,16 @@ export default function CitasPage() {
 
       {/* Quick Paciente Modal */}
       {pacienteQuick.showQuickPaciente && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6">
-          <div className="w-full max-w-4xl rounded-xl bg-white shadow-2xl">
+        <DialogoModal tituloId="paciente-rapido-titulo" onClose={() => pacienteQuick.setShowQuickPaciente(false)} className="max-w-4xl">
             <div className="flex items-center justify-between p-6 border-b">
-               <h2 className="text-lg font-bold">Registro rápido de pacientes</h2>
-              <button onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+                <h2 id="paciente-rapido-titulo" className="text-lg font-bold">Registro rápido de pacientes</h2>
+              <button aria-label="Cerrar registro rápido" onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Tipo Identificación</label>
-                  <select name="tipoIdentificacion" value={pacienteQuick.quickPaciente.tipoIdentificacion} onChange={pacienteQuick.handleQuickChange} className="w-full border rounded-lg px-3 py-2 text-sm">
+                   <label htmlFor="paciente-rapido-tipo" className="block text-sm font-medium text-gray-700 mb-1">Tipo de identificación</label>
+                   <select id="paciente-rapido-tipo" name="tipoIdentificacion" value={pacienteQuick.quickPaciente.tipoIdentificacion} onChange={pacienteQuick.handleQuickChange} className="w-full border rounded-lg px-3 py-2 text-sm">
                     <option value="CEDULA">Cédula</option><option value="PASAPORTE">Pasaporte</option>
                   </select>
                 </div>
@@ -232,19 +232,19 @@ export default function CitasPage() {
               </div>
               <UbicacionSelector provincia={pacienteQuick.quickPaciente.provincia} canton={pacienteQuick.quickPaciente.canton} parroquia={pacienteQuick.quickPaciente.parroquia} zona={pacienteQuick.quickPaciente.zona} onChange={pacienteQuick.setQuickPacienteField} onBlur={pacienteQuick.handleQuickBlur} errors={pacienteQuick.quickErrors} touched={pacienteQuick.quickTouched} />
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
-                 <TextoArea name="direccion" value={pacienteQuick.quickPaciente.direccion} onChange={pacienteQuick.handleQuickChange} onBlur={() => pacienteQuick.handleQuickBlur('direccion')} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none" />
+                   <label htmlFor="paciente-rapido-direccion" className="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+                    <TextoArea id="paciente-rapido-direccion" name="direccion" value={pacienteQuick.quickPaciente.direccion} onChange={pacienteQuick.handleQuickChange} onBlur={() => pacienteQuick.handleQuickBlur('direccion')} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none" />
                  {pacienteQuick.quickTouched.direccion && pacienteQuick.quickErrors.direccion && <p className="mt-1 text-xs text-red-700">{pacienteQuick.quickErrors.direccion}</p>}
               </div>
+              {pacienteQuick.errorGuardado && <p role="alert" className="text-sm text-red-700">{pacienteQuick.errorGuardado}</p>}
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t p-4 sm:p-6">
               <button onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={pacienteQuick.handleQuickSave} disabled={pacienteQuick.savingQuick || pacienteQuick.verificandoCedula || pacienteQuick.cedulaRegistrada} className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2">
+              <button onClick={pacienteQuick.handleQuickSave} disabled={pacienteQuick.savingQuick || pacienteQuick.verificandoCedula || pacienteQuick.cedulaRegistrada} className="px-4 py-2 text-sm font-medium text-white bg-primary-800 rounded-lg hover:bg-primary-900 disabled:opacity-50 flex items-center gap-2">
                 {pacienteQuick.savingQuick ? <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> Guardando...</> : 'Guardar Paciente'}
               </button>
             </div>
-          </div>
-        </div>
+        </DialogoModal>
       )}
 
       {/* Detail Modal */}

@@ -17,7 +17,7 @@ export default function CalendarSidebar({ especialistas, selectedIds, onToggleSp
       <h3 className="text-sm font-semibold text-neutral-800 mb-2">Especialistas</h3>
       <button
         onClick={onToggleAll}
-        className="text-[11px] text-primary-600 hover:text-primary-800 mb-2"
+        className="min-h-6 text-[11px] text-primary-800 hover:underline mb-2"
         aria-label={selectedIds.size === especialistas.length ? 'Quitar todos los especialistas' : 'Seleccionar todos los especialistas'}
       >
         {selectedIds.size === especialistas.length ? 'Quitar todos' : 'Seleccionar todos'}
@@ -44,8 +44,8 @@ export default function CalendarSidebar({ especialistas, selectedIds, onToggleSp
                 aria-label={`Filtrar por ${esp.nombres} ${esp.apellidos}`}
               />
               <span
-                className="w-4 h-4 rounded flex items-center justify-center text-[9px] font-bold text-white shrink-0"
-                style={{ backgroundColor: color }}
+                className="w-4 h-4 rounded flex items-center justify-center text-[9px] font-bold text-neutral-900 shrink-0"
+                style={{ backgroundColor: `${color}33` }}
               >
                 {badge}
               </span>

@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import { especialidadesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { Pencil, Trash2, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
 
 interface FormData { nombre: string; descripcion: string; }
 const emptyForm: FormData = { nombre: '', descripcion: '' };
@@ -57,9 +57,8 @@ export default function EspecialidadesPage() {
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-8 w-8 border-2 border-primary-500 border-t-transparent rounded-full" /></div>;
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Especialidades" description="Gestión de especialidades médicas"
-        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nueva especialidad</Button>} />
+    <PaginaAdminCompacta titulo="Especialidades" descripcion="Gestión de especialidades médicas"
+      accion={{ etiqueta: 'Nueva especialidad', onClick: openCreate }}>
 
       <Card padding="none">
         <div className="overflow-x-auto">
@@ -126,6 +125,6 @@ export default function EspecialidadesPage() {
           </div>
         </div>
       )}
-    </div>
+    </PaginaAdminCompacta>
   );
 }
