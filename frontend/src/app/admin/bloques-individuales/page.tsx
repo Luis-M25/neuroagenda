@@ -167,13 +167,13 @@ export default function BloquesIndividualesPage() {
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
           <TextoInput
             type="text"
             placeholder="Buscar por nombre o identificación..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
           />
         </div>
         <button
@@ -181,8 +181,8 @@ export default function BloquesIndividualesPage() {
           className={cn(
             'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors',
             showActivos
-              ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
-              : 'bg-gray-50 text-gray-600 border-gray-300 hover:bg-gray-100',
+              ? 'bg-success-50 text-success-700 border-success-200 hover:bg-success-100'
+              : 'bg-neutral-50 text-neutral-600 border-neutral-300 hover:bg-neutral-100',
           )}
         >
           {showActivos ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
@@ -194,7 +194,7 @@ export default function BloquesIndividualesPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500 border-b bg-gray-50">
+              <tr className="text-left text-neutral-500 border-b bg-neutral-50">
                 <th className="p-4 font-medium">Nombre</th>
                 <th className="p-4 font-medium">Identificación</th>
                 <th className="p-4 font-medium">Especialidad</th>
@@ -209,12 +209,12 @@ export default function BloquesIndividualesPage() {
                 const estado = getEstado(e);
                 const isHabilitado = estado === 'HABILITADO';
                 return (
-                  <tr key={e.id} className="border-b last:border-0 hover:bg-gray-50">
-                    <td className="p-4 font-medium text-gray-900">{getNombre(e)}</td>
-                    <td className="p-4 text-gray-600">{getIdentificacion(e)}</td>
-                    <td className="p-4 text-gray-600">{getEspecialidad(e)}</td>
-                    <td className="p-4 text-gray-600">{getConsultorio(e)}</td>
-                    <td className="p-4 text-gray-600">{getSede(e)}</td>
+                  <tr key={e.id} className="border-b last:border-0 hover:bg-neutral-50">
+                    <td className="p-4 font-medium text-neutral-900">{getNombre(e)}</td>
+                    <td className="p-4 text-neutral-600">{getIdentificacion(e)}</td>
+                    <td className="p-4 text-neutral-600">{getEspecialidad(e)}</td>
+                    <td className="p-4 text-neutral-600">{getConsultorio(e)}</td>
+                    <td className="p-4 text-neutral-600">{getSede(e)}</td>
                     <td className="p-4">
                       <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium', getEstadoEspecialistaColor(estado))}>
                         {estadoLabel[estado] || estado}
@@ -231,7 +231,7 @@ export default function BloquesIndividualesPage() {
                       ) : (
                         <button
                           onClick={() => openReactivate(e)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-green-600 bg-green-50 hover:bg-green-100 rounded-lg transition-colors"
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-success-600 bg-success-50 hover:bg-success-100 rounded-lg transition-colors"
                         >
                           <CheckCircle size={14} /> Reactivar
                         </button>
@@ -242,8 +242,8 @@ export default function BloquesIndividualesPage() {
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-12 text-center text-gray-500">
-                    <Clock className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+                  <td colSpan={7} className="p-12 text-center text-neutral-500">
+                    <Clock className="w-10 h-10 text-neutral-300 mx-auto mb-3" />
                     <p>No se encontraron especialistas</p>
                   </td>
                 </tr>
@@ -258,55 +258,55 @@ export default function BloquesIndividualesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-gray-900">Suspender especialista</h3>
-              <button onClick={() => setSuspendModal(false)} className="p-2 hover:bg-gray-100 rounded-lg">
+              <h3 className="text-lg font-bold text-neutral-900">Suspender especialista</h3>
+              <button onClick={() => setSuspendModal(false)} className="p-2 hover:bg-neutral-100 rounded-lg">
                 <X size={20} />
               </button>
             </div>
-            <p className="text-sm text-gray-600 mb-4">
-              <span className="font-medium text-gray-900">{getNombre(suspendTarget)}</span> será suspendido temporalmente.
+            <p className="text-sm text-neutral-600 mb-4">
+              <span className="font-medium text-neutral-900">{getNombre(suspendTarget)}</span> será suspendido temporalmente.
             </p>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Motivo</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo</label>
                 <TextoArea
                   value={suspendMotivo}
                   onChange={(e) => setSuspendMotivo(e.target.value)}
                   rows={3}
                   placeholder="Motivo de la suspensión (opcional)"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-none"
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Fecha inicio <span className="text-red-500">*</span>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                  Fecha inicio <span className="text-danger-600">*</span>
                 </label>
                 <input
                   type="date"
                   value={suspendFechaInicio}
                   onChange={(e) => setSuspendFechaInicio(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Fecha fin</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha fin</label>
                 <input
                   type="date"
                   value={suspendIndefinido ? '' : suspendFechaFin}
                   onChange={(e) => setSuspendFechaFin(e.target.value)}
                   disabled={suspendIndefinido}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:bg-neutral-100 disabled:text-neutral-400"
                 />
               </div>
-              <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-                <input type="checkbox" checked={suspendIndefinido} onChange={(e) => { setSuspendIndefinido(e.target.checked); if (e.target.checked) setSuspendFechaFin(''); }} className="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+              <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
+                <input type="checkbox" checked={suspendIndefinido} onChange={(e) => { setSuspendIndefinido(e.target.checked); if (e.target.checked) setSuspendFechaFin(''); }} className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500" />
                 Indefinido (sin fecha de fin)
               </label>
             </div>
             <div className="flex justify-end gap-2 mt-6">
               <button
                 onClick={() => setSuspendModal(false)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors"
               >
                 Cancelar
               </button>
@@ -327,27 +327,27 @@ export default function BloquesIndividualesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm mx-4 p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5 text-green-600" />
+              <div className="w-10 h-10 rounded-full bg-success-100 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-success-600" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-gray-900">Reactivar especialista</h3>
-                <p className="text-sm text-gray-500">
-                  ¿Está seguro de reactivar a <span className="font-medium text-gray-700">{getNombre(reactivateTarget)}</span>?
+                <h3 className="text-lg font-bold text-neutral-900">Reactivar especialista</h3>
+                <p className="text-sm text-neutral-500">
+                  ¿Está seguro de reactivar a <span className="font-medium text-neutral-700">{getNombre(reactivateTarget)}</span>?
                 </p>
               </div>
             </div>
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setReactivateTarget(null)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={confirmReactivate}
                 disabled={reactivating}
-                className="flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 bg-success-600 text-white rounded-lg text-sm hover:bg-success-700 disabled:opacity-50 transition-colors"
               >
                 {reactivating ? 'Reactivando...' : <><CheckCircle size={16} /> Reactivar</>}
               </button>
@@ -360,17 +360,17 @@ export default function BloquesIndividualesPage() {
       {suspendCitasPendientes && suspendCitasPendientes.length > 0 && (
         <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 max-h-[70vh] overflow-y-auto">
-            <div className="p-6 border-b flex items-center gap-3 bg-amber-50">
-              <AlertTriangle size={24} className="text-amber-500 shrink-0" />
+            <div className="p-6 border-b flex items-center gap-3 bg-warning-50">
+              <AlertTriangle size={24} className="text-warning-500 shrink-0" />
               <div>
-                <h3 className="text-lg font-bold text-gray-900">Citas pendientes</h3>
-                 <p className="text-sm text-amber-700">El especialista tiene {cantidadConUnidad(suspendCitasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo seleccionado.</p>
+                <h3 className="text-lg font-bold text-neutral-900">Citas pendientes</h3>
+                 <p className="text-sm text-warning-700">El especialista tiene {cantidadConUnidad(suspendCitasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo seleccionado.</p>
               </div>
             </div>
             <div className="p-6 space-y-3">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-500 border-b">
+                  <tr className="text-left text-neutral-500 border-b">
                     <th className="pb-2 font-medium">Paciente</th>
                     <th className="pb-2 font-medium">Fecha</th>
                     <th className="pb-2 font-medium">Hora</th>
@@ -388,8 +388,8 @@ export default function BloquesIndividualesPage() {
               </table>
             </div>
             <div className="flex items-center justify-end gap-2 p-6 border-t">
-              <button onClick={() => setSuspendCitasPendientes(null)} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">Cancelar</button>
-              <button onClick={() => { setSuspendCitasPendientes(null); handleSuspend(true); }} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700">
+              <button onClick={() => setSuspendCitasPendientes(null)} className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50">Cancelar</button>
+              <button onClick={() => { setSuspendCitasPendientes(null); handleSuspend(true); }} className="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm hover:bg-danger-700">
                 Suspender de todas formas
               </button>
             </div>

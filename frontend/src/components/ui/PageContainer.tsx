@@ -19,7 +19,7 @@ interface PageContainerProps {
  * </PageContainer>
  */
 export const PageContainer: React.FC<PageContainerProps> = ({ children, className }) => (
-  <div className={cn('min-h-screen bg-gray-50 p-4 sm:p-6', className)}>
+  <div className={cn('min-h-screen bg-neutral-50 p-4 sm:p-6', className)}>
     {children}
   </div>
 );

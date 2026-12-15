@@ -74,13 +74,13 @@ export default function DialogoResumen({
         <div className="p-5 overflow-y-auto space-y-4">
           {mostrandoCancelacion ? (
             <div className="space-y-4">
-              <div className="bg-red-50 border border-red-100 rounded-xl p-3 flex items-start gap-2">
-                <AlertTriangle size={18} className="text-red-600 shrink-0 mt-0.5" />
+              <div className="aviso aviso-error p-3 flex items-start gap-2">
+                <AlertTriangle size={18} className="text-danger-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-red-800">
+                  <p className="text-sm font-medium text-danger-800">
                     {todasACancelar.length === 1 ? 'Se anulará 1 cita' : `Se anularán ${todasACancelar.length} citas`}
                   </p>
-                  <p className="text-xs text-red-600 mt-0.5">
+                  <p className="text-xs text-danger-600 mt-0.5">
                     Esta acción no se puede deshacer. Las citas serán marcadas como CANCELADA.
                   </p>
                 </div>
@@ -116,7 +116,7 @@ export default function DialogoResumen({
                             <span className={cn(
                               'px-1.5 py-0.5 rounded text-[10px] font-medium',
                               c.estadoReagendamiento === 'cancelada'
-                                ? 'bg-red-100 text-red-700'
+                                ? 'bg-danger-100 text-danger-700'
                                 : 'bg-neutral-200 text-neutral-600'
                             )}>
                               {c.estadoReagendamiento === 'cancelada' ? 'Ya cancelada' : 'Pendiente'}
@@ -139,7 +139,7 @@ export default function DialogoResumen({
                 <button
                   onClick={() => { onCancelarPendientes(); }}
                   disabled={procesando}
-                  className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+                  className="px-4 py-2 bg-danger-600 text-white text-sm font-medium rounded-lg hover:bg-danger-700 disabled:opacity-50 inline-flex items-center gap-1.5"
                 >
                   <Ban size={14} />
                   {procesando ? 'Anulando...' : `Anular ${todasACancelar.length} citas`}
@@ -149,13 +149,13 @@ export default function DialogoResumen({
           ) : (
             <>
               {hayPendientes && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
-                  <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                <div className="aviso aviso-advertencia p-3 flex items-start gap-2">
+                  <AlertTriangle size={18} className="text-warning-600 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium text-amber-900">
+                    <p className="text-sm font-medium text-warning-900">
                        {cantidadConUnidad(pendientes.length, 'cita sin reagendar', 'citas sin reagendar')}
                     </p>
-                    <p className="text-xs text-amber-700 mt-0.5">
+                    <p className="text-xs text-warning-700 mt-0.5">
                        Puedes volver al calendario para asignar un horario a las citas pendientes o anularlas.
                     </p>
                   </div>
@@ -209,21 +209,21 @@ export default function DialogoResumen({
               {canceladas.length > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <XCircle size={14} className="text-red-600" />
-                    <p className="text-sm font-semibold text-red-800">Citas a anular ({canceladas.length})</p>
+                    <XCircle size={14} className="text-danger-600" />
+                    <p className="text-sm font-semibold text-danger-800">Citas a anular ({canceladas.length})</p>
                   </div>
                   <div className="border rounded-xl overflow-hidden">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="bg-red-50 text-left">
-                          <th className="px-3 py-2 text-xs font-semibold text-red-800">Paciente</th>
-                          <th className="px-3 py-2 text-xs font-semibold text-red-800">Especialista</th>
-                          <th className="px-3 py-2 text-xs font-semibold text-red-800">Hora</th>
+                        <tr className="bg-danger-50 text-left">
+                          <th className="px-3 py-2 text-xs font-semibold text-danger-800">Paciente</th>
+                          <th className="px-3 py-2 text-xs font-semibold text-danger-800">Especialista</th>
+                          <th className="px-3 py-2 text-xs font-semibold text-danger-800">Hora</th>
                         </tr>
                       </thead>
                       <tbody>
                         {canceladas.map((c) => (
-                          <tr key={c.cita.id} className="border-t bg-red-50/30">
+                          <tr key={c.cita.id} className="border-t bg-danger-50/30">
                             <td className="px-3 py-2 font-medium text-neutral-900 text-xs">{c.cita.paciente}</td>
                             <td className="px-3 py-2 text-xs text-neutral-600">{c.cita.especialista}</td>
                             <td className="px-3 py-2 text-xs text-neutral-600">{horaLabel(c.cita.horaInicio)}</td>
@@ -275,7 +275,7 @@ export default function DialogoResumen({
                     </button>
                     <button
                       onClick={() => setMostrandoCancelacion(true)}
-                      className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 inline-flex items-center gap-1.5"
+                      className="px-4 py-2 bg-danger-600 text-white text-sm font-medium rounded-lg hover:bg-danger-700 inline-flex items-center gap-1.5"
                     >
                       <Ban size={14} /> Anular citas no reagendadas
                     </button>

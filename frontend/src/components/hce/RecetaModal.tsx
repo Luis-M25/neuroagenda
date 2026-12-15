@@ -387,7 +387,7 @@ export function RecetaModal({
             </div>
 
              {!tieneDiagnostico ? (
-               <div className="flex items-start gap-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+               <div className="flex items-start gap-2 rounded-md bg-warning-50 px-2.5 py-1.5 text-xs text-warning-900">
                  <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                  <div>
                    <p className="font-semibold">Diagnóstico pendiente</p>
@@ -442,7 +442,7 @@ export function RecetaModal({
                       <button
                         type="button"
                         onClick={() => setItems((prev) => prev.filter((_, i) => i !== index))}
-                        className="text-red-500 hover:text-red-700 p-1 rounded"
+                        className="text-danger-600 hover:text-danger-700 p-1 rounded"
                         title="Eliminar medicamento"
                       >
                         <Trash2 size={14} />
@@ -620,7 +620,7 @@ export function RecetaModal({
         {!bloqueada && estadoHistorial === 'listo' && (
           <div className={`border-t border-neutral-200 ${inline ? 'mt-2 pt-2' : 'hce-dialogo-cuerpo'}`}>
             {formError && (
-              <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              <div role="alert" className="aviso aviso-error mb-3 px-3 py-2 text-xs font-medium">
                 {formError}
               </div>
             )}

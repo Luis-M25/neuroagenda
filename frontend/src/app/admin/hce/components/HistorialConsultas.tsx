@@ -23,8 +23,8 @@ type Orden = 'asc' | 'desc';
 type EstadoFiltro = 'todos' | 'firmadas' | 'proceso';
 type PeriodoFiltro = 'todos' | 'mes' | 'tres-meses' | 'anio';
 
-const claseFiltro = 'min-h-8 w-full min-w-0 rounded-md border border-slate-300 bg-white pl-8 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800';
-const claseIconoFiltro = 'pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-600';
+const claseFiltro = 'min-h-8 w-full min-w-0 rounded-md border border-neutral-300 bg-white pl-8 text-sm text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800';
+const claseIconoFiltro = 'pointer-events-none absolute top-1/2 -translate-y-1/2 text-neutral-600';
 
 type Props = {
   consultas: ConsultaHCE[];
@@ -65,7 +65,7 @@ export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Pr
   const hayMenosResultados = filtradas.length < consultas.length;
 
   return (
-    <section aria-labelledby="historial-consultas-titulo" className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+    <section aria-labelledby="historial-consultas-titulo" className="rounded-xl border border-neutral-200 bg-white px-3 py-2">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <h2 id="historial-consultas-titulo" className="flex items-center gap-1.5 font-bold leading-tight tracking-tight">
           <Layers3 size={17} aria-hidden="true" className="shrink-0 text-primary-800" />
@@ -81,7 +81,7 @@ export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Pr
               value={busqueda}
               onChange={(event) => setBusqueda(event.target.value)}
               placeholder="Buscar atención"
-              className={`${claseFiltro} pr-2 placeholder:text-slate-600`}
+              className={`${claseFiltro} pr-2 placeholder:text-neutral-600`}
             />
           </div>
 
@@ -90,7 +90,7 @@ export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Pr
             aria-expanded={mostrarFiltros}
             aria-controls="filtros-historial"
             onClick={() => setMostrarFiltros((valor) => !valor)}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-primary-900 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 text-xs font-semibold text-primary-900 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
           >
             <Filter size={14} aria-hidden="true" />
             Filtros{opcionesActivas > 0 ? ` (${opcionesActivas})` : ''}
@@ -135,18 +135,18 @@ export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Pr
         </div>
       </div>
 
-      <p role="status" className={hayMenosResultados ? 'mt-1 text-xs text-slate-700' : 'sr-only'}>
+      <p role="status" className={hayMenosResultados ? 'mt-1 text-xs text-neutral-700' : 'sr-only'}>
         {hayMenosResultados ? `${filtradas.length} de ${consultas.length} atenciones` : ''}
       </p>
 
       <div className="mt-2">
         {ordenadas.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center">
-            <p className="text-sm font-semibold text-slate-800">
+          <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-3 py-4 text-center">
+            <p className="text-sm font-semibold text-neutral-800">
               {consultas.length ? 'No hay atenciones que coincidan' : 'Sin atenciones registradas'}
             </p>
             {consultas.length > 0 && (
-              <p className="mt-1 text-sm text-slate-600">Ajuste la búsqueda o los filtros aplicados.</p>
+              <p className="mt-1 text-sm text-neutral-600">Ajuste la búsqueda o los filtros aplicados.</p>
             )}
           </div>
         ) : (

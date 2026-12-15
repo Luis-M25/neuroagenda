@@ -220,23 +220,23 @@ export default function BloquesGrupalesPage() {
       <div className="space-y-4">
         {bloqueos.length === 0 && (
           <div className="bg-white rounded-xl border border-neutral-100 p-12 text-center">
-            <Clock className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-1">No hay bloqueos grupales</h3>
-            <p className="text-gray-500">Cree un bloqueo grupal para restringir la disponibilidad de varios especialistas</p>
+            <Clock className="w-12 h-12 text-neutral-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-neutral-900 mb-1">No hay bloqueos grupales</h3>
+            <p className="text-neutral-500">Cree un bloqueo grupal para restringir la disponibilidad de varios especialistas</p>
           </div>
         )}
         {bloqueos.map((b) => (
           <div key={b.id} className="bg-white rounded-xl border border-neutral-100 p-5">
             <div className="flex items-start justify-between">
               <div className="space-y-2">
-                <h3 className="font-semibold text-gray-900 text-lg">{b.nombre}</h3>
-                {b.descripcion && <p className="text-gray-600 text-sm">{b.descripcion}</p>}
-                <div className="flex items-center gap-4 text-sm text-gray-500">
+                <h3 className="font-semibold text-neutral-900 text-lg">{b.nombre}</h3>
+                {b.descripcion && <p className="text-neutral-600 text-sm">{b.descripcion}</p>}
+                <div className="flex items-center gap-4 text-sm text-neutral-500">
                   <span className="flex items-center gap-1"><Calendar size={14} /> Inicio: {formatDate(b.fechaInicio)}</span>
                   {b.fechaFin ? <span className="flex items-center gap-1"><Calendar size={14} /> Fin: {formatDate(b.fechaFin)}</span> : <span className="flex items-center gap-1 text-purple-600 font-medium">Indefinido</span>}
                 </div>
                 <div className="flex items-center gap-1 flex-wrap">
-                  <Users size={14} className="text-gray-400" />
+                  <Users size={14} className="text-neutral-400" />
                   {b.especialistas?.map((e) => {
                     const esp = getEsp(e);
                     const espId = getEspId(e);
@@ -249,13 +249,13 @@ export default function BloquesGrupalesPage() {
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <span className="flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full font-medium">
+                <span className="flex items-center gap-1 text-xs text-success-600 bg-success-50 px-2 py-1 rounded-full font-medium">
                   <CheckCircle2 size={12} /> Activo
                 </span>
-                <button onClick={() => openEditForm(b)} className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-600 transition-colors" title="Editar">
+                <button onClick={() => openEditForm(b)} className="p-1.5 hover:bg-neutral-100 rounded-lg text-neutral-400 hover:text-neutral-600 transition-colors" title="Editar">
                   <Edit3 size={16} />
                 </button>
-                <button onClick={() => setShowDeleteConfirm(b)} className="p-1.5 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600 transition-colors" title="Eliminar">
+                <button onClick={() => setShowDeleteConfirm(b)} className="p-1.5 hover:bg-danger-50 rounded-lg text-neutral-400 hover:text-danger-600 transition-colors" title="Eliminar">
                   <Trash2 size={16} />
                 </button>
               </div>
@@ -269,34 +269,34 @@ export default function BloquesGrupalesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold text-gray-900">{editingBloqueo ? 'Editar bloqueo grupal' : 'Nuevo bloqueo grupal'}</h2>
-              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <h2 className="text-lg font-bold text-neutral-900">{editingBloqueo ? 'Editar bloqueo grupal' : 'Nuevo bloqueo grupal'}</h2>
+              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-5">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nombre <span className="text-red-500">*</span></label>
-                 <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Capacitación mensual" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-600">*</span></label>
+                 <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Capacitación mensual" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
-                <TextoArea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3} placeholder="Motivo del bloqueo (opcional)" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-none" />
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
+                <TextoArea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3} placeholder="Motivo del bloqueo (opcional)" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-none" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Fecha inicio <span className="text-red-500">*</span></label>
-                  <input type="date" name="fechaInicio" value={form.fechaInicio} onChange={handleChange} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha inicio <span className="text-danger-600">*</span></label>
+                  <input type="date" name="fechaInicio" value={form.fechaInicio} onChange={handleChange} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Fecha fin</label>
-                  <input type="date" name="fechaFin" value={indefinido ? '' : form.fechaFin} onChange={handleChange} disabled={indefinido} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:bg-gray-100 disabled:text-gray-400" />
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha fin</label>
+                  <input type="date" name="fechaFin" value={indefinido ? '' : form.fechaFin} onChange={handleChange} disabled={indefinido} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:bg-neutral-100 disabled:text-neutral-400" />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-                <input type="checkbox" checked={indefinido} onChange={(e) => { setIndefinido(e.target.checked); if (e.target.checked) setForm((prev) => ({ ...prev, fechaFin: '' })); }} className="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+              <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
+                <input type="checkbox" checked={indefinido} onChange={(e) => { setIndefinido(e.target.checked); if (e.target.checked) setForm((prev) => ({ ...prev, fechaFin: '' })); }} className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500" />
                 Indefinido (sin fecha de fin)
               </label>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Selección por especialidad</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Selección por especialidad</label>
                 <div className="flex gap-2 mb-2">
                   <select
                     value={especialidadFilter}
@@ -305,7 +305,7 @@ export default function BloquesGrupalesPage() {
                       setEspecialidadFilter(val);
                       if (val) selectByEspecialidad(val);
                     }}
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+                    className="flex-1 border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
                   >
                     <option value="">Todas las especialidades</option>
                     {especialidades.map((esp) => <option key={esp} value={esp}>{esp}</option>)}
@@ -313,16 +313,16 @@ export default function BloquesGrupalesPage() {
                   <button
                     type="button"
                     onClick={clearEspecialistas}
-                    className="px-3 py-2 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+                    className="px-3 py-2 text-xs font-medium text-danger-600 bg-danger-50 border border-danger-200 rounded-lg hover:bg-danger-100 transition-colors"
                   >
                     Limpiar
                   </button>
                 </div>
-                <p className="text-xs text-gray-500 mb-2">Seleccione una especialidad para agregar todos sus especialistas, o elija individualmente.</p>
+                <p className="text-xs text-neutral-500 mb-2">Seleccione una especialidad para agregar todos sus especialistas, o elija individualmente.</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Especialistas <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Especialistas <span className="text-danger-600">*</span></label>
                 {selectedEspecialistas.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-2">
                     {selectedEspecialistas.map((e) => {
@@ -337,26 +337,26 @@ export default function BloquesGrupalesPage() {
                   </div>
                 )}
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={15} />
                   <TextoInput type="text" placeholder="Buscar especialista..." value={especialistaSearch}
                     onChange={(e) => { setEspecialistaSearch(e.target.value); setEspecialistaDropdownOpen(true); }}
                     onFocus={() => setEspecialistaDropdownOpen(true)}
-                    className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
+                    className="w-full pl-9 pr-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
                   {especialistaDropdownOpen && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setEspecialistaDropdownOpen(false)} />
-                      <div className="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                      <div className="absolute z-20 mt-1 w-full bg-white border border-neutral-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
                         {filteredEspecialistas.length === 0 ? (
-                          <div className="p-3 text-sm text-gray-400 text-center">Sin resultados</div>
+                          <div className="p-3 text-sm text-neutral-400 text-center">Sin resultados</div>
                         ) : (
                           filteredEspecialistas.map((e) => {
                             const checked = form.especialistaIds.includes(e.id);
                             const esp = getEsp(e);
                             return (
-                              <label key={e.id} className={cn('flex items-center gap-2 px-3 py-2 text-sm cursor-pointer transition-colors', checked ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50')}>
-                                <input type="checkbox" checked={checked} onChange={() => toggleEspecialista(e.id)} className="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+                              <label key={e.id} className={cn('flex items-center gap-2 px-3 py-2 text-sm cursor-pointer transition-colors', checked ? 'bg-primary-50 text-primary-700' : 'hover:bg-neutral-50')}>
+                                <input type="checkbox" checked={checked} onChange={() => toggleEspecialista(e.id)} className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500" />
                                 {esp.nombres} {esp.apellidos}
-                                <span className="ml-auto text-xs text-gray-400">{esp.especialidad}</span>
+                                <span className="ml-auto text-xs text-neutral-400">{esp.especialidad}</span>
                               </label>
                             );
                           })
@@ -368,7 +368,7 @@ export default function BloquesGrupalesPage() {
               </div>
             </div>
             <div className="flex items-center justify-end gap-2 p-6 border-t">
-              <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors">Cancelar</button>
+              <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors">Cancelar</button>
               <Button onClick={() => handleSubmit(false)} disabled={saving}>{saving ? 'Guardando...' : editingBloqueo ? 'Actualizar bloqueo' : 'Crear bloqueo'}</Button>
             </div>
           </div>
@@ -379,17 +379,17 @@ export default function BloquesGrupalesPage() {
       {citasPendientes && (
         <div className="fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[80vh] overflow-y-auto">
-            <div className="p-6 border-b flex items-center gap-3 bg-amber-50">
-              <AlertTriangle size={24} className="text-amber-500 shrink-0" />
+            <div className="p-6 border-b flex items-center gap-3 bg-warning-50">
+              <AlertTriangle size={24} className="text-warning-500 shrink-0" />
               <div>
-                <h2 className="text-lg font-bold text-gray-900">Citas pendientes encontradas</h2>
-                 <p className="text-sm text-amber-700">Hay {cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo. Reagenda las citas antes de aplicar el bloqueo.</p>
+                <h2 className="text-lg font-bold text-neutral-900">Citas pendientes encontradas</h2>
+                 <p className="text-sm text-warning-700">Hay {cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo. Reagenda las citas antes de aplicar el bloqueo.</p>
               </div>
             </div>
             <div className="p-6 space-y-3">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-500 border-b">
+                  <tr className="text-left text-neutral-500 border-b">
                     <th className="pb-2 font-medium">Paciente</th>
                     <th className="pb-2 font-medium">Especialista</th>
                     <th className="pb-2 font-medium">Fecha</th>
@@ -409,8 +409,8 @@ export default function BloquesGrupalesPage() {
               </table>
             </div>
             <div className="flex items-center justify-end gap-2 p-6 border-t">
-              <button onClick={() => setCitasPendientes(null)} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors">Cancelar</button>
-              <button onClick={() => { setCitasPendientes(null); handleSubmit(true); }} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700 transition-colors">
+              <button onClick={() => setCitasPendientes(null)} className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors">Cancelar</button>
+              <button onClick={() => { setCitasPendientes(null); handleSubmit(true); }} className="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm hover:bg-danger-700 transition-colors">
                 Bloquear de todas formas
               </button>
             </div>
@@ -421,26 +421,26 @@ export default function BloquesGrupalesPage() {
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
-            <div className="p-6 border-b flex items-center gap-3 bg-red-50">
-              <AlertTriangle size={24} className="text-red-500 shrink-0" />
+            <div className="p-6 border-b flex items-center gap-3 bg-danger-50">
+              <AlertTriangle size={24} className="text-danger-600 shrink-0" />
               <div>
-                <h2 className="text-lg font-bold text-gray-900">Eliminar bloqueo</h2>
-                <p className="text-sm text-red-700">Esta acción no se puede deshacer</p>
+                <h2 className="text-lg font-bold text-neutral-900">Eliminar bloqueo</h2>
+                <p className="text-sm text-danger-700">Esta acción no se puede deshacer</p>
               </div>
             </div>
             <div className="p-6">
-              <p className="text-gray-700 text-sm">
+              <p className="text-neutral-700 text-sm">
                 ¿Está seguro de eliminar el bloqueo <strong>{showDeleteConfirm.nombre}</strong>?
                 {showDeleteConfirm.especialistas?.length > 0 && (
-                  <span className="block mt-2 text-gray-500">
+                  <span className="block mt-2 text-neutral-500">
                      Afecta a {cantidadConUnidad(showDeleteConfirm.especialistas.length, 'especialista', 'especialistas')}.
                   </span>
                 )}
               </p>
             </div>
             <div className="flex items-center justify-end gap-2 p-6 border-t">
-              <button onClick={() => setShowDeleteConfirm(null)} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors">Cancelar</button>
-              <button onClick={handleDelete} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700 transition-colors">
+              <button onClick={() => setShowDeleteConfirm(null)} className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors">Cancelar</button>
+              <button onClick={handleDelete} className="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm hover:bg-danger-700 transition-colors">
                 Eliminar
               </button>
             </div>

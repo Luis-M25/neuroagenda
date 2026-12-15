@@ -29,7 +29,7 @@ export default function DiscusionDiagnosticaForm({
           rows={2}
           disabled={accion.deshabilitado}
           placeholder="Diagnóstico clínico del paciente..."
-          className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
+          className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
         />
       </label>
       <label className="block text-sm font-medium">
@@ -40,7 +40,7 @@ export default function DiscusionDiagnosticaForm({
           rows={4}
           disabled={accion.deshabilitado}
           placeholder="Explicación detallada del diagnóstico..."
-          className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
+          className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
         />
       </label>
       <AccionGuardadoHce control={accion} editable={puedeEditar} guardar={guardar} etiqueta="diagnóstico y discusión" />

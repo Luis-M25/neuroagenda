@@ -30,9 +30,9 @@ export const FormCheckbox = React.forwardRef<HTMLInputElement, FormCheckboxProps
             ref={ref}
             type="checkbox"
             className={cn(
-              'mt-1 w-4 h-4 border border-gray-300 rounded bg-white text-primary-600',
+              'mt-1 w-4 h-4 border border-neutral-300 rounded bg-white text-primary-600',
               'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-              'disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed',
+              'disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed',
               'transition-all duration-200',
             )}
             {...props}
@@ -40,23 +40,23 @@ export const FormCheckbox = React.forwardRef<HTMLInputElement, FormCheckboxProps
           <label
             htmlFor={props.id}
             className={cn(
-              'text-sm font-medium text-gray-700 cursor-pointer transition-colors duration-200',
-              error ? 'text-red-700' : 'text-gray-700',
+              'text-sm font-medium text-neutral-700 cursor-pointer transition-colors duration-200',
+              error ? 'text-danger-700' : 'text-neutral-700',
               labelClassName,
             )}
           >
             {label}
-            {props.required && <span className="text-red-500 ml-1">*</span>}
+            {props.required && <span className="text-danger-600 ml-1">*</span>}
           </label>
         </div>
 
         {error && (
-          <p role="alert" className="mt-1 text-xs text-red-600 ml-6 animate-fadeIn">
+          <p role="alert" className="mt-1 text-xs text-danger-600 ml-6 animate-fadeIn">
             {error}
           </p>
         )}
 
-        {helpText && !error && <p className="mt-1 text-xs text-gray-400 ml-6">{helpText}</p>}
+        {helpText && !error && <p className="mt-1 text-xs text-neutral-400 ml-6">{helpText}</p>}
       </div>
     );
   },

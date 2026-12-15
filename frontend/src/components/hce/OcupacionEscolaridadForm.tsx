@@ -137,16 +137,16 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor={`ocupacion-${pacienteId}`} className="text-xs font-medium text-gray-600">{nino ? 'Ocupación infantil y juego' : 'Ocupación actual o anterior'}</label>
+        <label htmlFor={`ocupacion-${pacienteId}`} className="text-xs font-medium text-neutral-600">{nino ? 'Ocupación infantil y juego' : 'Ocupación actual o anterior'}</label>
         <TextoArea
           id={`ocupacion-${pacienteId}`}
           value={ocupacionTexto}
           onChange={(e) => setOcupacionTexto(e.target.value)}
           rows={2}
-          className="w-full rounded-lg border border-gray-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
+          className="w-full rounded-lg border border-neutral-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
           placeholder="Describe la ocupación actual o anterior"
         />
-        <p className="text-xs font-medium text-gray-600">Etiquetas de ocupación</p>
+        <p className="text-xs font-medium text-neutral-600">Etiquetas de ocupación</p>
         <Chips
           opciones={etiquetas.ocupacionEtiquetas}
           seleccionadas={ocupacionEtiquetas}
@@ -155,24 +155,24 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="space-y-1.5 border-t border-neutral-200 pt-2">
-        <label className="text-xs font-medium text-gray-600">Nivel académico</label>
+        <label className="text-xs font-medium text-neutral-600">Nivel académico</label>
         <select
           value={nivelAcademico}
           onChange={(e) => setNivelAcademico(e.target.value)}
-          className="w-full rounded-lg border border-gray-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
+          className="w-full rounded-lg border border-neutral-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
         >
           <option value="">Seleccione un nivel</option>
           {etiquetas.nivelAcademico.map((n) => <option key={n} value={n}>{etiquetaOpcionFuncional(n)}</option>)}
         </select>
-        <label htmlFor={`escolaridad-${pacienteId}`} className="text-xs font-medium text-gray-600 block pt-1">{nino ? 'Escolaridad y participación en el aula' : 'Escolaridad y formación'}</label>
+        <label htmlFor={`escolaridad-${pacienteId}`} className="text-xs font-medium text-neutral-600 block pt-1">{nino ? 'Escolaridad y participación en el aula' : 'Escolaridad y formación'}</label>
         <TextoArea
           id={`escolaridad-${pacienteId}`}
           value={escolaridadTexto}
           onChange={(e) => setEscolaridadTexto(e.target.value)}
           rows={2}
-          className="w-full rounded-lg border border-gray-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
+          className="w-full rounded-lg border border-neutral-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
         />
-        <p className="text-xs font-medium text-gray-600">Etiquetas de escolaridad</p>
+        <p className="text-xs font-medium text-neutral-600">Etiquetas de escolaridad</p>
         <Chips
           opciones={etiquetas.escolaridadEtiquetas}
           seleccionadas={escolaridadEtiquetas}
@@ -182,7 +182,7 @@ export function OcupacionEscolaridadForm({
 
       <div className="space-y-1.5 border-t border-neutral-200 pt-2">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-gray-600">{nino ? 'Personas responsables del cuidado' : 'Personas de apoyo o cuidado'}</p>
+          <p className="text-xs font-medium text-neutral-600">{nino ? 'Personas responsables del cuidado' : 'Personas de apoyo o cuidado'}</p>
           <Button
             variant="outline"
             size="sm"
@@ -193,7 +193,7 @@ export function OcupacionEscolaridadForm({
           </Button>
         </div>
         {responsables.length === 0 && (
-          <p className="text-xs text-gray-400">Sin responsables registrados.</p>
+          <p className="text-xs text-neutral-400">Sin responsables registrados.</p>
         )}
         {responsables.map((r, i) => (
           <div key={i} className="grid min-w-0 items-start gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
@@ -201,19 +201,19 @@ export function OcupacionEscolaridadForm({
               value={r.nombre}
               onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, nombre: e.target.value } : x))}
               placeholder="Nombre"
-              className="rounded-lg border border-gray-200 p-2 text-sm"
+              className="rounded-lg border border-neutral-200 p-2 text-sm"
             />
             <TextoInput
               value={r.contacto}
               onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, contacto: e.target.value } : x))}
               placeholder="Contacto"
-              className="rounded-lg border border-gray-200 p-2 text-sm"
+              className="rounded-lg border border-neutral-200 p-2 text-sm"
             />
             <TextoInput
               value={r.parentesco}
               onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, parentesco: e.target.value } : x))}
               placeholder="Parentesco"
-              className="rounded-lg border border-gray-200 p-2 text-sm"
+              className="rounded-lg border border-neutral-200 p-2 text-sm"
             />
             <Button
               variant="ghost"
@@ -226,12 +226,12 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="border-t pt-4 space-y-2">
-        <label className="text-xs font-medium text-gray-600">Motivo del cambio (auditoría)</label>
+        <label className="text-xs font-medium text-neutral-600">Motivo del cambio (auditoría)</label>
         <TextoInput
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
           placeholder="Opcional"
-          className="w-full rounded-lg border border-gray-200 p-2 text-sm"
+          className="w-full rounded-lg border border-neutral-200 p-2 text-sm"
         />
         <div className="flex items-center gap-3">
           <Button type="button" onClick={handleGuardar} loading={saving} disabled={!tieneContenido}>Guardar registro</Button>

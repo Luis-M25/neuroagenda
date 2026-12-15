@@ -74,7 +74,7 @@ export function ChipsInput({
       </label>
       <div
         className={`w-full border rounded-lg px-2 py-2 flex flex-wrap gap-1.5 items-center bg-white focus-within:ring-2 focus-within:ring-primary-500 ${
-          touched && error ? 'border-red-400 bg-red-50' : 'border-neutral-300'
+          touched && error ? 'border-danger-400 bg-danger-50' : 'border-neutral-300'
         }`}
       >
         {values.map((v, idx) => (
@@ -106,7 +106,7 @@ export function ChipsInput({
         />
       </div>
       {mensaje && <p id={`${id}-mensaje`} role={touched && error ? 'alert' : undefined}
-        className={`mt-1 text-xs ${touched && error ? 'text-red-700' : 'text-neutral-600'}`}>{mensaje}</p>}
+        className={`mt-1 text-xs ${touched && error ? 'text-danger-700' : 'text-neutral-600'}`}>{mensaje}</p>}
     </div>
   );
 }

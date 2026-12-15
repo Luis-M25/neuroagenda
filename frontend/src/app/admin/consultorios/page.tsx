@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { confirmar } from '@/components/ui/confirmar';
 
 interface ConsultorioForm { nombre: string; sede: string; }
 const emptyForm: ConsultorioForm = { nombre: '', sede: '' };
@@ -41,7 +42,7 @@ export default function ConsultoriosPage() {
   };
 
   const handleDelete = async (c: any) => {
-    if (!window.confirm(`¿Eliminar el consultorio «${c.nombre}»?`)) return;
+    if (!await confirmar({ titulo: `¿Eliminar el consultorio «${c.nombre}»?`, mensaje: 'Esta acción no se puede deshacer.', confirmar: 'Eliminar', peligro: true })) return;
     try { await consultoriosApi.remove(c.id); toast.success('Consultorio eliminado'); loadList(); }
     catch (e: any) { toast.error(e.message); }
   };

@@ -35,12 +35,12 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
       {indicaciones.length > 0 && (
         <div className="space-y-2">
           {indicaciones.map((ind: any) => (
-            <div key={ind.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 border">
+            <div key={ind.id} className="flex items-center justify-between bg-neutral-50 rounded-lg p-3 border">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium bg-green-100 text-green-700 px-2 py-0.5 rounded">{ind.tipo}</span>
+                <span className="text-xs font-medium bg-success-100 text-success-700 px-2 py-0.5 rounded">{ind.tipo}</span>
                 <span className="text-sm">{ind.descripcion}</span>
               </div>
-              {editable && <button onClick={async () => { try { await apiClient(`/hce/indicacion/${ind.id}`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={14} /></button>}
+              {editable && <button onClick={async () => { try { await apiClient(`/hce/indicacion/${ind.id}`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-danger-600 hover:bg-danger-50 rounded"><Trash2 size={14} /></button>}
             </div>
           ))}
         </div>
@@ -49,13 +49,13 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
         <div className="bg-white rounded-lg border p-4 space-y-3">
           <div className="flex gap-3">
             <div className="w-48">
-              <label className="block text-xs font-medium text-gray-600 mb-1">Tipo</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1">Tipo</label>
               <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm">
                 {TIPOS_INDICACION.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-medium text-gray-600 mb-1">Descripción</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1">Descripción</label>
               <TextoInput type="text" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Indicación..." />
             </div>
           </div>

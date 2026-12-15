@@ -191,7 +191,7 @@ export default function FiltrosEspecialidadEspecialista({
                     <td className="px-3 py-2 text-right">
                       <span className={cn(
                         'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium',
-                        e.citas > 0 ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-400',
+                        e.citas > 0 ? 'bg-primary-50 text-primary-700' : 'bg-neutral-100 text-neutral-400',
                       )}>
                         {e.citas}
                       </span>

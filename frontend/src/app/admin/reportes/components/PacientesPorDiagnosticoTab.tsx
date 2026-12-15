@@ -185,7 +185,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
   const filtrosClave = JSON.stringify(aplicados);
 
   return (
-    <section aria-labelledby="reporte-diagnosticos-titulo" className="min-w-0 space-y-3 rounded-xl bg-slate-50 p-2 text-slate-800 sm:p-4 dark:bg-slate-950 dark:text-slate-100">
+    <section aria-labelledby="reporte-diagnosticos-titulo" className="min-w-0 space-y-3 rounded-xl bg-neutral-50 p-2 text-neutral-800 sm:p-4 dark:bg-neutral-950 dark:text-neutral-100">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <nav aria-label="Ruta del reporte" className={`mb-1 flex items-center gap-1.5 text-xs ${secundario}`}>
@@ -205,14 +205,14 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
               {(['csv', 'pdf'] as const).map((formato) => (
                 <button key={formato} disabled={exportando} type="button"
                   onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); void exportar(formato); }}
-                  className="block w-full rounded px-3 py-2 text-left text-sm hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-slate-800">
+                  className="block w-full rounded px-3 py-2 text-left text-sm hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-neutral-800">
                   Exportar a {formato.toUpperCase()}
                 </button>
               ))}
             </div>
           </details>
         )}
-        {errorExportacion && <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">No se pudo exportar el reporte. Vuelva a intentarlo.</p>}
+        {errorExportacion && <p role="alert" className="w-full text-sm text-danger-700 dark:text-danger-300">No se pudo exportar el reporte. Vuelva a intentarlo.</p>}
       </header>
       <FiltrosPacientesDiagnostico key={reinicioFormulario} filtros={filtros} rangoValido={!validarRango(filtros)} error={error}
         onChange={cambiarBorrador} onSistema={aplicarSistema} onAplicar={enviar} onRestablecer={restablecer} onOpciones={setOpciones} />
@@ -220,7 +220,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
         {chips.length > 0 && <ul className="flex flex-wrap gap-2">
           {chips.map(({ label, quitar }) => <li key={Object.keys(quitar)[0]} className="min-w-0">
             <button type="button" aria-label={`Quitar filtro: ${label}`} onClick={() => aplicar({ ...aplicados, ...quitar })}
-              className="inline-flex max-w-full items-center gap-1 rounded-md border border-primary-200 px-2 py-1 text-left text-xs text-primary-900 hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-slate-600 dark:text-primary-200 dark:hover:bg-slate-800">
+              className="inline-flex max-w-full items-center gap-1 rounded-md border border-primary-200 px-2 py-1 text-left text-xs text-primary-900 hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-neutral-600 dark:text-primary-200 dark:hover:bg-neutral-800">
               <span className="min-w-0 break-words">{label}</span><X className="shrink-0" size={14} aria-hidden="true" />
             </button>
           </li>)}
@@ -230,7 +230,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
       <PanelDiagnosticos opciones={opcionesPanel ?? []} seleccion={marcados} onChange={cambiarSeleccion} cargando={opcionesPanel === undefined} />
       <div className="min-w-0 space-y-3 lg:order-1">
-      <div role="tablist" aria-label="Vistas del reporte de diagnósticos" className="flex gap-2 overflow-x-auto border-b border-slate-200 dark:border-slate-700 sm:gap-5">
+      <div role="tablist" aria-label="Vistas del reporte de diagnósticos" className="flex gap-2 overflow-x-auto border-b border-neutral-200 dark:border-neutral-700 sm:gap-5">
         {tabs.map(({ id, nombre }, index) => <button key={id} id={`diagnostico-tab-${id}`} role="tab" type="button"
           aria-selected={tab === id} aria-controls="diagnostico-vista" tabIndex={tab === id ? 0 : -1}
           onClick={() => setTab(id)} onKeyDown={(event) => navegar(event, index)}
@@ -274,9 +274,9 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
 
 function CargaDiagnosticos() {
   return <div role="status" aria-label="Cargando reporte de diagnósticos" className="space-y-4">
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((id) => <Skeleton key={id} className="h-24 motion-reduce:animate-none dark:bg-slate-800" />)}</div>
-    <div className="grid gap-4 xl:grid-cols-3"><Skeleton className="h-72 xl:col-span-2 motion-reduce:animate-none dark:bg-slate-800" />
-      <Skeleton className="h-72 motion-reduce:animate-none dark:bg-slate-800" /></div>
-    <Skeleton className="h-52 motion-reduce:animate-none dark:bg-slate-800" />
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((id) => <Skeleton key={id} className="h-24 motion-reduce:animate-none dark:bg-neutral-800" />)}</div>
+    <div className="grid gap-4 xl:grid-cols-3"><Skeleton className="h-72 xl:col-span-2 motion-reduce:animate-none dark:bg-neutral-800" />
+      <Skeleton className="h-72 motion-reduce:animate-none dark:bg-neutral-800" /></div>
+    <Skeleton className="h-52 motion-reduce:animate-none dark:bg-neutral-800" />
   </div>;
 }

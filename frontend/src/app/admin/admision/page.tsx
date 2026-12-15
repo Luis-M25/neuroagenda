@@ -79,7 +79,7 @@ export default function AdmisionPage() {
           <p className="text-xs text-neutral-500">Citas hoy</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-amber-600">{stats.pendientes}</p>
+          <p className="text-2xl font-bold text-warning-600">{stats.pendientes}</p>
           <p className="text-xs text-neutral-500">Pendientes</p>
         </Card>
         <Card className="p-4 text-center">
@@ -87,7 +87,7 @@ export default function AdmisionPage() {
           <p className="text-xs text-neutral-500">En espera</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-green-600">{stats.enAtencion}</p>
+          <p className="text-2xl font-bold text-success-600">{stats.enAtencion}</p>
           <p className="text-xs text-neutral-500">En atención</p>
         </Card>
         <Card className="p-4 text-center">
@@ -136,7 +136,7 @@ export default function AdmisionPage() {
             {filtered.map((c: any) => (
               <div key={c.id} className={cn(
                 'p-4 flex items-start gap-4 hover:bg-neutral-50 transition-colors',
-                c.estado === 'EN_ATENCION' && 'bg-green-50/50',
+                c.estado === 'EN_ATENCION' && 'bg-success-50/50',
                 c.estado === 'EN_ESPERA' && 'bg-purple-50/50',
               )}>
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold shrink-0">

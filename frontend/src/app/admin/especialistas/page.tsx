@@ -400,8 +400,8 @@ export default function EspecialistasPage() {
               {estadoData.estado === 'SUSPENDIDO_TEMPORAL' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio ? 'text-red-700' : 'text-neutral-700')}>
-                      Fecha de inicio <span className="text-red-500">*</span>
+                    <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio ? 'text-danger-700' : 'text-neutral-700')}>
+                      Fecha de inicio <span className="text-danger-600">*</span>
                     </label>
                     <input
                       type="date"
@@ -409,13 +409,13 @@ export default function EspecialistasPage() {
                       value={estadoData.fechaInicio}
                       onChange={(e) => handleEstadoChange(e, setEstadoData)}
                       onBlur={() => handleEstadoBlur('fechaInicio', estadoData.fechaInicio, setEstadoTouched, validateEstadoField)}
-                      className={cn('w-full border rounded-lg px-3 py-2', estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio ? 'border-red-400' : '')}
+                      className={cn('w-full border rounded-lg px-3 py-2', estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio ? 'border-danger-400' : '')}
                     />
-                    {estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio && <p className="text-xs text-red-500 mt-1">{estadoFieldErrors.fechaInicio}</p>}
+                    {estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio && <p className="text-xs text-danger-600 mt-1">{estadoFieldErrors.fechaInicio}</p>}
                   </div>
                   <div>
-                    <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaFin && estadoFieldErrors.fechaFin ? 'text-red-700' : 'text-neutral-700')}>
-                      Fecha de fin <span className="text-red-500">*</span>
+                    <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaFin && estadoFieldErrors.fechaFin ? 'text-danger-700' : 'text-neutral-700')}>
+                      Fecha de fin <span className="text-danger-600">*</span>
                     </label>
                     <input
                       type="date"
@@ -423,9 +423,9 @@ export default function EspecialistasPage() {
                       value={estadoData.fechaFin}
                       onChange={(e) => handleEstadoChange(e, setEstadoData)}
                       onBlur={() => handleEstadoBlur('fechaFin', estadoData.fechaFin, setEstadoTouched, validateEstadoField)}
-                      className={cn('w-full border rounded-lg px-3 py-2', estadoTouched.fechaFin && estadoFieldErrors.fechaFin ? 'border-red-400' : '')}
+                      className={cn('w-full border rounded-lg px-3 py-2', estadoTouched.fechaFin && estadoFieldErrors.fechaFin ? 'border-danger-400' : '')}
                     />
-                    {estadoTouched.fechaFin && estadoFieldErrors.fechaFin && <p className="text-xs text-red-500 mt-1">{estadoFieldErrors.fechaFin}</p>}
+                    {estadoTouched.fechaFin && estadoFieldErrors.fechaFin && <p className="text-xs text-danger-600 mt-1">{estadoFieldErrors.fechaFin}</p>}
                   </div>
                 </div>
               )}
@@ -473,11 +473,11 @@ function FieldInput({ type = 'text', name, value, onChange, onBlur, error, touch
         placeholder={placeholder}
         disabled={disabled}
         maxLength={maxLength}
-        className={cn('w-full border rounded-lg px-3 py-2', touched && error ? 'border-red-400 bg-red-50 pr-10' : '')}
+        className={cn('w-full border rounded-lg px-3 py-2', touched && error ? 'border-danger-400 bg-danger-50 pr-10' : '')}
       />
       {touched && error && (
         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-          <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+          <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
         </div>
@@ -495,7 +495,7 @@ function FieldSelect({ name, value, onChange, onBlur, error, touched, options, p
         onChange={onChange}
         onBlur={onBlur}
         disabled={disabled}
-        className={cn('w-full border rounded-lg px-3 py-2', touched && error ? 'border-red-400 bg-red-50 pr-10' : '')}
+        className={cn('w-full border rounded-lg px-3 py-2', touched && error ? 'border-danger-400 bg-danger-50 pr-10' : '')}
       >
         {placeholder && <option value="" disabled>{placeholder}</option>}
         {options.map((opt: any) => (
@@ -504,7 +504,7 @@ function FieldSelect({ name, value, onChange, onBlur, error, touched, options, p
       </select>
       {touched && error && (
         <div className="absolute right-10 top-1/2 -translate-y-1/2 pointer-events-none">
-          <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+          <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
         </div>
@@ -520,7 +520,7 @@ function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handle
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Primer nombre <span className="text-red-500">*</span>
+            Primer nombre <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="primerNombre" value={form.primerNombre} onChange={handleChange}
             error={fieldErrors.primerNombre} touched={touched.primerNombre} />
@@ -531,7 +531,7 @@ function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handle
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Primer apellido <span className="text-red-500">*</span>
+            Primer apellido <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="primerApellido" value={form.primerApellido} onChange={handleChange}
             error={fieldErrors.primerApellido} touched={touched.primerApellido} />
@@ -581,7 +581,7 @@ function Step2Contacto({ form, touched, fieldErrors, handleChange }: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
           <label className="text-sm font-medium mb-1 block">
-            Correo institucional (acceso principal) <span className="text-red-500">*</span>
+            Correo institucional (acceso principal) <span className="text-danger-600">*</span>
           </label>
           <FieldInput inputMode="email" name="emailInstitucional" value={form.emailInstitucional} onChange={handleChange}
             onFocus={({ currentTarget }) => { if (currentTarget.value === DOMINIO_CORREO_INSTITUCIONAL) currentTarget.setSelectionRange(0, 0); }} error={fieldErrors.emailInstitucional} touched={touched.emailInstitucional} placeholder={`usuario${DOMINIO_CORREO_INSTITUCIONAL}`} />
@@ -598,7 +598,7 @@ function Step2Contacto({ form, touched, fieldErrors, handleChange }: any) {
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Teléfono <span className="text-red-500">*</span>
+            Teléfono <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="telefono" value={form.telefono} onChange={handleChange}
             error={fieldErrors.telefono} touched={touched.telefono} placeholder="09XXXXXXXX" />
@@ -655,7 +655,7 @@ function Step3Credenciales(props: Step3Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Fuente de email <span className="text-red-500">*</span>
+            Fuente de email <span className="text-danger-600">*</span>
           </label>
           <FieldSelect
             value={emailSource} name="emailSource"
@@ -669,7 +669,7 @@ function Step3Credenciales(props: Step3Props) {
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Correo de acceso <span className="text-red-500">*</span>
+            Correo de acceso <span className="text-danger-600">*</span>
           </label>
           <FieldInput type="email" name="email" value={form.email} onChange={handleChange}
             error={fieldErrors.email} touched={touched.email} />
@@ -677,7 +677,7 @@ function Step3Credenciales(props: Step3Props) {
 
         <div className="md:col-span-2">
           <label className="text-sm font-medium mb-1 block">
-            Contraseña <span className="text-red-500">*</span>
+            Contraseña <span className="text-danger-600">*</span>
           </label>
           <div className="flex gap-2 items-stretch">
             <div className="flex-1 relative">
@@ -688,7 +688,7 @@ function Step3Credenciales(props: Step3Props) {
                 onChange={handleChange}
                 className={cn(
                   'w-full border rounded-lg px-3 py-2 pr-10 font-mono text-sm',
-                  touched.password && fieldErrors.password ? 'border-red-400 bg-red-50' : '',
+                  touched.password && fieldErrors.password ? 'border-danger-400 bg-danger-50' : '',
                 )}
               />
               <button
@@ -710,7 +710,7 @@ function Step3Credenciales(props: Step3Props) {
             </button>
           </div>
           {touched.password && fieldErrors.password && (
-            <p className="text-xs text-red-500 mt-1">{fieldErrors.password}</p>
+            <p className="text-xs text-danger-600 mt-1">{fieldErrors.password}</p>
           )}
           {form.password && strength !== null && (
             <div className="mt-2">
@@ -744,14 +744,14 @@ function Step4Profesional({ form, touched, fieldErrors, handleChange, sedes, con
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Código MSP <span className="text-red-500">*</span>
+            Código MSP <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="codigoMsp" value={form.codigoMsp} onChange={handleChange}
             error={fieldErrors.codigoMsp} touched={touched.codigoMsp} placeholder="ej. MSP-001" />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Especialidad <span className="text-red-500">*</span>
+            Especialidad <span className="text-danger-600">*</span>
           </label>
           <FieldSelect
             name="especialidad" value={form.especialidad} onChange={handleChange}
@@ -766,14 +766,14 @@ function Step4Profesional({ form, touched, fieldErrors, handleChange, sedes, con
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Título profesional <span className="text-red-500">*</span>
+            Título profesional <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="tituloProfesional" value={form.tituloProfesional} onChange={handleChange}
             error={fieldErrors.tituloProfesional} touched={touched.tituloProfesional} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Sede <span className="text-red-500">*</span>
+            Sede <span className="text-danger-600">*</span>
           </label>
           <FieldSelect
             name="sede" value={form.sede} onChange={handleChange}
@@ -845,7 +845,7 @@ function EditModeForm(props: any) {
       <h3 className="font-semibold text-neutral-900 pt-2 border-t">Datos personales</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="text-sm font-medium mb-1 block">Primer nombre <span className="text-red-500">*</span></label>
+          <label className="text-sm font-medium mb-1 block">Primer nombre <span className="text-danger-600">*</span></label>
           <FieldInput name="primerNombre" value={form.primerNombre} onChange={handleChange}
             error={fieldErrors.primerNombre} touched={touched.primerNombre} />
         </div>
@@ -854,7 +854,7 @@ function EditModeForm(props: any) {
           <FieldInput name="segundoNombre" value={form.segundoNombre} onChange={handleChange} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Primer apellido <span className="text-red-500">*</span></label>
+          <label className="text-sm font-medium mb-1 block">Primer apellido <span className="text-danger-600">*</span></label>
           <FieldInput name="primerApellido" value={form.primerApellido} onChange={handleChange}
             error={fieldErrors.primerApellido} touched={touched.primerApellido} />
         </div>
@@ -871,7 +871,7 @@ function EditModeForm(props: any) {
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Número ID <span className="text-red-500">*</span>
+            Número ID <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="numeroIdentificacion" value={form.numeroIdentificacion}
             onChange={handleChange} error={fieldErrors.numeroIdentificacion} touched={touched.numeroIdentificacion} />
@@ -896,7 +896,7 @@ function EditModeForm(props: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
           <label className="text-sm font-medium mb-1 block">
-            Correo institucional (acceso principal) <span className="text-red-500">*</span>
+            Correo institucional (acceso principal) <span className="text-danger-600">*</span>
           </label>
           <FieldInput type="email" name="emailInstitucional" value={form.emailInstitucional} onChange={handleChange}
             error={fieldErrors.emailInstitucional} touched={touched.emailInstitucional} />
@@ -911,7 +911,7 @@ function EditModeForm(props: any) {
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Teléfono <span className="text-red-500">*</span>
+            Teléfono <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="telefono" value={form.telefono} onChange={handleChange}
             error={fieldErrors.telefono} touched={touched.telefono} placeholder="09XXXXXXXX" />
@@ -930,14 +930,14 @@ function EditModeForm(props: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Código MSP <span className="text-red-500">*</span>
+            Código MSP <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="codigoMsp" value={form.codigoMsp} onChange={handleChange}
             error={fieldErrors.codigoMsp} touched={touched.codigoMsp} />
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Especialidad <span className="text-red-500">*</span>
+            Especialidad <span className="text-danger-600">*</span>
           </label>
           <FieldSelect
             name="especialidad" value={form.especialidad} onChange={handleChange}
@@ -951,7 +951,7 @@ function EditModeForm(props: any) {
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Título profesional <span className="text-red-500">*</span>
+            Título profesional <span className="text-danger-600">*</span>
           </label>
           <FieldInput name="tituloProfesional" value={form.tituloProfesional} onChange={handleChange}
             error={fieldErrors.tituloProfesional} touched={touched.tituloProfesional} />
@@ -962,7 +962,7 @@ function EditModeForm(props: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">
-            Sede <span className="text-red-500">*</span>
+            Sede <span className="text-danger-600">*</span>
           </label>
           <FieldSelect
             name="sede" value={form.sede} onChange={handleChange}

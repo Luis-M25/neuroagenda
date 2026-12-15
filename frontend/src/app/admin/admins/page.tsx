@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { adminsApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, etiquetaDatoPaciente } from '@/lib/utils';
+import { cn, etiquetaDatoPaciente } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -223,7 +223,7 @@ export default function AdminsPage() {
       toast.error('No se puede eliminar al administrador principal');
       return;
     }
-    if (!window.confirm(`¿Eliminar a ${a.nombres} ${a.apellidos}?`)) return;
+    if (!await confirmar({ titulo: `¿Eliminar a ${a.nombres} ${a.apellidos}?`, mensaje: 'La cuenta dejará de tener acceso al sistema.', confirmar: 'Eliminar', peligro: true })) return;
     try {
       await adminsApi.remove(a.id);
       toast.success('Administrador eliminado');
@@ -284,7 +284,7 @@ export default function AdminsPage() {
   };
 
   const handleDeletePortero = async (p: any) => {
-    if (!window.confirm(`¿Eliminar la cuenta de portería «${p.email}»?`)) return;
+    if (!await confirmar({ titulo: '¿Eliminar la cuenta de portería?', mensaje: `La cuenta ${p.email} dejará de tener acceso al sistema.`, confirmar: 'Eliminar', peligro: true })) return;
     try {
       await adminsApi.removePortero(p.id);
       toast.success('Portero eliminado');
@@ -343,7 +343,7 @@ export default function AdminsPage() {
   };
 
   const handleDeleteAuditor = async (a: any) => {
-    if (!window.confirm(`¿Eliminar la cuenta de auditoría «${a.email}»?`)) return;
+    if (!await confirmar({ titulo: '¿Eliminar la cuenta de auditoría?', mensaje: `La cuenta ${a.email} dejará de tener acceso al sistema.`, confirmar: 'Eliminar', peligro: true })) return;
     try {
       await adminsApi.removeAuditor(a.id);
       toast.success('Auditor eliminado');
@@ -402,7 +402,7 @@ export default function AdminsPage() {
   };
 
   const handleDeleteEnfermero = async (e: any) => {
-    if (!window.confirm(`¿Eliminar la cuenta de enfermería «${e.email}»?`)) return;
+    if (!await confirmar({ titulo: '¿Eliminar la cuenta de enfermería?', mensaje: `La cuenta ${e.email} dejará de tener acceso al sistema.`, confirmar: 'Eliminar', peligro: true })) return;
     try {
       await adminsApi.removeEnfermero(e.id);
       toast.success('Enfermero eliminado');
@@ -433,16 +433,16 @@ export default function AdminsPage() {
       } />
 
       <div className="flex border-b">
-        <button onClick={() => setActiveTab('admins')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'admins' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>
+        <button onClick={() => setActiveTab('admins')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'admins' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <Shield size={14} className="inline mr-1.5" /> Administradores
         </button>
-        <button onClick={() => setActiveTab('porteros')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'porteros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>
+        <button onClick={() => setActiveTab('porteros')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'porteros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <ShieldCheck size={14} className="inline mr-1.5" /> Porteros
         </button>
-        <button onClick={() => setActiveTab('auditores')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'auditores' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>
+        <button onClick={() => setActiveTab('auditores')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'auditores' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <Shield size={14} className="inline mr-1.5" /> Auditores
         </button>
-        <button onClick={() => setActiveTab('enfermeros')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'enfermeros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>
+        <button onClick={() => setActiveTab('enfermeros')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', activeTab === 'enfermeros' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>
           <User size={14} className="inline mr-1.5" /> Enfermeros
         </button>
       </div>
@@ -454,7 +454,7 @@ export default function AdminsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500 border-b bg-gray-50">
+              <tr className="text-left text-neutral-500 border-b bg-neutral-50">
                 <th className="p-4 font-medium">Nombre</th>
                 <th className="p-4 font-medium">Correo electrónico</th>
                 <th className="p-4 font-medium">Rol</th>
@@ -464,13 +464,13 @@ export default function AdminsPage() {
             </thead>
             <tbody>
               {admins.map((a) => (
-                <tr key={a.id} className="border-b last:border-0 hover:bg-gray-50">
-                  <td className="p-4 font-medium text-gray-900">{a.administracion?.nombres || a.nombres} {a.administracion?.apellidos || a.apellidos}</td>
+                <tr key={a.id} className="border-b last:border-0 hover:bg-neutral-50">
+                  <td className="p-4 font-medium text-neutral-900">{a.administracion?.nombres || a.nombres} {a.administracion?.apellidos || a.apellidos}</td>
                   <td className="p-4">{a.usuario?.email || a.email}</td>
                   <td className="p-4">
                     <span className={cn(
                       'px-2 py-1 rounded-full text-xs font-medium',
-                      a.rol === 'ADMISION_PRINCIPAL' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
+                      a.rol === 'ADMISION_PRINCIPAL' ? 'bg-purple-100 text-purple-800' : 'bg-info-100 text-info-800'
                     )}>
                       {a.rol === 'ADMISION_PRINCIPAL' ? 'Admin Principal' : 'Admisión'}
                     </span>
@@ -482,7 +482,7 @@ export default function AdminsPage() {
                       <button
                         onClick={() => handleDelete(a)}
                         disabled={a.rol === 'ADMISION_PRINCIPAL'}
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed"
                         title="Eliminar"
                       >
                         <Trash2 size={16} />
@@ -492,7 +492,7 @@ export default function AdminsPage() {
                 </tr>
               ))}
               {admins.length === 0 && (
-                <tr><td colSpan={5} className="p-8 text-center text-gray-500">No hay administradores</td></tr>
+                <tr><td colSpan={5} className="p-8 text-center text-neutral-500">No hay administradores</td></tr>
               )}
             </tbody>
           </table>
@@ -505,105 +505,105 @@ export default function AdminsPage() {
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-lg font-bold">{editingId ? 'Editar administrador' : 'Nuevo administrador'}</h2>
-              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
 
             <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-              <h3 className="font-semibold text-gray-900 flex items-center gap-2"><User size={16} /> Datos Básicos</h3>
+              <h3 className="font-semibold text-neutral-900 flex items-center gap-2"><User size={16} /> Datos Básicos</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', touched.nombres && fieldErrors.nombres ? 'text-red-700' : 'text-gray-700')}>
-                    Nombres <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', touched.nombres && fieldErrors.nombres ? 'text-danger-700' : 'text-neutral-700')}>
+                    Nombres <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <TextoInput name="nombres" value={form.nombres} onChange={handleChange} onBlur={() => handleBlur('nombres', form.nombres)}
-                      className={cn('w-full border rounded-lg px-3 py-2', touched.nombres && fieldErrors.nombres ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', touched.nombres && fieldErrors.nombres ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {touched.nombres && fieldErrors.nombres && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                        <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                       </div>
                     )}
                   </div>
-                  {touched.nombres && fieldErrors.nombres && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.nombres}</p>}
+                  {touched.nombres && fieldErrors.nombres && <p role="alert" className="text-xs text-danger-600 mt-1">{fieldErrors.nombres}</p>}
                 </div>
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', touched.apellidos && fieldErrors.apellidos ? 'text-red-700' : 'text-gray-700')}>
-                    Apellidos <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', touched.apellidos && fieldErrors.apellidos ? 'text-danger-700' : 'text-neutral-700')}>
+                    Apellidos <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <TextoInput name="apellidos" value={form.apellidos} onChange={handleChange} onBlur={() => handleBlur('apellidos', form.apellidos)}
-                      className={cn('w-full border rounded-lg px-3 py-2', touched.apellidos && fieldErrors.apellidos ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', touched.apellidos && fieldErrors.apellidos ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {touched.apellidos && fieldErrors.apellidos && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                        <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                       </div>
                     )}
                   </div>
-                  {touched.apellidos && fieldErrors.apellidos && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.apellidos}</p>}
+                  {touched.apellidos && fieldErrors.apellidos && <p role="alert" className="text-xs text-danger-600 mt-1">{fieldErrors.apellidos}</p>}
                 </div>
-                <div><label className="block text-sm font-medium text-gray-700 mb-1">Tipo ID</label><select name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2">{TIPO_ID_OPTS.map(o => <option key={o} value={o}>{etiquetaDatoPaciente(o)}</option>)}</select></div>
+                <div><label className="block text-sm font-medium text-neutral-700 mb-1">Tipo ID</label><select name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2">{TIPO_ID_OPTS.map(o => <option key={o} value={o}>{etiquetaDatoPaciente(o)}</option>)}</select></div>
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', touched.numeroIdentificacion && fieldErrors.numeroIdentificacion ? 'text-red-700' : 'text-gray-700')}>
-                    Número ID <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', touched.numeroIdentificacion && fieldErrors.numeroIdentificacion ? 'text-danger-700' : 'text-neutral-700')}>
+                    Número ID <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <TextoInput name="numeroIdentificacion" value={form.numeroIdentificacion} onChange={handleChange} onBlur={() => handleBlur('numeroIdentificacion', form.numeroIdentificacion)}
-                      className={cn('w-full border rounded-lg px-3 py-2', touched.numeroIdentificacion && fieldErrors.numeroIdentificacion ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', touched.numeroIdentificacion && fieldErrors.numeroIdentificacion ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                        <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                       </div>
                     )}
                   </div>
-                  {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.numeroIdentificacion}</p>}
+                  {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p role="alert" className="text-xs text-danger-600 mt-1">{fieldErrors.numeroIdentificacion}</p>}
                 </div>
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', touched.telefono && fieldErrors.telefono ? 'text-red-700' : 'text-gray-700')}>
-                    Teléfono <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', touched.telefono && fieldErrors.telefono ? 'text-danger-700' : 'text-neutral-700')}>
+                    Teléfono <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <TextoInput name="telefono" value={form.telefono} onChange={handleChange} onBlur={() => handleBlur('telefono', form.telefono)}
-                      className={cn('w-full border rounded-lg px-3 py-2', touched.telefono && fieldErrors.telefono ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', touched.telefono && fieldErrors.telefono ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {touched.telefono && fieldErrors.telefono && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                        <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                       </div>
                     )}
                   </div>
-                  {touched.telefono && fieldErrors.telefono && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.telefono}</p>}
+                  {touched.telefono && fieldErrors.telefono && <p role="alert" className="text-xs text-danger-600 mt-1">{fieldErrors.telefono}</p>}
                 </div>
-                <div><label className="block text-sm font-medium text-gray-700 mb-1">Dirección</label><TextoInput name="direccion" value={form.direccion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" /></div>
+                <div><label className="block text-sm font-medium text-neutral-700 mb-1">Dirección</label><TextoInput name="direccion" value={form.direccion} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" /></div>
                 {!editingId && (
                   <>
                     <div>
-                      <label className={cn('block text-sm font-medium mb-1', touched.email && fieldErrors.email ? 'text-red-700' : 'text-gray-700')}>
-                        Correo de acceso <span className="text-red-500">*</span>
+                      <label className={cn('block text-sm font-medium mb-1', touched.email && fieldErrors.email ? 'text-danger-700' : 'text-neutral-700')}>
+                        Correo de acceso <span className="text-danger-600">*</span>
                       </label>
                       <div className="relative">
                         <TextoInput type="email" name="email" value={form.email} onChange={handleChange} onBlur={() => handleBlur('email', form.email)}
-                          className={cn('w-full border rounded-lg px-3 py-2', touched.email && fieldErrors.email ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                          className={cn('w-full border rounded-lg px-3 py-2', touched.email && fieldErrors.email ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                         {touched.email && fieldErrors.email && (
                           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                            <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                            <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                           </div>
                         )}
                       </div>
-                      {touched.email && fieldErrors.email && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.email}</p>}
+                      {touched.email && fieldErrors.email && <p role="alert" className="text-xs text-danger-600 mt-1">{fieldErrors.email}</p>}
                     </div>
                     <div>
-                      <label className={cn('block text-sm font-medium mb-1', touched.password && fieldErrors.password ? 'text-red-700' : 'text-gray-700')}>
-                        Contraseña <span className="text-red-500">*</span>
+                      <label className={cn('block text-sm font-medium mb-1', touched.password && fieldErrors.password ? 'text-danger-700' : 'text-neutral-700')}>
+                        Contraseña <span className="text-danger-600">*</span>
                       </label>
                       <div className="relative">
                         <TextoInput type="password" name="password" value={form.password} onChange={handleChange} onBlur={() => handleBlur('password', form.password)}
-                          className={cn('w-full border rounded-lg px-3 py-2', touched.password && fieldErrors.password ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                          className={cn('w-full border rounded-lg px-3 py-2', touched.password && fieldErrors.password ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                         {touched.password && fieldErrors.password && (
                           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                            <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                            <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                           </div>
                         )}
                       </div>
-                      {touched.password && fieldErrors.password && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.password}</p>}
+                      {touched.password && fieldErrors.password && <p role="alert" className="text-xs text-danger-600 mt-1">{fieldErrors.password}</p>}
                       {form.password && !editingId && <PasswordStrengthBar score={passwordStrength.score} label={passwordStrength.label} />}
                     </div>
                   </>
@@ -612,10 +612,10 @@ export default function AdminsPage() {
 
               {isPrincipal && (
                 <>
-                  <h3 className="font-semibold text-gray-900 pt-4 border-t flex items-center gap-2"><Shield size={16} /> Permisos</h3>
+                  <h3 className="font-semibold text-neutral-900 pt-4 border-t flex items-center gap-2"><Shield size={16} /> Permisos</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {ALL_PERMISOS.map((perm) => (
-                      <label key={perm.key} className="flex items-center gap-2 p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
+                      <label key={perm.key} className="flex items-center gap-2 p-2 hover:bg-neutral-50 rounded-lg cursor-pointer">
                         <input
                           type="checkbox"
                           checked={permisos[perm.key] || false}
@@ -630,14 +630,14 @@ export default function AdminsPage() {
               )}
 
               {!isPrincipal && (
-                <p className="text-sm text-gray-500 pt-4 border-t">
+                <p className="text-sm text-neutral-500 pt-4 border-t">
                   Solo el administrador principal puede gestionar permisos.
                 </p>
               )}
             </div>
 
             <div className="flex items-center justify-end gap-2 p-6 border-t">
-              <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
               <Button onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : editingId ? 'Actualizar' : 'Crear'}</Button>
             </div>
           </div>
@@ -650,7 +650,7 @@ export default function AdminsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-500 border-b bg-gray-50">
+                  <tr className="text-left text-neutral-500 border-b bg-neutral-50">
                     <th className="p-4 font-medium">Nombre</th>
                     <th className="p-4 font-medium">Correo electrónico</th>
                     <th className="p-4 font-medium">Identificación</th>
@@ -660,24 +660,24 @@ export default function AdminsPage() {
                 </thead>
                 <tbody>
                   {auditores.map((a) => (
-                    <tr key={a.id} className="border-b last:border-0 hover:bg-gray-50">
-                      <td className="p-4 font-medium text-gray-900">{a.nombres || a.email?.split('@')[0] || '-'} {a.apellidos || ''}</td>
+                    <tr key={a.id} className="border-b last:border-0 hover:bg-neutral-50">
+                      <td className="p-4 font-medium text-neutral-900">{a.nombres || a.email?.split('@')[0] || '-'} {a.apellidos || ''}</td>
                       <td className="p-4">{a.email}</td>
-                      <td className="p-4 text-gray-500">{a.numeroIdentificacion || '-'}</td>
+                      <td className="p-4 text-neutral-500">{a.numeroIdentificacion || '-'}</td>
                       <td className="p-4">
                         <span className="px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
                           Auditor
                         </span>
                       </td>
                       <td className="p-4">
-                        <button onClick={() => handleDeleteAuditor(a)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Eliminar">
+                        <button onClick={() => handleDeleteAuditor(a)} className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg" title="Eliminar">
                           <Trash2 size={16} />
                         </button>
                       </td>
                     </tr>
                   ))}
                   {auditores.length === 0 && (
-                    <tr><td colSpan={5} className="p-8 text-center text-gray-500">No hay auditores registrados</td></tr>
+                    <tr><td colSpan={5} className="p-8 text-center text-neutral-500">No hay auditores registrados</td></tr>
                   )}
                 </tbody>
               </table>
@@ -689,33 +689,33 @@ export default function AdminsPage() {
               <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
                 <div className="flex items-center justify-between p-6 border-b">
                   <h2 className="text-lg font-bold">Nuevo auditor</h2>
-                  <button onClick={() => setShowAuditorForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+                  <button onClick={() => setShowAuditorForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
                 </div>
                 <div className="p-6 space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Nombres</label>
                     <TextoInput value={auditorForm.nombres} onChange={(e) => setAuditorForm({ ...auditorForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Apellidos</label>
                     <TextoInput value={auditorForm.apellidos} onChange={(e) => setAuditorForm({ ...auditorForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Cédula</label>
                     <TextoInput value={auditorForm.numeroIdentificacion} onChange={(e) => setAuditorForm({ ...auditorForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Correo electrónico</label>
                     <TextoInput type="email" value={auditorForm.email} onChange={(e) => setAuditorForm({ ...auditorForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Contraseña</label>
                     <TextoInput type="password" value={auditorForm.password} onChange={(e) => { setAuditorForm({ ...auditorForm, password: e.target.value }); setAuditorPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
                     <PasswordStrengthBar score={auditorPwStrength.score} label={auditorPwStrength.label} />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 p-6 border-t">
-                  <button onClick={() => setShowAuditorForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50 text-sm">Cancelar</button>
+                  <button onClick={() => setShowAuditorForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50 text-sm">Cancelar</button>
                   <Button onClick={handleSaveAuditor} disabled={savingAuditor}>{savingAuditor ? 'Guardando...' : 'Crear'}</Button>
                 </div>
               </div>
@@ -728,7 +728,7 @@ export default function AdminsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-500 border-b bg-gray-50">
+                  <tr className="text-left text-neutral-500 border-b bg-neutral-50">
                     <th className="p-4 font-medium">Nombre</th>
                     <th className="p-4 font-medium">Correo electrónico</th>
                     <th className="p-4 font-medium">Identificación</th>
@@ -738,24 +738,24 @@ export default function AdminsPage() {
                 </thead>
                 <tbody>
                   {enfermeros.map((e) => (
-                    <tr key={e.id} className="border-b last:border-0 hover:bg-gray-50">
-                      <td className="p-4 font-medium text-gray-900">{e.nombres || e.email?.split('@')[0] || '-'} {e.apellidos || ''}</td>
+                    <tr key={e.id} className="border-b last:border-0 hover:bg-neutral-50">
+                      <td className="p-4 font-medium text-neutral-900">{e.nombres || e.email?.split('@')[0] || '-'} {e.apellidos || ''}</td>
                       <td className="p-4">{e.email}</td>
-                      <td className="p-4 text-gray-500">{e.numeroIdentificacion || '-'}</td>
+                      <td className="p-4 text-neutral-500">{e.numeroIdentificacion || '-'}</td>
                       <td className="p-4">
-                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-success-100 text-success-800">
                           Enfermero
                         </span>
                       </td>
                       <td className="p-4">
-                        <button onClick={() => handleDeleteEnfermero(e)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Eliminar">
+                        <button onClick={() => handleDeleteEnfermero(e)} className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg" title="Eliminar">
                           <Trash2 size={16} />
                         </button>
                       </td>
                     </tr>
                   ))}
                   {enfermeros.length === 0 && (
-                    <tr><td colSpan={5} className="p-8 text-center text-gray-500">No hay enfermeros registrados</td></tr>
+                    <tr><td colSpan={5} className="p-8 text-center text-neutral-500">No hay enfermeros registrados</td></tr>
                   )}
                 </tbody>
               </table>
@@ -767,33 +767,33 @@ export default function AdminsPage() {
               <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
                 <div className="flex items-center justify-between p-6 border-b">
                   <h2 className="text-lg font-bold">Nuevo enfermero</h2>
-                  <button onClick={() => setShowEnfermeroForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+                  <button onClick={() => setShowEnfermeroForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
                 </div>
                 <div className="p-6 space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Nombres</label>
                     <TextoInput value={enfermeroForm.nombres} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Apellidos</label>
                     <TextoInput value={enfermeroForm.apellidos} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Cédula</label>
                     <TextoInput value={enfermeroForm.numeroIdentificacion} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Correo electrónico</label>
                     <TextoInput type="email" value={enfermeroForm.email} onChange={(e) => setEnfermeroForm({ ...enfermeroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Contraseña</label>
                     <TextoInput type="password" value={enfermeroForm.password} onChange={(e) => { setEnfermeroForm({ ...enfermeroForm, password: e.target.value }); setEnfermeroPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
                     <PasswordStrengthBar score={enfermeroPwStrength.score} label={enfermeroPwStrength.label} />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 p-6 border-t">
-                  <button onClick={() => setShowEnfermeroForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50 text-sm">Cancelar</button>
+                  <button onClick={() => setShowEnfermeroForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50 text-sm">Cancelar</button>
                   <Button onClick={handleSaveEnfermero} disabled={savingEnfermero}>{savingEnfermero ? 'Guardando...' : 'Crear'}</Button>
                 </div>
               </div>
@@ -806,7 +806,7 @@ export default function AdminsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-500 border-b bg-gray-50">
+                  <tr className="text-left text-neutral-500 border-b bg-neutral-50">
                     <th className="p-4 font-medium">Nombre</th>
                     <th className="p-4 font-medium">Correo electrónico</th>
                     <th className="p-4 font-medium">Identificación</th>
@@ -816,24 +816,24 @@ export default function AdminsPage() {
                 </thead>
                 <tbody>
                   {porteros.map((p) => (
-                    <tr key={p.id} className="border-b last:border-0 hover:bg-gray-50">
-                      <td className="p-4 font-medium text-gray-900">{p.nombres || p.email?.split('@')[0] || '-'} {p.apellidos || ''}</td>
+                    <tr key={p.id} className="border-b last:border-0 hover:bg-neutral-50">
+                      <td className="p-4 font-medium text-neutral-900">{p.nombres || p.email?.split('@')[0] || '-'} {p.apellidos || ''}</td>
                       <td className="p-4">{p.email}</td>
-                      <td className="p-4 text-gray-500">{p.numeroIdentificacion || (p as any).detalle?.numeroIdentificacion || '-'}</td>
+                      <td className="p-4 text-neutral-500">{p.numeroIdentificacion || (p as any).detalle?.numeroIdentificacion || '-'}</td>
                       <td className="p-4">
-                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-warning-100 text-warning-800">
                           Portero
                         </span>
                       </td>
                       <td className="p-4">
-                        <button onClick={() => handleDeletePortero(p)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg" title="Eliminar">
+                        <button onClick={() => handleDeletePortero(p)} className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg" title="Eliminar">
                           <Trash2 size={16} />
                         </button>
                       </td>
                     </tr>
                   ))}
                   {porteros.length === 0 && (
-                    <tr><td colSpan={5} className="p-8 text-center text-gray-500">No hay porteros registrados</td></tr>
+                    <tr><td colSpan={5} className="p-8 text-center text-neutral-500">No hay porteros registrados</td></tr>
                   )}
                 </tbody>
               </table>
@@ -845,33 +845,33 @@ export default function AdminsPage() {
               <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
                 <div className="flex items-center justify-between p-6 border-b">
                   <h2 className="text-lg font-bold">Nuevo portero</h2>
-                  <button onClick={() => setShowPorteroForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+                  <button onClick={() => setShowPorteroForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
                 </div>
                 <div className="p-6 space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Nombres</label>
                     <TextoInput value={porteroForm.nombres} onChange={(e) => setPorteroForm({ ...porteroForm, nombres: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Apellidos</label>
                     <TextoInput value={porteroForm.apellidos} onChange={(e) => setPorteroForm({ ...porteroForm, apellidos: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Cédula</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Cédula</label>
                     <TextoInput value={porteroForm.numeroIdentificacion} onChange={(e) => setPorteroForm({ ...porteroForm, numeroIdentificacion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Correo electrónico</label>
                     <TextoInput type="email" value={porteroForm.email} onChange={(e) => setPorteroForm({ ...porteroForm, email: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+                    <label className="block text-sm font-medium text-neutral-700 mb-1">Contraseña</label>
                     <TextoInput type="password" value={porteroForm.password} onChange={(e) => { setPorteroForm({ ...porteroForm, password: e.target.value }); setPorteroPwStrength(validatePasswordStrength(e.target.value)); }} className="w-full border rounded-lg px-3 py-2 text-sm" />
                     <PasswordStrengthBar score={porteroPwStrength.score} label={porteroPwStrength.label} />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 p-6 border-t">
-                  <button onClick={() => setShowPorteroForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50 text-sm">Cancelar</button>
+                  <button onClick={() => setShowPorteroForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50 text-sm">Cancelar</button>
                   <Button onClick={handleSavePortero} disabled={savingPortero}>{savingPortero ? 'Guardando...' : 'Crear'}</Button>
                 </div>
               </div>

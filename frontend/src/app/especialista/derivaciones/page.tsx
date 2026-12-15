@@ -23,8 +23,8 @@ function fmtFecha(value?: string | null) {
 }
 
 function prioridadBadge(prioridad: string) {
-  if (prioridad === 'ALTA') return 'bg-red-100 text-red-700 border-red-200';
-  if (prioridad === 'MEDIA') return 'bg-amber-100 text-amber-700 border-amber-200';
+  if (prioridad === 'ALTA') return 'bg-danger-100 text-danger-700 border-danger-200';
+  if (prioridad === 'MEDIA') return 'bg-warning-100 text-warning-700 border-warning-200';
   return 'bg-neutral-100 text-neutral-600 border-neutral-200';
 }
 
@@ -160,10 +160,10 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-amber-600 uppercase tracking-wide">Pendientes</p>
-              <p className="text-2xl font-bold text-amber-700 mt-1">{stats.pendientes}</p>
+              <p className="text-xs font-medium text-warning-600 uppercase tracking-wide">Pendientes</p>
+              <p className="text-2xl font-bold text-warning-700 mt-1">{stats.pendientes}</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-warning-50 text-warning-600 flex items-center justify-center">
               <Clock size={18} />
             </div>
           </div>
@@ -171,10 +171,10 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-blue-600 uppercase tracking-wide">En proceso</p>
-              <p className="text-2xl font-bold text-blue-700 mt-1">{stats.enProceso}</p>
+              <p className="text-xs font-medium text-info-600 uppercase tracking-wide">En proceso</p>
+              <p className="text-2xl font-bold text-info-700 mt-1">{stats.enProceso}</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-info-50 text-info-600 flex items-center justify-center">
               <Stethoscope size={18} />
             </div>
           </div>
@@ -182,10 +182,10 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wide">Programadas</p>
-              <p className="text-2xl font-bold text-emerald-700 mt-1">{stats.programadas}</p>
+              <p className="text-xs font-medium text-success-600 uppercase tracking-wide">Programadas</p>
+              <p className="text-2xl font-bold text-success-700 mt-1">{stats.programadas}</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-success-50 text-success-600 flex items-center justify-center">
               <CheckCircle2 size={18} />
             </div>
           </div>
@@ -206,13 +206,13 @@ export default function EspecialistaDerivacionesPage() {
               onClick={() => setFilterTipo('ENVIADAS')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'ENVIADAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
-              <ArrowUpRight size={13} className="text-blue-500" /> Enviadas
+              <ArrowUpRight size={13} className="text-info-500" /> Enviadas
             </button>
             <button
               onClick={() => setFilterTipo('RECIBIDAS')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'RECIBIDAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
-              <ArrowDownLeft size={13} className="text-emerald-500" /> Recibidas
+              <ArrowDownLeft size={13} className="text-success-500" /> Recibidas
             </button>
           </div>
 
@@ -287,11 +287,11 @@ export default function EspecialistaDerivacionesPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                    d.estado === 'PENDIENTE' ? 'bg-amber-100 text-amber-800' :
-                    d.estado === 'EN_PROCESO' ? 'bg-blue-100 text-blue-800' :
-                    d.estado === 'PROGRAMADA' ? 'bg-emerald-100 text-emerald-800' :
+                    d.estado === 'PENDIENTE' ? 'bg-warning-100 text-warning-800' :
+                    d.estado === 'EN_PROCESO' ? 'bg-info-100 text-info-800' :
+                    d.estado === 'PROGRAMADA' ? 'bg-success-100 text-success-800' :
                     d.estado === 'ATENDIDA' ? 'bg-neutral-100 text-neutral-800' :
-                    'bg-red-100 text-red-800'
+                    'bg-danger-100 text-danger-800'
                   }`}>
                     {d.estado}
                   </span>
@@ -324,11 +324,11 @@ export default function EspecialistaDerivacionesPage() {
                           {dest.especialista ? `${dest.especialista.nombres} ${dest.especialista.apellidos}` : 'Cualquier especialista'}
                         </p>
                         {dest.cita ? (
-                          <p className="text-emerald-700 font-medium mt-1">
+                          <p className="text-success-700 font-medium mt-1">
                             Cita: {fmtFecha(dest.cita.fecha)} a las {dest.cita.horaInicio} ({dest.cita.estado})
                           </p>
                         ) : dest.estado === 'PENDIENTE' && !dest.citaId ? (
-                          <p className="text-amber-600 mt-1">Pendiente de programación por Admisión</p>
+                          <p className="text-warning-600 mt-1">Pendiente de programación por Admisión</p>
                         ) : null}
                       </div>
                     </div>

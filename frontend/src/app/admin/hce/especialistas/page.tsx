@@ -51,15 +51,15 @@ export default function HceEspecialistasPage() {
                 <Stethoscope size={22} className="text-primary-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-900">{e.nombre}</p>
-                <p className="text-sm text-gray-500">{e.especialidad} · {e.sede}</p>
+                <p className="font-semibold text-neutral-900">{e.nombre}</p>
+                <p className="text-sm text-neutral-500">{e.especialidad} · {e.sede}</p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-xs text-gray-400">{e.totalConsultas} consultas</p>
+                <p className="text-xs text-neutral-400">{e.totalConsultas} consultas</p>
               </div>
             </Link>
           ))}
-          {filtered.length === 0 && <p className="text-center py-12 text-gray-500">No se encontraron especialistas</p>}
+          {filtered.length === 0 && <p className="text-center py-12 text-neutral-500">No se encontraron especialistas</p>}
         </div>
       )}
     </div>

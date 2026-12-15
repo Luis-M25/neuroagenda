@@ -35,7 +35,7 @@ export default function TabEvolucion({ consultaId, pacienteId, especialistaId, e
       {evoluciones.length > 0 && (
         <div className="space-y-2 mb-4">
           {evoluciones.map((ev, i) => (
-            <div key={ev.id || i} className="bg-gray-50 p-3 rounded-lg text-sm">
+            <div key={ev.id || i} className="bg-neutral-50 p-3 rounded-lg text-sm">
               {ev.subjetivo && <p><strong>S:</strong> {ev.subjetivo}</p>}
               {ev.objetivo && <p><strong>O:</strong> {ev.objetivo}</p>}
               {ev.analisis && <p><strong>A:</strong> {ev.analisis}</p>}

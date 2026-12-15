@@ -67,11 +67,11 @@ export default function EspecialistaHcePage() {
         <PageHeader title="Historia clínica" description={`Pacientes atendidos: ${pacientes.length}`} />
         <div className="flex gap-2">
           <button onClick={() => setViewModulos(false)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${!viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${!viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
             <List size={16} /> Pacientes
           </button>
           <button onClick={() => setViewModulos(true)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
             <LayoutGrid size={16} /> Módulos
           </button>
         </div>
@@ -112,7 +112,7 @@ export default function EspecialistaHcePage() {
           {pacientes.length === 0 ? (
             <EmptyState icon={<User size={32} />} title="Aún no ha atendido pacientes" description="Cuando atienda consultas, sus pacientes aparecerán aquí" />
           ) : pacientesOrdenados.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">No se encontraron pacientes con &quot;{search}&quot;</div>
+            <div className="text-center py-12 text-neutral-500">No se encontraron pacientes con &quot;{search}&quot;</div>
           ) : (
             <div className="grid gap-3">
               {pacientesOrdenados.map((p: any) => {
@@ -125,12 +125,12 @@ export default function EspecialistaHcePage() {
                       {p.paciente?.nombres?.[0]}{p.paciente?.apellidos?.[0]}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900">{p.paciente?.nombres} {p.paciente?.apellidos}</p>
-                      <p className="text-sm text-gray-500">{p.paciente?.numeroIdentificacion}</p>
+                      <p className="font-semibold text-neutral-900">{p.paciente?.nombres} {p.paciente?.apellidos}</p>
+                      <p className="text-sm text-neutral-500">{p.paciente?.numeroIdentificacion}</p>
                     </div>
                     <div className="shrink-0 text-center">
                       <span className="block text-lg font-bold text-primary-600">{total}</span>
-                      <span className="text-xs text-gray-400">consulta{total !== 1 ? 's' : ''}</span>
+                      <span className="text-xs text-neutral-400">consulta{total !== 1 ? 's' : ''}</span>
                     </div>
                   </button>
                 );

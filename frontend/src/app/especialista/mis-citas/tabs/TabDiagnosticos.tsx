@@ -39,14 +39,14 @@ export default function TabDiagnosticos({ consultaId, editable }: { consultaId: 
 
   return (
     <div className="space-y-3">
-      <table className="w-full text-sm"><thead><tr className="text-left text-gray-500 border-b"><th className="pb-2 pr-4">Código</th><th className="pb-2 pr-4">Descripción</th><th className="pb-2">Tipo</th>{editable && <th className="pb-2 w-8" />}</tr></thead>
+      <table className="w-full text-sm"><thead><tr className="text-left text-neutral-500 border-b"><th className="pb-2 pr-4">Código</th><th className="pb-2 pr-4">Descripción</th><th className="pb-2">Tipo</th>{editable && <th className="pb-2 w-8" />}</tr></thead>
         <tbody>{diagnosticos.map((d: any) => (
           <tr key={d.id} className="border-b last:border-0"><td className="py-2 pr-4 font-mono text-xs">{d.codigoCIE10}</td><td className="py-2 pr-4">{d.descripcion}</td><td className="py-2 text-xs">{d.tipo}</td>
-            {editable && <td className="py-2"><button onClick={() => remove(d.id)} className="text-red-400 hover:text-red-600"><Trash2 size={14} /></button></td>}</tr>
+            {editable && <td className="py-2"><button onClick={() => remove(d.id)} className="text-danger-400 hover:text-danger-600"><Trash2 size={14} /></button></td>}</tr>
         ))}</tbody></table>
 
       {editable && (
-        <div className="flex gap-2 items-end bg-gray-50 p-3 rounded-lg">
+        <div className="flex gap-2 items-end bg-neutral-50 p-3 rounded-lg">
           <div className="flex-1"><TextoInput placeholder="Código CIE-10" value={form.codigoCIE10} onChange={e => setForm({ ...form, codigoCIE10: e.target.value })}
             className="w-full border rounded px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary-500" /></div>
           <div className="flex-[2]"><TextoInput placeholder="Descripción" value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })}

@@ -8,6 +8,7 @@ import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import type { Cita, CitaDerivada } from '@/types/cita';
 import { accionTabla, MasAccionesTabla } from '../../../components/MasAccionesTabla';
+import { confirmar } from '@/components/ui/confirmar';
 
 interface AppointmentActionsProps {
   cita: Cita;
@@ -28,7 +29,7 @@ export default function AppointmentActions({
   const cancelada = cita.estado === 'CANCELADA';
 
   async function liberarHorario() {
-    if (!window.confirm('¿Liberar el horario de esta cita cancelada? El horario quedará disponible para nuevas citas.')) return;
+    if (!await confirmar({ titulo: '¿Liberar el horario de esta cita cancelada?', mensaje: 'El horario quedará disponible para nuevas citas.', confirmar: 'Liberar horario' })) return;
     try {
       await citasApi.liberarHorario(cita.id);
       toast.success('Horario liberado');
@@ -39,7 +40,7 @@ export default function AppointmentActions({
   async function cancelarSerie() {
     if (!requirePermission('cancelarCita')) return;
     const total = derivadas.length;
-    if (!window.confirm(total === 1 ? '¿Cancelar la cita de esta serie?' : `¿Cancelar las ${total} citas de esta serie?`)) return;
+    if (!await confirmar({ titulo: total === 1 ? '¿Cancelar la cita de esta serie?' : `¿Cancelar las ${total} citas de esta serie?`, confirmar: total === 1 ? 'Cancelar cita' : 'Cancelar citas', cancelar: 'Volver', peligro: true })) return;
 
     const resultados = await Promise.allSettled(derivadas.map(({ id }) => citasApi.updateEstado(id, {
       estado: 'CANCELADA', motivoCancelacion: 'Cancelación masiva', canceladaPor: 'ADMIN',

@@ -23,12 +23,12 @@ export function InasistenciasPaciente({ inasistencias, puedeCancelar, onCancelar
           <div key={id} className="rounded-lg border p-3">
             <div className="mb-1 flex items-center justify-between">
               <span className="text-sm font-medium text-neutral-800">{especialidad}</span>
-              <span className={`text-xs font-bold ${limite ? 'text-red-600' : contador >= 2 ? 'text-amber-600' : 'text-neutral-500'}`}>
+              <span className={`text-xs font-bold ${limite ? 'text-danger-600' : contador >= 2 ? 'text-warning-600' : 'text-neutral-500'}`}>
                 {contador} / {maximo}
               </span>
             </div>
             <div className="h-2.5 w-full rounded-full bg-neutral-100">
-              <div className={`h-2.5 rounded-full transition-all ${limite ? 'bg-red-500' : contador >= 2 ? 'bg-amber-500' : 'bg-blue-500'}`}
+              <div className={`h-2.5 rounded-full transition-all ${limite ? 'bg-danger-500' : contador >= 2 ? 'bg-warning-500' : 'bg-info-500'}`}
                 style={{ width: `${porcentaje}%` }} />
             </div>
             {ultimaInasistencia && <p className="mt-1 text-xs text-neutral-500">

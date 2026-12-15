@@ -26,13 +26,13 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
 
   return (
     <div className="space-y-4">
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-start gap-2">
-        <CalendarClock size={18} className="text-blue-600 shrink-0 mt-0.5" />
+      <div className="aviso aviso-info p-3 flex items-start gap-2">
+        <CalendarClock size={18} className="text-info-600 shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-semibold text-blue-800">
+          <p className="text-sm font-semibold text-info-800">
             {cantidadConUnidad(citasCount, 'cita activa', 'citas activas')} para este día
           </p>
-          <p className="text-xs text-blue-600 mt-0.5">
+          <p className="text-xs text-info-600 mt-0.5">
             Seleccione una opción para gestionar las citas de este día.
           </p>
         </div>
@@ -69,8 +69,8 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-700">
               <span className="w-2 h-2 rounded-sm bg-purple-400" /> Reagendada
             </span>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700">
-              <span className="w-2 h-2 rounded-sm bg-red-400" /> Cancelada
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-danger-100 text-danger-700">
+              <span className="w-2 h-2 rounded-sm bg-danger-400" /> Cancelada
             </span>
           </div>
         </button>
@@ -80,16 +80,16 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
           className={cn(
             'p-4 rounded-xl border text-left transition-all hover:shadow-sm',
             selectedOption === 'cancelar'
-              ? 'bg-red-50 border-red-300 ring-1 ring-red-300'
+              ? 'bg-danger-50 border-danger-300 ring-1 ring-danger-300'
               : 'bg-white border-neutral-200 hover:bg-neutral-50',
           )}
         >
           <div className="flex items-center gap-3 mb-1">
             <div className={cn(
               'w-10 h-10 rounded-xl flex items-center justify-center',
-              selectedOption === 'cancelar' ? 'bg-red-100' : 'bg-neutral-100',
+              selectedOption === 'cancelar' ? 'bg-danger-100' : 'bg-neutral-100',
             )}>
-              <Ban size={20} className={selectedOption === 'cancelar' ? 'text-red-600' : 'text-neutral-400'} />
+              <Ban size={20} className={selectedOption === 'cancelar' ? 'text-danger-600' : 'text-neutral-400'} />
             </div>
             <div>
               <p className="text-sm font-bold text-neutral-900">Cancelar todas las citas del día</p>
@@ -105,16 +105,16 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
           className={cn(
             'p-4 rounded-xl border text-left transition-all hover:shadow-sm',
             selectedOption === 'auto'
-              ? 'bg-green-50 border-green-300 ring-1 ring-green-300'
+              ? 'bg-success-50 border-success-300 ring-1 ring-success-300'
               : 'bg-white border-neutral-200 hover:bg-neutral-50',
           )}
         >
           <div className="flex items-center gap-3 mb-1">
             <div className={cn(
               'w-10 h-10 rounded-xl flex items-center justify-center',
-              selectedOption === 'auto' ? 'bg-green-100' : 'bg-neutral-100',
+              selectedOption === 'auto' ? 'bg-success-100' : 'bg-neutral-100',
             )}>
-              <Zap size={20} className={selectedOption === 'auto' ? 'text-green-600' : 'text-neutral-400'} />
+              <Zap size={20} className={selectedOption === 'auto' ? 'text-success-600' : 'text-neutral-400'} />
             </div>
             <div>
               <p className="text-sm font-bold text-neutral-900">Reagendamiento automático</p>

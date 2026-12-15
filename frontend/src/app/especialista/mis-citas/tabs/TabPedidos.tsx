@@ -18,9 +18,9 @@ const ETIQUETA_ESTADO: Record<string, string> = {
 };
 
 const COLOR_ESTADO: Record<string, string> = {
-  PENDIENTE: 'bg-amber-100 text-amber-700',
-  REALIZADO: 'bg-green-100 text-green-700',
-  ANULADO: 'bg-gray-200 text-gray-600',
+  PENDIENTE: 'bg-warning-100 text-warning-700',
+  REALIZADO: 'bg-success-100 text-success-700',
+  ANULADO: 'bg-neutral-200 text-neutral-600',
 };
 
 export default function TabPedidos({ consultaId, editable }: { consultaId: string | null; editable: boolean }) {
@@ -83,9 +83,9 @@ export default function TabPedidos({ consultaId, editable }: { consultaId: strin
           {pedidos.map((p) => (
             <li key={p.id} className="hce-grupo flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <span className="text-xs font-medium bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{p.tipo}</span>
+                <span className="text-xs font-medium bg-info-100 text-info-700 px-2 py-0.5 rounded">{p.tipo}</span>
                 <span className="min-w-0 break-words text-sm">{p.descripcion}</span>
-                {p.urgente && <span className="text-xs font-bold text-red-600">URGENTE</span>}
+                {p.urgente && <span className="text-xs font-bold text-danger-600">URGENTE</span>}
                 <span className={`text-xs px-2 py-0.5 rounded ${COLOR_ESTADO[p.estado] || COLOR_ESTADO.PENDIENTE}`}>
                   {ETIQUETA_ESTADO[p.estado] || p.estado}
                 </span>
@@ -103,7 +103,7 @@ export default function TabPedidos({ consultaId, editable }: { consultaId: strin
                   <button
                     type="button"
                     onClick={() => pedidosApi.descargarResultado(p.id).catch((e: any) => toast.error(e.message))}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs text-green-700 hover:bg-green-50 rounded"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs text-success-700 hover:bg-success-50 rounded"
                     aria-label="Descargar resultado del pedido"
                   >
                     <Paperclip size={14} /> Resultado
@@ -125,13 +125,13 @@ export default function TabPedidos({ consultaId, editable }: { consultaId: strin
                       />
                       <FileText size={14} /> {subiendo === p.id ? 'Subiendo…' : 'Adjuntar resultado'}
                     </label>
-                    <button type="button" onClick={() => marcarAnulado(p.id)} className="text-xs text-gray-500 hover:text-gray-700 px-1">
+                    <button type="button" onClick={() => marcarAnulado(p.id)} className="text-xs text-neutral-500 hover:text-neutral-700 px-1">
                       Anular
                     </button>
                     <button
                       type="button"
                       onClick={() => eliminar(p.id)}
-                      className="p-1 text-red-500 hover:bg-red-50 rounded"
+                      className="p-1 text-danger-600 hover:bg-danger-50 rounded"
                       aria-label={`Eliminar pedido de ${p.tipo}`}
                     >
                       <Trash2 size={14} />

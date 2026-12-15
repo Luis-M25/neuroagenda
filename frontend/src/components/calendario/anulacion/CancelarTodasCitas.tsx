@@ -93,11 +93,11 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
 
   return (
     <div className="space-y-4">
-      <div className="bg-red-50 border border-red-100 rounded-xl p-4 flex items-start gap-3">
-        <AlertTriangle size={20} className="text-red-600 shrink-0 mt-0.5" />
+      <div className="aviso aviso-error p-4 flex items-start gap-3">
+        <AlertTriangle size={20} className="text-danger-600 shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-bold text-red-800">Cancelar todas las citas del día</p>
-          <p className="text-xs text-red-600 mt-0.5">
+          <p className="text-sm font-bold text-danger-800">Cancelar todas las citas del día</p>
+          <p className="text-xs text-danger-600 mt-0.5">
             Se cancelarán todas las {allCitas.length} citas activas del {fechaLabel(fecha)}. Esta acción no se puede deshacer.
           </p>
         </div>
@@ -113,7 +113,7 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
           </div>
           <div className="w-full bg-neutral-200 rounded-full h-2 overflow-hidden">
             <div
-              className="bg-red-600 h-2 rounded-full transition-all duration-200"
+              className="bg-danger-600 h-2 rounded-full transition-all duration-200"
               style={{ width: `${progreso.total > 0 ? (progreso.actual / progreso.total) * 100 : 0}%` }}
             />
           </div>
@@ -134,7 +134,7 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
                 </span>
                 <span className="text-xs font-semibold text-neutral-700">{grupo.especialista}</span>
                 <span className="text-[10px] text-neutral-400">{grupo.especialidad}</span>
-                <span className="ml-auto text-[10px] font-medium text-red-600 bg-red-50 px-1.5 py-0.5 rounded">
+                <span className="ml-auto text-[10px] font-medium text-danger-600 bg-danger-50 px-1.5 py-0.5 rounded">
                    {cantidadConUnidad(grupo.citas.length, 'cita', 'citas')}
                 </span>
               </div>
@@ -168,7 +168,7 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
         <button
           onClick={handleCancelar}
           disabled={allCitas.length === 0 || step === 'procesando'}
-          className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+          className="px-5 py-2.5 bg-danger-600 text-white text-sm font-medium rounded-lg hover:bg-danger-700 disabled:opacity-50 inline-flex items-center gap-1.5"
         >
           <Ban size={16} />
           {step === 'procesando' ? 'Cancelando...' : `Cancelar ${allCitas.length} citas`}

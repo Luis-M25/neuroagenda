@@ -22,6 +22,7 @@ import {
   Eye, X, CalendarClock, XCircle, UserX, Unlock, FileText, Stethoscope,
   ArrowRight, RotateCcw,
 } from 'lucide-react';
+import { confirmar } from '@/components/ui/confirmar';
 
 const STATUS_MAP: Record<string, { variant: 'warning' | 'info' | 'purple' | 'success' | 'neutral' | 'danger' | 'orange' }> = {
   PENDIENTE: { variant: 'warning' },
@@ -60,7 +61,7 @@ export default function AdminDashboard() {
   const recargar = () => setRevision((actual) => actual + 1);
 
   const handleCancelar = async (cita: any) => {
-    if (!window.confirm('¿Cancelar esta cita?')) return;
+    if (!await confirmar({ titulo: '¿Cancelar esta cita?', confirmar: 'Cancelar cita', cancelar: 'Volver', peligro: true })) return;
     try {
       await citasApi.updateEstado(cita.id, { estado: 'CANCELADA' });
       toast.success('Cita cancelada');
@@ -69,7 +70,7 @@ export default function AdminDashboard() {
     } catch (e: any) { toast.error(e.message); }
   };
   const handleNoAsistio = async (cita: any) => {
-    if (!window.confirm('¿Registrar la inasistencia a esta cita?')) return;
+    if (!await confirmar({ titulo: '¿Registrar la inasistencia a esta cita?', mensaje: 'La inasistencia cuenta para el bloqueo del paciente.', confirmar: 'Registrar inasistencia', peligro: true })) return;
     try {
       await citasApi.updateEstado(cita.id, { estado: 'NO_ASISTIO' });
       toast.success('Inasistencia registrada.');
@@ -77,7 +78,7 @@ export default function AdminDashboard() {
     } catch (e: any) { toast.error(e.message); }
   };
   const handleLiberar = async (cita: any) => {
-    if (!window.confirm('¿Liberar el horario de esta cita cancelada?')) return;
+    if (!await confirmar({ titulo: '¿Liberar el horario de esta cita cancelada?', mensaje: 'El horario quedará disponible para nuevas citas.', confirmar: 'Liberar horario' })) return;
     try {
       await citasApi.liberarHorario(cita.id);
       toast.success('Horario liberado');
@@ -196,7 +197,7 @@ export default function AdminDashboard() {
                           <div className="flex flex-wrap items-center justify-end gap-0.5">
                             {cita.estado !== 'CANCELADA' && (
                               <>
-                                <button onClick={() => setReagendarCita(cita)} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="Reagendar"><CalendarClock size={14} /></button>
+                                <button onClick={() => setReagendarCita(cita)} className="p-1.5 text-warning-600 hover:bg-warning-50 rounded-lg" title="Reagendar"><CalendarClock size={14} /></button>
                                 <button onClick={() => handleCancelar(cita)} className="p-1.5 text-danger-500 hover:bg-danger-50 rounded-lg" title="Cancelar"><XCircle size={14} /></button>
                                 {cita.estado !== 'ATENDIDA' && <button onClick={() => handleNoAsistio(cita)} className="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg" title="Registrar inasistencia"><UserX size={14} /></button>}
                               </>

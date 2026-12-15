@@ -21,7 +21,7 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
 
   return (
     <aside aria-label="Diagnósticos del reporte" className={`flex min-w-0 flex-col rounded-lg border lg:order-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] ${superficie}`}>
-      <div className="space-y-2 border-b border-slate-200 p-3 dark:border-slate-700">
+      <div className="space-y-2 border-b border-neutral-200 p-3 dark:border-neutral-700">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Diagnósticos</h3>
           <span className={`text-xs ${secundario}`}>
@@ -40,7 +40,7 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
         {visibles.length ? (
           <table className="w-full text-sm">
             <caption className="sr-only">Diagnósticos disponibles para filtrar</caption>
-            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs dark:bg-slate-800">
+            <thead className="sticky top-0 z-10 bg-neutral-50 text-left text-xs dark:bg-neutral-800">
               <tr>
                 <th scope="col" className="w-8 px-3 py-2">
                   <input type="checkbox" aria-label="Marcar todos los diagnósticos visibles" className="accent-primary-700" checked={todosVisibles}
@@ -52,11 +52,11 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
                 <th scope="col" className="px-3 py-2 text-right" title="Pacientes con el diagnóstico">Pac.</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-700">
               {visibles.map((fila) => {
                 const etiqueta = `${sistemaLabel(fila.sistema)} ${fila.codigo} · ${fila.nombre}`;
                 return (
-                  <tr key={fila.id} className={elegidos.has(fila.id) ? 'bg-primary-50 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}>
+                  <tr key={fila.id} className={elegidos.has(fila.id) ? 'bg-primary-50 dark:bg-neutral-800' : 'hover:bg-neutral-50 dark:hover:bg-neutral-800'}>
                     <td className="px-3 py-1.5 align-top">
                       <input id={`diag-${fila.id}`} type="checkbox" aria-label={etiqueta} className="mt-0.5 accent-primary-700"
                         checked={elegidos.has(fila.id)} onChange={() => alternar(fila.id)} />
@@ -98,7 +98,7 @@ export function BotonesSistema({ valor, onChange }: { valor?: Sistema; onChange:
     <fieldset aria-label="Sistema diagnóstico" className="inline-flex min-w-0 flex-wrap gap-1">
       {sistemas.map(([label, sistema]) => (
         <button type="button" key={label} aria-pressed={valor === sistema} onClick={() => onChange(sistema)}
-          className={`min-h-7 rounded-md px-3 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary-500 sm:min-w-[72px] ${valor === sistema ? 'bg-primary-800 text-white' : `bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 ${secundario}`}`}>
+          className={`min-h-7 rounded-md px-3 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary-500 sm:min-w-[72px] ${valor === sistema ? 'bg-primary-800 text-white' : `bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 ${secundario}`}`}>
           {label}
         </button>
       ))}

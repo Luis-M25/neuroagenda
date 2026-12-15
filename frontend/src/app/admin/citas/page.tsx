@@ -179,37 +179,37 @@ export default function CitasPage() {
         <DialogoModal tituloId="paciente-rapido-titulo" onClose={() => pacienteQuick.setShowQuickPaciente(false)} className="max-w-4xl">
             <div className="flex items-center justify-between p-6 border-b">
                 <h2 id="paciente-rapido-titulo" className="text-lg font-bold">Registro rápido de pacientes</h2>
-              <button aria-label="Cerrar registro rápido" onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button aria-label="Cerrar registro rápido" onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                   <label htmlFor="paciente-rapido-tipo" className="block text-sm font-medium text-gray-700 mb-1">Tipo de identificación</label>
+                   <label htmlFor="paciente-rapido-tipo" className="block text-sm font-medium text-neutral-700 mb-1">Tipo de identificación</label>
                    <select id="paciente-rapido-tipo" name="tipoIdentificacion" value={pacienteQuick.quickPaciente.tipoIdentificacion} onChange={pacienteQuick.handleQuickChange} className="w-full border rounded-lg px-3 py-2 text-sm">
                     <option value="CEDULA">Cédula</option><option value="PASAPORTE">Pasaporte</option>
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="paciente-rapido-identificacion" className="block text-sm font-medium text-gray-700 mb-1">Número <span className="text-red-500">*</span></label>
+                  <label htmlFor="paciente-rapido-identificacion" className="block text-sm font-medium text-neutral-700 mb-1">Número <span className="text-danger-600">*</span></label>
                   <TextoInput id="paciente-rapido-identificacion" name="numeroIdentificacion"
                     maxLength={limiteIdentificacion(pacienteQuick.quickPaciente.tipoIdentificacion)} value={pacienteQuick.quickPaciente.numeroIdentificacion}
                     onChange={pacienteQuick.handleQuickChange} onBlur={() => pacienteQuick.handleQuickBlur('numeroIdentificacion')}
                     aria-invalid={!!(pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion)}
                     aria-describedby="paciente-rapido-identificacion-estado"
-                    className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion && 'border-red-400')} />
-                  <p id="paciente-rapido-identificacion-estado" role="status" className={cn('mt-1 min-h-4 text-xs', pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion ? 'text-red-700' : 'text-gray-600')}>
+                    className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion && 'border-danger-400')} />
+                  <p id="paciente-rapido-identificacion-estado" role="status" className={cn('mt-1 min-h-4 text-xs', pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion ? 'text-danger-700' : 'text-neutral-600')}>
                     {(pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion) || pacienteQuick.avisoCedula}
                   </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nombres <span className="text-red-500">*</span></label>
-                  <TextoInput name="nombres" value={pacienteQuick.quickPaciente.nombres} onChange={pacienteQuick.handleQuickChange} onBlur={(e) => pacienteQuick.handleQuickBlur('nombres', e.target.value)} className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched?.nombres && pacienteQuick.quickErrors?.nombres && 'border-red-400')} />
-                  {pacienteQuick.quickTouched.nombres && pacienteQuick.quickErrors.nombres && <p className="mt-1 text-xs text-red-700">{pacienteQuick.quickErrors.nombres}</p>}
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Nombres <span className="text-danger-600">*</span></label>
+                  <TextoInput name="nombres" value={pacienteQuick.quickPaciente.nombres} onChange={pacienteQuick.handleQuickChange} onBlur={(e) => pacienteQuick.handleQuickBlur('nombres', e.target.value)} className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched?.nombres && pacienteQuick.quickErrors?.nombres && 'border-danger-400')} />
+                  {pacienteQuick.quickTouched.nombres && pacienteQuick.quickErrors.nombres && <p className="mt-1 text-xs text-danger-700">{pacienteQuick.quickErrors.nombres}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos <span className="text-red-500">*</span></label>
-                  <TextoInput name="apellidos" value={pacienteQuick.quickPaciente.apellidos} onChange={pacienteQuick.handleQuickChange} onBlur={(e) => pacienteQuick.handleQuickBlur('apellidos', e.target.value)} className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched?.apellidos && pacienteQuick.quickErrors?.apellidos && 'border-red-400')} />
-                  {pacienteQuick.quickTouched.apellidos && pacienteQuick.quickErrors.apellidos && <p className="mt-1 text-xs text-red-700">{pacienteQuick.quickErrors.apellidos}</p>}
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Apellidos <span className="text-danger-600">*</span></label>
+                  <TextoInput name="apellidos" value={pacienteQuick.quickPaciente.apellidos} onChange={pacienteQuick.handleQuickChange} onBlur={(e) => pacienteQuick.handleQuickBlur('apellidos', e.target.value)} className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched?.apellidos && pacienteQuick.quickErrors?.apellidos && 'border-danger-400')} />
+                  {pacienteQuick.quickTouched.apellidos && pacienteQuick.quickErrors.apellidos && <p className="mt-1 text-xs text-danger-700">{pacienteQuick.quickErrors.apellidos}</p>}
                 </div>
                 {([
                   ['fechaNacimiento', 'Fecha de nacimiento', 'date'],
@@ -220,26 +220,26 @@ export default function CitasPage() {
                 ] as const).map(([campo, label, type]) => {
                   const error = pacienteQuick.quickTouched[campo] && pacienteQuick.quickErrors[campo];
                   return (
-                    <label key={campo} className="block text-sm font-medium text-gray-700">
-                      {label} <span className="text-red-500">*</span>
+                    <label key={campo} className="block text-sm font-medium text-neutral-700">
+                      {label} <span className="text-danger-600">*</span>
                       <TextoInput type={type} name={campo} value={pacienteQuick.quickPaciente[campo]} onChange={pacienteQuick.handleQuickChange}
                         onBlur={() => pacienteQuick.handleQuickBlur(campo)} aria-invalid={!!error}
-                        className={cn('mt-1 w-full rounded-lg border px-3 py-2 text-sm', error && 'border-red-400')} />
-                      {error && <span className="mt-1 block text-xs text-red-700">{error}</span>}
+                        className={cn('mt-1 w-full rounded-lg border px-3 py-2 text-sm', error && 'border-danger-400')} />
+                      {error && <span className="mt-1 block text-xs text-danger-700">{error}</span>}
                     </label>
                   );
                 })}
               </div>
               <UbicacionSelector provincia={pacienteQuick.quickPaciente.provincia} canton={pacienteQuick.quickPaciente.canton} parroquia={pacienteQuick.quickPaciente.parroquia} zona={pacienteQuick.quickPaciente.zona} onChange={pacienteQuick.setQuickPacienteField} onBlur={pacienteQuick.handleQuickBlur} errors={pacienteQuick.quickErrors} touched={pacienteQuick.quickTouched} />
               <div>
-                   <label htmlFor="paciente-rapido-direccion" className="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+                   <label htmlFor="paciente-rapido-direccion" className="block text-sm font-medium text-neutral-700 mb-1">Dirección</label>
                     <TextoArea id="paciente-rapido-direccion" name="direccion" value={pacienteQuick.quickPaciente.direccion} onChange={pacienteQuick.handleQuickChange} onBlur={() => pacienteQuick.handleQuickBlur('direccion')} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none" />
-                 {pacienteQuick.quickTouched.direccion && pacienteQuick.quickErrors.direccion && <p className="mt-1 text-xs text-red-700">{pacienteQuick.quickErrors.direccion}</p>}
+                 {pacienteQuick.quickTouched.direccion && pacienteQuick.quickErrors.direccion && <p className="mt-1 text-xs text-danger-700">{pacienteQuick.quickErrors.direccion}</p>}
               </div>
-              {pacienteQuick.errorGuardado && <p role="alert" className="text-sm text-red-700">{pacienteQuick.errorGuardado}</p>}
+              {pacienteQuick.errorGuardado && <p role="alert" className="text-sm text-danger-700">{pacienteQuick.errorGuardado}</p>}
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t p-4 sm:p-6">
-              <button onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50">Cancelar</button>
               <button onClick={pacienteQuick.handleQuickSave} disabled={pacienteQuick.savingQuick || pacienteQuick.verificandoCedula || pacienteQuick.cedulaRegistrada} className="px-4 py-2 text-sm font-medium text-white bg-primary-800 rounded-lg hover:bg-primary-900 disabled:opacity-50 flex items-center gap-2">
                 {pacienteQuick.savingQuick ? <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> Guardando...</> : 'Guardar Paciente'}
               </button>
@@ -253,30 +253,30 @@ export default function CitasPage() {
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-xl mx-4">
             <div className="flex items-center justify-between p-6 border-b">
                <h2 className="text-lg font-bold">Detalle de la cita</h2>
-              <button onClick={citaDetail.closeDetail} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={citaDetail.closeDetail} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="flex border-b">
-              <button onClick={() => hce.setDetailTab('cita')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'cita' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>Cita</button>
-              <button onClick={() => hce.setDetailTab('hce')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'hce' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>Historia Clínica</button>
+              <button onClick={() => hce.setDetailTab('cita')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'cita' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>Cita</button>
+              <button onClick={() => hce.setDetailTab('hce')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'hce' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>Historia Clínica</button>
             </div>
             {hce.detailTab === 'cita' ? (
               <div>
                 <div className="p-6 space-y-3">
                   <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div><span className="block text-gray-500 font-medium">Paciente</span><span className="text-gray-900">{citaDetail.showDetail.paciente?.nombres} {citaDetail.showDetail.paciente?.apellidos}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Identificación</span><span className="text-gray-900">{citaDetail.showDetail.paciente?.numeroIdentificacion}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Edad</span><span className="text-gray-900">{citaDetail.showDetail.paciente?.fechaNacimiento ? calcEdadCita(citaDetail.showDetail.paciente.fechaNacimiento) : '-'}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Especialista</span><span className="text-gray-900">{citaDetail.showDetail.especialista?.nombres} {citaDetail.showDetail.especialista?.apellidos}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Especialidad</span><span className="text-gray-900">{citaDetail.showDetail.especialidad}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Fecha</span><span className="text-gray-900">{formatDate(citaDetail.showDetail.fecha)}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Horario</span><span className="text-gray-900">{citaDetail.showDetail.horaInicio} - {citaDetail.showDetail.horaFin}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Estado</span><span className={cn('px-2 py-0.5 rounded-full text-xs font-medium inline-block', getEstadoCitaColor(citaDetail.showDetail.estado))}>{etiquetaEstadoCita(citaDetail.showDetail.estado)}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Lugar</span><span className="text-gray-900">{citaDetail.showDetail.lugar || '-'}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Paciente</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.nombres} {citaDetail.showDetail.paciente?.apellidos}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Identificación</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.numeroIdentificacion}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Edad</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.fechaNacimiento ? calcEdadCita(citaDetail.showDetail.paciente.fechaNacimiento) : '-'}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Especialista</span><span className="text-neutral-900">{citaDetail.showDetail.especialista?.nombres} {citaDetail.showDetail.especialista?.apellidos}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Especialidad</span><span className="text-neutral-900">{citaDetail.showDetail.especialidad}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Fecha</span><span className="text-neutral-900">{formatDate(citaDetail.showDetail.fecha)}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Horario</span><span className="text-neutral-900">{citaDetail.showDetail.horaInicio} - {citaDetail.showDetail.horaFin}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Estado</span><span className={cn('px-2 py-0.5 rounded-full text-xs font-medium inline-block', getEstadoCitaColor(citaDetail.showDetail.estado))}>{etiquetaEstadoCita(citaDetail.showDetail.estado)}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Lugar</span><span className="text-neutral-900">{citaDetail.showDetail.lugar || '-'}</span></div>
                   </div>
                   <EstadoConfirmacionesCita envios={citaDetail.showDetail.enviosConfirmacion} />
                 </div>
                 <div className="flex items-center justify-end p-6 border-t">
-                  <button onClick={citaDetail.closeDetail} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cerrar</button>
+                  <button onClick={citaDetail.closeDetail} className="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50">Cerrar</button>
                 </div>
               </div>
             ) : (
@@ -284,14 +284,14 @@ export default function CitasPage() {
                 {hce.hceLoading ? <div className="flex items-center justify-center py-12"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500" /></div>
                 : hce.hceData && hce.hceData.consultasHCE?.length > 0 ? (
                   <div className="space-y-4">
-                    <span className="text-sm font-medium text-gray-700">Total consultas: <strong>{hce.hceData.consultasHCE.length}</strong></span>
+                    <span className="text-sm font-medium text-neutral-700">Total consultas: <strong>{hce.hceData.consultasHCE.length}</strong></span>
                     {hce.hceData.consultasHCE.map((c: any) => (
-                      <div key={c.id} className="bg-gray-50 rounded-lg p-4 border">
+                      <div key={c.id} className="bg-neutral-50 rounded-lg p-4 border">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-semibold text-gray-500">{formatDate(c.createdAt)}</span>
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">{c.especialista?.especialidad || '-'}</span>
+                          <span className="text-xs font-semibold text-neutral-500">{formatDate(c.createdAt)}</span>
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-info-50 text-info-700">{c.especialista?.especialidad || '-'}</span>
                         </div>
-                        <p className="text-sm font-medium text-gray-800 mt-1">{c.motivoConsulta || 'Consulta sin motivo especificado'}</p>
+                        <p className="text-sm font-medium text-neutral-800 mt-1">{c.motivoConsulta || 'Consulta sin motivo especificado'}</p>
                       </div>
                     ))}
                     <div className="pt-3 border-t">
@@ -301,7 +301,7 @@ export default function CitasPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="py-12 text-center"><p className="text-sm text-gray-500">Sin historial clínico disponible</p></div>
+                  <div className="py-12 text-center"><p className="text-sm text-neutral-500">Sin historial clínico disponible</p></div>
                 )}
               </div>
             )}
@@ -322,16 +322,16 @@ export default function CitasPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-               <h2 className="text-lg font-bold text-red-600">Cancelar cita</h2>
-              <button onClick={citaCancel.closeCancel} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+               <h2 className="text-lg font-bold text-danger-600">Cancelar cita</h2>
+              <button onClick={citaCancel.closeCancel} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-4">
-              <p className="text-sm text-gray-600">¿Está seguro de cancelar la cita de <strong>{citaCancel.showCancel.paciente?.nombres} {citaCancel.showCancel.paciente?.apellidos}</strong> del {formatDate(citaCancel.showCancel.fecha)} a las {citaCancel.showCancel.horaInicio}?</p>
-              <div><label className="block text-sm font-medium text-gray-700 mb-1">Motivo de cancelación</label><TextoArea value={citaCancel.cancelMotivo} onChange={(e) => citaCancel.setCancelMotivo(e.target.value)} rows={3} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Indique el motivo..." /></div>
+              <p className="text-sm text-neutral-600">¿Está seguro de cancelar la cita de <strong>{citaCancel.showCancel.paciente?.nombres} {citaCancel.showCancel.paciente?.apellidos}</strong> del {formatDate(citaCancel.showCancel.fecha)} a las {citaCancel.showCancel.horaInicio}?</p>
+              <div><label className="block text-sm font-medium text-neutral-700 mb-1">Motivo de cancelación</label><TextoArea value={citaCancel.cancelMotivo} onChange={(e) => citaCancel.setCancelMotivo(e.target.value)} rows={3} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Indique el motivo..." /></div>
             </div>
             <div className="flex items-center justify-end gap-3 p-6 border-t">
-              <button onClick={citaCancel.closeCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Volver</button>
-              <button onClick={() => citaCancel.handleCancel(loadCitas)} className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700">Confirmar Cancelación</button>
+              <button onClick={citaCancel.closeCancel} className="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50">Volver</button>
+              <button onClick={() => citaCancel.handleCancel(loadCitas)} className="px-4 py-2 text-sm font-medium text-white bg-danger-600 rounded-lg hover:bg-danger-700">Confirmar Cancelación</button>
             </div>
           </div>
         </div>

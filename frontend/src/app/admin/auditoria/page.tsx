@@ -62,15 +62,15 @@ export default function AuditoriaPage() {
   };
 
   const getAccionColor = (accion: string) => {
-    if (accion.includes('CREAR')) return 'bg-green-100 text-green-800';
-    if (accion.includes('ACTUALIZAR') || accion.includes('EDITAR')) return 'bg-blue-100 text-blue-800';
-    if (accion.includes('ELIMINAR') || accion.includes('DESACTIVAR')) return 'bg-red-100 text-red-800';
+    if (accion.includes('CREAR')) return 'bg-success-100 text-success-800';
+    if (accion.includes('ACTUALIZAR') || accion.includes('EDITAR')) return 'bg-info-100 text-info-800';
+    if (accion.includes('ELIMINAR') || accion.includes('DESACTIVAR')) return 'bg-danger-100 text-danger-800';
     if (accion.includes('BLOQUEAR') || accion.includes('SUSPENDER')) return 'bg-orange-100 text-orange-800';
     if (accion.includes('DESBLOQUEAR') || accion.includes('ACTIVAR')) return 'bg-teal-100 text-teal-800';
-    if (accion.includes('CANCELAR') || accion.includes('NO_ASISTIO')) return 'bg-red-100 text-red-800';
+    if (accion.includes('CANCELAR') || accion.includes('NO_ASISTIO')) return 'bg-danger-100 text-danger-800';
     if (accion.includes('INICIO_SESION')) return 'bg-purple-100 text-purple-800';
     if (accion.includes('REAGENDAR')) return 'bg-indigo-100 text-indigo-800';
-    return 'bg-gray-100 text-gray-800';
+    return 'bg-neutral-100 text-neutral-800';
   };
 
   return (
@@ -80,7 +80,7 @@ export default function AuditoriaPage() {
       <form onSubmit={handleFilter} className="bg-white rounded-xl border border-neutral-100 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Entidad</label>
+            <label className="block text-sm font-medium text-neutral-700 mb-1">Entidad</label>
             <select
               value={filtros.entidad}
               onChange={(e) => setFiltros({ ...filtros, entidad: e.target.value })}
@@ -97,7 +97,7 @@ export default function AuditoriaPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Acción</label>
+            <label className="block text-sm font-medium text-neutral-700 mb-1">Acción</label>
             <TextoInput
               type="text"
               value={filtros.accion}
@@ -107,7 +107,7 @@ export default function AuditoriaPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Desde</label>
+            <label className="block text-sm font-medium text-neutral-700 mb-1">Desde</label>
             <input
               type="date"
               value={filtros.desde}
@@ -116,7 +116,7 @@ export default function AuditoriaPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Hasta</label>
+            <label className="block text-sm font-medium text-neutral-700 mb-1">Hasta</label>
             <input
               type="date"
               value={filtros.hasta}
@@ -136,7 +136,7 @@ export default function AuditoriaPage() {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
           </div>
         ) : items.length === 0 ? (
-          <div className="p-12 text-center text-gray-500">No se encontraron registros de auditoría</div>
+          <div className="p-12 text-center text-neutral-500">No se encontraron registros de auditoría</div>
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -153,11 +153,11 @@ export default function AuditoriaPage() {
                 </thead>
                 <tbody>
                   {items.map((item) => (
-                    <tr key={item.id} className="border-t hover:bg-gray-50">
-                      <td className="p-3 text-gray-500 whitespace-nowrap">{formatFecha(item.createdAt)}</td>
+                    <tr key={item.id} className="border-t hover:bg-neutral-50">
+                      <td className="p-3 text-neutral-500 whitespace-nowrap">{formatFecha(item.createdAt)}</td>
                       <td className="p-3 font-medium">{item.usuario?.email || 'Sistema'}</td>
                       <td className="p-3">
-                        <span className="text-xs font-medium px-2 py-0.5 rounded bg-gray-100">
+                        <span className="text-xs font-medium px-2 py-0.5 rounded bg-neutral-100">
                           {item.usuario?.rol || '-'}
                         </span>
                       </td>
@@ -166,8 +166,8 @@ export default function AuditoriaPage() {
                           {item.accion}
                         </span>
                       </td>
-                      <td className="p-3 text-gray-600">{item.entidad}</td>
-                      <td className="p-3 text-gray-500 max-w-xs truncate">
+                      <td className="p-3 text-neutral-600">{item.entidad}</td>
+                      <td className="p-3 text-neutral-500 max-w-xs truncate">
                         {item.detalle ? (
                           typeof item.detalle === 'string'
                             ? item.detalle
@@ -181,14 +181,14 @@ export default function AuditoriaPage() {
             </div>
 
             <div className="flex items-center justify-between p-4 border-t">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-neutral-500">
                 Mostrando {(pagina - 1) * limite + 1}-{Math.min(pagina * limite, total)} de {total}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setPagina(pagina - 1)}
                   disabled={pagina <= 1}
-                  className="p-2 border rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                  className="p-2 border rounded-lg hover:bg-neutral-50 disabled:opacity-50"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -198,7 +198,7 @@ export default function AuditoriaPage() {
                 <button
                   onClick={() => setPagina(pagina + 1)}
                   disabled={pagina >= totalPaginas}
-                  className="p-2 border rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                  className="p-2 border rounded-lg hover:bg-neutral-50 disabled:opacity-50"
                 >
                   <ChevronRight size={16} />
                 </button>

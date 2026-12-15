@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
+import { confirmar } from '@/components/ui/confirmar';
 
 interface FormData { nombre: string; descripcion: string; }
 const emptyForm: FormData = { nombre: '', descripcion: '' };
@@ -44,7 +45,7 @@ export default function EspecialidadesPage() {
   };
 
   const handleDelete = async (c: any) => {
-    if (!window.confirm(`¿Eliminar la especialidad «${c.nombre}»?`)) return;
+    if (!await confirmar({ titulo: `¿Eliminar la especialidad «${c.nombre}»?`, mensaje: 'Esta acción no se puede deshacer.', confirmar: 'Eliminar', peligro: true })) return;
     try { await especialidadesApi.remove(c.id); toast.success('Especialidad eliminada'); loadList(); }
     catch (e: any) { toast.error(e.message); }
   };

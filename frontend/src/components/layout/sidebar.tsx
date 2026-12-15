@@ -19,6 +19,8 @@ interface SidebarLinkBase {
   label: string;
   icon: React.ElementType;
   permiso?: string;
+  /** Opción propia de otro rol (admisión, portería, auditoría): el administrador no la ve en su menú. */
+  soloOtrosRoles?: boolean;
 }
 
 interface SidebarLinkItem extends SidebarLinkBase {
@@ -66,10 +68,10 @@ export function Sidebar() {
     },
     { href: ROUTES.admin.pacientes, label: 'Pacientes', icon: Users, permiso: 'verPacientes' },
     { href: ROUTES.admin.citas, label: 'Citas', icon: CalendarCheck, permiso: 'verTodasCitas' },
-    { href: ROUTES.admin.admision, label: 'Admisión', icon: ClipboardList, permiso: 'verTodasCitas' },
+    { href: ROUTES.admin.admision, label: 'Admisión', icon: ClipboardList, permiso: 'verTodasCitas', soloOtrosRoles: true },
     { href: ROUTES.admin.derivaciones, label: 'Derivaciones', icon: Share2, permiso: 'verTodasCitas' },
     { href: ROUTES.admin.feriados, label: 'Feriados', icon: CalendarOff, permiso: 'verEspecialistas' },
-    { href: ROUTES.admin.porteroAdmin, label: 'Control de portería', icon: DoorOpen, permiso: 'verTodasCitas' },
+    { href: ROUTES.admin.porteroAdmin, label: 'Control de portería', icon: DoorOpen, permiso: 'verTodasCitas', soloOtrosRoles: true },
     { href: ROUTES.admin.calendario, label: 'Calendario', icon: CalendarDays, permiso: 'verCalendario' },
     {
       icon: Building2, label: 'Sedes', key: 'sedes', permiso: 'verEspecialistas',
@@ -81,7 +83,7 @@ export function Sidebar() {
     { href: ROUTES.admin.admins, label: 'Administradores', icon: UserCog, permiso: 'gestionarAdmins' },
     { href: ROUTES.admin.auditoria, label: 'Auditoría', icon: ListChecks },
     { href: ROUTES.admin.permisos, label: 'Permisos', icon: ShieldCheck, permiso: 'gestionarPermisos' },
-    { href: ROUTES.auditor.dashboard, label: 'Auditoría HC', icon: ClipboardCheck, permiso: 'revisar_hce' },
+    { href: ROUTES.auditor.dashboard, label: 'Auditoría HC', icon: ClipboardCheck, permiso: 'revisar_hce', soloOtrosRoles: true },
     { href: ROUTES.admin.seguros, label: 'Seguros', icon: BadgeDollarSign },
     { href: ROUTES.admin.reportes, label: 'Reportes', icon: BarChart3, permiso: 'verReportes' },
     {
@@ -136,6 +138,7 @@ export function Sidebar() {
           : adminLinks;
   const isVisibleToUser = (link: SidebarLinkItem) => {
     if (link.permiso && !hasPermission(link.permiso)) return false;
+    if (link.soloOtrosRoles && !puedeConfigurarCatalogo) return false;
     if (isAdmision && !link.permiso && link.href !== ROUTES.admin.dashboard) return false;
     return true;
   };
@@ -287,7 +290,7 @@ export function Sidebar() {
             title="Cerrar sesión"
             className={cn(
               'flex items-center gap-3 w-full rounded-xl text-sm font-medium transition-all duration-150',
-              collapsed ? 'justify-center px-2 py-2 text-neutral-600 hover:text-red-700 hover:bg-danger-50' : 'px-3 py-2 text-neutral-600 hover:text-red-700 hover:bg-danger-50',
+              collapsed ? 'justify-center px-2 py-2 text-neutral-600 hover:text-danger-700 hover:bg-danger-50' : 'px-3 py-2 text-neutral-600 hover:text-danger-700 hover:bg-danger-50',
             )}
           >
             <LogOut size={18} />

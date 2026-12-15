@@ -29,8 +29,8 @@ function fmtFecha(value?: string | null) {
 }
 
 function prioridadBadge(prioridad: string) {
-  if (prioridad === 'ALTA') return 'bg-red-100 text-red-700 border-red-200';
-  if (prioridad === 'MEDIA') return 'bg-amber-100 text-amber-700 border-amber-200';
+  if (prioridad === 'ALTA') return 'bg-danger-100 text-danger-700 border-danger-200';
+  if (prioridad === 'MEDIA') return 'bg-warning-100 text-warning-700 border-warning-200';
   return 'bg-neutral-100 text-neutral-600 border-neutral-200';
 }
 
@@ -133,15 +133,15 @@ export default function DerivacionesPage() {
           <p className="text-xs text-neutral-500">Total</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-amber-600">{stats.pendientes}</p>
+          <p className="text-2xl font-bold text-warning-600">{stats.pendientes}</p>
           <p className="text-xs text-neutral-500">Pendientes</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-blue-600">{stats.enProceso}</p>
+          <p className="text-2xl font-bold text-info-600">{stats.enProceso}</p>
           <p className="text-xs text-neutral-500">En proceso</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-green-600">{stats.programadas}</p>
+          <p className="text-2xl font-bold text-success-600">{stats.programadas}</p>
           <p className="text-xs text-neutral-500">Programadas</p>
         </Card>
       </div>
@@ -228,7 +228,7 @@ export default function DerivacionesPage() {
                         {dest.especialista ? `${dest.especialista.nombres} ${dest.especialista.apellidos}` : dest.especialidad}
                       </span>
                       <span className="text-[11px] text-neutral-500">{dest.especialidad}</span>
-                      <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${dest.estado === 'PROGRAMADA' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                      <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${dest.estado === 'PROGRAMADA' ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'}`}>
                         {dest.estado}
                       </span>
                     </div>
@@ -238,7 +238,7 @@ export default function DerivacionesPage() {
                       </p>
                     )}
                     {dest.cita ? (
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-green-700 bg-green-50 rounded-lg px-2 py-1.5">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-success-700 bg-success-50 rounded-lg px-2 py-1.5">
                         <CheckCircle2 size={13} />
                         <CalendarDays size={13} /> {fmtFecha(dest.cita.fecha)}
                         <Clock size={13} /> {dest.cita.horaInicio}

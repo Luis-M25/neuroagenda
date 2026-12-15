@@ -72,11 +72,11 @@ export function useCitaCalendar({
     const dateObj = new Date(calYear, calMonth, day);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    if (dateObj < today) return { label: 'Pasado', color: 'bg-gray-100 text-gray-300 line-through', clickable: false, title: 'Fecha ya pasada' };
+    if (dateObj < today) return { label: 'Pasado', color: 'bg-neutral-100 text-neutral-300 line-through', clickable: false, title: 'Fecha ya pasada' };
 
     const diaSemana = dateObj.getDay();
     const trabaja = horarioSemanal.some((horario) => permiteTurnoCompleto(horario, diaSemana));
-    if (!trabaja) return { label: 'No laboral', color: 'bg-gray-50 text-gray-300 line-through', clickable: false, title: 'El especialista no trabaja este día' };
+    if (!trabaja) return { label: 'No laboral', color: 'bg-neutral-50 text-neutral-300 line-through', clickable: false, title: 'El especialista no trabaja este día' };
 
     const esFeriado = feriadosState.find((f: any) =>
       toDateInputValue(f.fecha) === dateStr && f.activo !== false,
@@ -100,13 +100,13 @@ export function useCitaCalendar({
     if (numCitas > 0) {
       return {
         label: `${numCitas} cita${numCitas > 1 ? 's' : ''}`,
-        color: 'bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer',
+        color: 'bg-warning-100 text-warning-700 border border-warning-300 hover:bg-warning-200 cursor-pointer',
         clickable: true,
         title: `${cantidadConUnidad(numCitas, 'cita agendada', 'citas agendadas')}. Seleccione el día para consultar la disponibilidad.`,
       };
     }
 
-    return { label: 'Disponible', color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: 'Horarios disponibles' };
+    return { label: 'Disponible', color: 'bg-success-100 text-success-700 border border-success-300 hover:bg-success-200 cursor-pointer', clickable: true, title: 'Horarios disponibles' };
   }, [calYear, calMonth, feriadosState, bloqueosState, horarioSemanal, wizardEspecialistaId, citasDelMesState]);
 
   return {

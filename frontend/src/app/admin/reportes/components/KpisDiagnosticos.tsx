@@ -24,7 +24,7 @@ function KpiReparto({ titulo, segmentos, onFiltrar }: {
     <Card padding="sm" className={`space-y-2 ${superficie}`}>
       <h3 className={`text-xs font-medium ${secundario}`}>{titulo}</h3>
       <div role="img" aria-label={`${titulo}: ${segmentos.map(({ nombre, valor }) => `${nombre} ${valor}`).join(', ')}`}
-        className="flex h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+        className="flex h-2.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-700">
         {segmentos.filter(({ valor }) => valor > 0).map(({ id, valor, color }) => <span key={id} style={{ flex: valor, backgroundColor: color }} />)}
       </div>
       <ul className="space-y-0.5">

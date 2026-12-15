@@ -195,31 +195,31 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
       <div className="hce-dialogo" role="dialog" aria-label="Etiquetas de módulos funcionales">
         <div className="hce-dialogo-cabecera">
           <div>
-            <h2 className="text-base font-bold text-gray-900">Etiquetas de los módulos funcionales</h2>
-            <p className="text-xs text-gray-500">{especialidad} · {NOMBRES_MODULO[formName] ?? 'Módulo funcional'}</p>
+            <h2 className="text-base font-bold text-neutral-900">Etiquetas de los módulos funcionales</h2>
+            <p className="text-xs text-neutral-500">{especialidad} · {NOMBRES_MODULO[formName] ?? 'Módulo funcional'}</p>
           </div>
-          <button type="button" onClick={onClose} className="p-1 text-gray-400 hover:text-gray-700" title="Cerrar">
+          <button type="button" onClick={onClose} className="p-1 text-neutral-400 hover:text-neutral-700" title="Cerrar">
             <X size={18} />
           </button>
         </div>
 
         <div className="hce-dialogo-cuerpo">
           {loading ? (
-            <p className="text-sm text-gray-400">Cargando opciones…</p>
+            <p className="text-sm text-neutral-400">Cargando opciones…</p>
           ) : !categoria ? (
             <div className="space-y-3">
-              <p className="text-xs text-gray-500">Seleccione la categoría de etiquetas que desea editar.</p>
+              <p className="text-xs text-neutral-500">Seleccione la categoría de etiquetas que desea editar.</p>
               <div className="grid sm:grid-cols-2 gap-3">
                 {campos.map((c) => (
                   <button
                     key={c.name}
                     type="button"
                     onClick={() => abrirCategoria(c.name)}
-                    className="flex items-center justify-between rounded-xl border border-gray-200 p-4 text-left hover:border-primary-400 hover:bg-primary-50/40 transition-colors"
+                    className="flex items-center justify-between rounded-xl border border-neutral-200 p-4 text-left hover:border-primary-400 hover:bg-primary-50/40 transition-colors"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-gray-800">{c.label}</p>
-                      <p className="text-xs text-gray-500">Opciones: {(opciones[c.name] ?? []).length}</p>
+                      <p className="text-sm font-semibold text-neutral-800">{c.label}</p>
+                      <p className="text-xs text-neutral-500">Opciones: {(opciones[c.name] ?? []).length}</p>
                     </div>
                     <ArrowRight size={16} className="text-primary-600" />
                   </button>
@@ -232,40 +232,40 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
                 <button type="button" onClick={volver} className="inline-flex items-center gap-1 text-xs text-primary-600 hover:text-primary-700">
                   <ArrowLeft size={14} /> Volver
                 </button>
-                <span className="text-gray-300">/</span>
-                <h3 className="text-sm font-semibold text-gray-800">{campoActual?.label}</h3>
+                <span className="text-neutral-300">/</span>
+                <h3 className="text-sm font-semibold text-neutral-800">{campoActual?.label}</h3>
               </div>
 
-              <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-2">
-                {lista.length === 0 && <p className="text-xs text-gray-400">No hay opciones. Agregue la primera.</p>}
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 space-y-2">
+                {lista.length === 0 && <p className="text-xs text-neutral-400">No hay opciones. Agregue la primera.</p>}
                 {lista.map((op, idx) => (
                   <div key={`${op}-${idx}`} className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2">
+                    <div className="flex items-center gap-2 rounded-lg border border-neutral-100 bg-white px-3 py-2">
                       {editando === idx ? (
                         <TextoInput
                           autoFocus
                           value={editValor}
                           onChange={(e) => { setEditValor(e.target.value); if (editError) setEditError(''); }}
                           onKeyDown={(e) => { if (e.key === 'Enter') guardarEdicion(idx); if (e.key === 'Escape') { setEditando(null); setEditError(''); } }}
-                          className={`flex-1 rounded border px-2 py-1 text-sm ${editError ? 'border-red-400 focus:ring-red-300' : 'border-primary-300'}`}
+                          className={`flex-1 rounded border px-2 py-1 text-sm ${editError ? 'border-danger-400 focus:ring-danger-300' : 'border-primary-300'}`}
                         />
                       ) : (
-                        <span className="flex-1 text-sm text-gray-700">{etiquetaOpcionFuncional(op)}</span>
+                        <span className="flex-1 text-sm text-neutral-700">{etiquetaOpcionFuncional(op)}</span>
                       )}
                       {editando === idx ? (
                         <>
-                          <button type="button" onClick={() => guardarEdicion(idx)} className="p-1 text-green-600 hover:bg-green-50" title="Guardar opción"><Save size={14} /></button>
-                          <button type="button" onClick={() => { setEditando(null); setEditError(''); }} className="p-1 text-gray-400 hover:bg-gray-100" title="Cancelar"><X size={14} /></button>
+                          <button type="button" onClick={() => guardarEdicion(idx)} className="p-1 text-success-600 hover:bg-success-50" title="Guardar opción"><Save size={14} /></button>
+                          <button type="button" onClick={() => { setEditando(null); setEditError(''); }} className="p-1 text-neutral-400 hover:bg-neutral-100" title="Cancelar"><X size={14} /></button>
                         </>
                       ) : (
                         <>
-                          <button type="button" onClick={() => iniciarEdicion(idx)} className="p-1 text-gray-500 hover:bg-primary-50 hover:text-primary-600" title="Editar"><Pencil size={14} /></button>
-                          <button type="button" onClick={() => eliminar(idx)} className="p-1 text-red-500 hover:bg-red-50" title="Eliminar"><Trash2 size={14} /></button>
+                          <button type="button" onClick={() => iniciarEdicion(idx)} className="p-1 text-neutral-500 hover:bg-primary-50 hover:text-primary-600" title="Editar"><Pencil size={14} /></button>
+                          <button type="button" onClick={() => eliminar(idx)} className="p-1 text-danger-600 hover:bg-danger-50" title="Eliminar"><Trash2 size={14} /></button>
                         </>
                       )}
                     </div>
                     {editando === idx && editError && (
-                      <p className="text-xs text-red-500 pl-1">{editError}</p>
+                      <p className="text-xs text-danger-600 pl-1">{editError}</p>
                     )}
                   </div>
                 ))}
@@ -278,11 +278,11 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
                     onChange={(e) => { setNueva(e.target.value); if (nuevaError) setNuevaError(''); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') agregar(); }}
                     placeholder="Nueva opción"
-                    className={`flex-1 rounded-lg border px-3 py-2 text-sm ${nuevaError ? 'border-red-400 focus:ring-red-300' : 'border-gray-200'}`}
+                    className={`flex-1 rounded-lg border px-3 py-2 text-sm ${nuevaError ? 'border-danger-400 focus:ring-danger-300' : 'border-neutral-200'}`}
                   />
                   <Button type="button" variant="outline" onClick={agregar} icon={<Plus size={14} />}>Agregar</Button>
                 </div>
-                {nuevaError && <p className="text-xs text-red-500 pl-1">{nuevaError}</p>}
+                {nuevaError && <p className="text-xs text-danger-600 pl-1">{nuevaError}</p>}
               </div>
 
               <div className="flex justify-end gap-2 border-t pt-4">

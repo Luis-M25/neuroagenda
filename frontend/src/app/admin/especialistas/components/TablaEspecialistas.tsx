@@ -28,9 +28,9 @@ interface TablaEspecialistasProps {
 }
 
 const estados = {
-  HABILITADO: { etiqueta: 'Habilitado', color: 'bg-green-100 text-green-700' },
-  DESHABILITADO: { etiqueta: 'Deshabilitado', color: 'bg-red-100 text-red-700' },
-  SUSPENDIDO_TEMPORAL: { etiqueta: 'Suspendido', color: 'bg-amber-100 text-amber-800' },
+  HABILITADO: { etiqueta: 'Habilitado', color: 'bg-success-100 text-success-700' },
+  DESHABILITADO: { etiqueta: 'Deshabilitado', color: 'bg-danger-100 text-danger-700' },
+  SUSPENDIDO_TEMPORAL: { etiqueta: 'Suspendido', color: 'bg-warning-100 text-warning-800' },
 };
 
 export function TablaEspecialistas({ items, onEditar, onCambiarEstado }: TablaEspecialistasProps) {

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { calendarioApi, especialistasApi, citasApi, ApiError } from '@/lib/api-client';
 import { toast } from 'sonner';
-import { cantidadConUnidad, cn, formatDate, getEstadoCitaColor } from '@/lib/utils';
+import { cantidadConUnidad, cn, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { coincidePersona } from '@/lib/busqueda-persona';
 import {
   X, CalendarDays, ShieldAlert, AlertCircle, CheckSquare, Square,
@@ -188,7 +188,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
 
   const handleCancelarYBloquear = async () => {
     if (!citasPendientes || citasPendientes.length === 0) return;
-    if (!confirm(`¿Cancelar ${cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} y bloquear el día?`)) return;
+    if (!await confirmar({ titulo: `¿Cancelar ${cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} y bloquear el día?`, confirmar: 'Cancelar y bloquear', cancelar: 'Volver', peligro: true })) return;
     setSaving(true);
     try {
       await Promise.all(citasPendientes.map((c) =>
@@ -272,9 +272,9 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
             </div>
           ) : mode === 'completo' ? (
             <>
-              <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-start gap-2">
-                <AlertCircle size={18} className="text-blue-600 shrink-0 mt-0.5" />
-                <p className="text-sm text-blue-700">
+              <div className="aviso aviso-info p-3 flex items-start gap-2">
+                <AlertCircle size={18} className="text-info-600 shrink-0 mt-0.5" />
+                <p className="text-sm text-info-700">
                   Bloqueará el día completo para la creación de nuevas citas. Los pacientes no podrán agendar citas en esta fecha.
                 </p>
               </div>
@@ -292,18 +292,18 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
               </div>
 
               {yaBloqueado ? (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                <div className="aviso aviso-advertencia p-4">
                   <div className="flex items-start gap-3">
-                    <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                    <AlertCircle size={18} className="text-warning-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-medium text-amber-900">Este día ya está bloqueado</p>
-                      <p className="text-xs text-amber-700 mt-1">El día seleccionado tiene un bloqueo activo. Puede desbloquearlo para permitir nuevas citas.</p>
+                      <p className="text-sm font-medium text-warning-900">Este día ya está bloqueado</p>
+                      <p className="text-xs text-warning-700 mt-1">El día seleccionado tiene un bloqueo activo. Puede desbloquearlo para permitir nuevas citas.</p>
                     </div>
                   </div>
                   <button
                     onClick={handleDesbloquearDia}
                     disabled={saving}
-                    className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-amber-600 text-white text-sm font-medium rounded-lg hover:bg-amber-700 disabled:opacity-50"
+                    className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-warning-600 text-white text-sm font-medium rounded-lg hover:bg-warning-700 disabled:opacity-50"
                   >
                     {saving ? 'Procesando...' : 'Desbloquear día'}
                   </button>
@@ -338,9 +338,9 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
             </>
           ) : (
             <>
-              <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-start gap-2">
-                <AlertCircle size={18} className="text-blue-600 shrink-0 mt-0.5" />
-                <p className="text-sm text-blue-700">
+              <div className="aviso aviso-info p-3 flex items-start gap-2">
+                <AlertCircle size={18} className="text-info-600 shrink-0 mt-0.5" />
+                <p className="text-sm text-info-700">
                   Seleccione los especialistas cuya disponibilidad desea bloquear para este día.
                 </p>
               </div>
@@ -426,7 +426,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                           <td className="px-4 py-2.5 text-neutral-600">{esp.especialidad || '-'}</td>
                           <td className="px-4 py-2.5 text-right">
                             {citasCount > 0 ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">{citasCount}</span>
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-warning-50 text-warning-700">{citasCount}</span>
                             ) : (
                               <span className="text-neutral-400 text-xs">0</span>
                             )}
@@ -445,7 +445,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                     <span><strong>{selectedIds.size}</strong> {selectedIds.size === 1 ? 'especialista' : 'especialistas'}</span>
                   </div>
                   {totalCitasSeleccionadas > 0 && (
-                    <span className="text-sm text-amber-700 bg-amber-50 px-2 py-1 rounded-lg">
+                    <span className="text-sm text-warning-700 bg-warning-50 px-2 py-1 rounded-lg">
                       {cantidadConUnidad(totalCitasSeleccionadas, 'cita', 'citas')}
                     </span>
                   )}
@@ -493,12 +493,12 @@ function CitasPendientesAlert({
   saving: boolean;
 }) {
   return (
-    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
+    <div className="aviso aviso-advertencia p-4 space-y-3">
       <div className="flex items-start gap-2">
-        <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+        <AlertCircle size={18} className="text-warning-600 shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-medium text-amber-900">Citas pendientes encontradas</p>
-          <p className="text-xs text-amber-700">Hay {cantidadConUnidad(citas.length, 'cita pendiente', 'citas pendientes')} para el día seleccionado.</p>
+          <p className="text-sm font-medium text-warning-900">Citas pendientes encontradas</p>
+          <p className="text-xs text-warning-700">Hay {cantidadConUnidad(citas.length, 'cita pendiente', 'citas pendientes')} para el día seleccionado.</p>
         </div>
       </div>
       <div className="border rounded-lg overflow-hidden bg-white max-h-40 overflow-y-auto">
@@ -535,7 +535,7 @@ function CitasPendientesAlert({
         </table>
       </div>
       <div className="flex flex-col gap-2">
-        <button onClick={onReagendar} className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-amber-300 text-amber-700 text-sm font-medium rounded-lg hover:bg-amber-100">
+        <button onClick={onReagendar} className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-warning-300 text-warning-700 text-sm font-medium rounded-lg hover:bg-warning-100">
           <CalendarClock size={16} /> Reagendar citas primero
         </button>
         <button onClick={onCancelar} disabled={saving} className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-lg hover:bg-orange-700 disabled:opacity-50">

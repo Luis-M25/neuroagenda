@@ -162,8 +162,8 @@ export default function HceConfiguracionPage() {
 
   const renderGrupo = (grupo: Grupo, lista: ModuloCfg[], titulo: string) => (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{titulo} ({lista.length})</p>
-      {lista.length === 0 && <p className="text-xs text-gray-400 italic">Ninguno</p>}
+      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{titulo} ({lista.length})</p>
+      {lista.length === 0 && <p className="text-xs text-neutral-400 italic">Ninguno</p>}
       {lista.map((m, idx) => (
         <div key={m.modulo}>
           <div
@@ -172,9 +172,9 @@ export default function HceConfiguracionPage() {
             onDragEnd={() => setDragging(null)}
             onDragOver={(e) => { if (!m.obligatorio) e.preventDefault(); }}
             onDrop={() => { if (dragging) moverEnGrupo(dragging, grupo, idx); setDragging(null); }}
-            className={cn('flex items-center gap-2 p-2.5 rounded-lg border border-gray-100 bg-white', !m.obligatorio && 'cursor-grab hover:bg-gray-50', dragging === m.modulo && 'opacity-50 border-primary-400')}
+            className={cn('flex items-center gap-2 p-2.5 rounded-lg border border-neutral-100 bg-white', !m.obligatorio && 'cursor-grab hover:bg-neutral-50', dragging === m.modulo && 'opacity-50 border-primary-400')}
           >
-            {m.obligatorio ? <Lock size={14} aria-hidden="true" className="text-neutral-600 shrink-0" /> : <GripVertical size={14} aria-hidden="true" className="text-gray-300 shrink-0" />}
+            {m.obligatorio ? <Lock size={14} aria-hidden="true" className="text-neutral-600 shrink-0" /> : <GripVertical size={14} aria-hidden="true" className="text-neutral-300 shrink-0" />}
             <span className="w-6 text-xs font-bold text-primary-600 shrink-0">{idx + 1}.</span>
             <input
               type="checkbox"
@@ -182,9 +182,9 @@ export default function HceConfiguracionPage() {
               checked={m.habilitado}
               disabled={m.obligatorio}
               onChange={() => toggleModulo(m.modulo)}
-              className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 shrink-0"
+              className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500 shrink-0"
             />
-            <span className="text-sm text-gray-700 flex-1">{m.label}{m.obligatorio && ' · Obligatorio'}{m.momento === 'PRIMERA_VEZ' && ' · Primera vez'}{m.momento === 'SUBSECUENTE' && ' · Subsecuente'}</span>
+            <span className="text-sm text-neutral-700 flex-1">{m.label}{m.obligatorio && ' · Obligatorio'}{m.momento === 'PRIMERA_VEZ' && ' · Primera vez'}{m.momento === 'SUBSECUENTE' && ' · Subsecuente'}</span>
             {vista !== 'plantilla' && MODULOS_CON_ETIQUETAS.has(m.modulo) && (
               <button
                 type="button"
@@ -194,10 +194,10 @@ export default function HceConfiguracionPage() {
                 Editar etiquetas
               </button>
             )}
-            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, -1)} title="Subir" className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === 0 || m.obligatorio || lista[idx - 1]?.obligatorio}>
+            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, -1)} title="Subir" className="p-1 text-neutral-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === 0 || m.obligatorio || lista[idx - 1]?.obligatorio}>
               <ArrowUp size={14} />
             </button>
-            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, 1)} title="Bajar" className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === lista.length - 1 || m.obligatorio || lista[idx + 1]?.obligatorio}>
+            <button type="button" onClick={() => moverFlecha(m.modulo, grupo, 1)} title="Bajar" className="p-1 text-neutral-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === lista.length - 1 || m.obligatorio || lista[idx + 1]?.obligatorio}>
               <ArrowDown size={14} />
             </button>
           </div>
@@ -244,28 +244,28 @@ export default function HceConfiguracionPage() {
         <div className="flex items-start gap-2 mb-3">
           <ShieldCheck size={18} className="text-primary-600 mt-0.5" />
           <div>
-            <h2 className="font-semibold text-gray-900">Privacidad de diagnósticos entre especialidades</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="font-semibold text-neutral-900">Privacidad de diagnósticos entre especialidades</h2>
+            <p className="text-xs text-neutral-500 mt-0.5">
               En el historial unificado los especialistas ven únicamente el código del diagnóstico. Si desactiva una especialidad,
               sus diagnósticos no se mostrarán a otros especialistas. El especialista autor, Auditoría y Administración principal siempre tienen acceso.
             </p>
           </div>
         </div>
         {privacidad.length === 0 ? (
-          <p className="text-xs text-gray-400">No hay especialidades configuradas.</p>
+          <p className="text-xs text-neutral-400">No hay especialidades configuradas.</p>
         ) : (
           <div className="grid sm:grid-cols-2 gap-2">
             {privacidad.map((p) => (
-              <label key={p.especialidad} className="flex items-center gap-3 p-2.5 rounded-lg border border-gray-100 hover:bg-gray-50 cursor-pointer">
+              <label key={p.especialidad} className="flex items-center gap-3 p-2.5 rounded-lg border border-neutral-100 hover:bg-neutral-50 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={p.compartirDiagnosticos}
                   disabled={savingPrivacidad === p.especialidad}
                   onChange={() => togglePrivacidad(p.especialidad, p.compartirDiagnosticos)}
-                  className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                  className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
                 />
-                <span className="text-sm text-gray-700 flex-1">{p.especialidad}</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${p.compartirDiagnosticos ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
+                <span className="text-sm text-neutral-700 flex-1">{p.especialidad}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${p.compartirDiagnosticos ? 'bg-success-50 text-success-700' : 'bg-warning-50 text-warning-700'}`}>
                   {p.compartirDiagnosticos ? 'Comparte código' : 'Reservado'}
                 </span>
               </label>
@@ -294,10 +294,10 @@ export default function HceConfiguracionPage() {
                   className="bg-white rounded-xl border p-4 hover:shadow-md transition-shadow text-left">
                   <div className="flex items-center gap-3 mb-2">
                      <div aria-hidden="true" className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: colorEspecialidad(e.especialidad) }} />
-                    <p className="font-semibold text-gray-900">{e.especialidad}</p>
+                    <p className="font-semibold text-neutral-900">{e.especialidad}</p>
                   </div>
-                  <p className="text-sm text-gray-500">{habilitadosCount} de {totalModulos} módulos habilitados</p>
-                  <div className="mt-2 w-full bg-gray-100 rounded-full h-2">
+                  <p className="text-sm text-neutral-500">{habilitadosCount} de {totalModulos} módulos habilitados</p>
+                  <div className="mt-2 w-full bg-neutral-100 rounded-full h-2">
                     <div className="bg-primary-500 h-2 rounded-full transition-all" style={{ width: `${pct}%` }} />
                   </div>
                 </button>
@@ -313,9 +313,9 @@ export default function HceConfiguracionPage() {
           <div className="bg-white rounded-xl border p-6 space-y-5">
             <div className="flex items-center gap-3">
                <div aria-hidden="true" className="w-4 h-4 rounded-full" style={{ backgroundColor: colorEspecialidad(selectedEsp.especialidad) }} />
-              <h2 className="font-semibold text-gray-900 text-lg">{selectedEsp.especialidad}</h2>
+              <h2 className="font-semibold text-neutral-900 text-lg">{selectedEsp.especialidad}</h2>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-neutral-500">
               Arrastra los módulos opcionales o usa las flechas para cambiar su orden. Antecedentes y Consulta permanecen fijos.
             </p>
             {renderGrupo('hab', habilitados, 'Habilitados')}

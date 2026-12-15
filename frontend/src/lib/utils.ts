@@ -37,13 +37,13 @@ export function getSeverityColor(contador: number): string {
 
 export function getEstadoCitaColor(estado: string): string {
   const colores: Record<string, string> = {
-    PENDIENTE: 'bg-amber-100 text-amber-700',
-    CONFIRMADA: 'bg-blue-100 text-blue-700',
+    PENDIENTE: 'bg-warning-100 text-warning-700',
+    CONFIRMADA: 'bg-info-100 text-info-700',
     EN_ESPERA: 'bg-purple-100 text-purple-700',
-    EN_ATENCION: 'bg-green-100 text-green-700',
+    EN_ATENCION: 'bg-success-100 text-success-700',
     ATENDIDA: 'bg-neutral-200 text-neutral-700',
     NO_ASISTIO: 'bg-orange-100 text-orange-700',
-    CANCELADA: 'bg-red-100 text-red-700',
+    CANCELADA: 'bg-danger-100 text-danger-700',
     REAGENDADA: 'bg-purple-100 text-purple-700',
   };
   return colores[estado] || 'bg-neutral-100 text-neutral-600';
@@ -62,13 +62,13 @@ export const ESTADO_CITA_COLORS: Record<string, string> = {
 
 export function getEstadoCitaBorderColor(estado: string): string {
   const borders: Record<string, string> = {
-    PENDIENTE: 'border-l-4 border-l-amber-400',
-    CONFIRMADA: 'border-l-4 border-l-blue-400',
+    PENDIENTE: 'border-l-4 border-l-warning-400',
+    CONFIRMADA: 'border-l-4 border-l-info-400',
     EN_ESPERA: 'border-l-4 border-l-purple-400',
-    EN_ATENCION: 'border-l-4 border-l-green-400',
+    EN_ATENCION: 'border-l-4 border-l-success-400',
     ATENDIDA: 'border-l-4 border-l-neutral-300',
     NO_ASISTIO: 'border-l-4 border-l-orange-400',
-    CANCELADA: 'border-l-4 border-l-red-500',
+    CANCELADA: 'border-l-4 border-l-danger-500',
     REAGENDADA: 'border-l-4 border-l-purple-400',
   };
   return borders[estado] || '';

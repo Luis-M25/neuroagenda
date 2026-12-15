@@ -221,7 +221,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
             <h3 className="font-semibold flex items-center gap-2"><CheckCircle size={16} /> Estado</h3>
             <div className="flex items-baseline gap-3 text-sm">
               <span className="text-xs text-neutral-500 min-w-[140px]">Estado</span>
-              <span className={cn('inline-block px-2 py-0.5 rounded-full text-xs font-medium', p.bloqueado ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800')}>
+              <span className={cn('inline-block px-2 py-0.5 rounded-full text-xs font-medium', p.bloqueado ? 'bg-danger-100 text-danger-800' : 'bg-success-100 text-success-800')}>
                 {p.bloqueado ? 'Bloqueado' : 'Activo'}
               </span>
             </div>
@@ -252,7 +252,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
             {p.enfermedadesPreexistentes && (typeof p.enfermedadesPreexistentes === 'string' ? p.enfermedadesPreexistentes : Array.isArray(p.enfermedadesPreexistentes) ? p.enfermedadesPreexistentes : []).length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {(typeof p.enfermedadesPreexistentes === 'string' ? p.enfermedadesPreexistentes.split(',').map((s: string) => s.trim()).filter(Boolean) : Array.isArray(p.enfermedadesPreexistentes) ? p.enfermedadesPreexistentes : []).map((e: string, i: number) => (
-                  <span key={i} className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 ring-1 ring-red-200">
+                  <span key={i} className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-danger-50 text-danger-700 ring-1 ring-danger-200">
                     {e}
                   </span>
                 ))}
@@ -337,7 +337,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
         </Card>
       )}
       {tab === 'hce' && (
-        <div className="min-w-0 space-y-3 text-slate-950">
+        <div className="min-w-0 space-y-3 text-neutral-950">
           {!historialHce ? (
             <Card className="flex flex-wrap items-center gap-2 p-4 text-sm">
               <p role="alert">No se pudo cargar el historial clínico.</p>
@@ -366,17 +366,17 @@ function FichaPacienteDetalle({ id }: { id: string }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
             <div className="text-center mb-6">
-              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <XCircle className="w-6 h-6 text-red-600" />
+              <div className="w-12 h-12 bg-danger-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <XCircle className="w-6 h-6 text-danger-600" />
               </div>
-               <h2 className="text-lg font-bold text-gray-900">Cancelar protocolo</h2>
-              <p className="text-sm text-gray-500 mt-1">
+               <h2 className="text-lg font-bold text-neutral-900">Cancelar protocolo</h2>
+              <p className="text-sm text-neutral-500 mt-1">
                 Cancelar protocolo de <strong>{cancelModal.especialidad}</strong> ({cancelModal.contador} de 3 inasistencias). Se cancelarán todas las citas futuras de esta especialidad.
               </p>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Motivo</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo</label>
                 <TextoArea
                   value={cancelMotivo}
                   onChange={(e) => setCancelMotivo(e.target.value)}
@@ -389,14 +389,14 @@ function FichaPacienteDetalle({ id }: { id: string }) {
                 <button
                   onClick={() => { setCancelModal(null); setCancelMotivo(''); }}
                   disabled={cancelling}
-                  className="flex-1 px-4 py-2 border rounded-lg text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  className="flex-1 px-4 py-2 border rounded-lg text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleCancelarProtocolo}
                   disabled={cancelling || !cancelMotivo.trim()}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 px-4 py-2 bg-danger-600 text-white rounded-lg text-sm hover:bg-danger-700 disabled:opacity-50"
                 >
                   {cancelling ? 'Procesando...' : 'Confirmar Cancelación'}
                 </button>

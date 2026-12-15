@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { horariosApi, especialistasApi, feriadosApi, especialidadesApi, sedesApi } from '@/lib/api-client';
-import { cantidadConUnidad, cn, DIAS_SEMANA } from '@/lib/utils';
+import { cantidadConUnidad, cn, DIAS_SEMANA } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
 import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
 import { campoFiltro, focoFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
@@ -227,7 +227,7 @@ export default function HorariosPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('¿Eliminar este bloque?')) return;
+    if (!await confirmar({ titulo: '¿Eliminar este bloque de horario?', mensaje: 'Esta acción no se puede deshacer.', confirmar: 'Eliminar', peligro: true })) return;
     try {
       await horariosApi.remove(id);
       toast.success('Bloque eliminado');
@@ -275,7 +275,7 @@ export default function HorariosPage() {
   };
 
   const handleDeleteFeriado = async (id: string) => {
-    if (!window.confirm('¿Eliminar este feriado?')) return;
+    if (!await confirmar({ titulo: '¿Eliminar este feriado?', mensaje: 'Los días dejarán de bloquearse en la agenda.', confirmar: 'Eliminar', peligro: true })) return;
     try {
       await feriadosApi.remove(id);
       toast.success('Feriado eliminado');
@@ -477,49 +477,49 @@ export default function HorariosPage() {
           <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">{editingBloqueId ? 'Editar Bloque' : 'Nuevo Bloque'}</h3>
-              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className={cn('block text-sm font-medium mb-1', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'text-red-700' : 'text-gray-700')}>
-                  Día de la Semana <span className="text-red-500">*</span>
+                <label className={cn('block text-sm font-medium mb-1', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'text-danger-700' : 'text-neutral-700')}>
+                  Día de la Semana <span className="text-danger-600">*</span>
                 </label>
                 <select name="diaSemana" value={form.diaSemana} onChange={handleChange} onBlur={() => handleBlur('diaSemana', form.diaSemana)}
-                  className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'border-red-400 bg-red-50' : '')}>
+                  className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'border-danger-400 bg-danger-50' : '')}>
                   {DIAS_SEMANA.map((d, i) => <option key={i} value={i}>{d}</option>)}
                 </select>
-                {bloqueTouched.diaSemana && bloqueErrors.diaSemana && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.diaSemana}</p>}
+                {bloqueTouched.diaSemana && bloqueErrors.diaSemana && <p role="alert" className="text-xs text-danger-600 mt-1">{bloqueErrors.diaSemana}</p>}
               </div>
               <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'text-red-700' : 'text-gray-700')}>
-                     Hora de inicio <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'text-danger-700' : 'text-neutral-700')}>
+                     Hora de inicio <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <input type="time" name="horaInicio" value={form.horaInicio} onChange={handleChange} onBlur={() => handleBlur('horaInicio', form.horaInicio)}
-                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {bloqueTouched.horaInicio && bloqueErrors.horaInicio && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                          <CircleAlert aria-hidden="true" size={20} className="text-danger-600" />
                       </div>
                     )}
                   </div>
-                  {bloqueTouched.horaInicio && bloqueErrors.horaInicio && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.horaInicio}</p>}
+                  {bloqueTouched.horaInicio && bloqueErrors.horaInicio && <p role="alert" className="text-xs text-danger-600 mt-1">{bloqueErrors.horaInicio}</p>}
                 </div>
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'text-red-700' : 'text-gray-700')}>
-                     Hora de fin <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'text-danger-700' : 'text-neutral-700')}>
+                     Hora de fin <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <input type="time" name="horaFin" value={form.horaFin} onChange={handleChange} onBlur={() => handleBlur('horaFin', form.horaFin)}
-                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {bloqueTouched.horaFin && bloqueErrors.horaFin && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                          <CircleAlert aria-hidden="true" size={20} className="text-danger-600" />
                       </div>
                     )}
                   </div>
-                  {bloqueTouched.horaFin && bloqueErrors.horaFin && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.horaFin}</p>}
+                  {bloqueTouched.horaFin && bloqueErrors.horaFin && <p role="alert" className="text-xs text-danger-600 mt-1">{bloqueErrors.horaFin}</p>}
                 </div>
               </div>
               <div>
@@ -527,12 +527,12 @@ export default function HorariosPage() {
                  <p className="mt-1 text-xs text-neutral-600">El bloque ofrece solo turnos completos de 60 minutos.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Observaciones</label>
                 <TextoArea name="observaciones" value={form.observaciones} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" rows={2} />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">
-              <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
               <Button onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : editingBloqueId ? 'Actualizar' : 'Crear'}</Button>
             </div>
           </div>
@@ -604,25 +604,25 @@ export default function HorariosPage() {
           <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">{editingFeriadoId ? 'Editar Feriado' : 'Nuevo Feriado'}</h3>
-              <button onClick={() => setShowFeriadoForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => setShowFeriadoForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Fecha <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha <span className="text-danger-600">*</span></label>
                 <input type="date" name="fecha" value={feriadoForm.fecha} onChange={handleFeriadoChange}
-                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.fecha ? 'border-red-300' : '')} />
-                {!feriadoForm.fecha && <p className="text-xs text-red-500 mt-1">La fecha es obligatoria</p>}
+                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.fecha ? 'border-danger-300' : '')} />
+                {!feriadoForm.fecha && <p className="text-xs text-danger-600 mt-1">La fecha es obligatoria</p>}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nombre del feriado <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre del feriado <span className="text-danger-600">*</span></label>
                  <TextoInput type="text" name="nombre" value={feriadoForm.nombre} onChange={handleFeriadoChange} placeholder="Ej.: Año Nuevo"
-                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.nombre ? 'border-red-300' : '')} />
-                {!feriadoForm.nombre && <p className="text-xs text-red-500 mt-1">El nombre es obligatorio</p>}
+                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.nombre ? 'border-danger-300' : '')} />
+                {!feriadoForm.nombre && <p className="text-xs text-danger-600 mt-1">El nombre es obligatorio</p>}
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">
-              <button onClick={() => setShowFeriadoForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={handleSaveFeriado} disabled={saving || !feriadoForm.fecha || !feriadoForm.nombre} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50">
+              <button onClick={() => setShowFeriadoForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
+              <button onClick={handleSaveFeriado} disabled={saving || !feriadoForm.fecha || !feriadoForm.nombre} className="px-4 py-2 bg-danger-600 text-white rounded-lg hover:bg-danger-700 disabled:opacity-50">
                 {saving ? 'Guardando...' : editingFeriadoId ? 'Actualizar' : 'Crear'}
               </button>
             </div>

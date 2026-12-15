@@ -54,5 +54,19 @@ describe('Sidebar role navigation', () => {
     expect(screen.getByRole('link', { name: 'Citas' })).toHaveAttribute('href', '/admin/citas');
     expect(screen.queryByRole('link', { name: 'Seguros' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Admisión' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Control de portería' })).toBeInTheDocument();
+  });
+
+  it('no muestra al administrador las opciones propias de admisión, portería y auditoría', () => {
+    mockGetUser.mockReturnValue({ email: 'admin@clinica.com', rol: 'ADMIN' });
+    mockHasPermission.mockReturnValue(true);
+
+    render(<Sidebar />);
+
+    expect(screen.getByRole('link', { name: 'Pacientes' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reportes' })).toBeInTheDocument();
+    for (const nombre of ['Admisión', 'Control de portería', 'Auditoría HC']) {
+      expect(screen.queryByRole('link', { name: nombre })).not.toBeInTheDocument();
+    }
   });
 });

@@ -38,27 +38,27 @@ export default function TabAntecedentes({ pacienteId, editable }: { pacienteId: 
 
   return (
     <div className="space-y-3">
-      <table className="w-full text-sm"><thead><tr className="text-left text-gray-500 border-b"><th className="pb-2 pr-4">Tipo</th><th className="pb-2 pr-4">Descripción</th><th className="pb-2">Fecha</th></tr></thead>
+      <table className="w-full text-sm"><thead><tr className="text-left text-neutral-500 border-b"><th className="pb-2 pr-4">Tipo</th><th className="pb-2 pr-4">Descripción</th><th className="pb-2">Fecha</th></tr></thead>
         <tbody>
-          {antecedentes.length === 0 && <tr><td colSpan={3} className="py-4 text-center text-gray-400">Sin antecedentes registrados</td></tr>}
+          {antecedentes.length === 0 && <tr><td colSpan={3} className="py-4 text-center text-neutral-400">Sin antecedentes registrados</td></tr>}
           {antecedentes.map(a => (
             <tr key={a.id} className="border-b last:border-0">
               <td className="py-2 pr-4 font-medium">{a.tipo}</td>
               <td className="py-2 pr-4">{a.descripcion}</td>
-              <td className="py-2 text-xs text-gray-400">{a.fecha ? new Date(a.fecha).toLocaleDateString('es-EC') : '-'}</td>
+              <td className="py-2 text-xs text-neutral-400">{a.fecha ? new Date(a.fecha).toLocaleDateString('es-EC') : '-'}</td>
             </tr>
           ))}
         </tbody></table>
 
       {editable && (
-        <div className="flex gap-2 items-end bg-gray-50 p-3 rounded-lg">
-          <div><label className="block text-[10px] text-gray-500 mb-0.5">Tipo</label>
+        <div className="flex gap-2 items-end bg-neutral-50 p-3 rounded-lg">
+          <div><label className="block text-[10px] text-neutral-500 mb-0.5">Tipo</label>
             <TextoInput value={form.tipo} onChange={e => setForm({ ...form, tipo: e.target.value })} placeholder="Ej.: Familiar o personal"
               className="border rounded px-2 py-1.5 text-xs outline-none w-28" /></div>
-          <div className="flex-1"><label className="block text-[10px] text-gray-500 mb-0.5">Descripción</label>
+          <div className="flex-1"><label className="block text-[10px] text-neutral-500 mb-0.5">Descripción</label>
             <TextoInput value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })}
               className="border rounded px-2 py-1.5 text-xs outline-none w-full" /></div>
-          <div><label className="block text-[10px] text-gray-500 mb-0.5">Fecha</label>
+          <div><label className="block text-[10px] text-neutral-500 mb-0.5">Fecha</label>
             <input type="date" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })}
               className="border rounded px-2 py-1.5 text-xs outline-none" /></div>
           <button onClick={add} disabled={saving} className="px-3 py-1.5 bg-primary-600 text-white rounded text-xs hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /></button>

@@ -81,10 +81,10 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
       <div className="hce-dialogo" role="dialog" aria-label="Certificado médico">
         <div className="hce-dialogo-cabecera">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Certificado médico</h2>
-            <p className="text-xs text-gray-500">Seleccione el tipo de certificado que desea emitir.</p>
+            <h2 className="text-lg font-bold text-neutral-900">Certificado médico</h2>
+            <p className="text-xs text-neutral-500">Seleccione el tipo de certificado que desea emitir.</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+          <button onClick={onClose} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
         </div>
 
         <div className="hce-dialogo-cuerpo space-y-2">
@@ -104,7 +104,7 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Motivo / diagnóstico</label>
+            <label className="block text-xs font-medium text-neutral-500 mb-1">Motivo / diagnóstico</label>
             <TextoInput value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Motivo del certificado" />
           </div>
 
@@ -112,28 +112,28 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Días de reposo *</label>
+                  <label className="block text-xs font-medium text-neutral-500 mb-1">Días de reposo *</label>
                   <input type="number" min={1} value={diasReposo} onChange={(e) => setDiasReposo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Inicio</label>
+                  <label className="block text-xs font-medium text-neutral-500 mb-1">Inicio</label>
                   <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Fin (opcional; se calcula automáticamente)</label>
+                <label className="block text-xs font-medium text-neutral-500 mb-1">Fin (opcional; se calcula automáticamente)</label>
                 <input type="date" value={fechaFin} onChange={(e) => setFechaFin(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" />
               </div>
             </>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Observaciones</label>
+            <label className="block text-xs font-medium text-neutral-500 mb-1">Observaciones</label>
             <TextoArea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Contraseña de firma *</label>
+            <label className="block text-xs font-medium text-neutral-500 mb-1">Contraseña de firma *</label>
             <TextoInput type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Confirme su contraseña" />
           </div>
         </div>

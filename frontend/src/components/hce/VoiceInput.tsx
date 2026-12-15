@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { TextoArea } from '@/components/forms/CampoConContador';
+import { toast } from 'sonner';
 
 interface VoiceInputProps {
   onResult: (text: string) => void;
@@ -18,7 +19,7 @@ export default function VoiceInput({ onResult, value, placeholder, className }: 
   const startListening = useCallback(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('El reconocimiento de voz no está disponible en este navegador.');
+      toast.info('El dictado por voz no está disponible en este navegador.', { description: 'Puede usar Chrome o Edge, o escribir el texto.' });
       return;
     }
 
@@ -97,8 +98,8 @@ export default function VoiceInput({ onResult, value, placeholder, className }: 
         onClick={isListening ? stopListening : startListening}
         className={`col-start-2 row-start-1 p-1.5 rounded-full transition-colors ${
           isListening
-            ? 'bg-red-500 text-white animate-pulse'
-            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+            ? 'bg-danger-500 text-white animate-pulse'
+            : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
         }`}
          title={isListening ? 'Detener grabación' : 'Dictar por voz'}
       >

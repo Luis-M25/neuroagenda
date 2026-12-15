@@ -29,7 +29,7 @@ export function TarjetaGrafico({ titulo, nota, controles, children }: {
 }
 
 export function VacioGrafico() {
-  return <p className={`grid min-h-28 place-items-center rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm dark:border-slate-700 ${secundario}`}>{sinDiagnosticos}</p>;
+  return <p className={`grid min-h-28 place-items-center rounded-lg border border-dashed border-neutral-200 p-4 text-center text-sm dark:border-neutral-700 ${secundario}`}>{sinDiagnosticos}</p>;
 }
 
 /** Barras horizontales: una métrica fija por gráfico para que la lectura sea directa. */
@@ -42,7 +42,7 @@ function BarrasHorizontales({ datos, metrica, base, compacto = false }: {
       {datos.map(({ id, nombre, pacientes, registros, color, detalle, accion }) => {
         const cantidad = metrica === 'pacientes' ? pacientes : registros;
         const etiqueta = `${nombre}: ${conteoSobreTotal(cantidad, base, metrica)}`;
-        const barra = <span aria-hidden="true" className="block h-1.5 min-w-0 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+        const barra = <span aria-hidden="true" className="block h-1.5 min-w-0 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-700">
           <span className="block h-full rounded-full" style={{ width: `${100 * proporcion(cantidad, base)}%`, backgroundColor: color ?? colores.CIE10 }} />
         </span>;
         const cuerpo = compacto ? (
@@ -120,7 +120,7 @@ export function DonutDiagnosticos({ titulo, nota, datos, metrica = 'registros' }
               backgroundImage: visibles.length > 1
                 ? `conic-gradient(${visibles.map(({ inicio, fin, color }) => `${color} ${inicio}% ${fin}%`).join(',')})` : undefined,
             }} />
-            <div className="absolute inset-4 grid content-center justify-items-center rounded-full bg-white dark:bg-slate-900">
+            <div className="absolute inset-4 grid content-center justify-items-center rounded-full bg-white dark:bg-neutral-900">
               <strong className="text-2xl font-bold leading-tight tabular-nums">{numero.format(total)}</strong>
               <span className={`text-xs ${secundario}`}>{metrica === 'pacientes' ? 'Pacientes' : 'Registros'}</span>
             </div>
@@ -167,8 +167,8 @@ function TendenciaDiagnosticos({ data, onAgrupar }: { data: AnaliticaDiagnostico
             }}>
             {[0, 1, 2, 3, 4].map((nivel) => (
               <g key={nivel}>
-                <line x1="44" x2="720" y1={y(nivel * paso)} y2={y(nivel * paso)} className="stroke-slate-200 dark:stroke-slate-700" />
-                <text x="36" y={y(nivel * paso) + 4} textAnchor="end" className="fill-slate-600 text-[12px] dark:fill-slate-300">{numero.format(nivel * paso)}</text>
+                <line x1="44" x2="720" y1={y(nivel * paso)} y2={y(nivel * paso)} className="stroke-neutral-200 dark:stroke-neutral-700" />
+                <text x="36" y={y(nivel * paso) + 4} textAnchor="end" className="fill-neutral-600 text-[12px] dark:fill-neutral-300">{numero.format(nivel * paso)}</text>
               </g>
             ))}
             {(['cie10', 'dsm5'] as const).map((campo) => (
@@ -178,7 +178,7 @@ function TendenciaDiagnosticos({ data, onAgrupar }: { data: AnaliticaDiagnostico
                 {serie.length <= 24 && serie.map((fila, indice) => <circle key={fila.desde} cx={x(indice)} cy={y(fila[campo])} r="2.5" />)}
               </g>
             ))}
-            {posicion !== undefined && <line x1={x(posicion)} x2={x(posicion)} y1="18" y2="147" className="stroke-slate-500" strokeDasharray="3 4" />}
+            {posicion !== undefined && <line x1={x(posicion)} x2={x(posicion)} y1="18" y2="147" className="stroke-neutral-500" strokeDasharray="3 4" />}
           </svg>
           <div className={`flex justify-between gap-1 pl-[6%] text-xs tabular-nums ${secundario}`}>
             {etiquetas.map(({ desde }) => <span key={desde} className="hidden sm:inline">{fechaDia(desde)}</span>)}

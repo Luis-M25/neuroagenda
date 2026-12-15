@@ -50,8 +50,8 @@ export default function MiHorarioPage() {
       <PageHeader title="Mi horario" description="Horarios registrados por el personal administrativo" />
 
       {horarios.length === 0 ? (
-        <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-neutral-100">
-          <Clock className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+        <div className="text-center py-12 text-neutral-500 bg-white rounded-xl border border-neutral-100">
+          <Clock className="w-12 h-12 mx-auto mb-4 text-neutral-300" />
           <p>No tiene horarios asignados</p>
         </div>
       ) : (
@@ -62,19 +62,19 @@ export default function MiHorarioPage() {
 
             return (
               <div key={dia} className="bg-white rounded-xl border border-neutral-100 p-5">
-                <h3 className="font-semibold text-gray-900 mb-3">{DIAS_SEMANA[dia]}</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3">{DIAS_SEMANA[dia]}</h3>
                 <div className="space-y-2">
                   {slots
                     .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio))
                     .map(h => (
                       <div key={h.id}
-                        className={`p-3 rounded-lg text-sm ${h.esFeriado ? 'bg-red-50 text-red-600' : h.activo ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
+                        className={`p-3 rounded-lg text-sm ${h.esFeriado ? 'bg-danger-50 text-danger-600' : h.activo ? 'bg-success-50 text-success-700' : 'bg-neutral-50 text-neutral-500'}`}>
                         <div className="flex items-center justify-between">
                           <span className="font-medium">{h.horaInicio} - {h.horaFin}</span>
                            <span className="text-xs">1 hora por cita</span>
                         </div>
                         {h.observaciones && <p className="text-xs mt-1 opacity-75">{h.observaciones}</p>}
-                        {h.esFeriado && <p className="text-xs mt-1 font-medium">🚫 Feriado</p>}
+                        {h.esFeriado && <p className="text-xs mt-1 font-medium">Feriado</p>}
                       </div>
                     ))}
                 </div>

@@ -17,16 +17,16 @@ interface PermisoSummary {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Especialistas: 'bg-blue-50 text-blue-700 ring-blue-200',
-  Pacientes: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Especialistas: 'bg-info-50 text-info-700 ring-info-200',
+  Pacientes: 'bg-success-50 text-success-700 ring-success-200',
   Inasistencias: 'bg-rose-50 text-rose-700 ring-rose-200',
-  Citas: 'bg-amber-50 text-amber-700 ring-amber-200',
+  Citas: 'bg-warning-50 text-warning-700 ring-warning-200',
   Calendario: 'bg-violet-50 text-violet-700 ring-violet-200',
   Reportes: 'bg-cyan-50 text-cyan-700 ring-cyan-200',
   Administracion: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200',
   HCE: 'bg-sky-50 text-sky-700 ring-sky-200',
   Catalogos: 'bg-lime-50 text-lime-700 ring-lime-200',
-  Auxiliares: 'bg-slate-100 text-slate-700 ring-slate-200',
+  Auxiliares: 'bg-neutral-100 text-neutral-700 ring-neutral-200',
 };
 
 const DEFAULT_COLOR = 'bg-neutral-100 text-neutral-700 ring-neutral-200';
@@ -74,8 +74,8 @@ export default function PermisosPage() {
           </Card>
 
           {error && (
-            <Card className="p-3 border-red-300 bg-red-50">
-              <p className="text-sm text-red-700">{error}</p>
+            <Card className="p-3 border-danger-300 bg-danger-50">
+              <p className="text-sm text-danger-700">{error}</p>
             </Card>
           )}
 
@@ -96,7 +96,7 @@ export default function PermisosPage() {
                           className={cn(
                             'mt-0.5 inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] ring-1',
                             granted.includes(p.clave)
-                              ? 'bg-emerald-500 text-white ring-emerald-300'
+                              ? 'bg-success-500 text-white ring-success-300'
                               : 'bg-neutral-100 text-neutral-400 ring-neutral-200',
                           )}
                         >

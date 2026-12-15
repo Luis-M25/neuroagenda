@@ -82,7 +82,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
         {consulta && (
           <span className={cn(
             'rounded-full px-3 py-1 text-xs font-semibold',
-            consulta.firmada ? 'bg-green-50 text-green-700' : 'bg-neutral-100 text-neutral-700',
+            consulta.firmada ? 'bg-success-50 text-success-700' : 'bg-neutral-100 text-neutral-700',
           )}>
             {consulta.firmada ? 'HCE firmada' : 'HCE en proceso'}
           </span>
@@ -97,7 +97,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
       )}
 
       {!cargando && error && (
-        <section role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-800">
+        <section role="alert" className="aviso aviso-error p-6">
           <h1 className="text-lg font-bold">No se pudo abrir la HCE</h1>
           <p className="mt-1 text-sm">{error}</p>
           <button
@@ -106,7 +106,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
               setEstado({ clave, consulta: null, error: '', cargando: true });
               setIntento((valor) => valor + 1);
             }}
-            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
+            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-danger-300 bg-white px-3 py-2 text-sm font-semibold text-danger-700 hover:bg-danger-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
           >
             <RefreshCw size={15} aria-hidden="true" /> Reintentar
           </button>

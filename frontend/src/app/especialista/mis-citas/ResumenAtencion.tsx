@@ -4,12 +4,12 @@ import { ROUTES } from '@/lib/routes';
 import { cantidadConUnidad, etiquetaEstadoCita } from '@/lib/utils';
 
 const estadoColor: Record<string, string> = {
-  EN_ATENCION: 'bg-green-100 text-green-800',
-  ATENDIDA: 'bg-green-100 text-green-800',
-  PENDIENTE: 'bg-amber-100 text-amber-900',
+  EN_ATENCION: 'bg-success-100 text-success-800',
+  ATENDIDA: 'bg-success-100 text-success-800',
+  PENDIENTE: 'bg-warning-100 text-warning-900',
   EN_ESPERA: 'bg-purple-100 text-purple-800',
   CONFIRMADA: 'bg-primary-100 text-primary-800',
-  CANCELADA: 'bg-red-100 text-red-800',
+  CANCELADA: 'bg-danger-100 text-danger-800',
 };
 
 export function EstadoAtencion({ estado }: { estado: string }) {

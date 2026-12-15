@@ -68,7 +68,7 @@ export default function DynamicForm({
   );
 
   if (!config || !config.fields) {
-    return <p className="text-sm text-gray-400">Formulario no configurado</p>;
+    return <p className="text-sm text-neutral-400">Formulario no configurado</p>;
   }
 
   return (
@@ -78,9 +78,9 @@ export default function DynamicForm({
         const value = formData[field.name];
 
         const Label = () => (
-          <label htmlFor={fieldId} className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor={fieldId} className="block text-sm font-medium text-neutral-700 mb-1">
             {field.label}
-            {field.required && <span className="text-red-500 ml-1">*</span>}
+            {field.required && <span className="text-danger-600 ml-1">*</span>}
           </label>
         );
 
@@ -112,7 +112,7 @@ export default function DynamicForm({
                   required={field.required}
                   readOnly={readOnly}
                   placeholder={field.placeholder || field.label}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-y min-h-[80px] text-sm disabled:bg-gray-50 disabled:text-gray-500"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-y min-h-[80px] text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
                 />
               )}
             </div>
@@ -129,7 +129,7 @@ export default function DynamicForm({
                 onChange={(e) => updateField(field.name, e.target.value)}
                 required={field.required}
                 disabled={readOnly}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-gray-50 disabled:text-gray-500"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
               >
                 <option value="">Seleccionar...</option>
                 {field.options?.map((opt) => (
@@ -143,9 +143,9 @@ export default function DynamicForm({
         if (field.type === 'radio') {
           return (
             <div key={field.name}>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-neutral-700 mb-1">
                 {field.label}
-                {field.required && <span className="text-red-500 ml-1">*</span>}
+                {field.required && <span className="text-danger-600 ml-1">*</span>}
               </label>
               <div className="flex flex-wrap gap-3">
                 {field.options?.map((opt) => (
@@ -178,7 +178,7 @@ export default function DynamicForm({
                 onChange={(e) => updateField(field.name, e.target.value)}
                 required={field.required}
                 readOnly={readOnly}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-gray-50 disabled:text-gray-500"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
               />
             </div>
           );
@@ -195,7 +195,7 @@ export default function DynamicForm({
                 onChange={(e) => updateField(field.name, e.target.value)}
                 required={field.required}
                 readOnly={readOnly}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-gray-50 disabled:text-gray-500"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
               />
             </div>
           );
@@ -223,10 +223,10 @@ export default function DynamicForm({
                 accept={field.accepted?.map((ext) => `.${ext}`).join(',')}
                 onChange={(e) => updateField(field.name, e.target.files?.[0] || null)}
                 disabled={readOnly}
-                className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
+                className="w-full text-sm text-neutral-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
               />
               {field.accepted && (
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-neutral-400">
                   Formatos: {field.accepted.join(', ')}
                 </p>
               )}
@@ -245,7 +245,7 @@ export default function DynamicForm({
               required={field.required}
               readOnly={readOnly}
               placeholder={field.placeholder || field.label}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-gray-50 disabled:text-gray-500"
+              className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
             />
           </div>
         );

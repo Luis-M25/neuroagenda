@@ -26,8 +26,8 @@ export const MODULO_ICONS: Record<string, LucideIcon> = {
 export const MODULO_COLORS: Record<string, string> = {
   consulta: 'text-sky-600 bg-sky-50',
   diagnosticos: 'text-purple-600 bg-purple-50',
-  prescripcion: 'text-emerald-600 bg-emerald-50',
-  evolucion: 'text-amber-600 bg-amber-50',
+  prescripcion: 'text-success-600 bg-success-50',
+  evolucion: 'text-warning-600 bg-warning-50',
   signos_vitales: 'text-rose-600 bg-rose-50',
   pedidos: 'text-orange-600 bg-orange-50',
   tratamiento: 'text-teal-600 bg-teal-50',
@@ -35,9 +35,9 @@ export const MODULO_COLORS: Record<string, string> = {
   examenes: 'text-pink-600 bg-pink-50',
   consentimientos: 'text-indigo-600 bg-indigo-50',
   examen_fisico: 'text-violet-600 bg-violet-50',
-  antecedentes: 'text-blue-600 bg-blue-50',
-  alergias: 'text-red-600 bg-red-50',
-  observaciones: 'text-slate-600 bg-slate-50',
+  antecedentes: 'text-info-600 bg-info-50',
+  alergias: 'text-danger-600 bg-danger-50',
+  observaciones: 'text-neutral-600 bg-neutral-50',
   proxima_cita: 'text-lime-600 bg-lime-50',
 };
 
@@ -47,5 +47,5 @@ export function getModuloIcon(modulo: string) {
 }
 
 export function getModuloColor(modulo: string) {
-  return MODULO_COLORS[modulo] || 'text-slate-600 bg-slate-50';
+  return MODULO_COLORS[modulo] || 'text-neutral-600 bg-neutral-50';
 }

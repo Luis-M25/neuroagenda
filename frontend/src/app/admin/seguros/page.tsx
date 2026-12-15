@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Pencil, Trash2 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { confirmar } from '@/components/ui/confirmar';
 
 export default function SegurosPage() {
   const [seguros, setSeguros] = useState<any[]>([]);
@@ -36,7 +37,7 @@ export default function SegurosPage() {
 
   const handleEdit = (s: any) => { setForm({ nombre: s.nombre, tipo: s.tipo, telefono: s.telefono || '', direccion: s.direccion || '' }); setEditId(s.id); };
   const handleDelete = async (id: string) => {
-    if (!confirm('¿Desactivar este seguro?')) return;
+    if (!await confirmar({ titulo: '¿Desactivar este seguro?', mensaje: 'Dejará de ofrecerse al registrar pacientes.', confirmar: 'Desactivar', peligro: true })) return;
     try { await apiClient(`/seguros/${id}`, { method: 'DELETE' }); fetchSeguros(); }
     catch (e: any) { toast.error(e.message); }
   };

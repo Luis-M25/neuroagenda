@@ -22,13 +22,13 @@ function PanelLateral({ titulo, onClose, children }: { titulo: string; onClose: 
   }, []);
   return (
     <dialog ref={ref} aria-labelledby={id}
-      className="fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full max-w-full overflow-y-auto border-l border-slate-200 bg-white p-0 text-slate-900 shadow-lg backdrop:bg-slate-950/40 sm:max-w-[560px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className="fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full max-w-full overflow-y-auto border-l border-neutral-200 bg-white p-0 text-neutral-900 shadow-lg backdrop:bg-neutral-950/40 sm:max-w-[560px] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
       onCancel={(evento) => { evento.preventDefault(); onClose(); }}
       onClick={(evento) => { if (evento.target === ref.current) onClose(); }}>
       <div className="min-h-full">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-900">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 py-4 dark:border-neutral-700 dark:bg-neutral-900">
           <h3 id={id} className="text-lg font-semibold">{titulo}</h3>
-          <Button aria-label="Cerrar el detalle" variant="ghost" size="sm" type="button" className="min-h-9 dark:text-slate-200" onClick={onClose}><X size={20} aria-hidden="true" /></Button>
+          <Button aria-label="Cerrar el detalle" variant="ghost" size="sm" type="button" className="min-h-9 dark:text-neutral-200" onClick={onClose}><X size={20} aria-hidden="true" /></Button>
         </header>
         <div className="space-y-5 p-5">{children}</div>
       </div>
@@ -95,7 +95,7 @@ function PacientesAsociados({ filtros }: { filtros: FiltrosAnalitica }) {
         <button type="button" className="underline" onClick={() => { setResultado(undefined); setReintento((valor) => valor + 1); }}>Reintentar</button>
       </p>}
       {resultado && (resultado.items.length ? <>
-        <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-700">
+        <ul className="divide-y divide-neutral-100 text-sm dark:divide-neutral-700">
           {resultado.items.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-1 py-1.5">
             <span>{item.apellidos}, {item.nombres}</span><span className={secundario}>{item.numeroIdentificacion}</span>
           </li>)}
@@ -108,7 +108,7 @@ function PacientesAsociados({ filtros }: { filtros: FiltrosAnalitica }) {
 }
 
 function Medidas({ filas }: { filas: Array<[string, string]> }) {
-  return <dl className="divide-y divide-slate-100 text-sm dark:divide-slate-700">
+  return <dl className="divide-y divide-neutral-100 text-sm dark:divide-neutral-700">
     {filas.map(([etiqueta, valor]) => <div key={etiqueta} className="flex justify-between gap-3 py-2">
       <dt className={secundario}>{etiqueta}</dt><dd className="text-right font-semibold tabular-nums">{valor}</dd>
     </div>)}

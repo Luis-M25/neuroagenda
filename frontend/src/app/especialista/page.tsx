@@ -58,10 +58,10 @@ export default function EspecialistaDashboard() {
   ];
 
   const estadoCards = [
-    { label: 'Confirmadas', valueKey: 'confirmadas' as const, color: 'text-blue-600', estado: 'CONFIRMADA' },
+    { label: 'Confirmadas', valueKey: 'confirmadas' as const, color: 'text-info-600', estado: 'CONFIRMADA' },
     { label: 'En espera', valueKey: 'enEspera' as const, color: 'text-purple-600', estado: 'EN_ESPERA' },
-    { label: 'En atención', valueKey: 'enAtencion' as const, color: 'text-green-600', estado: 'EN_ATENCION' },
-    { label: 'Canceladas', valueKey: 'canceladas' as const, color: 'text-red-600', estado: 'CANCELADA' },
+    { label: 'En atención', valueKey: 'enAtencion' as const, color: 'text-success-600', estado: 'EN_ATENCION' },
+    { label: 'Canceladas', valueKey: 'canceladas' as const, color: 'text-danger-600', estado: 'CANCELADA' },
   ];
 
   return (

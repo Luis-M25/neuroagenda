@@ -43,6 +43,12 @@ body {
 }
 
 @layer components {
+  /* Avisos del sistema: un solo estilo para error, advertencia, información y éxito. */
+  .aviso { @apply rounded-lg border px-4 py-3 text-sm leading-relaxed; }
+  .aviso-error { @apply border-danger-200 bg-danger-50 text-danger-800; }
+  .aviso-advertencia { @apply border-warning-200 bg-warning-50 text-warning-900; }
+  .aviso-info { @apply border-info-200 bg-info-50 text-info-900; }
+  .aviso-exito { @apply border-success-200 bg-success-50 text-success-800; }
   .campo-texto {
     @apply inline-grid min-w-0 max-w-full align-top;
     grid-template-columns: minmax(0, 1fr);
@@ -121,13 +127,13 @@ body {
   padding: .375rem .75rem;
 }
 :is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
-  button.rounded-lg:where(:not([aria-pressed], [role="tab"])):is(.bg-primary-500, .bg-primary-600, .bg-primary-700, .bg-primary-800, .bg-green-600, .bg-green-700) {
+  button.rounded-lg:where(:not([aria-pressed], [role="tab"])):is(.bg-primary-500, .bg-primary-600, .bg-primary-700, .bg-primary-800, .bg-success-600, .bg-success-700) {
   @apply border-primary-800 text-white enabled:hover:bg-primary-900;
   background-color: var(--color-primary-800);
 }
 :is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
-  button.rounded-lg:is(.bg-danger-500, .bg-red-600, .bg-red-700) {
-  @apply border-red-700 text-white enabled:hover:bg-red-800;
+  button.rounded-lg:is(.bg-danger-500, .bg-danger-600, .bg-danger-700) {
+  @apply border-danger-700 text-white enabled:hover:bg-danger-800;
   background-color: theme('colors.red.700');
 }
 :is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
@@ -138,7 +144,7 @@ body {
   @apply h-8 rounded-none border-0 border-b border-neutral-400 bg-transparent px-1 py-0 text-sm;
 }
 :is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-dialogo)
-  :is(input, select, textarea):is([aria-invalid="true"], .border-red-400) {
+  :is(input, select, textarea):is([aria-invalid="true"], .border-danger-400) {
   border-color: theme('colors.red.600');
   background-color: theme('colors.red.50');
 }

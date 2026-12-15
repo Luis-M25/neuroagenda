@@ -18,7 +18,7 @@ export function Chips({
   disabled?: boolean;
 }) {
   if (opciones.length === 0) {
-    return <p className="text-xs text-gray-400">Sin etiquetas configuradas.</p>;
+    return <p className="text-xs text-neutral-400">Sin etiquetas configuradas.</p>;
   }
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -34,7 +34,7 @@ export function Chips({
             className={`px-2.5 py-1 rounded-full text-xs border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
               activa
                 ? 'bg-primary-600 text-white border-primary-600'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-primary-400'
+                : 'bg-white text-neutral-600 border-neutral-200 hover:border-primary-400'
             }`}
           >
             {etiquetaOpcionFuncional(op)}

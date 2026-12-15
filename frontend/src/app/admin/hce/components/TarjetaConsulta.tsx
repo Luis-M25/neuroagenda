@@ -49,19 +49,19 @@ export function TarjetaConsulta({
       aria-labelledby={tituloId}
       className={cn(
         'min-w-0 rounded-lg border bg-white px-2 py-1.5 sm:px-3',
-        abierto ? 'border-primary-400' : 'border-slate-200',
+        abierto ? 'border-primary-400' : 'border-neutral-200',
       )}
     >
       <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4 sm:gap-x-2">
-            <time dateTime={consulta.createdAt} className="font-medium tabular-nums text-slate-700">
+            <time dateTime={consulta.createdAt} className="font-medium tabular-nums text-neutral-700">
               {fechaResumen(consulta.createdAt)}
             </time>
             <span className="rounded bg-primary-50 px-1.5 py-0.5 font-semibold text-primary-900">{etiquetaHce}</span>
             <span className={cn(
               'rounded-full px-1.5 py-0.5 font-medium',
-              consulta.firmada ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-100 text-amber-900',
+              consulta.firmada ? 'bg-success-50 text-success-800' : 'bg-warning-100 text-warning-900',
             )}>
               {consulta.firmada ? 'Firmada' : 'En proceso'}
             </span>
@@ -73,7 +73,7 @@ export function TarjetaConsulta({
           >
             {consulta.motivoConsulta || 'Atención sin motivo registrado'}
           </h3>
-          {mostrarEspecialista && autoria && <p className="break-words text-xs text-slate-700">{autoria}</p>}
+          {mostrarEspecialista && autoria && <p className="break-words text-xs text-neutral-700">{autoria}</p>}
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 sm:shrink-0">
@@ -98,11 +98,11 @@ export function TarjetaConsulta({
 
       <div id={resumenId}>
         {abierto && (
-          <dl className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-x-3 gap-y-2 rounded-md bg-slate-50 px-2.5 py-2">
+          <dl className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-x-3 gap-y-2 rounded-md bg-neutral-50 px-2.5 py-2">
             {secciones.map(({ campo, titulo }) => (
               <div key={campo} className="min-w-0">
                 <dt className="text-xs font-semibold">{titulo}</dt>
-                <dd className="break-words text-sm leading-5 text-slate-700">{contenido[campo].join(' · ')}</dd>
+                <dd className="break-words text-sm leading-5 text-neutral-700">{contenido[campo].join(' · ')}</dd>
               </div>
             ))}
           </dl>

@@ -19,6 +19,7 @@ import CalendarHeader from './CalendarHeader';
 import CalendarSidebar from './CalendarSidebar';
 import CalendarGrid from './CalendarGrid';
 import AppointmentDetailModal from './AppointmentDetailModal';
+import { confirmar } from '@/components/ui/confirmar';
 const ReagendarDiaModal = dynamic(() => import('./ReagendarDiaModal'), { ssr: false });
 const BloquearDiaModal = dynamic(() => import('./BloquearDiaModal'), { ssr: false });
 const CancelarCitaModal = dynamic(() => import('./CancelarCitaModal'), { ssr: false });
@@ -241,9 +242,8 @@ export default function WeeklyCalendar() {
       if (modalUpdatedAtRef.current) {
         const fresh = await citasApi.getById(detailModal.id);
         if (fresh.updatedAt !== modalUpdatedAtRef.current) {
-          const sobrescribir = window.confirm(
-            'Esta cita fue modificada por otro usuario desde que la abriste. ¿Sobrescribir igualmente?'
-          );
+          const sobrescribir = await confirmar({
+            titulo: 'La cita cambió mientras la editaba', mensaje: 'Otro usuario la modificó desde que usted la abrió. ¿Desea guardar sus cambios de todos modos?', confirmar: 'Guardar de todos modos', peligro: true });
           if (!sobrescribir) { setSaving(false); return; }
         }
         modalUpdatedAtRef.current = fresh.updatedAt;

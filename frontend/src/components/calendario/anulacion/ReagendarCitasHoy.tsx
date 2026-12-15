@@ -454,10 +454,10 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
 
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
                   <span className="inline-flex items-center gap-1">
-                    <span className="w-3 h-3 rounded-sm bg-green-50 border border-green-200" /> Disponible
+                    <span className="w-3 h-3 rounded-sm bg-success-50 border border-success-200" /> Disponible
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="w-3 h-3 rounded-sm bg-red-100" /> Ocupado
+                    <span className="w-3 h-3 rounded-sm bg-danger-100" /> Ocupado
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="w-3 h-3 rounded-sm bg-purple-100" /> Feriado
@@ -466,7 +466,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
                     <span className="w-3 h-3 rounded-sm bg-neutral-100/60" /> No laboral
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="w-3 h-3 rounded-sm bg-blue-500" /> Asignado
+                    <span className="w-3 h-3 rounded-sm bg-info-500" /> Asignado
                   </span>
                 </div>
 
@@ -501,11 +501,11 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
                       </span>
                       <span className="text-neutral-500">
                         Canceladas:{' '}
-                        <span className="font-bold text-red-700">{canceladas.length}</span>
+                        <span className="font-bold text-danger-700">{canceladas.length}</span>
                       </span>
                       <span className="text-neutral-500">
                         Pendientes:{' '}
-                        <span className="font-bold text-amber-700">{pendientes.length}</span>
+                        <span className="font-bold text-warning-700">{pendientes.length}</span>
                       </span>
                     </div>
                     <div className="w-40">

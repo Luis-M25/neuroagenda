@@ -123,7 +123,7 @@ export default function MiPerfilPage() {
           </div>
 
           <Button type="submit" loading={saving} className="bg-primary-800 hover:bg-primary-900">Actualizar contraseña</Button>
-          {aviso && <p role={aviso.tipo === 'error' ? 'alert' : 'status'} className={aviso.tipo === 'error' ? 'text-sm text-red-700' : 'text-sm text-green-800'}>{aviso.texto}</p>}
+          {aviso && <p role={aviso.tipo === 'error' ? 'alert' : 'status'} className={aviso.tipo === 'error' ? 'text-sm text-danger-700' : 'text-sm text-success-800'}>{aviso.texto}</p>}
         </form>
       </Card>
     </div>

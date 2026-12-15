@@ -79,7 +79,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl mx-4">
         <div className="flex items-center justify-between p-6 border-b">
           <h2 className="text-lg font-bold">Editar paciente</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+          <button onClick={onClose} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
         </div>
 
         <div className="flex border-b overflow-x-auto">
@@ -89,7 +89,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
               onClick={() => setSection(i)}
               className={cn(
                 'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap',
-                section === i ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+                section === i ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'
               )}
             >
               <s.icon size={16} /> {s.label}
@@ -100,7 +100,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
         {saveError && (
           <div
             role="alert"
-            className="mx-6 mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="aviso aviso-error mx-6 mt-4 flex items-start gap-2"
           >
             <AlertCircle size={18} className="mt-0.5 shrink-0" />
             <span>{saveError}</span>
@@ -121,12 +121,12 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
               <EditSelect label="Tipo ID" name="tipoIdentificacion" value={form.tipoIdentificacion}
                 onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Número ID <span className="text-red-500">*</span>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                  Número ID <span className="text-danger-600">*</span>
                 </label>
                 <input name="numeroIdentificacion" value={form.numeroIdentificacion} onChange={handleChange}
-                  className="w-full border rounded-lg px-3 py-2 bg-gray-100" disabled />
-                {idError && <p className="text-xs text-red-500 mt-1">{idError}</p>}
+                  className="w-full border rounded-lg px-3 py-2 bg-neutral-100" disabled />
+                {idError && <p className="text-xs text-danger-600 mt-1">{idError}</p>}
               </div>
               <EditSelect label="Género" name="genero" value={form.genero}
                 onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
@@ -219,11 +219,11 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
 
         <div className="flex items-center justify-between p-6 border-t">
           <div className="flex gap-2">
-            {section > 0 && <button onClick={() => setSection(section - 1)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Anterior</button>}
-            {section < sections.length - 1 && <button onClick={() => setSection(section + 1)} className="px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">Siguiente</button>}
+            {section > 0 && <button onClick={() => setSection(section - 1)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Anterior</button>}
+            {section < sections.length - 1 && <button onClick={() => setSection(section + 1)} className="px-4 py-2 bg-neutral-100 rounded-lg hover:bg-neutral-200">Siguiente</button>}
           </div>
           <div className="flex gap-2">
-            <button onClick={onClose} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
+            <button onClick={onClose} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
             <Button onClick={onSave} disabled={saving}>{saving ? 'Guardando...' : 'Actualizar'}</Button>
           </div>
         </div>
@@ -238,21 +238,21 @@ function EditField({ type = 'text', label, required, name, value, onChange, onBl
 }) {
   return (
     <div>
-      <label className={cn('block text-sm font-medium text-gray-700 mb-1', touched && error ? 'text-red-700' : '')}>
-        {label} {required && <span className="text-red-500">*</span>}
+      <label className={cn('block text-sm font-medium text-neutral-700 mb-1', touched && error ? 'text-danger-700' : '')}>
+        {label} {required && <span className="text-danger-600">*</span>}
       </label>
       <div className="relative">
         <TextoInput type={type} name={name} value={value ?? ''} onChange={onChange} onBlur={onBlur}
-          className={cn('w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500', touched && error ? 'border-red-400 bg-red-50 pr-10' : '')} />
+          className={cn('w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500', touched && error ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
         {touched && error && (
           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-            <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
           </div>
         )}
       </div>
-      {touched && error && <p role="alert" className="text-xs text-red-500 mt-1">{error}</p>}
+      {touched && error && <p role="alert" className="text-xs text-danger-600 mt-1">{error}</p>}
     </div>
   );
 }
@@ -263,7 +263,7 @@ function EditSelect({ label, name, value, onChange, options }: {
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      <label className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
       <select name={name} value={value} onChange={onChange} className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500">
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>

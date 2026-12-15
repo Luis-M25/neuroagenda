@@ -62,8 +62,8 @@ export function UbicacionSelector({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
-        <label htmlFor={`${id}-provincia`} className={cn('block text-sm font-medium mb-1', provinciaError ? 'text-red-700' : 'text-gray-700')}>
-          Provincia <span className="text-red-500">*</span>
+        <label htmlFor={`${id}-provincia`} className={cn('block text-sm font-medium mb-1', provinciaError ? 'text-danger-700' : 'text-neutral-700')}>
+          Provincia <span className="text-danger-600">*</span>
         </label>
         <div className="relative">
           <select
@@ -75,7 +75,7 @@ export function UbicacionSelector({
             className={cn(
               'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm appearance-none bg-white',
               'focus:ring-2 focus:border-transparent',
-              provinciaError ? 'border-red-400 bg-red-50 focus:ring-red-400' : 'border-gray-300 focus:ring-primary-500',
+              provinciaError ? 'border-danger-400 bg-danger-50 focus:ring-danger-400' : 'border-neutral-300 focus:ring-primary-500',
             )}
           >
             <option value="">Seleccione provincia...</option>
@@ -87,18 +87,18 @@ export function UbicacionSelector({
           </select>
           {provinciaError && (
             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-              <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
               </svg>
             </div>
           )}
         </div>
-        {provinciaError && <p id={`${id}-provincia-error`} role="alert" className="text-xs text-red-700 mt-1">{errors?.provincia}</p>}
+        {provinciaError && <p id={`${id}-provincia-error`} role="alert" className="text-xs text-danger-700 mt-1">{errors?.provincia}</p>}
       </div>
 
       <div>
-        <label htmlFor={`${id}-canton`} className={cn('block text-sm font-medium mb-1', cantonError ? 'text-red-700' : 'text-gray-700')}>
-          Cantón <span className="text-red-500">*</span>
+        <label htmlFor={`${id}-canton`} className={cn('block text-sm font-medium mb-1', cantonError ? 'text-danger-700' : 'text-neutral-700')}>
+          Cantón <span className="text-danger-600">*</span>
         </label>
         <div className="relative">
           <select
@@ -111,8 +111,8 @@ export function UbicacionSelector({
             className={cn(
               'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm appearance-none bg-white',
               'focus:ring-2 focus:border-transparent',
-              cantonError ? 'border-red-400 bg-red-50 focus:ring-red-400' : 'border-gray-300 focus:ring-primary-500',
-              !currentProvinciaCodigo && 'bg-gray-100 cursor-not-allowed',
+              cantonError ? 'border-danger-400 bg-danger-50 focus:ring-danger-400' : 'border-neutral-300 focus:ring-primary-500',
+              !currentProvinciaCodigo && 'bg-neutral-100 cursor-not-allowed',
             )}
           >
             <option value="">Seleccione cantón...</option>
@@ -124,17 +124,17 @@ export function UbicacionSelector({
           </select>
           {cantonError && (
             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-              <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
               </svg>
             </div>
           )}
         </div>
-        {cantonError && <p id={`${id}-canton-error`} role="alert" className="text-xs text-red-700 mt-1">{errors?.canton}</p>}
+        {cantonError && <p id={`${id}-canton-error`} role="alert" className="text-xs text-danger-700 mt-1">{errors?.canton}</p>}
       </div>
 
       <div>
-        <label htmlFor={`${id}-parroquia`} className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor={`${id}-parroquia`} className="block text-sm font-medium text-neutral-700 mb-1">
           Parroquia
         </label>
         <select
@@ -148,8 +148,8 @@ export function UbicacionSelector({
           disabled={!currentCanton?.codigo}
           className={cn(
             'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm appearance-none bg-white',
-            'focus:ring-2 focus:border-transparent border-gray-300 focus:ring-primary-500',
-            !currentCanton?.codigo && 'bg-gray-100 cursor-not-allowed',
+            'focus:ring-2 focus:border-transparent border-neutral-300 focus:ring-primary-500',
+            !currentCanton?.codigo && 'bg-neutral-100 cursor-not-allowed',
           )}
         >
           <option value="">Seleccione parroquia...</option>
@@ -162,13 +162,13 @@ export function UbicacionSelector({
       </div>
 
       <div>
-        <label htmlFor={`${id}-zona`} className="block text-sm font-medium text-gray-700 mb-1">Zona</label>
+        <label htmlFor={`${id}-zona`} className="block text-sm font-medium text-neutral-700 mb-1">Zona</label>
         <select
           id={`${id}-zona`}
           value={zona}
           onChange={(e) => onChange('zona', e.target.value)}
           onBlur={() => onBlur?.('zona', zona)}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 outline-none text-sm appearance-none bg-white"
+          className="w-full border border-neutral-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 outline-none text-sm appearance-none bg-white"
         >
           <option value="">Seleccione zona...</option>
           <option value="URBANA">Urbana</option>

@@ -168,10 +168,10 @@ export default function OptometriaInformeForm({
   };
 
   if (!consultaId) {
-    return <p className="text-sm text-gray-400">Inicie la atención para llenar la Historia Clínica de Optometría.</p>;
+    return <p className="text-sm text-neutral-400">Inicie la atención para llenar la Historia Clínica de Optometría.</p>;
   }
   if (loading) {
-    return <p className="text-sm text-gray-400">Cargando informe de optometría…</p>;
+    return <p className="text-sm text-neutral-400">Cargando informe de optometría…</p>;
   }
 
   const tablaRxUso = TABLA_RX_USO_INTEGRAL;
@@ -186,7 +186,7 @@ export default function OptometriaInformeForm({
     <div className="hce-textos-compactos space-y-4">
       {!existente && editable && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-amber-600">Aún no guardado</span>
+          <span className="text-[11px] text-warning-600">Aún no guardado</span>
         </div>
       )}
 
@@ -197,12 +197,12 @@ export default function OptometriaInformeForm({
 
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <p className="text-xs font-semibold text-gray-600">Optotipo</p>
+          <p className="text-xs font-semibold text-neutral-600">Optotipo</p>
           <select
             value={data.avOptotipo || ''}
             onChange={(e) => set('avOptotipo', e.target.value)}
             disabled={!editable}
-            className="border rounded px-2 py-1 text-xs disabled:bg-gray-50"
+            className="border rounded px-2 py-1 text-xs disabled:bg-neutral-50"
           >
             <option value="">—</option>
             <option value="SNELLEN">Snellen</option>
@@ -218,30 +218,30 @@ export default function OptometriaInformeForm({
       <TablaOptometria cfg={TABLA_SENT} data={data} set={set} editable={editable} />
 
       <div>
-        <p className="text-xs font-semibold text-gray-600 mb-1">Examen externo</p>
+        <p className="text-xs font-semibold text-neutral-600 mb-1">Examen externo</p>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs border border-gray-200">
+          <table className="w-full text-xs border border-neutral-200">
             <thead>
-              <tr className="bg-gray-50 text-gray-500">
-                <th className="border border-gray-200 px-2 py-1 text-left font-medium w-[35%]">O.D</th>
-                <th className="border border-gray-200 px-2 py-1 text-center font-medium"></th>
-                <th className="border border-gray-200 px-2 py-1 text-left font-medium w-[35%]">O.I</th>
+              <tr className="bg-neutral-50 text-neutral-500">
+                <th className="border border-neutral-200 px-2 py-1 text-left font-medium w-[35%]">O.D</th>
+                <th className="border border-neutral-200 px-2 py-1 text-center font-medium"></th>
+                <th className="border border-neutral-200 px-2 py-1 text-left font-medium w-[35%]">O.I</th>
               </tr>
             </thead>
             <tbody>
               {EXT_INTEGRAL.map((c) => (
                 <tr key={c.key}>
-                  <td className="border border-gray-200 p-0.5 align-middle">
+                  <td className="border border-neutral-200 p-0.5 align-middle">
                     <EntradaCelda
                       value={data[`${c.key}Od`] || ''}
                       onChange={(v) => set(`${c.key}Od`, v)}
                       editable={editable}
                     />
                   </td>
-                  <td className="border border-gray-200 px-2 py-1 font-semibold text-gray-600 whitespace-nowrap text-center">
+                  <td className="border border-neutral-200 px-2 py-1 font-semibold text-neutral-600 whitespace-nowrap text-center">
                     {c.label}
                   </td>
-                  <td className="border border-gray-200 p-0.5 align-middle">
+                  <td className="border border-neutral-200 p-0.5 align-middle">
                     <EntradaCelda
                       value={data[`${c.key}Oi`] || ''}
                       onChange={(v) => set(`${c.key}Oi`, v)}
@@ -256,7 +256,7 @@ export default function OptometriaInformeForm({
       </div>
 
       <div>
-        <p className="text-xs font-semibold text-gray-600 mb-1">Reflejos pupilares</p>
+        <p className="text-xs font-semibold text-neutral-600 mb-1">Reflejos pupilares</p>
         <div className="grid grid-cols-2 gap-2">
           <Campo label="Fotomotor" value={data.reflFotomotor || ''} onChange={(v) => set('reflFotomotor', v)} disabled={!editable} datalist />
           <Campo label="Consensual" value={data.reflConsensual || ''} onChange={(v) => set('reflConsensual', v)} disabled={!editable} datalist />
@@ -264,7 +264,7 @@ export default function OptometriaInformeForm({
       </div>
 
       <div>
-        <p className="text-xs font-semibold text-gray-600 mb-1">Oftalmoscopía</p>
+        <p className="text-xs font-semibold text-neutral-600 mb-1">Oftalmoscopía</p>
         <div className="grid grid-cols-2 gap-2">
           <Campo label="O.D" value={data.oftOd || ''} onChange={(v) => set('oftOd', v)} disabled={!editable} datalist />
           <Campo label="O.I" value={data.oftOi || ''} onChange={(v) => set('oftOi', v)} disabled={!editable} datalist />
@@ -272,7 +272,7 @@ export default function OptometriaInformeForm({
       </div>
 
       <div>
-        <p className="text-xs font-semibold text-gray-600 mb-1">Visión al color</p>
+        <p className="text-xs font-semibold text-neutral-600 mb-1">Visión al color</p>
         <div className="grid grid-cols-2 gap-2">
           <Campo label="O.D" value={data.colorOd || ''} onChange={(v) => set('colorOd', v)} disabled={!editable} datalist />
           <Campo label="O.I" value={data.colorOi || ''} onChange={(v) => set('colorOi', v)} disabled={!editable} datalist />
@@ -322,14 +322,14 @@ function Campo({
 }) {
   return (
     <div>
-      <label className="block text-[11px] font-medium text-gray-500 mb-0.5">{label}</label>
+      <label className="block text-[11px] font-medium text-neutral-500 mb-0.5">{label}</label>
       <TextoInput
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         placeholder={placeholder}
         list={datalist ? 'opto-quick' : undefined}
-        className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50 disabled:text-gray-600"
+        className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
       />
     </div>
   );
@@ -348,13 +348,13 @@ function CampoArea({
 }) {
   return (
     <div>
-      <label className="block text-[11px] font-medium text-gray-500 mb-0.5">{label}</label>
+      <label className="block text-[11px] font-medium text-neutral-500 mb-0.5">{label}</label>
       <TextoArea
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={2}
         disabled={disabled}
-        className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50 disabled:text-gray-600"
+        className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
       />
     </div>
   );
@@ -373,14 +373,14 @@ function TablaOptometria({
 }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-gray-600 mb-1">{cfg.titulo}</p>
+      <p className="text-xs font-semibold text-neutral-600 mb-1">{cfg.titulo}</p>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs border border-gray-200">
+        <table className="w-full text-xs border border-neutral-200">
           <thead>
-            <tr className="bg-gray-50 text-gray-500">
-              <th className="border border-gray-200 px-2 py-1 text-left font-medium w-14"></th>
+            <tr className="bg-neutral-50 text-neutral-500">
+              <th className="border border-neutral-200 px-2 py-1 text-left font-medium w-14"></th>
               {cfg.cols.map((c) => (
-                <th key={c.key} className="border border-gray-200 px-2 py-1 text-left font-medium">
+                <th key={c.key} className="border border-neutral-200 px-2 py-1 text-left font-medium">
                   {c.label}
                 </th>
               ))}
@@ -389,11 +389,11 @@ function TablaOptometria({
           <tbody>
             {cfg.filas.map((f) => (
               <tr key={f.key}>
-                <td className="border border-gray-200 px-2 py-1 font-semibold text-gray-600 whitespace-nowrap">{f.label}</td>
+                <td className="border border-neutral-200 px-2 py-1 font-semibold text-neutral-600 whitespace-nowrap">{f.label}</td>
                 {cfg.cols.map((c) => {
                   const key = `${cfg.prefijo}${f.key}${c.key}`;
                   return (
-                    <td key={c.key} className="border border-gray-200 p-0.5 align-middle">
+                    <td key={c.key} className="border border-neutral-200 p-0.5 align-middle">
                       {editable ? (
                         <TextoInput
                           value={data[key] || ''}
@@ -401,7 +401,7 @@ function TablaOptometria({
                           className="w-full min-w-[70px] px-2 py-1 text-xs outline-none"
                         />
                       ) : (
-                        <span className="block px-2 py-1 min-h-[24px] text-gray-700">{data[key] || '—'}</span>
+                        <span className="block px-2 py-1 min-h-[24px] text-neutral-700">{data[key] || '—'}</span>
                       )}
                     </td>
                   );
@@ -425,7 +425,7 @@ function EntradaCelda({
   editable: boolean;
 }) {
   if (!editable) {
-    return <span className="block px-2 py-1 min-h-[24px] text-gray-700">{value || '—'}</span>;
+    return <span className="block px-2 py-1 min-h-[24px] text-neutral-700">{value || '—'}</span>;
   }
   return (
     <TextoInput

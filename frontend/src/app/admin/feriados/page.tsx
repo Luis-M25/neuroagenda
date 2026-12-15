@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { confirmar } from '@/components/ui/confirmar';
 
 export default function FeriadosPage() {
   const [feriados, setFeriados] = useState<any[]>([]);
@@ -40,7 +41,7 @@ export default function FeriadosPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('¿Eliminar este feriado?')) return;
+    if (!await confirmar({ titulo: '¿Eliminar este feriado?', mensaje: 'Los días dejarán de bloquearse en la agenda.', confirmar: 'Eliminar', peligro: true })) return;
     try { await feriadosApi.remove(id); toast.success('Feriado eliminado'); fetchFeriados(); }
     catch (e: any) { toast.error(e.message); }
   };

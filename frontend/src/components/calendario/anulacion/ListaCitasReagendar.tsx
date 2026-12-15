@@ -90,10 +90,10 @@ export default function ListaCitasReagendar({
   const canceladas = citas.filter((c) => c.estadoReagendamiento === 'cancelada').length;
 
   const getRowColor = (c: CitaConReagendamiento) => {
-    if (c.cita.id === selectedCitaId) return 'bg-blue-50 border-blue-400 ring-2 ring-blue-400';
+    if (c.cita.id === selectedCitaId) return 'bg-info-50 border-info-400 ring-2 ring-info-400';
     switch (c.estadoReagendamiento) {
       case 'reagendada': return 'bg-purple-50 border-purple-200';
-      case 'cancelada': return 'bg-red-50 border-red-200';
+      case 'cancelada': return 'bg-danger-50 border-danger-200';
       default: return 'bg-white border-neutral-200';
     }
   };
@@ -101,9 +101,9 @@ export default function ListaCitasReagendar({
   const getIcon = (c: CitaConReagendamiento) => {
     switch (c.estadoReagendamiento) {
       case 'reagendada': return <HelpCircle size={15} className="text-purple-600" />;
-      case 'cancelada': return <XCircle size={15} className="text-red-600" />;
+      case 'cancelada': return <XCircle size={15} className="text-danger-600" />;
       default:
-        if (c.cita.id === selectedCitaId) return <AlertTriangle size={15} className="text-amber-500" />;
+        if (c.cita.id === selectedCitaId) return <AlertTriangle size={15} className="text-warning-500" />;
         return <AlertTriangle size={15} className="text-neutral-300" />;
     }
   };
@@ -158,7 +158,7 @@ export default function ListaCitasReagendar({
           </p>
         )}
         {selectedCitaId && (
-          <p className="text-[10px] text-blue-600 mt-1.5">
+          <p className="text-[10px] text-info-600 mt-1.5">
             Cita seleccionada. Haga clic en un horario del calendario para asignarla.
           </p>
         )}
@@ -220,7 +220,7 @@ export default function ListaCitasReagendar({
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); onRemoverSlot(c.cita.id); }}
-                        className="text-[9px] text-red-600 hover:underline"
+                        className="text-[9px] text-danger-600 hover:underline"
                       >
                         Quitar
                       </button>
@@ -239,7 +239,7 @@ export default function ListaCitasReagendar({
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); onToggleCancelar(c.cita.id); }}
-                      className="text-[10px] text-red-500 hover:text-red-700 hover:bg-red-50 px-1.5 py-0.5 rounded"
+                      className="text-[10px] text-danger-600 hover:text-danger-700 hover:bg-danger-50 px-1.5 py-0.5 rounded"
                       title="Cancelar esta cita"
                     >
                       <XCircle size={13} />
@@ -256,7 +256,7 @@ export default function ListaCitasReagendar({
                     >
                       <Pencil size={11} />
                     </button>
-                    <span className="text-[9px] text-blue-700 bg-blue-100 px-1 py-0.5 rounded font-medium">
+                    <span className="text-[9px] text-info-700 bg-info-100 px-1 py-0.5 rounded font-medium">
                       Selecc.
                     </span>
                   </div>
@@ -273,7 +273,7 @@ export default function ListaCitasReagendar({
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); onToggleCancelar(c.cita.id); }}
-                      className="text-[10px] text-green-600 hover:text-green-700 hover:bg-green-50 px-1.5 py-0.5 rounded"
+                      className="text-[10px] text-success-600 hover:text-success-700 hover:bg-success-50 px-1.5 py-0.5 rounded"
                       title="Restaurar cita"
                     >
                       <CheckCircle2 size={13} />
@@ -333,13 +333,13 @@ export default function ListaCitasReagendar({
               <span className="w-2 h-2 rounded-full bg-purple-400" /> Reag: {reagendadas}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-red-400" /> Canc: {canceladas}
+              <span className="w-2 h-2 rounded-full bg-danger-400" /> Canc: {canceladas}
             </span>
           </div>
-          <span className="text-neutral-500">
-            <span className="text-neutral-300">⚠️</span> Pendiente{' '}
-            <span className="text-purple-500">❓</span> Reagendada{' '}
-            <span className="text-red-500">❌</span> Cancelada
+          <span className="inline-flex flex-wrap items-center gap-x-2 text-neutral-500">
+            <span className="inline-flex items-center gap-1"><AlertTriangle size={12} aria-hidden="true" className="text-neutral-400" /> Pendiente</span>
+            <span className="inline-flex items-center gap-1"><HelpCircle size={12} aria-hidden="true" className="text-purple-600" /> Reagendada</span>
+            <span className="inline-flex items-center gap-1"><XCircle size={12} aria-hidden="true" className="text-danger-600" /> Cancelada</span>
           </span>
         </div>
       </div>

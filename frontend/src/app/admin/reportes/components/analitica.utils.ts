@@ -31,6 +31,6 @@ export function completarGeneros<T extends { nombre: string; pacientes: number }
 /** FEMENINO → Femenino (el backend guarda el género en mayúsculas). */
 export const generoLabel = (valor: string) => valor.charAt(0).toLocaleUpperCase('es-EC') + valor.slice(1).toLocaleLowerCase('es-EC');
 
-export const superficie = 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900';
-export const secundario = 'text-slate-600 dark:text-slate-300';
+export const superficie = 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900';
+export const secundario = 'text-neutral-600 dark:text-neutral-300';
 export const campoAnalitica = `w-full rounded-md border px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${superficie}`;

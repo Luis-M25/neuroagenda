@@ -99,8 +99,8 @@ export default function AdminPorteroPage() {
             {filtered.map((c: any) => (
               <div key={c.id} className={cn(
                 'p-4 flex items-start gap-4 hover:bg-neutral-50 transition-colors',
-                c.estado === 'EN_ESPERA' && 'bg-green-50/50 border-l-4 border-l-green-400',
-                c.estado === 'EN_ATENCION' && 'bg-blue-50/50 border-l-4 border-l-blue-400',
+                c.estado === 'EN_ESPERA' && 'bg-success-50/50 border-l-4 border-l-success-400',
+                c.estado === 'EN_ATENCION' && 'bg-info-50/50 border-l-4 border-l-info-400',
                 (c.estado === 'CANCELADA' || c.estado === 'NO_ASISTIO') && 'opacity-60',
               )}>
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold shrink-0">
@@ -121,7 +121,7 @@ export default function AdminPorteroPage() {
                 </div>
                 <div className="shrink-0">
                   {c.estado === 'EN_ESPERA' ? (
-                    <span className="text-xs font-medium text-green-700 bg-green-100 px-3 py-1.5 rounded-lg">En espera ✓</span>
+                    <span className="text-xs font-medium text-success-700 bg-success-100 px-3 py-1.5 rounded-lg">En espera ✓</span>
                   ) : (c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') ? (
                     <Button onClick={() => handleEspera(c)} disabled={updatingId === c.id} size="sm">
                       {updatingId === c.id ? '...' : 'Marcar EN ESPERA'}

@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { pacientesApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
 import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
@@ -168,7 +168,7 @@ export default function PacientesPage() {
   }
 
   const handleDesbloquear = async (p: any) => {
-    if (!window.confirm('¿Desbloquear este paciente?')) return;
+    if (!await confirmar({ titulo: '¿Desbloquear a este paciente?', mensaje: 'Podrá volver a agendar citas.', confirmar: 'Desbloquear' })) return;
     try {
       await pacientesApi.desbloquear(p.id);
       toast.success('Paciente desbloqueado');
@@ -320,7 +320,7 @@ export default function PacientesPage() {
         <DialogoModal tituloId="paciente-form-titulo" onClose={() => setShowForm(false)} className="max-w-5xl">
             <div className="flex items-center justify-between p-6 border-b">
                <h2 id="paciente-form-titulo" className="text-lg font-bold">{editingId ? 'Editar paciente' : 'Nuevo paciente'}</h2>
-              <button type="button" aria-label="Cerrar formulario de paciente" onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button type="button" aria-label="Cerrar formulario de paciente" onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
 
             <div className="flex border-b overflow-x-auto">
@@ -331,7 +331,7 @@ export default function PacientesPage() {
                   aria-pressed={section === i}
                   className={cn(
                     'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap',
-                    section === i ? 'border-primary-800 text-primary-800' : 'border-transparent text-gray-600 hover:text-gray-700'
+                    section === i ? 'border-primary-800 text-primary-800' : 'border-transparent text-neutral-600 hover:text-neutral-700'
                   )}
                 >
                   <s.icon size={16} /> {s.label}
@@ -342,7 +342,7 @@ export default function PacientesPage() {
             {saveError && (
               <div
                 role="alert"
-                className="mx-6 mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                className="aviso aviso-error mx-6 mt-4 flex items-start gap-2"
               >
                 <AlertCircle size={18} className="mt-0.5 shrink-0" />
                 <span>{saveError}</span>
@@ -375,8 +375,8 @@ export default function PacientesPage() {
                      onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                   <div>
-                    <label htmlFor="paciente-numero-id" className={cn('block text-sm font-medium text-gray-700 mb-1', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'text-red-700' : '')}>
-                      Número ID <span aria-hidden="true" className="text-red-700">*</span>
+                    <label htmlFor="paciente-numero-id" className={cn('block text-sm font-medium text-neutral-700 mb-1', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'text-danger-700' : '')}>
+                      Número ID <span aria-hidden="true" className="text-danger-700">*</span>
                     </label>
                     <div className="relative">
                       <TextoInput
@@ -386,7 +386,7 @@ export default function PacientesPage() {
                         value={form.numeroIdentificacion}
                         onChange={(e) => { handleChange(e); checkIdentificacionExists(e.target.value); }}
                         onBlur={() => { handleBlur('numeroIdentificacion', form.numeroIdentificacion); checkIdentificacionExists(form.numeroIdentificacion); }}
-                        className={cn('w-full border rounded-lg px-3 py-2 pr-10', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'border-red-400 bg-red-50' : '')}
+                        className={cn('w-full border rounded-lg px-3 py-2 pr-10', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'border-danger-400 bg-danger-50' : '')}
                       />
                       {(touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError
                         ? <FieldErrorIcon />
@@ -395,8 +395,8 @@ export default function PacientesPage() {
                           : null}
                     </div>
                     <div id="paciente-numero-id-estado" role="status" className="text-xs mt-1">
-                      {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p className="text-red-700">{fieldErrors.numeroIdentificacion}</p>}
-                      {idError && <p className="text-red-700">{idError}</p>}
+                      {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p className="text-danger-700">{fieldErrors.numeroIdentificacion}</p>}
+                      {idError && <p className="text-danger-700">{idError}</p>}
                       {idChecking && <p className="text-primary-800">Verificando identificación…</p>}
                     </div>
                   </div>
@@ -517,11 +517,11 @@ export default function PacientesPage() {
 
             <div className="flex items-center justify-between p-6 border-t">
               <div className="flex gap-2">
-                {section > 0 && <button onClick={() => setSection(section - 1)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Anterior</button>}
-                {section < sections.length - 1 && <button onClick={() => setSection(section + 1)} className="px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">Siguiente</button>}
+                {section > 0 && <button onClick={() => setSection(section - 1)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Anterior</button>}
+                {section < sections.length - 1 && <button onClick={() => setSection(section + 1)} className="px-4 py-2 bg-neutral-100 rounded-lg hover:bg-neutral-200">Siguiente</button>}
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
                 <button onClick={onSave} disabled={saving} className="px-6 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-900 disabled:opacity-50">
                   {saving ? 'Guardando...' : editingId ? 'Actualizar' : 'Crear'}
                 </button>
@@ -536,93 +536,93 @@ export default function PacientesPage() {
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white z-10">
               <h2 className="text-lg font-bold">{showDetail.nombres} {showDetail.apellidos}</h2>
-              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-6">
               <div>
-                 <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><User size={16} className="text-primary-600" /> Datos personales</h3>
+                 <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><User size={16} className="text-primary-600" /> Datos personales</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                   <div><span className="text-gray-500 block">Tipo de identificación</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoIdentificacion)}</span></div>
-                   <div><span className="text-gray-500 block">Número de identificación</span><span className="font-medium">{showDetail.numeroIdentificacion}</span></div>
-                   <div><span className="text-gray-500 block">Género</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.genero)}</span></div>
-                   <div><span className="text-gray-500 block">Fecha de nacimiento</span><span className="font-medium">{showDetail.fechaNacimiento ? formatDate(showDetail.fechaNacimiento) : '-'}</span></div>
-                  <div><span className="text-gray-500 block">Edad</span><span className="font-medium">{calcEdad(showDetail.fechaNacimiento)}</span></div>
-                   <div><span className="text-gray-500 block">Estado civil</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.estadoCivil)}</span></div>
+                   <div><span className="text-neutral-500 block">Tipo de identificación</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoIdentificacion)}</span></div>
+                   <div><span className="text-neutral-500 block">Número de identificación</span><span className="font-medium">{showDetail.numeroIdentificacion}</span></div>
+                   <div><span className="text-neutral-500 block">Género</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.genero)}</span></div>
+                   <div><span className="text-neutral-500 block">Fecha de nacimiento</span><span className="font-medium">{showDetail.fechaNacimiento ? formatDate(showDetail.fechaNacimiento) : '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Edad</span><span className="font-medium">{calcEdad(showDetail.fechaNacimiento)}</span></div>
+                   <div><span className="text-neutral-500 block">Estado civil</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.estadoCivil)}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Phone size={16} className="text-primary-600" /> Contacto y Dirección</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><Phone size={16} className="text-primary-600" /> Contacto y Dirección</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Teléfono</span><span className="font-medium">{showDetail.telefono || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Teléfono Secundario</span><span className="font-medium">{showDetail.telefonoSecundario || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Dirección</span><span className="font-medium">{showDetail.direccion || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Provincia</span><span className="font-medium">{showDetail.provincia || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Cantón</span><span className="font-medium">{showDetail.canton || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Parroquia</span><span className="font-medium">{showDetail.parroquia || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Zona</span><span className="font-medium">{showDetail.zona || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono</span><span className="font-medium">{showDetail.telefono || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono Secundario</span><span className="font-medium">{showDetail.telefonoSecundario || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Dirección</span><span className="font-medium">{showDetail.direccion || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Provincia</span><span className="font-medium">{showDetail.provincia || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Cantón</span><span className="font-medium">{showDetail.canton || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Parroquia</span><span className="font-medium">{showDetail.parroquia || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Zona</span><span className="font-medium">{showDetail.zona || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Stethoscope size={16} className="text-primary-600" /> Información Médica</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><Stethoscope size={16} className="text-primary-600" /> Información Médica</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                   <div><span className="text-gray-500 block">Grupo sanguíneo</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.grupoSanguineo)}</span></div>
-                   <div><span className="text-gray-500 block">Tipo de seguro</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoSeguro)}</span></div>
-                  <div><span className="text-gray-500 block">Convenio</span><span className="font-medium">{showDetail.nombreConvenio || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Alergias</span><span className="font-medium">{showDetail.alergias || '-'}</span></div>
-                   <div className="md:col-span-2"><span className="text-gray-500 block">Enfermedades preexistentes</span><span className="font-medium">{showDetail.enfermedadesPreexistentes || '-'}</span></div>
+                   <div><span className="text-neutral-500 block">Grupo sanguíneo</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.grupoSanguineo)}</span></div>
+                   <div><span className="text-neutral-500 block">Tipo de seguro</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoSeguro)}</span></div>
+                  <div><span className="text-neutral-500 block">Convenio</span><span className="font-medium">{showDetail.nombreConvenio || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Alergias</span><span className="font-medium">{showDetail.alergias || '-'}</span></div>
+                   <div className="md:col-span-2"><span className="text-neutral-500 block">Enfermedades preexistentes</span><span className="font-medium">{showDetail.enfermedadesPreexistentes || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                 <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-primary-600" /> Contacto de emergencia</h3>
+                 <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-primary-600" /> Contacto de emergencia</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Nombre</span><span className="font-medium">{showDetail.emergenciaNombre || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Teléfono</span><span className="font-medium">{showDetail.emergenciaTelefono || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Parentesco</span><span className="font-medium">{showDetail.emergenciaParentesco || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Nombre</span><span className="font-medium">{showDetail.emergenciaNombre || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono</span><span className="font-medium">{showDetail.emergenciaTelefono || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Parentesco</span><span className="font-medium">{showDetail.emergenciaParentesco || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Información Laboral</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Información Laboral</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Empresa</span><span className="font-medium">{showDetail.laboralEmpresa || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Cargo</span><span className="font-medium">{showDetail.laboralCargo || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Dirección</span><span className="font-medium">{showDetail.laboralDireccion || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Teléfono</span><span className="font-medium">{showDetail.laboralTelefono || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Empresa</span><span className="font-medium">{showDetail.laboralEmpresa || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Cargo</span><span className="font-medium">{showDetail.laboralCargo || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Dirección</span><span className="font-medium">{showDetail.laboralDireccion || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono</span><span className="font-medium">{showDetail.laboralTelefono || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                 <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><CheckCircle size={16} className="text-primary-600" /> Estado de la cuenta</h3>
+                 <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><CheckCircle size={16} className="text-primary-600" /> Estado de la cuenta</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-500 block">Estado</span>
-                    <span className={cn('inline-block px-2 py-1 rounded-full text-xs font-medium', showDetail.bloqueado ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800')}>
+                    <span className="text-neutral-500 block">Estado</span>
+                    <span className={cn('inline-block px-2 py-1 rounded-full text-xs font-medium', showDetail.bloqueado ? 'bg-danger-100 text-danger-800' : 'bg-success-100 text-success-800')}>
                       {showDetail.bloqueado ? 'Bloqueado' : 'Activo'}
                     </span>
                   </div>
                   {showDetail.bloqueado && (
                     <>
-                      <div><span className="text-gray-500 block">Motivo</span><span className="font-medium">{showDetail.motivoBloqueo || '-'}</span></div>
-                       <div><span className="text-gray-500 block">Fecha de bloqueo</span><span className="font-medium">{showDetail.fechaBloqueo ? formatDate(showDetail.fechaBloqueo) : '-'}</span></div>
-                       {showDetail.fechaDesbloqueo && <div><span className="text-gray-500 block">Fecha de desbloqueo</span><span className="font-medium">{formatDate(showDetail.fechaDesbloqueo)}</span></div>}
+                      <div><span className="text-neutral-500 block">Motivo</span><span className="font-medium">{showDetail.motivoBloqueo || '-'}</span></div>
+                       <div><span className="text-neutral-500 block">Fecha de bloqueo</span><span className="font-medium">{showDetail.fechaBloqueo ? formatDate(showDetail.fechaBloqueo) : '-'}</span></div>
+                       {showDetail.fechaDesbloqueo && <div><span className="text-neutral-500 block">Fecha de desbloqueo</span><span className="font-medium">{formatDate(showDetail.fechaDesbloqueo)}</span></div>}
                     </>
                   )}
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Historial Clínico por Especialidad</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Historial Clínico por Especialidad</h3>
                 {historial.length === 0 ? (
-                  <p className="text-sm text-gray-500">Sin historial registrado</p>
+                  <p className="text-sm text-neutral-500">Sin historial registrado</p>
                 ) : (
                   <div className="space-y-3">
                     {historial.map((h: any, i: number) => (
-                      <div key={i} className="bg-gray-50 rounded-lg p-4 flex items-center justify-between">
+                      <div key={i} className="bg-neutral-50 rounded-lg p-4 flex items-center justify-between">
                         <p className="font-medium text-sm">{h.especialidad}</p>
-                        <span className="text-xs text-gray-500">{h.citas.length} {h.citas.length === 1 ? 'cita' : 'citas'}</span>
+                        <span className="text-xs text-neutral-500">{h.citas.length} {h.citas.length === 1 ? 'cita' : 'citas'}</span>
                       </div>
                     ))}
                   </div>
@@ -631,11 +631,11 @@ export default function PacientesPage() {
 
               {showDetail.citas && showDetail.citas.length > 0 && (
                 <div className="border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Calendar size={16} className="text-primary-600" /> Últimas Citas</h3>
+                  <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><Calendar size={16} className="text-primary-600" /> Últimas Citas</h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="text-left text-gray-500 border-b">
+                        <tr className="text-left text-neutral-500 border-b">
                           <th className="pb-2 pr-4 font-medium">Fecha</th>
                           <th className="pb-2 pr-4 font-medium">Hora</th>
                           <th className="pb-2 pr-4 font-medium">Especialidad</th>
@@ -664,7 +664,7 @@ export default function PacientesPage() {
               )}
             </div>
             <div className="p-6 border-t flex justify-end">
-              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cerrar</button>
+              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cerrar</button>
             </div>
           </div>
         </div>
@@ -678,7 +678,7 @@ export default function PacientesPage() {
             <p className="text-sm text-neutral-500">{bloqueoTarget.nombres} {bloqueoTarget.apellidos} · {bloqueoTarget.numeroIdentificacion}</p>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo <span className="text-danger-600">*</span></label>
                 <TextoArea value={bloqueoMotivo} onChange={(e) => setBloqueoMotivo(e.target.value)}
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 min-h-[80px]"
                   placeholder="Motivo del bloqueo..." />
@@ -706,18 +706,18 @@ export default function PacientesPage() {
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-lg font-bold">Inasistencias - {showInasistencias.nombres} {showInasistencias.apellidos}</h2>
-              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6">
               {inasistenciasData.length === 0 ? (
-                <p className="text-sm text-gray-500">Sin inasistencias registradas</p>
+                <p className="text-sm text-neutral-500">Sin inasistencias registradas</p>
               ) : (
                 <div className="space-y-3">
                   {inasistenciasData.map((i: any) => (
-                    <div key={i.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
+                    <div key={i.id} className="flex items-center justify-between bg-neutral-50 rounded-lg p-4">
                       <div>
                         <p className="font-medium text-sm">{i.especialidad}</p>
-                        <p className="text-xs text-gray-500">Última: {i.ultimaInasistencia ? formatDate(i.ultimaInasistencia) : 'N/A'}</p>
+                        <p className="text-xs text-neutral-500">Última: {i.ultimaInasistencia ? formatDate(i.ultimaInasistencia) : 'N/A'}</p>
                       </div>
                       <span className={cn('px-3 py-1 rounded-full text-xs font-medium', getSeverityColor(i.contador))}>
                         {i.contador} {i.contador === 1 ? 'vez' : 'veces'}
@@ -728,7 +728,7 @@ export default function PacientesPage() {
               )}
             </div>
             <div className="p-6 border-t flex justify-end">
-              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cerrar</button>
+              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cerrar</button>
             </div>
           </div>
         </div>

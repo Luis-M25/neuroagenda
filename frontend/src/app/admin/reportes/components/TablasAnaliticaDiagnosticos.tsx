@@ -19,8 +19,8 @@ const columnas = [
 const numericas = 2;
 type Columna = typeof columnas[number]['campo'];
 const porPagina = [10, 25, 50, 100];
-const filaHover = 'hover:bg-slate-50 dark:hover:bg-slate-800';
-const cabecera = 'bg-slate-50 text-left dark:bg-slate-800';
+const filaHover = 'hover:bg-neutral-50 dark:hover:bg-neutral-800';
+const cabecera = 'bg-neutral-50 text-left dark:bg-neutral-800';
 
 export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle }: {
   data: AnaliticaDiagnosticos; buscar: string; onBuscar: (texto: string) => void; onDetalle: (fila: FilaDiagnostico) => void;
@@ -73,7 +73,7 @@ export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle }:
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-700">
               {ordenados.slice((paginaValida - 1) * limit, paginaValida * limit).map((fila) => (
                 <tr key={fila.id} className={filaHover}>
                   <td className="whitespace-nowrap px-3 py-2 font-mono">
@@ -145,7 +145,7 @@ export function TablaRegistrosDiagnosticos({ filtros }: { filtros: FiltrosAnalit
                 {['Fecha', 'Paciente', 'Diagnóstico', 'Especialista', 'Estado', 'Firma HC'].map((label) =>
                   <th key={label} scope="col" className="whitespace-nowrap px-3 py-2">{label}</th>)}
               </tr></thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-700">
                 {datos.items.map((fila) => <tr key={fila.id} className={`align-top ${filaHover}`}>
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums">{formatFechaEc(fila.fecha)}</td>
                   <td className="px-3 py-2"><span className="block">{fila.paciente}</span>
@@ -155,7 +155,7 @@ export function TablaRegistrosDiagnosticos({ filtros }: { filtros: FiltrosAnalit
                   <td className="px-3 py-2"><span className="block">{fila.especialista}</span>
                     <span className={`text-xs ${secundario}`}>{fila.especialidad}</span></td>
                   <td className="whitespace-nowrap px-3 py-2">
-                    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${fila.estado === 'DEFINITIVO' ? 'bg-green-50 text-green-800 dark:bg-slate-800 dark:text-green-300' : 'bg-amber-50 text-amber-800 dark:bg-slate-800 dark:text-amber-300'}`}>
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${fila.estado === 'DEFINITIVO' ? 'bg-success-50 text-success-800 dark:bg-neutral-800 dark:text-success-300' : 'bg-warning-50 text-warning-800 dark:bg-neutral-800 dark:text-warning-300'}`}>
                       {estadoDiagnosticoLabel(fila.estado)}
                     </span>
                   </td>

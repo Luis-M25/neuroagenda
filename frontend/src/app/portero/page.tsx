@@ -101,7 +101,7 @@ export default function PorteroPage() {
   if (loading || user?.rol !== 'PORTERO') return null;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-neutral-50">
       <div className="bg-white border-b shadow-sm">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -109,11 +109,11 @@ export default function PorteroPage() {
               <ShieldCheck size={20} className="text-primary-600" />
             </div>
             <div>
-              <h1 className="font-semibold text-gray-900">Portero</h1>
-              <p className="text-xs text-gray-500">{user?.email}</p>
+              <h1 className="font-semibold text-neutral-900">Portero</h1>
+              <p className="text-xs text-neutral-500">{user?.email}</p>
             </div>
           </div>
-          <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700">
+          <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-700">
             <LogOut size={16} />
             Salir
           </button>
@@ -129,7 +129,7 @@ export default function PorteroPage() {
           Abrir control de citas del día
         </Link>
         <div className="bg-white rounded-xl border shadow-sm p-5">
-          <h2 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+          <h2 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2">
             <Search size={18} className="text-primary-600" />
             Buscar paciente
           </h2>
@@ -151,14 +151,14 @@ export default function PorteroPage() {
                 <button
                   key={p.id}
                   onClick={() => handleSelectPaciente(p)}
-                  className="w-full text-left bg-gray-50 hover:bg-primary-50 rounded-lg p-3 flex items-center gap-3 transition-colors border border-gray-100"
+                  className="w-full text-left bg-neutral-50 hover:bg-primary-50 rounded-lg p-3 flex items-center gap-3 transition-colors border border-neutral-100"
                 >
                   <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold shrink-0">
                     {p.nombres?.[0]}{p.apellidos?.[0]}
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">{p.nombres} {p.apellidos}</p>
-                    <p className="text-xs text-gray-500">{p.numeroIdentificacion}</p>
+                    <p className="font-medium text-neutral-900">{p.nombres} {p.apellidos}</p>
+                    <p className="text-xs text-neutral-500">{p.numeroIdentificacion}</p>
                   </div>
                 </button>
               ))}
@@ -166,7 +166,7 @@ export default function PorteroPage() {
           )}
 
           {searchResults.length === 0 && !loadingSearch && search && (
-            <p className="mt-4 text-center text-sm text-gray-500">No se encontraron pacientes</p>
+            <p className="mt-4 text-center text-sm text-neutral-500">No se encontraron pacientes</p>
           )}
         </div>
 
@@ -178,8 +178,8 @@ export default function PorteroPage() {
                   {selectedPaciente.nombres?.[0]}{selectedPaciente.apellidos?.[0]}
                 </div>
                 <div>
-                  <h2 className="font-semibold text-gray-900">{selectedPaciente.nombres} {selectedPaciente.apellidos}</h2>
-                  <p className="text-xs text-gray-500">{selectedPaciente.numeroIdentificacion}</p>
+                  <h2 className="font-semibold text-neutral-900">{selectedPaciente.nombres} {selectedPaciente.apellidos}</h2>
+                  <p className="text-xs text-neutral-500">{selectedPaciente.numeroIdentificacion}</p>
                 </div>
               </div>
               <button onClick={() => { setSelectedPaciente(null); setCitas([]); }} className="text-sm text-primary-600 hover:text-primary-700">
@@ -187,7 +187,7 @@ export default function PorteroPage() {
               </button>
             </div>
 
-            <h3 className="font-medium text-gray-700 text-sm mb-2 flex items-center gap-2">
+            <h3 className="font-medium text-neutral-700 text-sm mb-2 flex items-center gap-2">
               <CalendarDays size={14} className="text-primary-600" />
               Citas del paciente
             </h3>
@@ -195,8 +195,8 @@ export default function PorteroPage() {
             {loadingCitas ? (
               <div className="flex justify-center py-8"><div className="animate-spin h-6 w-6 border-2 border-primary-500 border-t-transparent rounded-full" /></div>
             ) : citas.length === 0 ? (
-              <div className="py-8 text-center text-sm text-gray-500">
-                <User size={32} className="mx-auto mb-2 text-gray-300" />
+              <div className="py-8 text-center text-sm text-neutral-500">
+                <User size={32} className="mx-auto mb-2 text-neutral-300" />
                 No tiene citas registradas
               </div>
             ) : (
@@ -206,28 +206,28 @@ export default function PorteroPage() {
                     key={c.id}
                     className={cn(
                       'flex items-center gap-3 p-3 rounded-lg border',
-                      c.estado === 'EN_ESPERA' ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200',
+                      c.estado === 'EN_ESPERA' ? 'bg-success-50 border-success-200' : 'bg-neutral-50 border-neutral-200',
                     )}
                   >
-                    <Clock size={16} className="text-gray-400 shrink-0" />
+                    <Clock size={16} className="text-neutral-400 shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm">{c.horaInicio}</span>
-                        <span className="text-xs text-gray-400">{formatDateEs(c.fecha.slice(0, 10))}</span>
+                        <span className="text-xs text-neutral-400">{formatDateEs(c.fecha.slice(0, 10))}</span>
                         <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
                           {etiquetaEstadoCita(c.estado)}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500 truncate">
+                      <p className="text-xs text-neutral-500 truncate">
                         {c.especialidad} — {c.especialista?.nombres} {c.especialista?.apellidos}
                       </p>
                     </div>
                     {c.estado === 'EN_ESPERA' ? (
-                      <span className="text-xs font-medium text-green-700 bg-green-100 px-2 py-1 rounded">En espera ✓</span>
+                      <span className="text-xs font-medium text-success-700 bg-success-100 px-2 py-1 rounded">En espera ✓</span>
                     ) : c.fecha?.slice(0, 10) !== hoyEcuador() ? (
-                      <span className="text-xs text-gray-400">Otra fecha</span>
+                      <span className="text-xs text-neutral-400">Otra fecha</span>
                     ) : c.estado !== 'PENDIENTE' && c.estado !== 'CONFIRMADA' ? (
-                      <span className="text-xs text-gray-400">{etiquetaEstadoCita(c.estado)}</span>
+                      <span className="text-xs text-neutral-400">{etiquetaEstadoCita(c.estado)}</span>
                     ) : (
                       <Button onClick={() => handleEspera(c)} disabled={updatingId === c.id} size="sm">{updatingId === c.id ? 'Actualizando…' : 'Poner en espera'}</Button>
                     )}

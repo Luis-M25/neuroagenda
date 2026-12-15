@@ -41,7 +41,7 @@ export default function TemplateSelector({ especialidad, formName, fieldName, on
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded hover:bg-gray-200 transition-colors"
+        className="px-2 py-1 text-xs bg-neutral-100 text-neutral-600 rounded hover:bg-neutral-200 transition-colors"
         title="Templates"
       >
         <svg className="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -51,11 +51,11 @@ export default function TemplateSelector({ especialidad, formName, fieldName, on
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute z-50 mt-1 w-64 bg-white border border-neutral-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
           <div className="p-2 border-b">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-500">Plantillas</span>
-              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600">
+              <span className="text-xs font-medium text-neutral-500">Plantillas</span>
+              <button onClick={() => setIsOpen(false)} className="text-neutral-400 hover:text-neutral-600">
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -63,22 +63,22 @@ export default function TemplateSelector({ especialidad, formName, fieldName, on
             </div>
           </div>
           {loading ? (
-            <div className="p-4 text-center text-xs text-gray-400">Cargando...</div>
+            <div className="p-4 text-center text-xs text-neutral-400">Cargando...</div>
           ) : templates.length === 0 ? (
-            <div className="p-4 text-center text-xs text-gray-400">Sin plantillas</div>
+            <div className="p-4 text-center text-xs text-neutral-400">Sin plantillas</div>
           ) : (
             templates.map((t) => (
               <button
                 key={t.id}
                 type="button"
-                className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 border-b border-gray-50 last:border-0"
+                className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 border-b border-neutral-50 last:border-0"
                 onClick={() => {
                   onSelect(t.contenido);
                   setIsOpen(false);
                 }}
               >
-                <div className="font-medium text-gray-700">{t.titulo}</div>
-                <div className="text-gray-400 truncate">{t.contenido.slice(0, 60)}...</div>
+                <div className="font-medium text-neutral-700">{t.titulo}</div>
+                <div className="text-neutral-400 truncate">{t.contenido.slice(0, 60)}...</div>
               </button>
             ))
           )}

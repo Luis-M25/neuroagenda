@@ -195,16 +195,16 @@ export default function AppointmentDetailModal({
                   </div>
 
                   {detailModal.estado === 'CANCELADA' && isCita(detailModal) && (
-                    <div className="bg-red-50 rounded-xl p-4 border border-red-100">
-                      <p className="text-xs text-red-500 uppercase font-semibold mb-1">Información de anulación</p>
-                      <p className="text-sm text-red-700">
+                    <div className="aviso aviso-error p-4">
+                      <p className="text-xs text-danger-600 uppercase font-semibold mb-1">Información de anulación</p>
+                      <p className="text-sm text-danger-700">
                         Anulada por: <span className="font-medium">{detailModal.canceladaPor === 'PACIENTE' ? 'Paciente' : 'Administrador'}</span>
                       </p>
                       {detailModal.motivoCancelacion && (
-                        <p className="text-sm text-red-700 mt-0.5">Motivo: {detailModal.motivoCancelacion}</p>
+                        <p className="text-sm text-danger-700 mt-0.5">Motivo: {detailModal.motivoCancelacion}</p>
                       )}
                       {detailModal.fechaCancelacion && (
-                        <p className="text-sm text-red-700 mt-0.5">Fecha: {formatDateEs(detailModal.fechaCancelacion)}</p>
+                        <p className="text-sm text-danger-700 mt-0.5">Fecha: {formatDateEs(detailModal.fechaCancelacion)}</p>
                       )}
                     </div>
                   )}
@@ -302,7 +302,7 @@ export default function AppointmentDetailModal({
                     </div>
                   )}
                   {!isCita(detailModal) && (
-                    <div className="bg-amber-50 rounded-xl p-4 text-sm text-amber-700">
+                    <div className="bg-warning-50 rounded-xl p-4 text-sm text-warning-700">
                       No se pudieron cargar los datos completos de la cita. La edición no está disponible en este momento.
                     </div>
                   )}
@@ -341,8 +341,8 @@ export default function AppointmentDetailModal({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 text-sm text-neutral-600 bg-blue-50 rounded-xl p-4 border border-blue-100">
-                    <FileText size={18} className="text-blue-500" />
+                  <div className="aviso aviso-info flex items-center gap-3 text-sm text-neutral-600 p-4">
+                    <FileText size={18} className="text-info-500" />
                     <p>Para editar los datos del paciente, acceda a su ficha completa.</p>
                   </div>
 

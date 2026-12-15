@@ -35,14 +35,14 @@ export default function TabDocumentos({ consultaId, editable }: { consultaId: st
       {documentos.length > 0 && (
         <div className="space-y-2">
           {documentos.map((doc: any) => (
-            <div key={doc.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 border">
+            <div key={doc.id} className="flex items-center justify-between bg-neutral-50 rounded-lg p-3 border">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{doc.tipoDocumento || doc.tipo}</span>
                 <span className="text-sm font-medium">{doc.nombre}</span>
-                {doc.resultado && <span className="text-xs text-gray-500">{doc.resultado}</span>}
-                {doc.archivoUrl && <Upload size={14} className="text-blue-500" />}
+                {doc.resultado && <span className="text-xs text-neutral-500">{doc.resultado}</span>}
+                {doc.archivoUrl && <Upload size={14} className="text-info-500" />}
               </div>
-              {editable && <button onClick={async () => { try { await apiClient(`/hce/examenComplementario/${doc.id}`, { method: 'DELETE' }); setDocumentos(d => d.filter(x => x.id !== doc.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={14} /></button>}
+              {editable && <button onClick={async () => { try { await apiClient(`/hce/examenComplementario/${doc.id}`, { method: 'DELETE' }); setDocumentos(d => d.filter(x => x.id !== doc.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-danger-600 hover:bg-danger-50 rounded"><Trash2 size={14} /></button>}
             </div>
           ))}
         </div>
@@ -51,23 +51,23 @@ export default function TabDocumentos({ consultaId, editable }: { consultaId: st
         <div className="bg-white rounded-lg border p-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Tipo de documento</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1">Tipo de documento</label>
               <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm">
                 {TIPOS_DOCUMENTO.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Nombre</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1">Nombre</label>
               <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Nombre del documento..." />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Resultado</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1">Resultado</label>
               <TextoInput type="text" value={form.resultado} onChange={(e) => setForm({ ...form, resultado: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Resultado (opcional)" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">URL Archivo</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1">URL Archivo</label>
               <TextoInput type="text" value={form.archivoUrl} onChange={(e) => setForm({ ...form, archivoUrl: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="URL (opcional)" />
             </div>
           </div>

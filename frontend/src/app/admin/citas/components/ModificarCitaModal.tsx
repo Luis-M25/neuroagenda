@@ -91,7 +91,7 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
           </div>
         </div>
 
-        {error && <p role="alert" className="px-6 pb-3 text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="px-6 pb-3 text-sm text-danger-700">{error}</p>}
         <div className="flex flex-wrap items-center justify-end gap-3 p-6 border-t">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button onClick={submit} disabled={saving} className="bg-primary-800 hover:bg-primary-900">

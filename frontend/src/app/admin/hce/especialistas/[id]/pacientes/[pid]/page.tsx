@@ -9,6 +9,7 @@ import { ROUTES } from '@/lib/routes';
 import { FichaPaciente, type PacienteFicha } from '@/app/admin/hce/components/FichaPaciente';
 import { HistorialConsultas } from '@/app/admin/hce/components/HistorialConsultas';
 import type { ConsultaHCE } from '@/app/admin/hce/components/consulta-hce';
+import { Aviso } from '@/components/ui/aviso';
 
 type HistorialPaciente = PacienteFicha & { consultasHCE?: ConsultaHCE[] };
 const enlaceRuta = 'inline-flex min-h-7 items-center rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800';
@@ -18,10 +19,10 @@ export default function HcePacientePage() {
   const pacientesHref = `${ROUTES.admin.hceEspecialistas}/${id}/pacientes`;
 
   return (
-    <div className="min-w-0 space-y-2.5 text-slate-950">
+    <div className="min-w-0 space-y-2.5 text-neutral-950">
       <nav
         aria-label="Migas de pan"
-        className="hidden border-b border-slate-200 bg-slate-100/80 py-0.5 text-sm text-slate-700 lg:-mx-6 lg:-mt-6 lg:block lg:px-6 lg:pr-16 xl:-mx-8 xl:px-8 xl:pr-16"
+        className="hidden border-b border-neutral-200 bg-neutral-100/80 py-0.5 text-sm text-neutral-700 lg:-mx-6 lg:-mt-6 lg:block lg:px-6 lg:pr-16 xl:-mx-8 xl:px-8 xl:pr-16"
       >
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <li>
@@ -38,7 +39,7 @@ export default function HcePacientePage() {
             <ChevronRight size={13} aria-hidden="true" />
             <Link href={pacientesHref} className={enlaceRuta}>Pacientes</Link>
           </li>
-          <li className="flex items-center gap-2 font-semibold text-slate-950" aria-current="page">
+          <li className="flex items-center gap-2 font-semibold text-neutral-950" aria-current="page">
             <ChevronRight size={13} aria-hidden="true" />
             Historial clínico
           </li>
@@ -50,7 +51,7 @@ export default function HcePacientePage() {
           href={pacientesHref}
           aria-label="Volver a pacientes"
           title="Volver a pacientes"
-          className="grid size-8 shrink-0 place-items-center rounded-md border border-slate-200 bg-white text-primary-900 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+          className="grid size-8 shrink-0 place-items-center rounded-md border border-neutral-200 bg-white text-primary-900 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
         >
           <ArrowLeft size={17} aria-hidden="true" />
         </Link>
@@ -82,19 +83,18 @@ function ContenidoHistorial({ especialistaId, pacienteId }: { especialistaId: st
     return (
       <div role="status" className="space-y-2.5">
         <span className="sr-only">Cargando historial clínico</span>
-        <div aria-hidden="true" className="h-44 rounded-xl bg-slate-100 motion-safe:animate-pulse sm:h-32" />
-        <div aria-hidden="true" className="h-72 rounded-xl bg-slate-100 motion-safe:animate-pulse" />
+        <div aria-hidden="true" className="h-44 rounded-xl bg-neutral-100 motion-safe:animate-pulse sm:h-32" />
+        <div aria-hidden="true" className="h-72 rounded-xl bg-neutral-100 motion-safe:animate-pulse" />
       </div>
     );
   }
 
   if (historial === null) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
-        <p role="alert">No se pudo cargar el historial clínico.</p>
+      <Aviso tipo="error" titulo="No se pudo cargar el historial clínico." accion={
         <button
           type="button"
-          className="mt-1 min-h-8 rounded-sm font-semibold text-primary-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+          className="min-h-8 rounded-sm font-semibold text-danger-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-700"
           onClick={() => {
             setHistorial(undefined);
             setIntento((valor) => valor + 1);
@@ -102,7 +102,7 @@ function ContenidoHistorial({ especialistaId, pacienteId }: { especialistaId: st
         >
           Reintentar
         </button>
-      </div>
+      }>Compruebe su conexión e inténtelo de nuevo.</Aviso>
     );
   }
 

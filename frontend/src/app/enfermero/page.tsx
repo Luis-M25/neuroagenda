@@ -141,8 +141,8 @@ export default function EnfermeroDashboard() {
               className={cn(
                 'bg-white rounded-xl border border-neutral-100 p-4 hover:shadow-md transition-shadow cursor-pointer border-l-4',
                 cita.estado === 'EN_ESPERA' ? 'border-l-purple-500' :
-                cita.estado === 'CONFIRMADA' ? 'border-l-blue-500' :
-                'border-l-amber-500',
+                cita.estado === 'CONFIRMADA' ? 'border-l-info-500' :
+                'border-l-warning-500',
               )}
               onClick={() => handleSelectCita(cita)}
             >

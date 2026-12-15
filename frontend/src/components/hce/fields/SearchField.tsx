@@ -47,9 +47,9 @@ export default function SearchField({ field, value, onChange, readOnly }: Search
 
   return (
     <div className="relative">
-      <label htmlFor={fieldId} className="block text-sm font-medium text-gray-700 mb-1">
+      <label htmlFor={fieldId} className="block text-sm font-medium text-neutral-700 mb-1">
         {field.label}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-danger-600 ml-1">*</span>}
       </label>
       <TextoInput
         id={fieldId}
@@ -64,7 +64,7 @@ export default function SearchField({ field, value, onChange, readOnly }: Search
         placeholder={field.placeholder || `Buscar ${field.label}...`}
         required={field.required}
         readOnly={readOnly}
-        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-gray-50"
+        className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50"
       />
       {isSearching && (
         <div className="absolute right-3 top-9">
@@ -72,12 +72,12 @@ export default function SearchField({ field, value, onChange, readOnly }: Search
         </div>
       )}
       {showResults && searchResults.length > 0 && (
-        <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+        <div className="absolute z-50 mt-1 w-full bg-white border border-neutral-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
           {searchResults.map((item: any, idx: number) => (
             <button
               key={idx}
               type="button"
-              className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 border-b border-gray-50 last:border-0"
+              className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 border-b border-neutral-50 last:border-0"
               onMouseDown={(e) => {
                 e.preventDefault();
                 onChange({
@@ -88,13 +88,13 @@ export default function SearchField({ field, value, onChange, readOnly }: Search
               }}
             >
               <span className="font-medium text-primary-700">{item.codigo}</span>
-              <span className="text-gray-500 ml-2">{item.descripcion}</span>
+              <span className="text-neutral-500 ml-2">{item.descripcion}</span>
             </button>
           ))}
         </div>
       )}
       {typeof value === 'object' && value?.codigo && (
-        <p className="mt-0.5 text-xs text-green-600">
+        <p className="mt-0.5 text-xs text-success-600">
           Seleccionado: {value.codigo} - {value.descripcion}
         </p>
       )}

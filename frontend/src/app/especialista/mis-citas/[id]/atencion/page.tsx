@@ -40,7 +40,7 @@ export default function AtencionCitaPage() {
   if (!cita) {
     return (
       <div className="text-center py-16">
-        <p className="text-gray-500 font-medium">Cita no encontrada</p>
+        <p className="text-neutral-500 font-medium">Cita no encontrada</p>
         <Link
           href={ROUTES.especialista.misCitas}
           className="text-sm text-primary-600 hover:text-primary-700 inline-flex items-center gap-1 mt-2"

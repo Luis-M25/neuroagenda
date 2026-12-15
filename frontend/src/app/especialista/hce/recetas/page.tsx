@@ -175,7 +175,7 @@ export default function RecetasHcePage() {
                       </span>
                     ) : null}
                     {r.estadoEnfermedad && (
-                      <span className="text-[10px] font-medium bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-medium bg-warning-50 text-warning-700 px-1.5 py-0.5 rounded">
                         {r.estadoEnfermedad}
                       </span>
                     )}

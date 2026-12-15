@@ -79,7 +79,7 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); actions.onBloquearDia(dk); }}
-                            className="inline-flex min-h-6 min-w-6 items-center justify-center gap-0.5 rounded px-1 text-[10px] text-red-700 hover:bg-red-50"
+                            className="inline-flex min-h-6 min-w-6 items-center justify-center gap-0.5 rounded px-1 text-[10px] text-danger-700 hover:bg-danger-50"
                             title="Bloquear día"
                             aria-label={`Bloquear día ${DAY_NAMES[i]}`}
                           >
@@ -150,7 +150,7 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
                                 </span>
                                 {(ev as any)._clamped && (
                                   <span className="shrink-0" title={`Hora original: ${(ev as any)._horaOriginal}`}>
-                                    <Clock size={10} className="text-amber-500" />
+                                    <Clock size={10} className="text-warning-500" />
                                   </span>
                                 )}
                                 <span

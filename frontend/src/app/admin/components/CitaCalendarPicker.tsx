@@ -147,8 +147,8 @@ export function CitaCalendarPicker({
           {dias}
         </div>
         <div className="flex flex-wrap gap-2 mt-2 text-[9px] text-neutral-400">
-           <span className="bg-green-100 text-green-800 border border-green-300 rounded px-1">Disponible</span>
-           <span className="bg-amber-100 text-amber-800 border border-amber-300 rounded px-1">Con citas</span>
+           <span className="bg-success-100 text-success-800 border border-success-300 rounded px-1">Disponible</span>
+           <span className="bg-warning-100 text-warning-800 border border-warning-300 rounded px-1">Con citas</span>
            <span className="bg-orange-100 text-orange-800 border border-orange-300 rounded px-1">Feriado</span>
            <span className="bg-purple-100 text-purple-800 border border-purple-300 rounded px-1">Bloqueado</span>
         </div>

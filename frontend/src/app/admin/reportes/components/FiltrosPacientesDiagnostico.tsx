@@ -90,19 +90,19 @@ export function FiltrosPacientesDiagnostico({
           </Selector>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" size="sm" variant="ghost" className="min-h-8 justify-self-start dark:text-slate-200"
+          <Button type="button" size="sm" variant="ghost" className="min-h-8 justify-self-start dark:text-neutral-200"
             aria-expanded={avanzados} aria-controls={avanzados ? 'filtros-avanzados-diagnosticos' : undefined}
             onClick={() => setAvanzados(!avanzados)}>
             <SlidersHorizontal size={14} aria-hidden="true" /> Filtros avanzados{activos ? ` (${activos})` : ''}
             <ChevronDown size={13} className={avanzados ? 'rotate-180' : ''} aria-hidden="true" />
           </Button>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" className="min-h-8 dark:text-slate-200" onClick={onRestablecer}>Restablecer</Button>
+            <Button type="button" size="sm" variant="outline" className="min-h-8 dark:text-neutral-200" onClick={onRestablecer}>Restablecer</Button>
             <Button type="submit" size="sm" className="min-h-8 bg-primary-800 text-white hover:bg-primary-900">Aplicar filtros</Button>
           </div>
         </div>
         {avanzados && (
-          <div id="filtros-avanzados-diagnosticos" className="grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2 xl:grid-cols-3 dark:border-slate-700">
+          <div id="filtros-avanzados-diagnosticos" className="grid gap-3 border-t border-neutral-200 pt-3 sm:grid-cols-2 xl:grid-cols-3 dark:border-neutral-700">
             <Selector label="Estado del diagnóstico" valor={filtros.estado} onChange={(estado) => onChange({ ...filtros, estado: elegir(estado, ['DEFINITIVO', 'PRESUNTIVO'] as const) })}>
               <option value="">Todos los estados</option><option value="DEFINITIVO">Definitivo</option><option value="PRESUNTIVO">Presuntivo</option>
             </Selector>
@@ -123,7 +123,7 @@ export function FiltrosPacientesDiagnostico({
             </Selector>
           </div>
         )}
-        {error && <p id="diagnostico-rango-error" role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+        {error && <p id="diagnostico-rango-error" role="alert" className="text-sm text-danger-700 dark:text-danger-300">{error}</p>}
         {rangoValido && opciones === undefined && <p role="status" className="sr-only">Cargando opciones del período…</p>}
         {opciones === null && (
           <p role="alert" className="text-sm">No se cargaron las opciones.{' '}

@@ -8,6 +8,7 @@ import AppointmentActions from './AppointmentActions';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import type { Cita, CitaDerivada } from '@/types/cita';
+import { confirmar } from '@/components/ui/confirmar';
 
 interface AppointmentRowProps {
   cita: Cita;
@@ -29,7 +30,7 @@ export default function AppointmentRow({
   const canceladas = derivadas.filter((d) => d.estado === 'CANCELADA').length;
 
   const handleNoAsistio = async (c: CitaDerivada) => {
-    if (!window.confirm('¿Registrar la inasistencia a esta cita?')) return;
+    if (!await confirmar({ titulo: '¿Registrar la inasistencia a esta cita?', mensaje: 'La inasistencia cuenta para el bloqueo del paciente.', confirmar: 'Registrar inasistencia', peligro: true })) return;
     try {
       await citasApi.updateEstado(c.id, { estado: 'NO_ASISTIO' });
       toast.success('Cita marcada como no asistió');
@@ -38,7 +39,7 @@ export default function AppointmentRow({
   };
 
   const handleLiberarHorario = async (c: CitaDerivada) => {
-    if (!window.confirm('¿Liberar el horario de esta cita cancelada? El horario quedará disponible para nuevas citas.')) return;
+    if (!await confirmar({ titulo: '¿Liberar el horario de esta cita cancelada?', mensaje: 'El horario quedará disponible para nuevas citas.', confirmar: 'Liberar horario' })) return;
     try {
       await citasApi.liberarHorario(c.id);
       toast.success('Horario liberado');
@@ -93,7 +94,7 @@ export default function AppointmentRow({
             {isRecurrente && <span className="text-xs text-purple-700">{atendidas}/{derivadas.length} sesiones</span>}
             {isRecurrente && canceladas > 0 && <span className="text-xs text-danger-700">{canceladas} cancel.</span>}
             {cita.citaReagendadaId && <span className="flex items-center gap-0.5 text-xs text-purple-700"><RotateCcw size={10} /> Reagendada</span>}
-            {cita.notasModificacion && <span className="flex items-center gap-0.5 text-xs text-amber-800"><RotateCcw size={10} /> Modificada</span>}
+            {cita.notasModificacion && <span className="flex items-center gap-0.5 text-xs text-warning-800"><RotateCcw size={10} /> Modificada</span>}
           </div>
         </td>
         <td role="cell" data-wide="" className="px-3 py-1.5 text-right" onClick={(e) => e.stopPropagation()}>
@@ -118,38 +119,38 @@ export default function AppointmentRow({
               {derivadas.map((d) => (
                 <div key={d.id} className={cn(
                    'flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border text-sm',
-                  d.estado === 'ATENDIDA' ? 'bg-green-50 border-green-200' :
-                  d.estado === 'CANCELADA' ? 'bg-red-50 border-red-200' :
+                  d.estado === 'ATENDIDA' ? 'bg-success-50 border-success-200' :
+                  d.estado === 'CANCELADA' ? 'bg-danger-50 border-danger-200' :
                   d.estado === 'NO_ASISTIO' ? 'bg-orange-50 border-orange-200' :
-                  'bg-white border-gray-200'
+                  'bg-white border-neutral-200'
                 )}>
                    <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="font-semibold text-gray-800 min-w-[90px]">{formatDate(d.fecha)}</span>
-                    <span className="text-gray-600 min-w-[60px]">{d.horaInicio}</span>
+                    <span className="font-semibold text-neutral-800 min-w-[90px]">{formatDate(d.fecha)}</span>
+                    <span className="text-neutral-600 min-w-[60px]">{d.horaInicio}</span>
                     <span className={cn(
                       'px-2 py-0.5 rounded-full text-xs font-medium',
-                      d.estado === 'ATENDIDA' ? 'bg-green-100 text-green-700' :
-                      d.estado === 'CANCELADA' ? 'bg-red-100 text-red-600' :
+                      d.estado === 'ATENDIDA' ? 'bg-success-100 text-success-700' :
+                      d.estado === 'CANCELADA' ? 'bg-danger-100 text-danger-600' :
                       d.estado === 'NO_ASISTIO' ? 'bg-orange-100 text-orange-600' :
                       'bg-purple-100 text-purple-700'
                     )}>
                       {etiquetaEstadoCita(d.estado)}
                     </span>
-                    {d.notasModificacion && <span className="px-1 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 flex items-center gap-0.5"><RotateCcw size={8} /> Modificada</span>}
+                    {d.notasModificacion && <span className="px-1 py-0.5 rounded text-[10px] font-medium bg-warning-100 text-warning-700 flex items-center gap-0.5"><RotateCcw size={8} /> Modificada</span>}
                   </div>
                   <div className="flex items-center gap-1">
                     {d.estado !== 'CANCELADA' ? (
                       <>
-                        <button onClick={() => { if (!requirePermission('editarCita')) return; onOpenModify(d); }} className="p-1.5 text-amber-600 hover:bg-amber-100 rounded" title="Reagendar"><CalendarClock size={14} /></button>
-                        <button onClick={() => { if (!requirePermission('cancelarCita')) return; onOpenCancel(d); }} className="p-1.5 text-red-600 hover:bg-red-100 rounded" title="Cancelar"><XCircle size={14} /></button>
+                        <button onClick={() => { if (!requirePermission('editarCita')) return; onOpenModify(d); }} className="p-1.5 text-warning-600 hover:bg-warning-100 rounded" title="Reagendar"><CalendarClock size={14} /></button>
+                        <button onClick={() => { if (!requirePermission('cancelarCita')) return; onOpenCancel(d); }} className="p-1.5 text-danger-600 hover:bg-danger-100 rounded" title="Cancelar"><XCircle size={14} /></button>
                         <button onClick={() => handleNoAsistio(d)} className="p-1.5 text-orange-600 hover:bg-orange-100 rounded" title="Registrar inasistencia"><UserX size={14} /></button>
                       </>
                     ) : (
                       !d.slotLiberado && (
-                        <button onClick={() => handleLiberarHorario(d)} className="p-1.5 text-green-600 hover:bg-green-100 rounded" title="Liberar horario"><Unlock size={14} /></button>
+                        <button onClick={() => handleLiberarHorario(d)} className="p-1.5 text-success-600 hover:bg-success-100 rounded" title="Liberar horario"><Unlock size={14} /></button>
                       )
                     )}
-                    <button onClick={() => onOpenDetail(d)} className="p-1.5 text-gray-600 hover:bg-gray-100 rounded" title="Detalle"><Eye size={14} /></button>
+                    <button onClick={() => onOpenDetail(d)} className="p-1.5 text-neutral-600 hover:bg-neutral-100 rounded" title="Detalle"><Eye size={14} /></button>
                   </div>
                 </div>
               ))}

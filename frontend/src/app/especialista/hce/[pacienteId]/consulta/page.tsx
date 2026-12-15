@@ -25,8 +25,8 @@ export default function NuevaConsultaRedirectPage() {
       <div className="w-12 h-12 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
         <CalendarClock size={22} />
       </div>
-      <h1 className="font-semibold text-gray-900">La consulta se inicia desde una cita</h1>
-      <p className="text-sm text-gray-500 mt-1 max-w-md">
+      <h1 className="font-semibold text-neutral-900">La consulta se inicia desde una cita</h1>
+      <p className="text-sm text-neutral-500 mt-1 max-w-md">
         Para registrar una atención, abra la cita del paciente en Mis Citas.
         Redirigiendo…
       </p>

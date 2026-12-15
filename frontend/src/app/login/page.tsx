@@ -100,20 +100,34 @@ export default function LoginPage() {
   const AlertIcon = alertaVisible && loginAlert ? ALERT_ICONS[loginAlert.kind] : null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-4">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside aria-hidden="true" className="relative hidden overflow-hidden bg-gradient-to-br from-primary-800 via-primary-900 to-neutral-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/5" />
+        <div className="pointer-events-none absolute -bottom-40 -left-24 h-[28rem] w-[28rem] rounded-full bg-white/5" />
+        <Image src="/images/logo-blanco.png" alt="" width={1603} height={427} priority className="relative h-auto w-56" />
+        <div className="relative max-w-md">
+          <p className="text-sm font-medium uppercase tracking-[0.18em] text-primary-200">NeuroAgenda</p>
+          <p className="mt-3 text-4xl font-semibold leading-tight tracking-tight">Instituto de Neurociencias</p>
+          <p className="mt-4 text-base leading-relaxed text-primary-100">
+            Agenda de citas, historia clínica electrónica y reportes del Instituto en un solo lugar.
+          </p>
+        </div>
+        <p className="relative text-xs text-primary-200">© {new Date().getFullYear()} Instituto de Neurociencias · Uso exclusivo del personal autorizado</p>
+      </aside>
+      <main className="flex items-center justify-center p-6 sm:p-10">
       <div className="w-full max-w-sm">
-        <div className="bg-white rounded-2xl shadow-xl border border-neutral-100 p-8">
-          <div className="text-center mb-8">
+        <div>
+          <div className="mb-8">
             <Image
               src="/images/logo-color.png"
               alt="Logotipo del Instituto de Neurociencias"
-              width={100}
-              height={100}
-              className="mx-auto mb-4"
+              width={1938}
+              height={675}
+              className="mb-8 h-auto w-48 lg:hidden"
               priority
             />
-            <h1 className="text-lg font-bold text-neutral-900">Instituto de Neurociencias</h1>
-            <p className="text-sm text-neutral-600 mt-1">Sistema de agendamiento de citas</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Iniciar sesión</h1>
+            <p className="mt-1.5 text-sm text-neutral-600">Ingrese con su cuenta del Instituto de Neurociencias.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -126,10 +140,10 @@ export default function LoginPage() {
                 aria-atomic="true"
                 tabIndex={-1}
                 className={cn(
-                  'flex gap-3 rounded-xl border px-4 py-3 text-sm focus:outline-none focus-visible:ring-2',
+                  'aviso flex gap-3 focus:outline-none focus-visible:ring-2',
                   loginAlert.kind === 'throttled'
-                    ? 'bg-warning-50 border-warning-100 focus-visible:ring-warning-100'
-                    : 'bg-danger-50 border-danger-100 focus-visible:ring-danger-100',
+                    ? 'aviso-advertencia focus-visible:ring-warning-300'
+                    : 'aviso-error focus-visible:ring-danger-300',
                 )}
               >
                 <AlertIcon
@@ -142,8 +156,8 @@ export default function LoginPage() {
                   )}
                 />
                 <div>
-                  <p className="font-semibold text-neutral-800">{loginAlert.title}</p>
-                  <p className="mt-1 text-neutral-700">{loginAlert.detail}</p>
+                  <p className="font-semibold">{loginAlert.title}</p>
+                  <p className="mt-0.5">{loginAlert.detail}</p>
                 </div>
               </div>
             )}
@@ -156,7 +170,7 @@ export default function LoginPage() {
               onBlur={() => handleBlur('email', email)}
               icon={<Mail size={16} />}
               error={emailError}
-              placeholder="admin@clinica.com"
+              placeholder="nombre@uleam.edu.ec"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
@@ -201,7 +215,7 @@ export default function LoginPage() {
               aria-label={segundosBloqueo > 0
                 ? 'Iniciar sesión no disponible durante el bloqueo temporal'
                 : undefined}
-              className="w-full bg-primary-800 hover:bg-primary-900"
+              className="mt-2 w-full bg-primary-800 hover:bg-primary-900"
               size="lg"
             >
               {segundosBloqueo > 0 ? (
@@ -226,7 +240,9 @@ export default function LoginPage() {
             </div>
           )}
         </div>
+        <p className="mt-10 text-center text-xs text-neutral-500 lg:hidden">© {new Date().getFullYear()} Instituto de Neurociencias</p>
       </div>
+      </main>
     </div>
   );
 }

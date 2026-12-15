@@ -16,9 +16,9 @@ import {
 import { TextoInput } from '@/components/forms/CampoConContador';
 
 const ESTADO_COLOR: Record<string, string> = {
-  HABILITADO: 'bg-green-100 text-green-700',
-  DESHABILITADO: 'bg-red-100 text-red-700',
-  SUSPENDIDO_TEMPORAL: 'bg-amber-100 text-amber-700',
+  HABILITADO: 'bg-success-100 text-success-700',
+  DESHABILITADO: 'bg-danger-100 text-danger-700',
+  SUSPENDIDO_TEMPORAL: 'bg-warning-100 text-warning-700',
 };
 
 type Tab = 'datos' | 'auditoria';

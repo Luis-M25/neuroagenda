@@ -61,19 +61,19 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
       <div className="hce-dialogo" role="dialog" aria-label="Alta por especialidad">
         <div className="hce-dialogo-cabecera">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Alta por especialidad</h2>
-            <p className="text-xs text-gray-500">Se cancelarán y liberarán las citas futuras de esta especialidad.</p>
+            <h2 className="text-lg font-bold text-neutral-900">Alta por especialidad</h2>
+            <p className="text-xs text-neutral-500">Se cancelarán y liberarán las citas futuras de esta especialidad.</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+          <button onClick={onClose} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
         </div>
 
         {resultado ? (
           <div className="hce-dialogo-cuerpo space-y-2">
-            <div className="rounded-xl bg-green-50 border border-green-200 p-4 text-sm text-green-800">
+            <div className="aviso aviso-exito p-4 text-sm">
               <p className="font-semibold">Alta registrada correctamente.</p>
               <p className="mt-1">Especialidad: {resultado.especialidad}</p>
               <p>Citas futuras canceladas y liberadas: {resultado.citasCanceladas ?? 0}</p>
-              <p className="mt-2 text-xs text-green-700">Las demás especialidades no fueron afectadas. El paciente puede volver a agendar en esta especialidad si es necesario.</p>
+              <p className="mt-2 text-xs text-success-700">Las demás especialidades no fueron afectadas. El paciente puede volver a agendar en esta especialidad si es necesario.</p>
             </div>
             <div className="flex justify-end">
               <button onClick={onClose} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm">Cerrar</button>
@@ -82,35 +82,35 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
         ) : (
           <>
             <div className="hce-dialogo-cuerpo space-y-2">
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex gap-2">
+              <div className="aviso aviso-advertencia p-3 text-xs flex gap-2">
                 <AlertTriangle size={16} className="shrink-0 mt-0.5" />
                 <span>El alta solo afecta a la especialidad seleccionada. No bloquea al paciente ni modifica otras especialidades.</span>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Especialidad *</label>
+                <label className="block text-xs font-medium text-neutral-500 mb-1">Especialidad *</label>
                 <TextoInput
                   value={especialidadManual}
                   onChange={(e) => setEspecialidadManual(e.target.value)}
                   disabled={!!especialidad}
-                  className="w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50"
+                  className="w-full border rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Motivo del alta *</label>
+                <label className="block text-xs font-medium text-neutral-500 mb-1">Motivo del alta *</label>
                 <TextoInput value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Ej. alta terapéutica, traslado, resolución del cuadro" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Observación</label>
+                <label className="block text-xs font-medium text-neutral-500 mb-1">Observación</label>
                 <TextoArea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
               </div>
             </div>
 
             <div className="hce-dialogo-pie">
               <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
-              <button onClick={confirmar} disabled={saving} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-red-700 disabled:opacity-50">
+              <button onClick={confirmar} disabled={saving} className="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-danger-700 disabled:opacity-50">
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 {saving ? 'Procesando...' : 'Confirmar alta'}
               </button>
@@ -216,16 +216,16 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
       <div className="hce-dialogo" role="dialog" aria-label="Derivar paciente">
         <div className="hce-dialogo-cabecera">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Derivar paciente</h2>
-             <p className="text-xs text-gray-500">Seleccione uno o varios especialistas. Solo las personas seleccionadas recibirán la notificación.</p>
+            <h2 className="text-lg font-bold text-neutral-900">Derivar paciente</h2>
+             <p className="text-xs text-neutral-500">Seleccione uno o varios especialistas. Solo las personas seleccionadas recibirán la notificación.</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+          <button onClick={onClose} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
         </div>
 
         <div className="hce-dialogo-cuerpo space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Prioridad</label>
+              <label className="block text-xs font-medium text-neutral-500 mb-1">Prioridad</label>
               <select value={prioridad} onChange={(e) => setPrioridad(e.target.value as any)} className="w-full border rounded-lg px-3 py-2 text-sm">
                 <option value="BAJA">Baja</option>
                 <option value="MEDIA">Media</option>
@@ -233,42 +233,42 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-gray-500 mb-1">Motivo *</label>
+              <label className="block text-xs font-medium text-neutral-500 mb-1">Motivo *</label>
               <TextoInput value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Motivo de la derivación" />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Observación</label>
+            <label className="block text-xs font-medium text-neutral-500 mb-1">Observación</label>
             <TextoArea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-xs font-medium text-gray-500">Especialistas destino *</label>
+              <label className="block text-xs font-medium text-neutral-500">Especialistas destino *</label>
                <span className="text-xs text-primary-600 font-medium">Seleccionados: {seleccionados.length}</span>
             </div>
             <div className="relative mb-2">
-              <Search size={14} className="absolute left-2 top-2.5 text-gray-400" />
+              <Search size={14} className="absolute left-2 top-2.5 text-neutral-400" />
               <TextoInput value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar especialista o especialidad..." className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
             </div>
             {cargando ? (
-              <p className="text-sm text-gray-400">Cargando especialistas...</p>
+              <p className="text-sm text-neutral-400">Cargando especialistas...</p>
             ) : agrupados.length === 0 ? (
-              <p className="text-sm text-gray-400">No hay especialistas disponibles.</p>
+              <p className="text-sm text-neutral-400">No hay especialistas disponibles.</p>
             ) : (
               <div className="border rounded-xl max-h-64 overflow-y-auto p-2 space-y-3">
                 {agrupados.map(([especialidad, lista]) => (
                   <div key={especialidad}>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">{especialidad}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400 mb-1">{especialidad}</p>
                     <div className="space-y-1">
                       {lista.map((e) => {
                         const checked = seleccionados.includes(e.id);
                         return (
-                          <label key={e.id} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm ${checked ? 'bg-primary-50' : 'hover:bg-gray-50'}`}>
+                          <label key={e.id} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm ${checked ? 'bg-primary-50' : 'hover:bg-neutral-50'}`}>
                             <input type="checkbox" checked={checked} onChange={() => toggle(e.id)} />
                             <span className="flex-1">{e.nombres} {e.apellidos}</span>
-                            <span className="text-[11px] text-gray-400">{e.sede || ''}</span>
+                            <span className="text-[11px] text-neutral-400">{e.sede || ''}</span>
                           </label>
                         );
                       })}

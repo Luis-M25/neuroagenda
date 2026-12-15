@@ -13,7 +13,7 @@ const variantStyles = {
   secondary: 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200',
   outline: 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300',
   ghost: 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-800',
-  danger: 'bg-danger-500 text-white hover:bg-danger-600 shadow-sm',
+  danger: 'bg-danger-600 text-white hover:bg-danger-700 shadow-sm',
 };
 
 const sizeStyles = {

@@ -38,12 +38,12 @@ export function FormField({
         htmlFor={id}
         className={cn(
           'block text-sm font-medium mb-1 transition-colors duration-200',
-          showError ? 'text-red-700' : 'text-gray-700',
+          showError ? 'text-danger-700' : 'text-neutral-700',
           labelClassName,
         )}
       >
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-danger-600 ml-1">*</span>}
       </label>
 
       <div className="relative">
@@ -57,7 +57,7 @@ export function FormField({
 
         {showError && (
           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-            <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-5 h-5 text-danger-600" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
           </div>
@@ -65,7 +65,7 @@ export function FormField({
 
         {showSuccess && !showError && (
           <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-            <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-5 h-5 text-success-500" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
             </svg>
           </div>
@@ -76,14 +76,14 @@ export function FormField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-1 text-xs text-red-600 flex items-center gap-1 animate-fadeIn"
+          className="mt-1 text-xs text-danger-600 flex items-center gap-1 animate-fadeIn"
         >
           {error}
         </p>
       )}
 
       {helpText && !showError && (
-        <p className="mt-1 text-xs text-gray-400">{helpText}</p>
+        <p className="mt-1 text-xs text-neutral-400">{helpText}</p>
       )}
     </div>
   );
@@ -121,11 +121,11 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
             'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm',
             'focus:ring-2 focus:border-transparent',
             showError
-              ? 'border-red-400 bg-red-50 focus:ring-red-400 pr-10'
+              ? 'border-danger-400 bg-danger-50 focus:ring-danger-400 pr-10'
               : showSuccess
-                ? 'border-green-400 bg-green-50/30 focus:ring-green-400 pr-10'
-                : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500',
-            props.disabled && 'bg-gray-100 cursor-not-allowed',
+                ? 'border-success-400 bg-success-50/30 focus:ring-success-400 pr-10'
+                : 'border-neutral-300 focus:ring-primary-500 focus:border-primary-500',
+            props.disabled && 'bg-neutral-100 cursor-not-allowed',
             className,
           )}
         />
@@ -180,8 +180,8 @@ export const FormSelect = React.forwardRef<HTMLSelectElement, FormSelectProps>(
           placeholder={placeholder || 'Seleccionar...'}
           disabled={disabled}
           className={cn(
-            showError && 'ring-2 ring-red-400 ring-offset-1 rounded-xl',
-            showSuccess && 'ring-2 ring-green-400 ring-offset-1 rounded-xl',
+            showError && 'ring-2 ring-danger-400 ring-offset-1 rounded-xl',
+            showSuccess && 'ring-2 ring-success-400 ring-offset-1 rounded-xl',
           )}
         />
       </FormField>
@@ -222,11 +222,11 @@ export const FormTextarea = React.forwardRef<HTMLTextAreaElement, FormTextareaPr
             'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm resize-none',
             'focus:ring-2 focus:border-transparent',
             showError
-              ? 'border-red-400 bg-red-50 focus:ring-red-400'
+              ? 'border-danger-400 bg-danger-50 focus:ring-danger-400'
               : showSuccess
-                ? 'border-green-400 bg-green-50/30 focus:ring-green-400'
-                : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500',
-            props.disabled && 'bg-gray-100 cursor-not-allowed',
+                ? 'border-success-400 bg-success-50/30 focus:ring-success-400'
+                : 'border-neutral-300 focus:ring-primary-500 focus:border-primary-500',
+            props.disabled && 'bg-neutral-100 cursor-not-allowed',
             className,
           )}
         />
@@ -237,7 +237,7 @@ export const FormTextarea = React.forwardRef<HTMLTextAreaElement, FormTextareaPr
 FormTextarea.displayName = 'FormTextarea';
 
 export function PasswordStrengthBar({ score, label }: { score: number; label: string }) {
-  const colors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-lime-500', 'bg-green-500', 'bg-emerald-500'];
+  const colors = ['bg-danger-500', 'bg-orange-500', 'bg-warning-500', 'bg-lime-500', 'bg-success-500', 'bg-success-500'];
 
   return (
     <div className="mt-2">
@@ -247,7 +247,7 @@ export function PasswordStrengthBar({ score, label }: { score: number; label: st
             key={i}
             className={cn(
               'h-1.5 flex-1 rounded-full transition-all duration-300',
-              i < score ? colors[score - 1] || 'bg-primary-500' : 'bg-gray-200',
+              i < score ? colors[score - 1] || 'bg-primary-500' : 'bg-neutral-200',
             )}
           />
         ))}
@@ -255,7 +255,7 @@ export function PasswordStrengthBar({ score, label }: { score: number; label: st
       <p
         className={cn(
           'text-xs mt-1 font-medium',
-          score <= 1 ? 'text-red-600' : score <= 2 ? 'text-orange-600' : score <= 3 ? 'text-yellow-600' : 'text-green-600',
+          score <= 1 ? 'text-danger-600' : score <= 2 ? 'text-orange-600' : score <= 3 ? 'text-warning-600' : 'text-success-600',
         )}
       >
         {label}
