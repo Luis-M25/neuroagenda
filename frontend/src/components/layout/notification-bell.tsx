@@ -41,7 +41,8 @@ function horaRelativa(createdAt: string): string {
   return new Date(createdAt).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 }
 
-export function NotificationBell() {
+/** Con alinear="izquierda" el panel se abre hacia la derecha (campana en el menú lateral). */
+export function NotificationBell({ alinear = 'derecha' }: { alinear?: 'derecha' | 'izquierda' }) {
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id;
@@ -151,7 +152,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto bg-white rounded-xl shadow-lg border border-neutral-100 z-50">
+        <div className={cn('absolute mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto bg-white rounded-xl shadow-lg border border-neutral-100 z-50', alinear === 'izquierda' ? 'left-0' : 'right-0')}>
           <div className="flex items-center justify-between p-3 border-b border-neutral-100">
             <h3 className="text-sm font-semibold text-neutral-800">Notificaciones</h3>
             {noLeidas > 0 && (

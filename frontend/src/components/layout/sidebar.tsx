@@ -34,7 +34,7 @@ interface SidebarLinkGroup extends SidebarLinkBase {
 
 type SidebarLink = SidebarLinkItem | SidebarLinkGroup;
 
-export function Sidebar() {
+export function Sidebar({ campana }: { campana?: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
@@ -247,7 +247,7 @@ export function Sidebar() {
         mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full',
         'lg:visible lg:sticky lg:z-30 lg:translate-x-0 lg:pt-0',
       )}>
-        <div className={cn('border-b border-neutral-100 flex items-center', collapsed ? 'justify-center px-2 py-3' : 'px-3 py-2')}>
+        <div className={cn('border-b border-neutral-100 flex items-center gap-1', collapsed ? 'flex-col justify-center px-2 py-3' : 'px-3 py-2')}>
           {collapsed ? (
             <div className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center">
               <span className="text-xs font-bold text-primary-800">IN</span>
@@ -257,6 +257,7 @@ export function Sidebar() {
               <Image src="/images/logo-color.png" alt="Logo" width={200} height={50} className="object-contain w-full h-auto" priority />
             </Link>
           )}
+          {campana}
         </div>
 
         <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5 scrollbar-thin">

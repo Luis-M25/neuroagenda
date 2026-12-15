@@ -59,7 +59,10 @@ export async function verificarDisenoAdaptable(page: Page) {
         await expect(accion).toBeVisible();
         const cajaAccion = (await accion.boundingBox())!;
         const cajaCampana = (await campana.boundingBox())!;
-        expect(cajaAccion.y, `${vista.ruta} a ${width}px`).toBeGreaterThanOrEqual(cajaCampana.y + cajaCampana.height);
+        // La campana no debe tapar la acción principal (barra superior en móvil, menú lateral en escritorio).
+        const separadas = cajaAccion.y >= cajaCampana.y + cajaCampana.height || cajaAccion.x >= cajaCampana.x + cajaCampana.width
+          || cajaCampana.x >= cajaAccion.x + cajaAccion.width || cajaCampana.y >= cajaAccion.y + cajaAccion.height;
+        expect(separadas, `${vista.ruta} a ${width}px`).toBe(true);
       }
       if (esCitas) {
         const filtros = page.getByRole('form', { name: 'Filtros de búsqueda' });
