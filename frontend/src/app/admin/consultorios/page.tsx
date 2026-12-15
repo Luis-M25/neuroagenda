@@ -83,7 +83,7 @@ export default function ConsultoriosPage() {
                   </td>
                 </tr>
               ))}
-              {list.length === 0 && <tr><td colSpan={4} className="p-12"><EmptyState title="Sin consultorios" description="Crea el primer consultorio" /></td></tr>}
+              {list.length === 0 && <tr><td colSpan={4} className="p-12"><EmptyState title="Sin consultorios" description="Cree el primer consultorio" /></td></tr>}
             </tbody>
           </table>
         </div>

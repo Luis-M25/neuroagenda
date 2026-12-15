@@ -434,7 +434,7 @@ export const hceApi = {
   getReceta: (id: string) =>
     apiClient<RecetaMedica>(`/hce/receta/${id}`),
   descargarRecetaPdf: (id: string) =>
-    descargarPdfAutenticado(`/hce/receta/${id}/pdf`, `receta-${id}.pdf`),
+    descargarPdfAutenticado(`/hce/receta/${id}/pdf`, `Receta_${id}.pdf`),
 
   // ── Certificados de asistencia / reposo ──
   generarCertificadoMedico: (consultaId: string, data: {
@@ -450,7 +450,7 @@ export const hceApi = {
   getCertificadosPaciente: (pacienteId: string) =>
     apiClient<CertificadoMedico[]>(`/hce/paciente/${pacienteId}/certificados`),
   descargarCertificadoMedicoPdf: (id: string) =>
-    descargarPdfAutenticado(`/hce/certificado-medico/${id}/pdf`, `certificado-${id}.pdf`),
+    descargarPdfAutenticado(`/hce/certificado-medico/${id}/pdf`, `Certificado_medico_${id}.pdf`),
 
   // ── Alta por especialidad ──
   darAlta: (pacienteId: string, data: { motivo: string; observacion?: string; especialidad?: string }) =>
@@ -562,9 +562,9 @@ export const hceApi = {
 
   // ── Descargas PDF (con Authorization) ──
   descargarConsultaPdf: (consultaId: string) =>
-    descargarPdfAutenticado(`/hce/consulta/${consultaId}/pdf`, `consulta-${consultaId}.pdf`),
+    descargarPdfAutenticado(`/hce/consulta/${consultaId}/pdf`, `Consulta_${consultaId}.pdf`),
   descargarDevolucionPdf: (consultaId: string) =>
-    descargarPdfAutenticado(`/hce/consulta/${consultaId}/devolucion/pdf`, `devolucion-${consultaId}.pdf`),
+    descargarPdfAutenticado(`/hce/consulta/${consultaId}/devolucion/pdf`, `Devolucion_${consultaId}.pdf`),
 
   // ── Alergias ──
   getAlergias: (pacienteId: string) =>

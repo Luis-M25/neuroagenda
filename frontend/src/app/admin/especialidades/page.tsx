@@ -89,7 +89,7 @@ export default function EspecialidadesPage() {
                   </td>
                 </tr>
               ))}
-              {list.length === 0 && <tr><td colSpan={4} className="p-12"><EmptyState title="Sin especialidades" description="Crea la primera especialidad médica." /></td></tr>}
+              {list.length === 0 && <tr><td colSpan={4} className="p-12"><EmptyState title="Sin especialidades" description="Cree la primera especialidad médica." /></td></tr>}
             </tbody>
           </table>
         </div>
@@ -105,7 +105,7 @@ export default function EspecialidadesPage() {
                 <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={18} className="text-neutral-500" /></button>
               </div>
               <div className="space-y-4">
-                {!editingId && <p className="text-sm text-neutral-600">Se aplicarán los módulos predeterminados de la historia clínica. Podrás ajustarlos después para esta especialidad.</p>}
+                {!editingId && <p className="text-sm text-neutral-600">Se aplicarán los módulos predeterminados de la historia clínica. Podrá ajustarlos después para esta especialidad.</p>}
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
                   <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Cardiología"

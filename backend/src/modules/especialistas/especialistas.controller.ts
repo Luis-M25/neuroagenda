@@ -119,7 +119,7 @@ export class EspecialistasController {
   @ApiUnauthorizedResponse({ description: 'No autorizado' })
   findOne(@Param('id') id: string, @CurrentUser() user: any) {
     if (user.rol === 'ESPECIALISTA' && user.sub !== id) {
-      throw new ForbiddenException('No tienes permiso para ver este especialista');
+      throw new ForbiddenException('No tiene permiso para ver este especialista');
     }
     return this.svc.findOne(id);
   }

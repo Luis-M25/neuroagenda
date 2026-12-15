@@ -41,7 +41,7 @@ export class WhatsappController {
     const appSecret = process.env.WHATSAPP_APP_SECRET;
     if (!appSecret || !Buffer.isBuffer(req.body) ||
         !verifyMetaSignature(req.body, req.headers['x-hub-signature-256'], appSecret)) {
-      throw new ForbiddenException('Firma invalida');
+      throw new ForbiddenException('Firma inválida');
     }
     let payload: unknown;
     try {

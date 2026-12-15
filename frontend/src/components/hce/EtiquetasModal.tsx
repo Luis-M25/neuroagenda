@@ -33,12 +33,12 @@ const CATALOGOS: Record<string, Campo[]> = {
 const DEFAULTS: Record<string, string[]> = {
   'ocupacion_escolaridad.ocupacion_etiquetas': ETIQUETAS_DEFAULT.ocupacionEtiquetas,
   'ocupacion_escolaridad.escolaridad_etiquetas': ETIQUETAS_DEFAULT.escolaridadEtiquetas,
-  'actividad_funcional.actividades_vida_diaria': ['Bano', 'Vestirse', 'Alimentacion', 'Movilidad', 'Higiene personal', 'Continencia'],
-  'actividad_funcional.actividades_instrumentales': ['Compras', 'Cocina', 'Manejo de dinero', 'Transporte', 'Medicamentos', 'Limpieza', 'Telefono'],
+  'actividad_funcional.actividades_vida_diaria': ['Baño', 'Vestirse', 'Alimentación', 'Movilidad', 'Higiene personal', 'Continencia'],
+  'actividad_funcional.actividades_instrumentales': ['Compras', 'Cocina', 'Manejo de dinero', 'Transporte', 'Medicamentos', 'Limpieza', 'Teléfono'],
   'ocupacion_escolaridad_nino.ocupacion_etiquetas': ETIQUETAS_DEFAULT.ocupacionEtiquetas,
   'ocupacion_escolaridad_nino.escolaridad_etiquetas': ETIQUETAS_DEFAULT.escolaridadEtiquetas,
-  'actividad_funcional_nino.actividades_vida_diaria': ['Bano', 'Vestirse', 'Alimentacion', 'Movilidad', 'Higiene personal', 'Continencia'],
-  'actividad_funcional_nino.actividades_instrumentales': ['Compras', 'Cocina', 'Manejo de dinero', 'Transporte', 'Medicamentos', 'Limpieza', 'Telefono'],
+  'actividad_funcional_nino.actividades_vida_diaria': ['Baño', 'Vestirse', 'Alimentación', 'Movilidad', 'Higiene personal', 'Continencia'],
+  'actividad_funcional_nino.actividades_instrumentales': ['Compras', 'Cocina', 'Manejo de dinero', 'Transporte', 'Medicamentos', 'Limpieza', 'Teléfono'],
 };
 
 const NOMBRES_MODULO: Record<string, string> = {
@@ -124,7 +124,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
   const agregar = () => {
     const valor = nueva.trim();
     if (!valor) {
-      setNuevaError('Escribe una opción antes de agregarla.');
+      setNuevaError('Escriba una opción antes de agregarla.');
       return;
     }
     if (lista.includes(valor)) {
@@ -208,7 +208,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
             <p className="text-sm text-gray-400">Cargando opciones…</p>
           ) : !categoria ? (
             <div className="space-y-3">
-              <p className="text-xs text-gray-500">Selecciona la categoría de etiquetas que quieres editar.</p>
+              <p className="text-xs text-gray-500">Seleccione la categoría de etiquetas que desea editar.</p>
               <div className="grid sm:grid-cols-2 gap-3">
                 {campos.map((c) => (
                   <button
@@ -237,7 +237,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
               </div>
 
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-2">
-                {lista.length === 0 && <p className="text-xs text-gray-400">No hay opciones. Agrega la primera.</p>}
+                {lista.length === 0 && <p className="text-xs text-gray-400">No hay opciones. Agregue la primera.</p>}
                 {lista.map((op, idx) => (
                   <div key={`${op}-${idx}`} className="flex flex-col gap-1">
                     <div className="flex items-center gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2">

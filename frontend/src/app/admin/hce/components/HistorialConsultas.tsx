@@ -146,7 +146,7 @@ export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Pr
               {consultas.length ? 'No hay atenciones que coincidan' : 'Sin atenciones registradas'}
             </p>
             {consultas.length > 0 && (
-              <p className="mt-1 text-sm text-slate-600">Ajusta la búsqueda o los filtros aplicados.</p>
+              <p className="mt-1 text-sm text-slate-600">Ajuste la búsqueda o los filtros aplicados.</p>
             )}
           </div>
         ) : (

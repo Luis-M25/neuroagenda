@@ -161,7 +161,7 @@ export function OcupacionEscolaridadForm({
           onChange={(e) => setNivelAcademico(e.target.value)}
           className="w-full rounded-lg border border-gray-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
         >
-          <option value="">Selecciona un nivel</option>
+          <option value="">Seleccione un nivel</option>
           {etiquetas.nivelAcademico.map((n) => <option key={n} value={n}>{etiquetaOpcionFuncional(n)}</option>)}
         </select>
         <label htmlFor={`escolaridad-${pacienteId}`} className="text-xs font-medium text-gray-600 block pt-1">{nino ? 'Escolaridad y participación en el aula' : 'Escolaridad y formación'}</label>

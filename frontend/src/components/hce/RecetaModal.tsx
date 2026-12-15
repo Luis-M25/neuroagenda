@@ -326,7 +326,7 @@ export function RecetaModal({
           </details>
 
           {bloqueada && <p role="status" className="rounded-md bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-800">
-            {recetasPrevias.length > 0 ? 'Esta cita ya tiene una receta emitida. Puedes descargarla arriba.' : 'La cita ya está atendida; no se pueden emitir recetas.'}
+            {recetasPrevias.length > 0 ? 'Esta cita ya tiene una receta emitida. Puede descargarla arriba.' : 'La cita ya está atendida; no se pueden emitir recetas.'}
           </p>}
 
           {!bloqueada && estadoHistorial === 'listo' && (

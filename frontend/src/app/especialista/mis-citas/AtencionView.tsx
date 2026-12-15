@@ -142,7 +142,7 @@ export default function AtencionView({ cita, onClose }: Props) {
 
   const validarConsulta = (paraFirma = false): string | null => {
     if (requiereSubsecuente(consultaData.tipoConsulta) && consultaData.condicionConsulta !== 'Subsecuente') {
-      return 'Selecciona la condición «Subsecuente» para este tipo de consulta.';
+      return 'Seleccione la condición «Subsecuente» para este tipo de consulta.';
     }
     const faltantes: string[] = [];
     if (!consultaData.tipoConsulta) faltantes.push('tipo de consulta');
@@ -513,7 +513,7 @@ export default function AtencionView({ cita, onClose }: Props) {
   const addVacuna = () => ejecutar('vacuna', async () => {
     if (!paciente?.id || !vacForm.nombre) return;
     if (!vacForm.fecha || vacForm.fecha < hoyEcuador) {
-      toast.error('Selecciona una fecha de vacunación igual o posterior a hoy.');
+      toast.error('Seleccione una fecha de vacunación igual o posterior a hoy.');
       return;
     }
     const d = await apiClient<any>(`/hce/paciente/${paciente.id}/vacunas`, {
@@ -893,7 +893,7 @@ export default function AtencionView({ cita, onClose }: Props) {
 
             {informeOptometriaVisible && (
               <Section orden={ord('optometria')} titulo={tituloModulo('optometria', 'Informe optométrico')} defaultCollapsed={esOptometria}>
-                 <p className="mb-3 text-xs text-gray-500">Completa los datos y pulsa <strong>Agregar informe</strong>.</p>
+                 <p className="mb-3 text-xs text-gray-500">Complete los datos y pulse <strong>Agregar informe</strong>.</p>
                 <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={setInformeOptometria} />
               </Section>
             )}

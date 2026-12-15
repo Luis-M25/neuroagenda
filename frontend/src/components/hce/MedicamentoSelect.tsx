@@ -53,7 +53,7 @@ export function MedicamentoSelect({ items, nombre, id, seleccionado, onElegir, o
       {textoLibre && <label className="block text-xs font-medium text-neutral-700">
         <span className="mb-0.5 block">Medicamento <span aria-hidden="true">*</span></span>
         <TextoInput aria-label="Nombre del medicamento (DCI)" maxLength={LIMITE_MEDICAMENTO.medicamento} value={nombre}
-          onChange={(event) => onNombre(event.target.value)} autoComplete="off" placeholder="Escribe el nombre del medicamento"
+          onChange={(event) => onNombre(event.target.value)} autoComplete="off" placeholder="Escriba el nombre del medicamento"
           className="w-full" />
       </label>}
     </div>

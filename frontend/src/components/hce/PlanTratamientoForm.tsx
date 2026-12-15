@@ -235,7 +235,7 @@ export default function PlanTratamientoForm({
     const nums = (plan.objetivos || []).map((o: any) => o.numero);
     const missing = nums.filter((n: number) => resultados[n] === undefined || resultados[n] === '');
     if (missing.length > 0) {
-      toast.error('Para finalizar, selecciona un valor de la escala (de −2 a +2) para cada objetivo.');
+      toast.error('Para finalizar, seleccione un valor de la escala (de −2 a +2) para cada objetivo.');
       return;
     }
     setFinishing(true);

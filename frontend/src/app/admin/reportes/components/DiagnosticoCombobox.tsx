@@ -83,7 +83,7 @@ export function DiagnosticoCombobox({ filtros, seleccionado, onChange }: {
       </div>
       {abierto && !seleccionado && q.length >= 2 && (
         <div className={`absolute inset-x-0 z-20 max-h-64 overflow-y-auto rounded-lg border shadow-sm ${superficie}`}>
-          {!rangoValido && <p role="status" className={`p-3 text-sm ${secundario}`}>Selecciona primero un período válido.</p>}
+          {!rangoValido && <p role="status" className={`p-3 text-sm ${secundario}`}>Seleccione primero un período válido.</p>}
           {consultando && resultado === undefined && <p role="status" className={`p-3 text-sm ${secundario}`}>Buscando diagnósticos…</p>}
           {consultando && resultado === null && <p role="alert" className="p-3 text-sm">No se pudo buscar. Modifica el texto para reintentar.</p>}
           {consultando && resultado?.length === 0 && <p role="status" className={`p-3 text-sm ${secundario}`}>No hay diagnósticos que coincidan.</p>}

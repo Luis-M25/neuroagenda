@@ -50,7 +50,7 @@ export function getLoginAlert(err: unknown): LoginAlert {
       title: 'Demasiados intentos fallidos',
       detail: data.motivo === 'cuenta'
         ? 'El botón se habilitará automáticamente cuando termine la cuenta atrás.'
-        : 'Se alcanzó el límite de solicitudes desde esta conexión. Espera un momento antes de volver a intentarlo.',
+        : 'Se alcanzó el límite de solicitudes desde esta conexión. Espere un momento antes de volver a intentarlo.',
     };
   }
 
@@ -58,11 +58,11 @@ export function getLoginAlert(err: unknown): LoginAlert {
     const restantes = data.intentosRestantes;
     const detalleIntentos = typeof restantes === 'number' && restantes > 0
       ? ` ${restantes === 1 ? 'Te queda 1 intento' : `Te quedan ${restantes} intentos`} antes de un bloqueo temporal.`
-      : ' Si no recuerdas tu contraseña, comunícate con la administración.';
+      : ' Si no recuerda su contraseña, comuníquese con la administración.';
     return {
       kind: 'credentials',
       title: 'Correo o contraseña incorrectos',
-      detail: `Revisa los datos e inténtalo de nuevo.${detalleIntentos}`,
+      detail: `Revise los datos e inténtelo de nuevo.${detalleIntentos}`,
     };
   }
 
@@ -70,14 +70,14 @@ export function getLoginAlert(err: unknown): LoginAlert {
     return {
       kind: 'network',
       title: 'No pudimos conectar con el servidor',
-      detail: 'Revisa tu conexión e inténtalo de nuevo.',
+      detail: 'Revise su conexión e inténtelo de nuevo.',
     };
   }
 
   return {
     kind: 'unknown',
     title: 'No se pudo iniciar sesión',
-    detail: message || 'Inténtalo de nuevo en unos minutos.',
+    detail: message || 'Inténtelo de nuevo en unos minutos.',
   };
 }
 

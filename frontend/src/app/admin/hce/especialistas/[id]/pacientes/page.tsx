@@ -49,7 +49,7 @@ export default function HcePacientesPorEspecialistaPage() {
           <ArrowLeft size={14} /> Volver a especialistas
         </Link>
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Pacientes{espNombre ? ` — ${espNombre}` : ''}</h1>
-        <p className="text-gray-500 mt-1">Consulta las historias clínicas</p>
+        <p className="text-gray-500 mt-1">Consulte las historias clínicas</p>
       </div>
 
       <div className="relative">

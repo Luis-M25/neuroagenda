@@ -75,11 +75,11 @@ export default function PorteroPage() {
   const handleEspera = async (cita: any) => {
     const fechaStr = cita.fecha?.slice(0, 10) || '';
     if (fechaStr !== hoyEcuador()) {
-      toast.error('Solo puedes poner en espera las citas de hoy.');
+      toast.error('Solo puede poner en espera las citas de hoy.');
       return;
     }
     if (cita.estado !== 'PENDIENTE' && cita.estado !== 'CONFIRMADA') {
-      toast.error('Solo puedes poner en espera las citas pendientes o confirmadas.');
+      toast.error('Solo puede poner en espera las citas pendientes o confirmadas.');
       return;
     }
     setUpdatingId(cita.id);

@@ -208,7 +208,7 @@ export default function HceConfiguracionPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Configuración HC" description="Elige qué quieres configurar en la historia clínica." />
+      <PageHeader title="Configuración HC" description="Elija qué desea configurar en la historia clínica." />
       <nav aria-label="Secciones de configuración HC" className="grid grid-cols-2 gap-2 rounded-2xl border border-neutral-200 bg-neutral-100/60 p-2 xl:grid-cols-5">
         {VISTAS.filter(({ id }) => id === 'plantilla' ? puedeEditarPlantilla : esAdmision || id === 'modulos' || id === 'diagnosticos')
           .map(({ id, titulo, detalle, icono: Icono }) => (
@@ -233,7 +233,7 @@ export default function HceConfiguracionPage() {
 
       {vista === 'plantilla' && puedeEditarPlantilla && <Card className="space-y-4 p-5">
         <h2 className="text-lg font-semibold">Módulos HC por defecto</h2>
-        <p className="text-sm text-neutral-600">Antecedentes y Consulta son obligatorios y ocupan las dos primeras posiciones. Puedes activar y ordenar los demás módulos para nuevas especialidades.</p>
+        <p className="text-sm text-neutral-600">Antecedentes y Consulta son obligatorios y ocupan las dos primeras posiciones. Puede activar y ordenar los demás módulos para nuevas especialidades.</p>
         {modulos.length > 0 ? <fieldset disabled={saving} className="space-y-4">
           {renderGrupo('hab', habilitados, 'Habilitados')}
           {renderGrupo('des', deshabilitados, 'Deshabilitados')}

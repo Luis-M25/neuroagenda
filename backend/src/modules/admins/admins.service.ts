@@ -306,7 +306,7 @@ export class AdminsService {
 
     const admin = await this.findOne(id);
     if (admin.rol === 'ADMISION_PRINCIPAL') {
-      throw new ForbiddenException('No puedes modificar los permisos del administrador principal');
+      throw new ForbiddenException('No puede modificar los permisos del administrador principal');
     }
 
     const permisos = await this.prisma.permisosAdmin.findUnique({
@@ -341,7 +341,7 @@ export class AdminsService {
     const target = await this.findOne(id);
 
     if (target.rol === 'ADMISION_PRINCIPAL') {
-      throw new ForbiddenException('No puedes eliminar al administrador principal');
+      throw new ForbiddenException('No puede eliminar al administrador principal');
     }
 
     await this.prisma.usuario.delete({ where: { id } });

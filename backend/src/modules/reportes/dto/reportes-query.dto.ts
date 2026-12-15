@@ -67,8 +67,14 @@ export class DiagnosticosPacienteQueryDto extends PaginacionReporteDto {
 
 export class FiltrosDiagnosticosDto extends RangoDiagnosticosDto {
   @IsOptional()
-  @IsIn(['analitica'])
-  modo?: 'analitica';
+  @IsIn(['analitica', 'demografia'])
+  modo?: 'analitica' | 'demografia';
+
+  /** JSON con los diagnósticos elegidos: [[sistema, código, variante], ...]. Solo lo usa la demografía. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20000)
+  diagnosticos?: string;
 
   @IsOptional()
   @IsString()

@@ -26,7 +26,7 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
 
   const submit = async () => {
     if (!horaInicio || !horaFin) {
-      setError('Selecciona un horario disponible');
+      setError('Seleccione un horario disponible');
       return;
     }
     setError('');

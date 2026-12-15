@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common
 
 const MENSAJE_CREDENCIALES = 'Credenciales inválidas';
 const MENSAJE_BLOQUEO =
-  'Demasiados intentos fallidos. Inténtalo de nuevo cuando termine el bloqueo.';
+  'Demasiados intentos fallidos. Inténtelo de nuevo cuando termine el bloqueo.';
 
 export function errorCredenciales(intentosRestantes: number): UnauthorizedException {
   return new UnauthorizedException({

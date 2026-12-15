@@ -5,7 +5,8 @@ import { Card } from '@/components/ui/card';
 import { reportesApi } from '@/lib/api/reportes.api';
 import type { FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica } from '@/types/diagnosticos-analitica';
 import { DiagnosticoCombobox } from './DiagnosticoCombobox';
-import { campoAnalitica, gruposEdad, secundario, superficie } from './analitica.utils';
+import { BotonesSistema } from './SelectorDiagnosticos';
+import { campoAnalitica, generoLabel, gruposEdad, secundario, superficie } from './analitica.utils';
 
 export const camposAvanzados = ['estado', 'firma', 'genero', 'grupoEtario', 'tipoDiagnostico'] as const;
 
@@ -26,10 +27,10 @@ function elegir<T extends string>(valor: string | undefined, opciones: readonly 
 }
 
 export function FiltrosPacientesDiagnostico({
-  filtros, rangoValido, seleccionado, error, onChange, onDiagnostico, onAplicar, onRestablecer, onOpciones,
+  filtros, rangoValido, seleccionado, error, onChange, onSistema, onDiagnostico, onAplicar, onRestablecer, onOpciones,
 }: {
   filtros: FiltrosAnalitica; rangoValido: boolean; seleccionado?: OpcionDiagnostico; error: string;
-  onChange: (filtros: FiltrosAnalitica) => void; onDiagnostico: (opcion?: OpcionDiagnostico) => void;
+  onChange: (filtros: FiltrosAnalitica) => void; onSistema: (sistema?: 'CIE10' | 'DSM5') => void; onDiagnostico: (opcion?: OpcionDiagnostico) => void;
   onAplicar: (evento: FormEvent) => void; onRestablecer: () => void; onOpciones: (opciones: OpcionesAnalitica) => void;
 }) {
   const [avanzados, setAvanzados] = useState(false);
@@ -62,16 +63,7 @@ export function FiltrosPacientesDiagnostico({
       <form onSubmit={onAplicar} className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Filtros de análisis</h3>
-          <fieldset aria-label="Sistema diagnóstico" className="inline-flex min-w-0 flex-wrap gap-1">
-            {([['Todos', undefined], ['CIE-10', 'CIE10'], ['DSM-5', 'DSM5']] as const).map(([label, sistemaFiltro]) => (
-              <button type="button" key={label} aria-pressed={filtros.sistemaFiltro === sistemaFiltro}
-                className={`min-h-7 rounded-md px-3 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary-500 sm:min-w-[72px] ${filtros.sistemaFiltro === sistemaFiltro ? 'bg-primary-800 text-white' : `bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 ${secundario}`}`}
-                onClick={() => {
-                  const incompatible = sistemaFiltro && filtros.sistema && sistemaFiltro !== filtros.sistema;
-                  onChange({ ...filtros, sistemaFiltro, ...(incompatible ? { sistema: undefined, codigo: undefined, variante: undefined } : {}) });
-                }}>{label}</button>
-            ))}
-          </fieldset>
+          <BotonesSistema valor={filtros.sistemaFiltro} onChange={onSistema} />
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {(['fechaInicio', 'fechaFin'] as const).map((key) => (
@@ -114,19 +106,19 @@ export function FiltrosPacientesDiagnostico({
         {avanzados && (
           <div id="filtros-avanzados-diagnosticos" className="grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2 xl:grid-cols-3 dark:border-slate-700">
             <Selector label="Estado del diagnóstico" valor={filtros.estado} onChange={(estado) => onChange({ ...filtros, estado: elegir(estado, ['DEFINITIVO', 'PRESUNTIVO'] as const) })}>
-              <option value="">Todos los estados</option><option value="DEFINITIVO">Confirmado</option><option value="PRESUNTIVO">Presuntivo</option>
+              <option value="">Todos los estados</option><option value="DEFINITIVO">Definitivo</option><option value="PRESUNTIVO">Presuntivo</option>
             </Selector>
             <Selector label="Firma de la historia clínica" valor={filtros.firma} onChange={(firma) => onChange({ ...filtros, firma: elegir(firma, ['FIRMADA', 'SIN_FIRMAR'] as const) })}>
               <option value="">Todas las historias</option><option value="FIRMADA">Firmadas</option><option value="SIN_FIRMAR">Sin firmar</option>
             </Selector>
             <Selector label="Género registrado" valor={filtros.genero} onChange={(genero) => onChange({ ...filtros, genero })}>
               <option value="">Todos</option>
-              {filtros.genero && !opciones?.generos.includes(filtros.genero) && <option>{filtros.genero}</option>}
-              {opciones?.generos.map((genero) => <option key={genero}>{genero}</option>)}
+              {filtros.genero && !opciones?.generos.includes(filtros.genero) && <option value={filtros.genero}>{generoLabel(filtros.genero)}</option>}
+              {opciones?.generos.map((genero) => <option key={genero} value={genero}>{generoLabel(genero)}</option>)}
             </Selector>
             <Selector label="Grupo etario" valor={filtros.grupoEtario} onChange={(grupoEtario) => onChange({ ...filtros, grupoEtario })}>
               <option value="">Todos los grupos</option>
-              {gruposEdad.map(({ id, nombre }) => <option key={id} value={id}>{nombre}{id === 'sin-dato' ? '' : ` (${id} años)`}</option>)}
+              {gruposEdad.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
             </Selector>
             <Selector label="Tipo de diagnóstico" valor={filtros.tipoDiagnostico} onChange={(valor) => onChange({ ...filtros, tipoDiagnostico: elegir(valor, ['PRINCIPAL', 'SECUNDARIO'] as const) })}>
               <option value="">Todos los tipos</option><option value="PRINCIPAL">Principal</option><option value="SECUNDARIO">Secundario</option>

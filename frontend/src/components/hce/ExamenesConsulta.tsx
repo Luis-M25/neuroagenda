@@ -106,7 +106,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
         {examenes.length === 0 ? (
           <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">
             <p className="font-medium">Esta consulta aún no tiene exámenes registrados.</p>
-            {editable && <p className="mt-1 text-neutral-600">Usa el formulario para registrar el primero.</p>}
+            {editable && <p className="mt-1 text-neutral-600">Use el formulario para registrar el primero.</p>}
           </div>
         ) : (
           <ul className="space-y-2">
@@ -160,7 +160,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
             <div>
               <label htmlFor={`${id}-resultado`} className="text-sm font-medium">Resultados <span className="text-xs text-neutral-600">· Obligatorio</span></label>
               <textarea id={`${id}-resultado`} required value={resultado} maxLength={10_000} className={`${campo} min-h-24`}
-                rows={3} placeholder="Escribe los hallazgos del examen" onChange={(e) => setResultado(e.target.value)} />
+                rows={3} placeholder="Escriba los hallazgos del examen" onChange={(e) => setResultado(e.target.value)} />
             </div>
             <div className="rounded-lg border border-dashed border-neutral-300 bg-white px-3 py-2">
               <label htmlFor={`${id}-archivo`} className="flex items-center gap-1.5 text-sm font-medium">
@@ -174,7 +174,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
                 onChange={(e) => {
                   const elegido = e.target.files?.[0];
                   setArchivo(elegido);
-                  setError(elegido && (!/\.pdf$/i.test(elegido.name) || elegido.size > maxPdf) ? 'Selecciona un PDF de hasta 950 KB.' : '');
+                  setError(elegido && (!/\.pdf$/i.test(elegido.name) || elegido.size > maxPdf) ? 'Seleccione un PDF de hasta 950 KB.' : '');
                 }} />
               {archivo && <Button type="button" size="sm" variant="ghost" className="mt-1" onClick={() => {
                 setArchivo(undefined);

@@ -35,11 +35,11 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
   switch (statusCode) {
     case 401:
       // Token expirado o inválido - manejado en api-client
-      return 'Tu sesión ha caducado. Vuelve a iniciar sesión.';
+      return 'Su sesión ha caducado. Vuelva a iniciar sesión.';
 
     case 403:
       // Forbidden - no tiene permisos
-      return 'No tienes permiso para realizar esta acción.';
+      return 'No tiene permiso para realizar esta acción.';
 
     case 404:
       // Not found
@@ -51,7 +51,7 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
 
     case 422:
       // Validation error
-      return `Datos inválidos: ${message || 'verifica los campos'}`;
+      return `Datos inválidos: ${message || 'verifique los campos'}`;
 
     case 500:
     case 502:
@@ -59,7 +59,7 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
     case 504:
       // Server error
       console.error(`Server error ${statusCode}:`, apiError);
-      return fallback || 'Error del servidor. Inténtalo más tarde.';
+      return fallback || 'Error del servidor. Inténtelo más tarde.';
 
     default:
       console.error(`API Error ${statusCode}:`, apiError);

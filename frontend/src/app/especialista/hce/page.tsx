@@ -98,7 +98,7 @@ export default function EspecialistaHcePage() {
             );
           })}
           {modulos.length === 0 && (
-            <EmptyState icon={<FileText size={24} />} title="No tienes módulos habilitados" description="Contacta al administrador" />
+            <EmptyState icon={<FileText size={24} />} title="No tiene módulos habilitados" description="Contacte al administrador" />
           )}
         </div>
       ) : (
@@ -110,7 +110,7 @@ export default function EspecialistaHcePage() {
           </div>
 
           {pacientes.length === 0 ? (
-            <EmptyState icon={<User size={32} />} title="No has atendido pacientes aún" description="Cuando atiendas consultas, tus pacientes aparecerán aquí" />
+            <EmptyState icon={<User size={32} />} title="Aún no ha atendido pacientes" description="Cuando atienda consultas, sus pacientes aparecerán aquí" />
           ) : pacientesOrdenados.length === 0 ? (
             <div className="text-center py-12 text-gray-500">No se encontraron pacientes con &quot;{search}&quot;</div>
           ) : (

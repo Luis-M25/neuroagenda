@@ -26,6 +26,17 @@ const cero: Conteos = { pacientes: 0, registros: 0, confirmados: 0, presuntivos:
 const normalizar = (valor: string) => valor.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const clave = (fila: Pick<Codigo, 'sistema' | 'codigo' | 'variante'>) => JSON.stringify([fila.sistema, fila.codigo, fila.variante]);
 
+/** Lee la lista de diagnósticos elegidos ([[sistema, código, variante], ...]) y rechaza cualquier otro formato. */
+export function leerSeleccion(texto?: string): Array<[string, string, string]> {
+  if (!texto) return [];
+  let valor: unknown;
+  try { valor = JSON.parse(texto); } catch { valor = undefined; }
+  const valida = Array.isArray(valor) && valor.length <= 200 && valor.every((fila) =>
+    Array.isArray(fila) && fila.length === 3 && fila.every((parte) => typeof parte === 'string' && parte.length <= 500));
+  if (!valida) throw new BadRequestException('La selección de diagnósticos no es válida');
+  return valor as Array<[string, string, string]>;
+}
+
 @Injectable()
 export class DiagnosticosAnaliticaService {
   private nombres?: Map<string, string>;
@@ -215,6 +226,29 @@ export class DiagnosticosAnaliticaService {
         cruceEdad: cruce('cruceEdad'), cruceGenero: cruce('cruceGenero'),
       },
     };
+  }
+
+  /** Pacientes únicos por género y grupo etario para el sistema y los diagnósticos elegidos. */
+  async demografia(filtros: FiltrosDiagnosticosDto) {
+    const seleccion = leerSeleccion(filtros.diagnosticos);
+    const sql = await this.filtroValidado(filtros);
+    const [fila] = await this.prisma.$queryRaw<Array<{
+      pacientes: number; edadPromedio: number | null;
+      porGenero: Array<{ nombre: string; pacientes: number }>; porEdad: Array<{ nombre: string; pacientes: number }>;
+    }>>(Prisma.sql`
+      ${sql}, pacientes AS (
+        SELECT DISTINCT "pacienteId", genero, edad, "grupoEtario" FROM coincidencias
+        ${seleccion.length ? Prisma.sql`WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(${JSON.stringify(seleccion)}::jsonb) AS m(valor)
+          WHERE m.valor->>0 = sistema AND m.valor->>1 = codigo AND m.valor->>2 = variante)` : Prisma.empty}
+      )
+      SELECT (SELECT COUNT(*)::int FROM pacientes) AS pacientes,
+        (SELECT ROUND(AVG(edad), 1)::float8 FROM pacientes) AS "edadPromedio",
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('nombre', genero, 'pacientes', n) ORDER BY n DESC, genero)
+          FROM (SELECT genero, COUNT(*)::int AS n FROM pacientes GROUP BY genero) g), '[]'::jsonb) AS "porGenero",
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('nombre', "grupoEtario", 'pacientes', n))
+          FROM (SELECT "grupoEtario", COUNT(*)::int AS n FROM pacientes GROUP BY "grupoEtario") e), '[]'::jsonb) AS "porEdad"
+    `);
+    return fila;
   }
 
   async listar(query: PacientesPorDiagnosticoQueryDto) {

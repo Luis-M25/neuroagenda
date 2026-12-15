@@ -207,7 +207,7 @@ export default function LoginPage() {
               {segundosBloqueo > 0 ? (
                 <>
                   <Clock size={16} aria-hidden="true" />
-                  <span aria-hidden="true">Espera {formatearEspera(segundosBloqueo)}</span>
+                  <span aria-hidden="true">Espere {formatearEspera(segundosBloqueo)}</span>
                 </>
               ) : (
                 <>Iniciar sesión <ArrowRight size={16} /></>

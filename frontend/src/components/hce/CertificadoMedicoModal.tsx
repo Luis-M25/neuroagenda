@@ -82,7 +82,7 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
         <div className="hce-dialogo-cabecera">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Certificado médico</h2>
-            <p className="text-xs text-gray-500">Selecciona el tipo de certificado que quieres emitir.</p>
+            <p className="text-xs text-gray-500">Seleccione el tipo de certificado que desea emitir.</p>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
         </div>

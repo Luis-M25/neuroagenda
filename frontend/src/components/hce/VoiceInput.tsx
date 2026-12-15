@@ -18,7 +18,7 @@ export default function VoiceInput({ onResult, value, placeholder, className }: 
   const startListening = useCallback(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('El reconocimiento de voz no esta disponible en este navegador.');
+      alert('El reconocimiento de voz no está disponible en este navegador.');
       return;
     }
 

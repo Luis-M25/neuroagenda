@@ -14,7 +14,7 @@ import { formatFechaEc } from './reportes.utils';
 const columnas = [
   { campo: 'codigo', texto: 'Código' }, { campo: 'nombre', texto: 'Diagnóstico' },
   { campo: 'pacientes', texto: 'Pacientes' }, { campo: 'porcentaje', texto: '%' }, { campo: 'registros', texto: 'Registros' },
-  { campo: 'confirmados', texto: 'Confirmados' }, { campo: 'presuntivos', texto: 'Presuntivos' },
+  { campo: 'confirmados', texto: 'Definitivos' }, { campo: 'presuntivos', texto: 'Presuntivos' },
 ] as const;
 const numericas = 2;
 type Columna = typeof columnas[number]['campo'];
@@ -46,7 +46,7 @@ export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle }:
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 className="text-base font-semibold">Todos los diagnósticos</h3>
-          <p className={`text-sm ${secundario}`}>{numero.format(ordenados.length)} diagnósticos · % sobre {numero.format(data.basePacientes)} pacientes · selecciona uno para ver sus pacientes</p>
+          <p className={`text-sm ${secundario}`}>{numero.format(ordenados.length)} diagnósticos · % sobre {numero.format(data.basePacientes)} pacientes · seleccione uno para ver sus pacientes</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <input type="search" aria-label="Buscar en la tabla" value={buscar} maxLength={120} className={`${campoAnalitica} w-56`}

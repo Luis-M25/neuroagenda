@@ -4,7 +4,7 @@ import {
 } from '../session';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
-const SESION_EXPIRADA = 'La sesión ha caducado. Vuelve a iniciar sesión.';
+const SESION_EXPIRADA = 'La sesión ha caducado. Vuelva a iniciar sesión.';
 
 export function setTokens(access: string) {
   replaceSession({ accessToken: access, user: null });

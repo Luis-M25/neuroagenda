@@ -95,7 +95,7 @@ export function CalendarioRango({ rango, maxDias, onChange }: {
             </button>
           </div>
           <p className="mb-2 text-xs text-neutral-500">
-            {inicioTemp ? 'Selecciona la fecha de fin' : 'Selecciona la fecha de inicio'}
+            {inicioTemp ? 'Seleccione la fecha de fin' : 'Seleccione la fecha de inicio'}
           </p>
           <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-neutral-500">
             {DIAS_CORTOS.map((d) => <span key={d}>{d}</span>)}

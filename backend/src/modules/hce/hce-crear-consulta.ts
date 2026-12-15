@@ -52,6 +52,6 @@ export async function abrirConsulta(prisma: PrismaService, dto: CreateConsultaDt
     return await prisma.$transaction(guardar, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || !['P2034', 'P2002'].includes(error.code)) throw error;
-    throw new ConflictException('La consulta cambió durante la apertura. Actualiza la cita e inténtalo de nuevo.');
+    throw new ConflictException('La consulta cambió durante la apertura. Actualice la cita e inténtelo de nuevo.');
   }
 }

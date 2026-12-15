@@ -53,7 +53,7 @@ export function DiagnosticosPacienteTab() {
   }, [filtro]);
 
   function validarFechas() {
-    const mensaje = !isValidDate(fechaInicio) || !isValidDate(fechaFin) ? 'Selecciona las fechas Desde y Hasta.'
+    const mensaje = !isValidDate(fechaInicio) || !isValidDate(fechaFin) ? 'Seleccione las fechas Desde y Hasta.'
       : fechaFin < fechaInicio ? 'La fecha Hasta debe ser igual o posterior a la fecha Desde.' : '';
     setError(mensaje);
     return !mensaje;
@@ -61,7 +61,7 @@ export function DiagnosticosPacienteTab() {
 
   function filtrar(event: FormEvent) {
     event.preventDefault();
-    if (!paciente) return setError('Selecciona un paciente de los resultados.');
+    if (!paciente) return setError('Seleccione un paciente de los resultados.');
     if (!validarFechas()) return;
     setFiltro({ pacienteId: paciente.id, fechaInicio, fechaFin, page: 1 });
   }
@@ -103,8 +103,8 @@ export function DiagnosticosPacienteTab() {
             {!paciente && q.length >= 2 && (
               <>
                 <p role="status" className="text-xs text-neutral-600">
-                  {!sugerencias ? 'Buscando pacientes…' : sugerencias.pacientes === null ? 'No se pudo buscar. Vuelve a escribir para reintentar.'
-                    : sugerencias.pacientes.length ? 'Selecciona un paciente de la lista.' : 'No se encontraron pacientes con historia clínica.'}
+                  {!sugerencias ? 'Buscando pacientes…' : sugerencias.pacientes === null ? 'No se pudo buscar. Vuelva a escribir para reintentar.'
+                    : sugerencias.pacientes.length ? 'Seleccione un paciente de la lista.' : 'No se encontraron pacientes con historia clínica.'}
                 </p>
                 {!!sugerencias?.pacientes?.length && (
                   <ul aria-label="Pacientes encontrados" className="max-h-56 divide-y divide-neutral-100 overflow-y-auto rounded-lg border border-neutral-200">
@@ -141,7 +141,7 @@ export function DiagnosticosPacienteTab() {
         </form>
       </Card>
       {filtro && !respuesta && <p role="status" className="text-sm text-neutral-600">Cargando diagnósticos…</p>}
-      {respuesta?.datos === null && <p role="alert" className="text-sm text-danger-700">No se pudieron cargar los diagnósticos. Pulsa Filtrar diagnósticos para reintentar.</p>}
+      {respuesta?.datos === null && <p role="alert" className="text-sm text-danger-700">No se pudieron cargar los diagnósticos. Pulse Filtrar diagnósticos para reintentar.</p>}
       {respuesta?.datos && filtro && (
         <Resultados datos={respuesta.datos} filtro={filtro} cambiarPagina={(page) => setFiltro({ ...filtro, page })} />
       )}

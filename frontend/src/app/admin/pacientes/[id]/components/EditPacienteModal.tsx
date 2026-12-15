@@ -67,7 +67,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
     return (
       <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
         <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 p-6 text-center">
-          <p className="text-neutral-700 mb-4">No tienes permiso para editar pacientes.</p>
+          <p className="text-neutral-700 mb-4">No tiene permiso para editar pacientes.</p>
           <Button onClick={onClose}>Cerrar</Button>
         </div>
       </div>
@@ -174,18 +174,18 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
                 onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
               <ChipsInput
                 label="Alergias"
-                placeholder="Escribe una alergia y presiona Enter"
+                placeholder="Escriba una alergia y presione Enter"
                 values={form.alergias ? csvToArray(form.alergias) : []}
                 onChange={(arr) => setAlergias(arr)}
-                helpText="Usa Enter o coma para separar"
+                helpText="Use Enter o coma para separar"
               />
               <div className="md:col-span-2">
                 <ChipsInput
                    label="Enfermedades preexistentes"
-                  placeholder="Escribe una enfermedad y presiona Enter"
+                  placeholder="Escriba una enfermedad y presione Enter"
                   values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
                   onChange={(arr) => setEnfermedades(arr)}
-                  helpText="Usa Enter o coma para separar"
+                  helpText="Use Enter o coma para separar"
                 />
               </div>
             </div>

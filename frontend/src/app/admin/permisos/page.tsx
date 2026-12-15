@@ -61,11 +61,11 @@ export default function PermisosPage() {
     <div className="space-y-6">
       <PageHeader
         title="Permisos del sistema"
-        description="Permisos efectivos de tu sesión."
+        description="Permisos efectivos de su sesión."
       />
       <Card className="p-4">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm font-medium text-neutral-700">Tus permisos efectivos:</span>
+              <span className="text-sm font-medium text-neutral-700">Sus permisos efectivos:</span>
               <span className="ml-auto text-sm text-neutral-500">
                 <strong>{totalGranted}</strong> de {total}
                 {loadingPermisos && ' (cargando...)'}

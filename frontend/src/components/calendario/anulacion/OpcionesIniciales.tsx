@@ -33,7 +33,7 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
             {cantidadConUnidad(citasCount, 'cita activa', 'citas activas')} para este día
           </p>
           <p className="text-xs text-blue-600 mt-0.5">
-            Selecciona una opción para gestionar las citas de este día.
+            Seleccione una opción para gestionar las citas de este día.
           </p>
         </div>
       </div>

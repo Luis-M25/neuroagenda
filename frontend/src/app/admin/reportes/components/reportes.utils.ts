@@ -1,3 +1,5 @@
+import { ETIQUETAS_ESTADO_CITA } from '@/lib/utils';
+
 export const fieldClass =
   'w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100';
 
@@ -12,6 +14,7 @@ export function formatFechaEc(value?: string | null): string {
 }
 
 export function estadoLabel(value: string): string {
+  if (value in ETIQUETAS_ESTADO_CITA) return ETIQUETAS_ESTADO_CITA[value as keyof typeof ETIQUETAS_ESTADO_CITA];
   const texto = value.replace(/_/g, ' ').toLocaleLowerCase('es-EC');
   return texto.charAt(0).toLocaleUpperCase('es-EC') + texto.slice(1);
 }

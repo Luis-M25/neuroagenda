@@ -23,7 +23,7 @@ function splitSeparator(value: string): string[] {
 
 export function ChipsInput({
   label,
-  placeholder = 'Escribe y presiona Enter o coma',
+  placeholder = 'Escriba y presione Enter o coma',
   values,
   onChange,
   error,

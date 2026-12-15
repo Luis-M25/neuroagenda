@@ -58,7 +58,7 @@ export class ReminderScheduler {
             paciente: `${cita.paciente.nombres} ${cita.paciente.apellidos}`,
             hora: cita.horaInicio,
             lugar: cita.lugar,
-            mensaje: `Tu cita con ${cita.paciente.nombres} es en ${minutesBefore} minutos`,
+            mensaje: `Su cita con ${cita.paciente.nombres} es en ${minutesBefore} minutos`,
           },
         );
 

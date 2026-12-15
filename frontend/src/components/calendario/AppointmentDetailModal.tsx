@@ -343,7 +343,7 @@ export default function AppointmentDetailModal({
 
                   <div className="flex items-center gap-3 text-sm text-neutral-600 bg-blue-50 rounded-xl p-4 border border-blue-100">
                     <FileText size={18} className="text-blue-500" />
-                    <p>Para editar los datos del paciente, accede a su ficha completa.</p>
+                    <p>Para editar los datos del paciente, acceda a su ficha completa.</p>
                   </div>
 
                   <div className="flex justify-end">

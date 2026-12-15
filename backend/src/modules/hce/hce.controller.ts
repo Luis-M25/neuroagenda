@@ -194,7 +194,7 @@ export class HceController {
     await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.ensureConsultaPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="consulta-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Consulta_${id}.pdf"`);
     const stream = fs.createReadStream(pdfPath);
     stream.pipe(res);
   }
@@ -217,7 +217,7 @@ export class HceController {
     await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.getCertificadoPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="certificado-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Certificado_asistencia_${id}.pdf"`);
     const stream = fs.createReadStream(pdfPath);
     stream.pipe(res);
   }
@@ -228,7 +228,7 @@ export class HceController {
     await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.getDevolucionPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="devolucion-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Devolucion_${id}.pdf"`);
     const stream = fs.createReadStream(pdfPath);
     stream.pipe(res);
   }
@@ -733,7 +733,7 @@ export class HceController {
   async descargarRecetaPdf(@Param('id') id: string, @Res() res: Response) {
     const pdfPath = await this.hceService.getRecetaPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="receta-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Receta_${id}.pdf"`);
     fs.createReadStream(pdfPath).pipe(res);
   }
 
@@ -761,7 +761,7 @@ export class HceController {
   async descargarCertificadoMedicoPdf(@Param('id') id: string, @Res() res: Response) {
     const pdfPath = await this.hceService.getCertificadoMedicoPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="certificado-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Certificado_medico_${id}.pdf"`);
     fs.createReadStream(pdfPath).pipe(res);
   }
 

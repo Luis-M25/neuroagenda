@@ -13,7 +13,7 @@ export function periodoDiagnosticos(fechaInicio: string, fechaFin: string) {
 export function registrosDiagnosticos(filtros: FiltrosDiagnosticosDto, analitica?: { codigosDsmRepetidos: string[] }) {
   const { fechaInicio, fechaFin, especialidad, especialistaId, sistemaFiltro, estado, firma, sistema, codigo } = filtros;
   if (Boolean(sistema) !== Boolean(codigo?.trim()) || (!codigo && filtros.variante !== undefined)) {
-    throw new BadRequestException('Selecciona el sistema y código del diagnóstico juntos');
+    throw new BadRequestException('Seleccione el sistema y el código del diagnóstico juntos');
   }
   if (sistema && sistemaFiltro && sistema !== sistemaFiltro) {
     throw new BadRequestException('El diagnóstico no pertenece al sistema seleccionado');

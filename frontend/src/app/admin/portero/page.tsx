@@ -36,7 +36,7 @@ export default function AdminPorteroPage() {
 
   const handleEspera = async (cita: any) => {
     if (cita.estado !== 'PENDIENTE' && cita.estado !== 'CONFIRMADA') {
-      toast.error('Solo puedes poner en espera las citas pendientes o confirmadas.');
+      toast.error('Solo puede poner en espera las citas pendientes o confirmadas.');
       return;
     }
     setUpdatingId(cita.id);

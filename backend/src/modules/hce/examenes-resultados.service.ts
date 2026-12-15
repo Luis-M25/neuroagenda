@@ -171,7 +171,7 @@ export class ExamenesResultadosService {
     examen: T, consultaId: string, nombre: string, resultado: string, checksum: string | null,
   ) {
     if (examen.consultaId !== consultaId || examen.nombre !== nombre || examen.resultado !== resultado || examen.checksum !== checksum) {
-      throw new ConflictException('El examen ya se guardó con otros datos. Vuelve a cargar la consulta.');
+      throw new ConflictException('El examen ya se guardó con otros datos. Vuelva a cargar la consulta.');
     }
     return examen;
   }

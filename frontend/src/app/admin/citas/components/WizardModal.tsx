@@ -210,7 +210,7 @@ export function WizardModal({
                    <label htmlFor="especialidad-nueva-cita" className="block text-sm font-semibold text-gray-800 mb-2">Especialidad <span aria-hidden="true" className="text-red-700">*</span></label>
                    <select id="especialidad-nueva-cita" required value={wizard.especialidad} onChange={(e) => setWizard((prev) => ({ ...prev, especialidad: e.target.value }))}
                     className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500', wizardErrors.especialidad && 'border-red-400')}>
-                    <option value="">Selecciona una especialidad</option>{especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
+                    <option value="">Seleccione una especialidad</option>{especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
                   </select>
                   {wizardErrors.especialidad && <p className="text-xs text-red-500 mt-1">{wizardErrors.especialidad}</p>}
                 </div>
@@ -404,7 +404,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
         </div>
       ) : (
         <div className="flex-1 flex items-center justify-center text-xs text-gray-600 p-4 text-center">
-          {pacienteId ? 'Cargando…' : 'Selecciona un paciente'}
+          {pacienteId ? 'Cargando…' : 'Seleccione un paciente'}
         </div>
       )}
     </div>
@@ -471,10 +471,10 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
       const color = tieneCitaPaciente
         ? 'bg-orange-100 text-orange-700 border border-orange-400 hover:bg-orange-200 cursor-pointer'
         : 'bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer';
-      return { label, color, clickable: true, title: tieneCitaPaciente ? 'El paciente ya tiene una cita ese día. Selecciona la fecha para ver los horarios.' : `${cantidadConUnidad(numCitas, 'cita agendada', 'citas agendadas')}. Selecciona el día para consultar la disponibilidad.` };
+      return { label, color, clickable: true, title: tieneCitaPaciente ? 'El paciente ya tiene una cita ese día. Seleccione la fecha para ver los horarios.' : `${cantidadConUnidad(numCitas, 'cita agendada', 'citas agendadas')}. Seleccione el día para consultar la disponibilidad.` };
     }
 
-    return { label: 'Libre', color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: 'Selecciona el día para ver los horarios disponibles.' };
+    return { label: 'Libre', color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: 'Seleccione el día para ver los horarios disponibles.' };
   }, [globalCalYear, globalCalMonth, horarioLocal, feriados, bloqueos, citasMes, wizardId, esp.id]);
 
   const handleDayClick = (day: number) => {

@@ -350,7 +350,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
               </button>
             </Card>
           ) : historialHce.datosClinicosOcultos ? (
-            <Card className="p-4 text-sm">Tu perfil no tiene acceso al contenido de las consultas clínicas.</Card>
+            <Card className="p-4 text-sm">Su perfil no tiene acceso al contenido de las consultas clínicas.</Card>
           ) : (
             <HistorialConsultas consultas={consultasHCE} pacienteId={id} />
           )}

@@ -102,7 +102,7 @@ export function useCitaCalendar({
         label: `${numCitas} cita${numCitas > 1 ? 's' : ''}`,
         color: 'bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer',
         clickable: true,
-        title: `${cantidadConUnidad(numCitas, 'cita agendada', 'citas agendadas')}. Selecciona el día para consultar la disponibilidad.`,
+        title: `${cantidadConUnidad(numCitas, 'cita agendada', 'citas agendadas')}. Seleccione el día para consultar la disponibilidad.`,
       };
     }
 

@@ -83,16 +83,16 @@ export function useAppointmentWizard() {
 
   const validateStep2 = useCallback((): boolean => {
     const errs: Record<string, string> = {};
-    if (!wizard.tipo) errs.tipo = 'Selecciona un protocolo.';
-    if (!wizard.especialidad) errs.especialidad = 'Selecciona una especialidad.';
-    if (wizard.especialistas.length === 0) errs.especialistas = 'Selecciona al menos un especialista.';
+    if (!wizard.tipo) errs.tipo = 'Seleccione un protocolo.';
+    if (!wizard.especialidad) errs.especialidad = 'Seleccione una especialidad.';
+    if (wizard.especialistas.length === 0) errs.especialistas = 'Seleccione al menos un especialista.';
     setWizardErrors(errs);
     return Object.keys(errs).length === 0;
   }, [wizard.tipo, wizard.especialidad, wizard.especialistas]);
 
   const validateStep3 = useCallback((): boolean => {
     const errs: Record<string, string> = {};
-    if (!wizard.tipo) errs.fechas = 'Selecciona un protocolo antes de guardar.';
+    if (!wizard.tipo) errs.fechas = 'Seleccione un protocolo antes de guardar.';
     const totalAsignadas = wizard.especialistas.reduce((s, e) => s + e.citasCount, 0);
     if (totalAsignadas !== wizard.totalCitas) {
       errs.citasCount = `El total de citas asignadas (${totalAsignadas}) debe coincidir con el protocolo (${wizard.totalCitas})`;

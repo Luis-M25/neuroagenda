@@ -5,6 +5,7 @@ import { ReportesService } from './reportes.service';
 import { DiagnosticosPacienteService } from './diagnosticos-paciente.service';
 import { DiagnosticosAnaliticaService } from './diagnosticos-analitica.service';
 import { exportarAnaliticaDiagnosticos } from './diagnosticos-analitica.export';
+import { nombreCsv } from './reportes-csv';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -99,9 +100,9 @@ export class ReportesController {
   @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
   @Header('Cache-Control', 'no-store')
   async getResumenDiagnosticos(@Query() query: FiltrosDiagnosticosDto, @CurrentUser('sub') usuarioId: string) {
-    const resumen = query.modo === 'analitica'
-      ? await this.diagnosticosAnalitica.resumen(query)
-      : await this.diagnosticosPaciente.resumir(query);
+    const resumen = query.modo === 'demografia' ? await this.diagnosticosAnalitica.demografia(query)
+      : query.modo === 'analitica' ? await this.diagnosticosAnalitica.resumen(query)
+        : await this.diagnosticosPaciente.resumir(query);
     await this.auditoriaService.registrar({
       usuarioId,
       accion: 'CONSULTAR_RESUMEN_DIAGNOSTICOS',
@@ -336,10 +337,7 @@ export class ReportesController {
   async exportarCsv(@Query() query: ExportarReporteQueryDto, @Res() res: Response) {
     const csv = await this.reportesService.exportarCsv(query);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${query.tipo}-${new Date().toISOString().split('T')[0]}.csv"`,
-    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreCsv(query.tipo)}"`);
     res.send(csv);
   }
 }

@@ -29,7 +29,7 @@ export class CalendarioService {
       if (!userId) throw new ForbiddenException('Especialista no autorizado');
       const esp = await this.prisma.especialista.findUnique({ where: { usuarioId: userId }, select: { id: true } });
       if (!esp || (especialistaId && especialistaId !== esp.id)) {
-        throw new ForbiddenException('Solo puedes consultar tu propio calendario');
+        throw new ForbiddenException('Solo puede consultar su propio calendario');
       }
       where.especialistaId = esp.id;
     } else if (especialistaId) {

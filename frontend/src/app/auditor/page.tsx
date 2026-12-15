@@ -368,8 +368,8 @@ export default function AuditorDashboard() {
               </h2>
               <p className="text-sm text-neutral-500 mb-4">
                 {revisionEstado === 'REVISADO'
-                  ? 'Confirma que la historia clínica está completa y correcta.'
-                  : 'Indica que la historia clínica requiere correcciones.'}
+                  ? 'Confirme que la historia clínica está completa y correcta.'
+                  : 'Indique que la historia clínica requiere correcciones.'}
               </p>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-neutral-700 mb-1">

@@ -90,7 +90,7 @@ export default function DerivacionesPage() {
       toast.error('Complete la fecha y la hora');
       return;
     }
-    if (!horaFin) { toast.error('Selecciona una hora que permita completar la cita el mismo día'); return; }
+    if (!horaFin) { toast.error('Seleccione una hora que permita completar la cita el mismo día'); return; }
     if (!lugar.trim()) {
       toast.error('Indique el lugar o consultorio');
       return;

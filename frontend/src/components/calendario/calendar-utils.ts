@@ -91,7 +91,7 @@ export function prepararCambiosCita(
   if (form.horaInicio !== cita.horaInicio) payload.horaInicio = form.horaInicio;
   if (payload.fecha !== undefined || payload.especialistaId || payload.horaInicio !== undefined || form.horaFin !== cita.horaFin) {
     const fin = horaFinCita(form.horaInicio);
-    if (!fin) throw new Error('Selecciona una hora que permita completar la cita el mismo día');
+    if (!fin) throw new Error('Seleccione una hora que permita completar la cita el mismo día');
     payload.horaFin = fin;
   }
   if (form.lugar !== cita.lugar) payload.lugar = form.lugar;

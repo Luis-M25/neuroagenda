@@ -225,7 +225,7 @@ export function humanizarEnum(value: unknown): string {
     ACTIVO: 'Activo',
     INACTIVA: 'Inactiva',
     INACTIVO: 'Inactivo',
-    PENDIENTE: 'Pendiente',
+    PENDIENTE: 'Pendiente', NO_ASISTIO: 'No asistió', EN_ATENCION: 'En atención',
     COMPLETADO: 'Completado',
     REALIZADO: 'Realizado',
     LEVE: 'Leve',

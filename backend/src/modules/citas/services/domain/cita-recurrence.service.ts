@@ -23,7 +23,7 @@ export class CitaRecurrenceService {
     const turnos = [...(dto.recurrenciaDetalle ?? [])];
     if (!turnos.length) {
       if (!dias.length || dias.some((dia) => !Number.isInteger(dia) || dia < 0 || dia > 6)) {
-        throw new BadRequestException('Selecciona días válidos para la serie');
+        throw new BadRequestException('Seleccione días válidos para la serie');
       }
       for (let t = origen.fecha.getTime() + DIA_MS; t <= fin && turnos.length < limite; t += DIA_MS) {
         const fecha = new Date(t);

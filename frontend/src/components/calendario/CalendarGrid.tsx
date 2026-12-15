@@ -98,7 +98,7 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
             {selectedIds.size === 0 && (
               <tr>
                 <td colSpan={6} className="text-center py-16 text-neutral-600 text-sm">
-                  Selecciona al menos un especialista para ver las citas
+                  Seleccione al menos un especialista para ver las citas
                 </td>
               </tr>
             )}

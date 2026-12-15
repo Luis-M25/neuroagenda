@@ -97,7 +97,7 @@ export default function MisCitasPage() {
             <CalendarDays className="w-8 h-8 text-gray-300" />
           </div>
           <p className="text-gray-500 font-medium">No se encontraron citas</p>
-          <p className="text-sm text-gray-400 mt-1">Selecciona otro filtro o fecha</p>
+          <p className="text-sm text-gray-400 mt-1">Seleccione otro filtro o fecha</p>
         </div>
       ) : (
         <div className="grid gap-2">

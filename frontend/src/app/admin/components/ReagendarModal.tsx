@@ -22,7 +22,7 @@ export function ReagendarModal({ cita, onClose, onSuccess }: ReagendarModalProps
 
   const submit = async () => {
     if (!horaInicio || !horaFin) {
-      toast.error('Selecciona un horario disponible');
+      toast.error('Seleccione un horario disponible');
       return;
     }
     setSaving(true);

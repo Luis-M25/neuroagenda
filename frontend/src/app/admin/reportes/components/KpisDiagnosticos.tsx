@@ -57,7 +57,7 @@ export function KpisDiagnosticos({ data, onFiltrar }: {
       <Kpi titulo="Diagnósticos registrados" valor={total.registros}
         detalle={total.pacientes ? `${numero.format(total.registros / total.pacientes)} por paciente` : 'Sin registros'} />
       <KpiReparto titulo="Estado" onFiltrar={onFiltrar} segmentos={[
-        { id: 'DEFINITIVO', nombre: 'Confirmados', valor: total.confirmados, color: colores.DEFINITIVO, filtro: { estado: 'DEFINITIVO' } },
+        { id: 'DEFINITIVO', nombre: 'Definitivos', valor: total.confirmados, color: colores.DEFINITIVO, filtro: { estado: 'DEFINITIVO' } },
         { id: 'PRESUNTIVO', nombre: 'Presuntivos', valor: total.presuntivos, color: colores.PRESUNTIVO, filtro: { estado: 'PRESUNTIVO' } },
       ]} />
       <KpiReparto titulo="Sistema" onFiltrar={onFiltrar} segmentos={[

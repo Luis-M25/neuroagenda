@@ -112,7 +112,7 @@ export class UsuariosController {
     const target = await this.prisma.usuario.findUnique({ where: { id } });
     if (!target) throw new NotFoundException('Usuario no encontrado');
     if (target.rol === 'ADMIN' && target.email === (process.env.ADMIN_EMAIL || 'admin@neurociencias.ec')) {
-      throw new ForbiddenException('No puedes desactivar al administrador principal');
+      throw new ForbiddenException('No puede desactivar al administrador principal');
     }
     const updated = await this.prisma.usuario.update({
       where: { id },

@@ -44,7 +44,7 @@ function TrazabilidadPaciente({ pacienteId }: { pacienteId: string }) {
   return (
     <section aria-label="Registros clínicos y trazabilidad" className="space-y-4 p-4">
       <p className="text-sm text-neutral-700">
-        {clinico ? 'Consulta quién registró y quién actualizó cada entrada.' : 'Vista de Admisión: se muestran autores y fechas de los registros; el contenido clínico está restringido.'}
+        {clinico ? 'Consulte quién registró y quién actualizó cada entrada.' : 'Vista de Admisión: se muestran autores y fechas de los registros; el contenido clínico está restringido.'}
       </p>
       <Tabla titulo="Alergias" filas={datos.alergias}
         columnas={clinico ? ['Severidad', 'Tipo', 'Alergia'] : []}

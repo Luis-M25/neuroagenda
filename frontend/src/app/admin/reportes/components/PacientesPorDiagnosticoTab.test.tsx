@@ -6,7 +6,7 @@ import { PacientesPorDiagnosticoTab } from './PacientesPorDiagnosticoTab';
 jest.mock('@/lib/api/reportes.api', () => ({
   reportesApi: {
     getAnaliticaDiagnosticos: jest.fn(), getFiltrosAnalitica: jest.fn(), buscarDiagnosticosReporte: jest.fn(),
-    getRegistrosAnalitica: jest.fn(), exportarAnalitica: jest.fn(),
+    getRegistrosAnalitica: jest.fn(), exportarAnalitica: jest.fn(), getDemografiaDiagnosticos: jest.fn(),
   },
 }));
 
@@ -37,6 +37,9 @@ beforeEach(() => {
   jest.mocked(reportesApi.getAnaliticaDiagnosticos).mockResolvedValue(datos);
   jest.mocked(reportesApi.getFiltrosAnalitica).mockResolvedValue(opciones);
   jest.mocked(reportesApi.buscarDiagnosticosReporte).mockResolvedValue([cie]);
+  jest.mocked(reportesApi.getDemografiaDiagnosticos).mockResolvedValue({
+    pacientes: 3, edadPromedio: 30, porGenero: [{ nombre: 'FEMENINO', pacientes: 3 }], porEdad: [{ nombre: '30-59', pacientes: 3 }],
+  });
   jest.mocked(reportesApi.exportarAnalitica).mockResolvedValue({ filename: 'reporte.csv', headers: {} as Headers });
 });
 
@@ -58,6 +61,9 @@ it('carga el mes de Ecuador, combina filtros con autocomplete de teclado y conse
   expect(within(screen.getByLabelText('Especialista')).queryByText('Especialista B')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Especialista'), { target: { value: 'esp-1' } });
   fireEvent.click(within(screen.getByRole('group', { name: 'Sistema diagnóstico' })).getByRole('button', { name: 'CIE-10' }));
+  // El botón de sistema se aplica de inmediato y conserva los demás cambios pendientes del formulario.
+  expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenLastCalledWith({ ...rango, sistemaFiltro: 'CIE10' }, expect.any(AbortSignal));
+  expect(screen.getByLabelText('Especialista')).toHaveValue('esp-1');
   const buscar = screen.getByRole('combobox', { name: 'Diagnóstico' });
   fireEvent.focus(buscar);
   fireEvent.change(buscar, { target: { value: 'examen' } });
@@ -68,16 +74,19 @@ it('carga el mes de Ecuador, combina filtros con autocomplete de teclado y conse
   fireEvent.click(screen.getByRole('button', { name: 'Filtros avanzados' }));
   fireEvent.change(screen.getByLabelText('Estado del diagnóstico'), { target: { value: 'DEFINITIVO' } });
   fireEvent.change(screen.getByLabelText('Firma de la historia clínica'), { target: { value: 'FIRMADA' } });
-  expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledTimes(1);
+  expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
   const filtros = { ...rango, especialidad: 'Neurología', especialistaId: 'esp-1', sistemaFiltro: 'CIE10', sistema: 'CIE10',
     codigo: 'Z00', variante: '', estado: 'DEFINITIVO', firma: 'FIRMADA' };
   expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenLastCalledWith(filtros, expect.any(AbortSignal));
   await screen.findByRole('heading', { name: 'Pacientes diagnosticados' });
   fireEvent.click(screen.getByRole('tab', { name: 'Demografía' }));
-  expect(screen.getByRole('heading', { name: 'Pacientes por grupo etario' })).toBeInTheDocument();
+  await screen.findByRole('heading', { name: 'Pacientes por grupo etario' });
+  expect(screen.getByText('Femenino', { selector: 'span' })).toBeInTheDocument();
+  expect(reportesApi.getDemografiaDiagnosticos).toHaveBeenLastCalledWith(filtros, expect.any(AbortSignal));
+  expect(within(screen.getByRole('group', { name: 'Sistema de la demografía' })).getByRole('button', { name: 'DSM-5' })).toBeDisabled();
   expect(screen.getByLabelText('Especialidad')).toHaveValue('Neurología');
-  expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledTimes(2);
+  expect(reportesApi.getAnaliticaDiagnosticos).toHaveBeenCalledTimes(3);
   fireEvent.change(screen.getByLabelText('Cruce demográfico'), { target: { value: 'genero' } });
   fireEvent.click(screen.getByText('Exportar', { exact: true }));
   fireEvent.click(screen.getByRole('button', { name: 'Exportar a CSV' }));

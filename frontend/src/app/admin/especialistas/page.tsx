@@ -93,7 +93,7 @@ export default function EspecialistasPage() {
 
   const handleOpenCreate = () => {
     if (!can('crear_especialista')) {
-      toast.error('No tienes permiso para crear especialistas');
+      toast.error('No tiene permiso para crear especialistas');
       return;
     }
     setWizardStep(1);
@@ -150,7 +150,7 @@ export default function EspecialistasPage() {
       return false;
     }
     if (step === 1 && identificacion.estado !== 'disponible') {
-      toast.error('Verifica la identificación antes de continuar');
+      toast.error('Verifique la identificación antes de continuar');
       return false;
     }
     return true;
@@ -216,10 +216,10 @@ export default function EspecialistasPage() {
         </div>
       </PanelFiltrosCompacto>
       <TablaEspecialistas items={filteredItems} onEditar={(item) => {
-        if (!can('editar_especialista')) { toast.error('No tienes permiso para editar'); return; }
+        if (!can('editar_especialista')) { toast.error('No tiene permiso para editar'); return; }
         openEdit(item);
       }} onCambiarEstado={(item) => {
-        if (!can('deshabilitar_especialista')) { toast.error('No tienes permiso para deshabilitar'); return; }
+        if (!can('deshabilitar_especialista')) { toast.error('No tiene permiso para deshabilitar'); return; }
         openEstado(item);
       }} />
 
@@ -787,7 +787,7 @@ function Step4Profesional({ form, touched, fieldErrors, handleChange, sedes, con
           <FieldSelect
             name="consultorioPredeterminado" value={form.consultorioPredeterminado} onChange={handleChange}
             options={[
-              { value: '', label: form.sede ? 'Ninguno' : 'Selecciona primero una sede' },
+              { value: '', label: form.sede ? 'Ninguno' : 'Seleccione primero una sede' },
               ...consultoriosFiltrados.map((c: any) => ({ value: c.nombre, label: c.nombre })),
             ]}
             disabled={!form.sede}
@@ -975,7 +975,7 @@ function EditModeForm(props: any) {
           <FieldSelect
             name="consultorioPredeterminado" value={form.consultorioPredeterminado} onChange={handleChange}
             options={[
-              { value: '', label: form.sede ? 'Ninguno' : 'Selecciona primero una sede' },
+              { value: '', label: form.sede ? 'Ninguno' : 'Seleccione primero una sede' },
               ...consultoriosFiltrados.map((c: any) => ({ value: c.nombre, label: c.nombre })),
             ]}
             disabled={!form.sede}

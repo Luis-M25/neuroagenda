@@ -125,7 +125,7 @@ export default function AdminDashboard() {
       <PageHeader title="Panel principal" description={periodo} />
       <FiltroFechasDashboard rango={rango} onChange={(nuevo) => { setRango(nuevo); recargar(); }} />
       {loading ? <div role="status" aria-label="Cargando citas"><PageSkeleton /></div> : error ? (
-        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulsa Filtrar para reintentar.</p>
+        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulse Filtrar para reintentar.</p>
       ) : <>
 
       {/* KPI Cards */}
@@ -278,7 +278,7 @@ export default function AdminDashboard() {
                         {cons.motivoConsulta && <p className="text-sm text-neutral-700"><strong>Motivo:</strong> {cons.motivoConsulta}</p>}
                         {cons.diagnosticos?.length > 0 && (
                           <div className="mt-2 space-y-1">
-                            <p className="text-xs font-medium text-neutral-500">Diagnosticos:</p>
+                            <p className="text-xs font-medium text-neutral-500">Diagnósticos:</p>
                             {cons.diagnosticos.map((d: any) => (
                               <div key={d.id} className="flex items-center gap-2 text-xs">
                                 <Badge size="sm" variant="purple">{d.tipo}</Badge>

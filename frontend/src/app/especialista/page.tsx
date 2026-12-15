@@ -81,7 +81,7 @@ export default function EspecialistaDashboard() {
           <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary-500" />
         </div>
       ) : error ? (
-        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulsa Filtrar para reintentar.</p>
+        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulse Filtrar para reintentar.</p>
       ) : <>
 
       {/* KPI Cards */}
@@ -151,7 +151,7 @@ export default function EspecialistaDashboard() {
           <div className="w-14 h-14 rounded-2xl bg-neutral-50 flex items-center justify-center mx-auto mb-4">
             <CalendarDays className="w-7 h-7 text-neutral-300" />
           </div>
-          <p className="text-neutral-600 font-medium">No tienes citas programadas en el período seleccionado</p>
+          <p className="text-neutral-600 font-medium">No tiene citas programadas en el período seleccionado</p>
         </div>
       ) : variosDias ? (
         <CitasSection title="Citas del período" icon={CalendarDays} citas={citasPeriodo} mostrarFecha />

@@ -36,7 +36,7 @@ export function canAccess(permiso: string): boolean {
 export function requirePermission(permiso: string): boolean {
   if (!hasPermission(permiso)) {
     const label = PERMISO_LABELS[permiso] || permiso;
-    toast.error(`No tienes permiso para ${label}`);
+    toast.error(`No tiene permiso para ${label}`);
     return false;
   }
   return true;

@@ -165,7 +165,7 @@ function Formulario({ registro, editable, guardar }: {
     <div className="space-y-4">
       <SeccionesAntecedentes etiqueta="Secciones de antecedentes de escritura" indice={indice} seleccionar={setIndice} />
       <p className="text-sm text-neutral-600">
-        {editable ? 'Puedes guardar y volver a editar el borrador. Aparecerá en Visualización al firmar la consulta.' : 'Esta consulta está en modo de solo lectura.'}
+        {editable ? 'Puede guardar y volver a editar el borrador. Aparecerá en Visualización al firmar la consulta.' : 'Esta consulta está en modo de solo lectura.'}
       </p>
       <PanelAntecedentes titulo={seccion.titulo}>
         <fieldset disabled={guardando} className="min-w-0 space-y-3">

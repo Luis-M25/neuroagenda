@@ -91,7 +91,7 @@ export default function SegurosPage() {
                   </td>
                 </tr>
               ))}
-              {seguros.length === 0 && <tr><td colSpan={5} className="p-12"><EmptyState title="Sin seguros" description="Agrega el primer seguro o convenio" /></td></tr>}
+              {seguros.length === 0 && <tr><td colSpan={5} className="p-12"><EmptyState title="Sin seguros" description="Agregue el primer seguro o convenio" /></td></tr>}
             </tbody>
           </table>
         </div>

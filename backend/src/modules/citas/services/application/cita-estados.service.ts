@@ -34,15 +34,15 @@ export class CitaEstadosService {
     if (!cita) throw new NotFoundException('Cita no encontrada');
     if (userRol === 'ESPECIALISTA') {
       if (cita.especialista.usuarioId !== userId || !['EN_ATENCION', 'ATENDIDA'].includes(dto.estado)) {
-        throw new ForbiddenException('Solo puedes atender tus propias citas');
+        throw new ForbiddenException('Solo puede atender sus propias citas');
       }
       if (dto.estado === 'EN_ATENCION' && cita.fecha.toISOString().slice(0, 10) !== fechaHoyEc()) {
-        throw new BadRequestException('Solo puedes iniciar citas del día actual');
+        throw new BadRequestException('Solo puede iniciar citas del día actual');
       }
     } else if (['PORTERO', 'ENFERMERO'].includes(userRol)) {
       if (dto.estado !== 'EN_ESPERA' || cita.fecha.toISOString().slice(0, 10) !== fechaHoyEc() ||
           !['PENDIENTE', 'CONFIRMADA'].includes(cita.estado) || dto.notaEspecialista !== undefined) {
-        throw new ForbiddenException('Solo puedes marcar en espera citas de hoy');
+        throw new ForbiddenException('Solo puede marcar en espera citas de hoy');
       }
     } else if (!['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'].includes(userRol)) {
       throw new ForbiddenException('Sin permiso para cambiar el estado');

@@ -368,7 +368,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
 
   const handleVerResumen = () => {
     if (selectedEspIds.size === 0) {
-      toast.error('Selecciona al menos un especialista.');
+      toast.error('Seleccione al menos un especialista.');
       return;
     }
     setStep('resumen');
@@ -482,7 +482,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
                   />
                 ) : (
                   <div className="text-center py-16 text-neutral-400 text-sm border rounded-xl bg-neutral-50">
-                    Selecciona una cita de la lista para ver los horarios disponibles
+                    Seleccione una cita de la lista para ver los horarios disponibles
                   </div>
                 )}
 
@@ -526,7 +526,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
 
           {selectedEspIds.size === 0 && (
             <div className="text-center py-6 text-neutral-500 text-sm">
-              Selecciona al menos una especialidad o un especialista para continuar.
+              Seleccione al menos una especialidad o un especialista para continuar.
             </div>
           )}
 

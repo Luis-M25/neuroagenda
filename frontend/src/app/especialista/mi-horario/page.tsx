@@ -52,7 +52,7 @@ export default function MiHorarioPage() {
       {horarios.length === 0 ? (
         <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-neutral-100">
           <Clock className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-          <p>No tienes horarios asignados</p>
+          <p>No tiene horarios asignados</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

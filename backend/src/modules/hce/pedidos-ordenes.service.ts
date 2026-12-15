@@ -141,6 +141,6 @@ export class PedidosOrdenesService {
   async ordenPdf(id: string, usuarioId?: string, userRol?: string) {
     const pedido = await this.findPedido(id);
     await assertPuedeDescargarConsulta(this.prisma, pedido.consultaId, usuarioId, userRol);
-    return { doc: generarOrdenPdf(pedido), filename: `orden-${pedido.id}.pdf` };
+    return { doc: generarOrdenPdf(pedido), filename: `Orden_${pedido.id}.pdf` };
   }
 }

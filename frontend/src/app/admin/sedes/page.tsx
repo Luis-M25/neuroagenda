@@ -79,7 +79,7 @@ export default function SedesPage() {
                   </td>
                 </tr>
               ))}
-              {list.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin sedes" description="Crea la primera sede" /></td></tr>}
+              {list.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin sedes" description="Cree la primera sede" /></td></tr>}
             </tbody>
           </table>
         </div>

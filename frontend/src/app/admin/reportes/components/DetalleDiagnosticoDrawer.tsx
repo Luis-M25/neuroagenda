@@ -59,7 +59,7 @@ export function DetalleDiagnosticoDrawer({ fila, filtros, onClose, onRegistros }
       </div>
       <Medidas filas={[
         ['Pacientes únicos', numero.format(fila.pacientes)], ['Registros', numero.format(fila.registros)],
-        ['Confirmados / presuntivos', `${numero.format(fila.confirmados)} / ${numero.format(fila.presuntivos)}`],
+        ['Definitivos / presuntivos', `${numero.format(fila.confirmados)} / ${numero.format(fila.presuntivos)}`],
       ]} />
       <section className="space-y-2"><PacientesAsociados filtros={consulta} /></section>
       {resumen === undefined && <div role="status" aria-label="Cargando detalle"><Skeleton className="h-24 w-full" /></div>}

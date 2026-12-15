@@ -93,7 +93,7 @@ export default function FeriadosPage() {
                   </td>
                 </tr>
               ))}
-              {feriados.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin feriados" description="Agrega el primer feriado" /></td></tr>}
+              {feriados.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin feriados" description="Agregue el primer feriado" /></td></tr>}
             </tbody>
           </table>
         </div>

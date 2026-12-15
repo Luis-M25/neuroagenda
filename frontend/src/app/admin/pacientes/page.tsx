@@ -464,18 +464,18 @@ export default function PacientesPage() {
                   />
                   <ChipsInput
                     label="Alergias"
-                    placeholder="Escribe una alergia y presiona Enter"
+                    placeholder="Escriba una alergia y presione Enter"
                     values={form.alergias ? csvToArray(form.alergias) : []}
                     onChange={(arr) => setAlergias(arr)}
-                    helpText="Usa Enter o coma para separar"
+                    helpText="Use Enter o coma para separar"
                   />
                   <div className="md:col-span-2">
                     <ChipsInput
                        label="Enfermedades preexistentes"
-                      placeholder="Escribe una enfermedad y presiona Enter"
+                      placeholder="Escriba una enfermedad y presione Enter"
                       values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
                       onChange={(arr) => setEnfermedades(arr)}
-                      helpText="Usa Enter o coma para separar"
+                      helpText="Use Enter o coma para separar"
                     />
                   </div>
                 </div>

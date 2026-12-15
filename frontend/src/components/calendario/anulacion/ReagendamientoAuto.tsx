@@ -459,7 +459,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                               className="px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-600">
                               {'←'} Semana anterior
                             </button>
-                            <span className="text-neutral-400">Haz clic en un horario verde para cambiarlo</span>
+                            <span className="text-neutral-400">Haga clic en un horario verde para cambiarlo</span>
                             <button onClick={() => handleNavSemana(c.cita.id, c.cita.especialistaId, 1)}
                               className="px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-600">
                               Semana siguiente {'→'}

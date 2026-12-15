@@ -9,7 +9,17 @@ export type FiltrosAnalitica = FiltrosDiagnosticosReporte & {
   grupoEtario?: string;
   tipoDiagnostico?: 'PRINCIPAL' | 'SECUNDARIO';
   agrupacion?: AgrupacionDiagnostica;
+  /** JSON [[sistema, código, variante], ...]; solo lo usa la demografía. */
+  diagnosticos?: string;
 };
+export type DemografiaSeleccion = {
+  pacientes: number;
+  edadPromedio: number | null;
+  porGenero: Array<{ nombre: string; pacientes: number }>;
+  porEdad: Array<{ nombre: string; pacientes: number }>;
+};
+/** Alcance de la pestaña de demografía: sistema y diagnósticos elegidos (ids de FilaDiagnostico). */
+export type AlcanceDemografia = { sistema?: 'CIE10' | 'DSM5'; seleccion: string[] };
 
 export type OpcionDiagnostico = CodigoDiagnosticoReporte & { variante: string; nombre: string };
 export type OpcionesAnalitica = {

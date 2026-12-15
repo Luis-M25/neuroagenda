@@ -74,14 +74,16 @@ function BarrasHorizontales({ datos, metrica, base, compacto = false }: {
 }
 
 function RankingDiagnosticos({ data, onDetalle }: { data: AnaliticaDiagnosticos; onDetalle: (fila: FilaDiagnostico) => void }) {
-  const filas = [...data.diagnosticos].sort((a, b) => b.pacientes - a.pacientes || a.id.localeCompare(b.id)).slice(0, 10);
+  const filas = [...data.diagnosticos].sort((a, b) => b.pacientes - a.pacientes || a.id.localeCompare(b.id));
   return (
-    <TarjetaGrafico titulo="10 diagnósticos más frecuentes"
+    <TarjetaGrafico titulo={`Diagnósticos por frecuencia (${numero.format(filas.length)})`}
       nota={`Pacientes con cada diagnóstico sobre ${numero.format(data.basePacientes)} pacientes. Un paciente puede tener varios.`}>
-      <BarrasHorizontales metrica="pacientes" base={data.basePacientes}
-        datos={filas.map((fila) => ({
-          ...fila, detalle: `${sistemaLabel(fila.sistema)} ${fila.codigo}`, color: colores[fila.sistema], accion: () => onDetalle(fila),
-        }))} />
+      <div className="max-h-[26rem] overflow-y-auto pr-1">
+        <BarrasHorizontales metrica="pacientes" base={data.basePacientes}
+          datos={filas.map((fila) => ({
+            ...fila, detalle: `${sistemaLabel(fila.sistema)} ${fila.codigo}`, color: colores[fila.sistema], accion: () => onDetalle(fila),
+          }))} />
+      </div>
     </TarjetaGrafico>
   );
 }
@@ -91,7 +93,7 @@ function GraficoDistribucion({ titulo, datos, base, onElegir }: {
 }) {
   const filas = [...datos].sort((a, b) => b.registros - a.registros || a.nombre.localeCompare(b.nombre, 'es'));
   return (
-    <TarjetaGrafico titulo={titulo} nota={onElegir ? 'Registros · selecciona una fila para filtrar' : 'Registros diagnósticos'}>
+    <TarjetaGrafico titulo={titulo} nota={onElegir ? 'Registros · seleccione una fila para filtrar' : 'Registros diagnósticos'}>
       <BarrasHorizontales compacto metrica="registros" base={base}
         datos={filas.map((fila) => ({ ...fila, accion: onElegir && (() => onElegir(fila.nombre)) }))} />
     </TarjetaGrafico>

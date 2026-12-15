@@ -148,7 +148,7 @@ export function EditorCatalogoMedicamentos({ items, puedeCambiarEstado, onGuarda
         ))}
       </ul>
       {!visibles.length && <p className="rounded-xl border border-dashed border-neutral-300 px-4 py-8 text-center text-sm text-neutral-600">
-        {filtro.trim() ? 'No hay medicamentos que coincidan con la búsqueda.' : 'El catálogo está vacío. Agrega el primer medicamento.'}
+        {filtro.trim() ? 'No hay medicamentos que coincidan con la búsqueda.' : 'El catálogo está vacío. Agregue el primer medicamento.'}
       </p>}
     </div>
   );

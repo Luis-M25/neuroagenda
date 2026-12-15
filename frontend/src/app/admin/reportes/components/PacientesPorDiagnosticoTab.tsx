@@ -8,11 +8,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { reportesApi } from '@/lib/api/reportes.api';
 import { isValidDate } from '@/lib/utils';
 import type {
-  AnaliticaDiagnosticos, DimensionDemografica, FilaDiagnostico, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica,
+  AlcanceDemografia, AnaliticaDiagnosticos, DimensionDemografica, FilaDiagnostico, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica,
   PestañaDiagnostica,
 } from '@/types/diagnosticos-analitica';
-import { edadLabel, estadoDiagnosticoLabel, etiquetaDiagnostico, fechaDia, firmaLabel, secundario, sistemaLabel, superficie } from './analitica.utils';
-import { DemografiaDiagnosticos } from './DemografiaDiagnosticos';
+import { edadLabel, estadoDiagnosticoLabel, etiquetaDiagnostico, fechaDia, firmaLabel, generoLabel, secundario, sistemaLabel, superficie } from './analitica.utils';
+import { DemografiaDiagnosticos, filtrosDemografia } from './DemografiaDiagnosticos';
 import { DetalleDiagnosticoDrawer } from './DetalleDiagnosticoDrawer';
 import { FiltrosPacientesDiagnostico } from './FiltrosPacientesDiagnostico';
 import { GraficosResumen } from './GraficosAnaliticaDiagnosticos';
@@ -30,7 +30,7 @@ function mesActual(): FiltrosAnalitica {
 }
 
 function validarRango({ fechaInicio, fechaFin }: FiltrosAnalitica) {
-  if (!isValidDate(fechaInicio) || !isValidDate(fechaFin)) return 'Selecciona fechas válidas.';
+  if (!isValidDate(fechaInicio) || !isValidDate(fechaFin)) return 'Seleccione fechas válidas.';
   return fechaInicio > fechaFin ? 'La fecha Hasta debe ser igual o posterior a Desde.' : '';
 }
 
@@ -47,6 +47,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
   const [respuesta, setRespuesta] = useState<{ filtros: FiltrosAnalitica; datos: AnaliticaDiagnosticos | null }>();
   const [tab, setTab] = useState<PestañaDiagnostica>('resumen');
   const [dimension, setDimension] = useState<DimensionDemografica>('edad');
+  const [alcance, setAlcance] = useState<AlcanceDemografia>({ seleccion: [] });
   const [reinicioFormulario, setReinicioFormulario] = useState(0);
   const [error, setError] = useState('');
   const [buscarTabla, setBuscarTabla] = useState('');
@@ -91,8 +92,20 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
 
   function restablecer() {
     setBuscarTabla('');
+    setAlcance({ seleccion: [] });
     setReinicioFormulario((valor) => valor + 1);
     aplicar(mesActual());
+  }
+
+  /** Los botones de sistema se aplican al pulsarlos, sin tocar el resto de cambios pendientes del formulario. */
+  function aplicarSistema(sistemaFiltro?: 'CIE10' | 'DSM5') {
+    const quitar = (actual: FiltrosAnalitica) => sistemaFiltro && actual.sistema && actual.sistema !== sistemaFiltro ? sinDiagnostico : {};
+    const incompatible = Boolean(sistemaFiltro && aplicados.sistema && aplicados.sistema !== sistemaFiltro);
+    setFiltros((actual) => ({ ...actual, sistemaFiltro, ...quitar(actual) }));
+    setAplicados({ ...aplicados, sistemaFiltro, ...quitar(aplicados) });
+    if (incompatible) { setSeleccionAplicada(undefined); setSeleccionado(undefined); }
+    setDetalle(undefined);
+    setErrorExportacion(false);
   }
 
   function aplicarDesdeGrafico(actualizacion: Partial<FiltrosAnalitica>) {
@@ -112,7 +125,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
     setExportando(true);
     setErrorExportacion(false);
     try {
-      await reportesApi.exportarAnalitica(aplicados, formato, tab, tab === 'resumen' ? buscarTabla : '',
+      await reportesApi.exportarAnalitica(tab === 'demografia' ? filtrosDemografia(aplicados, alcance) : aplicados, formato, tab, tab === 'resumen' ? buscarTabla : '',
         tab === 'demografia' ? dimension : undefined);
     } catch {
       setErrorExportacion(true);
@@ -150,9 +163,9 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
   });
   if (aplicados.estado) chips.push({ label: estadoDiagnosticoLabel(aplicados.estado), quitar: { estado: undefined } });
   if (aplicados.firma) chips.push({ label: `HC ${firmaLabel(aplicados.firma).toLowerCase()}`, quitar: { firma: undefined } });
-  if (aplicados.genero) chips.push({ label: `Género: ${aplicados.genero}`, quitar: { genero: undefined } });
-  if (aplicados.grupoEtario) chips.push({ label: edadLabel(aplicados.grupoEtario), quitar: { grupoEtario: undefined } });
-  if (aplicados.tipoDiagnostico) chips.push({ label: aplicados.tipoDiagnostico === 'PRINCIPAL' ? 'Principal' : 'Secundario', quitar: { tipoDiagnostico: undefined } });
+  if (aplicados.genero) chips.push({ label: `Género: ${generoLabel(aplicados.genero).toLocaleLowerCase('es-EC')}`, quitar: { genero: undefined } });
+  if (aplicados.grupoEtario) chips.push({ label: `Edad: ${edadLabel(aplicados.grupoEtario)}`, quitar: { grupoEtario: undefined } });
+  if (aplicados.tipoDiagnostico) chips.push({ label: aplicados.tipoDiagnostico === 'PRINCIPAL' ? 'Diagnóstico principal' : 'Diagnóstico secundario', quitar: { tipoDiagnostico: undefined } });
   const filtrosClave = JSON.stringify(aplicados);
 
   return (
@@ -183,7 +196,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
             </div>
           </details>
         )}
-        {errorExportacion && <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">No se pudo exportar el reporte. Vuelve a intentarlo.</p>}
+        {errorExportacion && <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">No se pudo exportar el reporte. Vuelva a intentarlo.</p>}
       </header>
       <div role="tablist" aria-label="Vistas del reporte de diagnósticos" className="flex gap-2 overflow-x-auto border-b border-slate-200 dark:border-slate-700 sm:gap-5">
         {tabs.map(({ id, nombre }, index) => <button key={id} id={`diagnostico-tab-${id}`} role="tab" type="button"
@@ -194,7 +207,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
         </button>)}
       </div>
       <FiltrosPacientesDiagnostico key={reinicioFormulario} filtros={filtros} rangoValido={!validarRango(filtros)} seleccionado={seleccionado} error={error}
-        onChange={cambiarBorrador} onDiagnostico={(opcion) => { setSeleccionado(opcion); setFiltros({ ...filtros, ...ajusteDiagnostico(opcion) }); }}
+        onChange={cambiarBorrador} onSistema={aplicarSistema} onDiagnostico={(opcion) => { setSeleccionado(opcion); setFiltros({ ...filtros, ...ajusteDiagnostico(opcion) }); }}
         onAplicar={enviar} onRestablecer={restablecer} onOpciones={setOpciones} />
       {(chips.length > 0 || pendientes) && <div aria-label="Filtros aplicados" className={`flex flex-wrap items-center gap-2 px-0.5 text-xs ${secundario}`}>
         {chips.length > 0 && <ul className="flex flex-wrap gap-2">
@@ -224,8 +237,8 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
               }} />
             <TablaAgrupadaDiagnosticos key={filtrosClave} data={datos} buscar={buscarTabla} onBuscar={setBuscarTabla} onDetalle={setDetalle} />
           </>}
-          {tab === 'demografia' && <DemografiaDiagnosticos key={filtrosClave} data={datos} referencia={aplicados.fechaFin}
-            dimension={dimension} onDimension={setDimension} />}
+          {tab === 'demografia' && <DemografiaDiagnosticos key={filtrosClave} data={datos} filtros={aplicados}
+            alcance={alcance} onAlcance={setAlcance} dimension={dimension} onDimension={setDimension} />}
           {tab === 'registros' && <TablaRegistrosDiagnosticos key={filtrosClave} filtros={aplicados} />}
         </>}
         <details className={`rounded-lg border px-4 py-2 text-xs ${superficie} ${secundario}`}>
