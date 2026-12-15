@@ -10,6 +10,17 @@ export function periodoDiagnosticos(fechaInicio: string, fechaFin: string) {
   return { gte: ecDateRange(fechaInicio).gte, lt: ecDateRange(fechaFin).lt };
 }
 
+/** Lee la lista de diagnósticos elegidos ([[sistema, código, variante], ...]) y rechaza cualquier otro formato. */
+export function leerSeleccion(texto?: string): Array<[string, string, string]> {
+  if (!texto) return [];
+  let valor: unknown;
+  try { valor = JSON.parse(texto); } catch { valor = undefined; }
+  const valida = Array.isArray(valor) && valor.length <= 200 && valor.every((fila) =>
+    Array.isArray(fila) && fila.length === 3 && fila.every((parte) => typeof parte === 'string' && parte.length <= 500));
+  if (!valida) throw new BadRequestException('La selección de diagnósticos no es válida');
+  return valor as Array<[string, string, string]>;
+}
+
 export function registrosDiagnosticos(filtros: FiltrosDiagnosticosDto, analitica?: { codigosDsmRepetidos: string[] }) {
   const { fechaInicio, fechaFin, especialidad, especialistaId, sistemaFiltro, estado, firma, sistema, codigo } = filtros;
   if (Boolean(sistema) !== Boolean(codigo?.trim()) || (!codigo && filtros.variante !== undefined)) {
@@ -19,6 +30,7 @@ export function registrosDiagnosticos(filtros: FiltrosDiagnosticosDto, analitica
     throw new BadRequestException('El diagnóstico no pertenece al sistema seleccionado');
   }
   const rango = periodoDiagnosticos(fechaInicio, fechaFin);
+  const seleccion = leerSeleccion(filtros.diagnosticos);
   const codigoNormalizado = Prisma.sql`UPPER(BTRIM(COALESCE(NULLIF(BTRIM(d.codigo), ''), d."codigoCIE10")))`;
   const repetidos = analitica?.codigosDsmRepetidos ?? [];
   const variante = repetidos.length
@@ -59,9 +71,11 @@ export function registrosDiagnosticos(filtros: FiltrosDiagnosticosDto, analitica
         ${filtros.grupoEtario ? Prisma.sql`AND "grupoEtario" = ${filtros.grupoEtario}` : Prisma.empty}
         ${filtros.tipoDiagnostico ? Prisma.sql`AND tipo = ${filtros.tipoDiagnostico}` : Prisma.empty}
     ), coincidencias AS (
-      SELECT * FROM base
-      ${sistema && codigo ? Prisma.sql`WHERE sistema = ${sistema} AND codigo = UPPER(BTRIM(${codigo}))` : Prisma.empty}
+      SELECT * FROM base WHERE TRUE
+      ${sistema && codigo ? Prisma.sql`AND sistema = ${sistema} AND codigo = UPPER(BTRIM(${codigo}))` : Prisma.empty}
       ${sistema && codigo && filtros.variante !== undefined ? Prisma.sql`AND variante = ${filtros.variante}` : Prisma.empty}
+      ${seleccion.length ? Prisma.sql`AND EXISTS (SELECT 1 FROM jsonb_array_elements(${JSON.stringify(seleccion)}::jsonb) AS m(valor)
+        WHERE m.valor->>0 = sistema AND m.valor->>1 = codigo AND m.valor->>2 = variante)` : Prisma.empty}
     )
   `;
 }

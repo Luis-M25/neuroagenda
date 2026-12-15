@@ -3,9 +3,8 @@ import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { reportesApi } from '@/lib/api/reportes.api';
-import type { FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica } from '@/types/diagnosticos-analitica';
-import { DiagnosticoCombobox } from './DiagnosticoCombobox';
-import { BotonesSistema } from './SelectorDiagnosticos';
+import type { FiltrosAnalitica, OpcionesAnalitica } from '@/types/diagnosticos-analitica';
+import { BotonesSistema } from './PanelDiagnosticos';
 import { campoAnalitica, generoLabel, gruposEdad, secundario, superficie } from './analitica.utils';
 
 export const camposAvanzados = ['estado', 'firma', 'genero', 'grupoEtario', 'tipoDiagnostico'] as const;
@@ -27,10 +26,10 @@ function elegir<T extends string>(valor: string | undefined, opciones: readonly 
 }
 
 export function FiltrosPacientesDiagnostico({
-  filtros, rangoValido, seleccionado, error, onChange, onSistema, onDiagnostico, onAplicar, onRestablecer, onOpciones,
+  filtros, rangoValido, error, onChange, onSistema, onAplicar, onRestablecer, onOpciones,
 }: {
-  filtros: FiltrosAnalitica; rangoValido: boolean; seleccionado?: OpcionDiagnostico; error: string;
-  onChange: (filtros: FiltrosAnalitica) => void; onSistema: (sistema?: 'CIE10' | 'DSM5') => void; onDiagnostico: (opcion?: OpcionDiagnostico) => void;
+  filtros: FiltrosAnalitica; rangoValido: boolean; error: string;
+  onChange: (filtros: FiltrosAnalitica) => void; onSistema: (sistema?: 'CIE10' | 'DSM5') => void;
   onAplicar: (evento: FormEvent) => void; onRestablecer: () => void; onOpciones: (opciones: OpcionesAnalitica) => void;
 }) {
   const [avanzados, setAvanzados] = useState(false);
@@ -90,15 +89,14 @@ export function FiltrosPacientesDiagnostico({
             {Array.from(especialistas).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
           </Selector>
         </div>
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end lg:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <DiagnosticoCombobox filtros={filtros} seleccionado={seleccionado} onChange={onDiagnostico} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Button type="button" size="sm" variant="ghost" className="min-h-8 justify-self-start dark:text-slate-200"
             aria-expanded={avanzados} aria-controls={avanzados ? 'filtros-avanzados-diagnosticos' : undefined}
             onClick={() => setAvanzados(!avanzados)}>
             <SlidersHorizontal size={14} aria-hidden="true" /> Filtros avanzados{activos ? ` (${activos})` : ''}
             <ChevronDown size={13} className={avanzados ? 'rotate-180' : ''} aria-hidden="true" />
           </Button>
-          <div className="flex flex-wrap gap-2 sm:col-span-2 sm:justify-end lg:col-span-1">
+          <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" className="min-h-8 dark:text-slate-200" onClick={onRestablecer}>Restablecer</Button>
             <Button type="submit" size="sm" className="min-h-8 bg-primary-800 text-white hover:bg-primary-900">Aplicar filtros</Button>
           </div>

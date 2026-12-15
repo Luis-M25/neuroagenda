@@ -1,4 +1,5 @@
-import { leerSeleccion, type DiagnosticosAnaliticaService } from './diagnosticos-analitica.service';
+import type { DiagnosticosAnaliticaService } from './diagnosticos-analitica.service';
+import { leerSeleccion } from './diagnosticos-filtros.sql';
 import type { DiagnosticosPdfQueryDto } from './dto/reportes-query.dto';
 import {
   createFlow, createPdf, drawInstitutionalPage, flowEnsure, flowParagraph, flowSection, flowTable, formatDate, LAYOUT,
@@ -62,6 +63,7 @@ function pdfAnalitica(data: Analitica, filtro: DiagnosticosPdfQueryDto) {
   const filtros = [
     filtro.especialidad, filtro.especialistaId ? data.especialistas[0]?.nombre ?? 'Especialista seleccionado' : '',
     filtro.sistemaFiltro && sistema(filtro.sistemaFiltro), filtro.codigo && `${sistema(filtro.sistema ?? '')} ${filtro.codigo}`,
+    leerSeleccion(filtro.diagnosticos).map(([sis, codigo]) => `${sistema(sis)} ${codigo}`).join(', '),
     filtro.estado && estado(filtro.estado), filtro.firma && (filtro.firma === 'FIRMADA' ? 'HC firmada' : 'HC sin firmar'),
     filtro.genero && `Género: ${generoLabel(filtro.genero).toLocaleLowerCase('es-EC')}`, filtro.grupoEtario && `Edad: ${edadLabel(filtro.grupoEtario)}`,
     filtro.tipoDiagnostico && (filtro.tipoDiagnostico === 'PRINCIPAL' ? 'Diagnóstico principal' : 'Diagnóstico secundario'),
@@ -113,21 +115,19 @@ export async function exportarAnaliticaDiagnosticos(servicio: DiagnosticosAnalit
   const data = await servicio.resumen(filtro);
   if (formato === 'pdf') return { nombre, tipo: 'application/pdf', contenido: await pdfAnalitica(data, filtro) };
   if (filtro.contexto === 'demografia') {
-    const seleccion = new Set(leerSeleccion(filtro.diagnosticos).map((id) => JSON.stringify(id)));
-    const resumen = await servicio.demografia(filtro);
-    const elegidos = data.diagnosticos.filter((fila) => !seleccion.size || seleccion.has(fila.id));
-    const nombres = new Map(elegidos.map((fila) => [fila.id, `${sistema(fila.sistema)} ${fila.codigo} · ${fila.nombre}`]));
-    const alcance = seleccion.size ? `${seleccion.size} diagnósticos elegidos` : 'Todos los diagnósticos';
-    const edades = [...resumen.porEdad].sort((a, b) => ordenEdad.indexOf(a.nombre) - ordenEdad.indexOf(b.nombre));
-    const cruce = (filtro.dimensionDemografica === 'genero' ? data.demografia.cruceGenero : data.demografia.cruceEdad)
-      .filter((fila) => nombres.has(fila.id));
-    const etiqueta = filtro.dimensionDemografica === 'genero' ? generoLabel : edadLabel;
+    const { demografia, total } = data;
+    const nombres = new Map(data.diagnosticos.map((fila) => [fila.id, `${sistema(fila.sistema)} ${fila.codigo} · ${fila.nombre}`]));
+    const elegidos = leerSeleccion(filtro.diagnosticos).length;
+    const alcance = elegidos ? `${elegidos} ${elegidos === 1 ? 'diagnóstico elegido' : 'diagnósticos elegidos'}` : 'Todos los diagnósticos';
+    const edades = [...demografia.porEdad].sort((a, b) => ordenEdad.indexOf(a.nombre) - ordenEdad.indexOf(b.nombre));
+    const esGenero = filtro.dimensionDemografica === 'genero';
+    const etiqueta = esGenero ? generoLabel : edadLabel;
     return { nombre, tipo: 'text/csv; charset=utf-8', contenido: serializar([
       ['Sección', 'Diagnóstico', 'Grupo', 'Pacientes únicos', '% de pacientes'],
-      ...edades.map((fila) => ['Grupo etario', alcance, edadLabel(fila.nombre), fila.pacientes, porcentaje(fila.pacientes, resumen.pacientes)]),
-      ...resumen.porGenero.map((fila) => ['Género', alcance, generoLabel(fila.nombre), fila.pacientes, porcentaje(fila.pacientes, resumen.pacientes)]),
-      ...cruce.map((fila) => [filtro.dimensionDemografica === 'genero' ? 'Diagnóstico por género' : 'Diagnóstico por grupo etario',
-        nombres.get(fila.id) ?? '', etiqueta(fila.grupo), fila.pacientes, '']),
+      ...edades.map((fila) => ['Grupo etario', alcance, edadLabel(fila.nombre), fila.pacientes, porcentaje(fila.pacientes, total.pacientes)]),
+      ...demografia.porGenero.map((fila) => ['Género', alcance, generoLabel(fila.nombre), fila.pacientes, porcentaje(fila.pacientes, total.pacientes)]),
+      ...(esGenero ? demografia.cruceGenero : demografia.cruceEdad).map((fila) => [
+        esGenero ? 'Diagnóstico por género' : 'Diagnóstico por grupo etario', nombres.get(fila.id) ?? '', etiqueta(fila.grupo), fila.pacientes, '']),
     ]) };
   }
   return { nombre, tipo: 'text/csv; charset=utf-8', contenido: serializar([columnas, ...filasDiagnosticos(data, filtro.buscarTabla)]) };

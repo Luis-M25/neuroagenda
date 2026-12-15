@@ -128,16 +128,20 @@ describe('Analítica de diagnósticos — PostgreSQL y permisos HTTP', () => {
     expect(JSON.stringify(resumen)).not.toContain('Ficticio');
   });
 
-  it('cuenta la demografía una vez por paciente según el sistema y los diagnósticos elegidos', async () => {
-    const todos = await servicio.demografia(rango);
-    expect(todos.pacientes).toBe(10);
-    expect(todos.porGenero.reduce((suma, { pacientes }) => suma + pacientes, 0)).toBe(10);
-    const z00 = await servicio.demografia({ ...rango, diagnosticos: JSON.stringify([['CIE10', 'Z00', ''], ['DSM5', 'Z00', '']]) });
-    const soloCie = await servicio.demografia({ ...rango, sistemaFiltro: 'CIE10', diagnosticos: JSON.stringify([['CIE10', 'Z00', '']]) });
-    expect(soloCie.pacientes).toBe(2);
-    expect(z00.pacientes).toBeGreaterThanOrEqual(soloCie.pacientes);
-    expect(z00.pacientes).toBeLessThanOrEqual(3);
-    await expect(servicio.demografia({ ...rango, diagnosticos: '[["CIE10"]]' })).rejects.toThrow('selección de diagnósticos');
+  it('filtra todas las vistas por los diagnósticos elegidos y cuenta cada paciente una vez', async () => {
+    const todos = await servicio.resumen(rango);
+    const soloCie = await servicio.resumen({ ...rango, diagnosticos: JSON.stringify([['CIE10', 'Z00', '']]) });
+    const ambos = await servicio.resumen({ ...rango, diagnosticos: JSON.stringify([['CIE10', 'Z00', ''], ['DSM5', 'Z00', '']]) });
+    expect(soloCie.basePacientes).toBe(10);
+    expect(soloCie.total).toEqual({ pacientes: 2, registros: 3, confirmados: 2, presuntivos: 1 });
+    expect(soloCie.opciones).toHaveLength(todos.opciones.length);
+    expect(ambos.total.registros).toBe(4);
+    expect(ambos.total.pacientes).toBeGreaterThanOrEqual(2);
+    expect(ambos.total.pacientes).toBeLessThanOrEqual(3);
+    expect(ambos.demografia.porGenero.reduce((suma, { pacientes }) => suma + pacientes, 0)).toBe(ambos.total.pacientes);
+    const registros = await servicio.listar({ ...rango, diagnosticos: JSON.stringify([['CIE10', 'Z00', '']]), page: 1, limit: 50 });
+    expect(registros.total).toBe(3);
+    await expect(servicio.resumen({ ...rango, diagnosticos: '[["CIE10"]]' })).rejects.toThrow('selección de diagnósticos');
   });
 
   it('mantiene 10 en la base al elegir un código y separa las coincidencias de los filtros generales', async () => {

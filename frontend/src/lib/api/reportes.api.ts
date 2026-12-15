@@ -1,6 +1,6 @@
 import { apiClient, authenticatedFetch } from './client';
 import type {
-  AnaliticaDiagnosticos, DemografiaSeleccion, DimensionDemografica, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica, PestañaDiagnostica, RegistroAnalitica,
+  AnaliticaDiagnosticos, DimensionDemografica, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica, PestañaDiagnostica, RegistroAnalitica,
 } from '@/types/diagnosticos-analitica';
 import type { DashboardData } from '@/types/api';
 import type {
@@ -123,17 +123,8 @@ export const reportesApi = {
   getAnaliticaDiagnosticos: (filtros: FiltrosAnalitica, signal?: AbortSignal) =>
     apiClient<AnaliticaDiagnosticos>(`/reportes/diagnosticos/resumen?${buildQuery({ ...filtros, modo: 'analitica' })}`, { signal, cache: 'no-store' }),
 
-  getDemografiaDiagnosticos: (filtros: FiltrosAnalitica, signal?: AbortSignal) =>
-    apiClient<DemografiaSeleccion>(`/reportes/diagnosticos/resumen?${buildQuery({ ...filtros, modo: 'demografia' })}`, { signal, cache: 'no-store' }),
-
   getFiltrosAnalitica: (rango: Pick<FiltrosAnalitica, 'fechaInicio' | 'fechaFin'>, signal?: AbortSignal) =>
     apiClient<OpcionesAnalitica>(`/reportes/diagnosticos/opciones?${buildQuery({ ...rango, vista: 'filtros' })}`, { signal, cache: 'no-store' }),
-
-  buscarDiagnosticosReporte: (
-    filtros: Pick<FiltrosAnalitica, 'fechaInicio' | 'fechaFin' | 'sistemaFiltro'>, q: string, signal?: AbortSignal,
-  ) => apiClient<OpcionDiagnostico[]>(
-    `/reportes/diagnosticos/opciones?${buildQuery({ ...filtros, q, vista: 'buscar' })}`, { signal, cache: 'no-store' },
-  ),
 
   getRegistrosAnalitica: (filtros: FiltrosAnalitica & { page: number; limit: number }, signal?: AbortSignal) =>
     apiClient<ReportePaginado<RegistroAnalitica>>(

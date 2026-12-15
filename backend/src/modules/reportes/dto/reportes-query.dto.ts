@@ -67,10 +67,10 @@ export class DiagnosticosPacienteQueryDto extends PaginacionReporteDto {
 
 export class FiltrosDiagnosticosDto extends RangoDiagnosticosDto {
   @IsOptional()
-  @IsIn(['analitica', 'demografia'])
-  modo?: 'analitica' | 'demografia';
+  @IsIn(['analitica'])
+  modo?: 'analitica';
 
-  /** JSON con los diagnósticos elegidos: [[sistema, código, variante], ...]. Solo lo usa la demografía. */
+  /** JSON con los diagnósticos elegidos: [[sistema, código, variante], ...]. Filtra todas las vistas del reporte. */
   @IsOptional()
   @IsString()
   @MaxLength(20000)
@@ -179,8 +179,8 @@ export class DiagnosticosPdfQueryDto extends FiltrosDiagnosticosDto {
   formato?: 'pdf' | 'csv';
 
   @IsOptional()
-  @IsIn(['resumen', 'clinico', 'demografia', 'registros'])
-  contexto?: 'resumen' | 'clinico' | 'demografia' | 'registros';
+  @IsIn(['resumen', 'demografia', 'registros'])
+  contexto?: 'resumen' | 'demografia' | 'registros';
 
   @IsOptional()
   @IsIn(['edad', 'genero'])

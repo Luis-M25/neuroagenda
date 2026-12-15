@@ -1,90 +1,32 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { reportesApi } from '@/lib/api/reportes.api';
-import type {
-  AlcanceDemografia, AnaliticaDiagnosticos, DemografiaSeleccion, DimensionDemografica, FilaDiagnostico, FiltrosAnalitica,
-} from '@/types/diagnosticos-analitica';
+import type { AnaliticaDiagnosticos, DimensionDemografica, DistribucionDiagnostica, FilaDiagnostico } from '@/types/diagnosticos-analitica';
 import { TarjetaGrafico, VacioGrafico } from './GraficosAnaliticaDiagnosticos';
-import { BotonesSistema, SelectorDiagnosticos } from './SelectorDiagnosticos';
 import {
   campoAnalitica, edadLabel, fechaDia, generoLabel, gruposEdad, numero, porCiento, proporcion, secundario, sistemaLabel, superficie,
 } from './analitica.utils';
 import { ReportPagination } from './ReportPagination';
 
-/** Sistema que imponen los filtros generales (botón o diagnóstico elegido arriba). */
-const sistemaFijo = (filtros: FiltrosAnalitica) => filtros.sistemaFiltro ?? filtros.sistema;
-
-/** Filtros que usan la consulta y la exportación de la pestaña de demografía. */
-export function filtrosDemografia(filtros: FiltrosAnalitica, alcance: AlcanceDemografia): FiltrosAnalitica {
-  const sistemaFiltro = sistemaFijo(filtros) ?? alcance.sistema;
-  return {
-    ...filtros, sistemaFiltro,
-    diagnosticos: alcance.seleccion.length ? JSON.stringify(alcance.seleccion.map((id) => JSON.parse(id))) : undefined,
-  };
-}
-
-const delSistema = (filas: FilaDiagnostico[], sistema?: string) => filas.filter((fila) => !sistema || fila.sistema === sistema);
-
-export function DemografiaDiagnosticos({ data, filtros, alcance, onAlcance, dimension, onDimension }: {
-  data: AnaliticaDiagnosticos; filtros: FiltrosAnalitica; alcance: AlcanceDemografia; onAlcance: (alcance: AlcanceDemografia) => void;
-  dimension: DimensionDemografica; onDimension: (dimension: DimensionDemografica) => void;
+/** Demografía de los pacientes que cumplen los filtros y los diagnósticos marcados en el panel lateral. */
+export function DemografiaDiagnosticos({ data, referencia, dimension, onDimension }: {
+  data: AnaliticaDiagnosticos; referencia: string; dimension: DimensionDemografica; onDimension: (dimension: DimensionDemografica) => void;
 }) {
-  const fijo = sistemaFijo(filtros);
-  const sistema = fijo ?? alcance.sistema;
-  const opciones = delSistema(data.diagnosticos, sistema);
-  const existentes = new Set(opciones.map(({ id }) => id));
-  const seleccion = alcance.seleccion.filter((id) => existentes.has(id));
-  const consulta = filtrosDemografia(filtros, { sistema, seleccion });
-  const clave = JSON.stringify(consulta);
-  const [resultado, setResultado] = useState<{ clave: string; datos: DemografiaSeleccion | null }>();
-  const [reintento, setReintento] = useState(0);
-  const datos = resultado?.clave === clave ? resultado.datos : undefined;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const temporizador = window.setTimeout(() => {
-      reportesApi.getDemografiaDiagnosticos(JSON.parse(clave), controller.signal)
-        .then((respuesta) => { if (!controller.signal.aborted) setResultado({ clave, datos: respuesta }); })
-        .catch(() => { if (!controller.signal.aborted) setResultado({ clave, datos: null }); });
-    }, 250);
-    return () => { window.clearTimeout(temporizador); controller.abort(); };
-  }, [clave, reintento]);
-
+  const { porEdad, porGenero, edadPromedio } = data.demografia;
+  const pacientes = data.total.pacientes;
   return (
     <>
-      <Card padding="sm" className={`space-y-3 ${superficie}`}>
-        <div className="grid gap-3 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
-          <div className="space-y-1">
-            <p className="text-sm font-medium">Sistema</p>
-            <BotonesSistema etiqueta="Sistema de la demografía" valor={sistema} fijo={fijo}
-              onChange={(nuevo) => onAlcance({ sistema: nuevo, seleccion: seleccion.filter((id) => !nuevo || JSON.parse(id)[0] === nuevo) })} />
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm font-medium">Diagnósticos que se reflejan</p>
-            <SelectorDiagnosticos opciones={opciones} seleccion={seleccion} onChange={(nueva) => onAlcance({ sistema, seleccion: nueva })} />
-          </div>
-        </div>
-        <p role="status" className={`text-sm ${secundario}`}>
-          {datos === undefined ? 'Calculando…' : datos === null ? 'No se pudo calcular la demografía.' : <>
-            <strong className="text-slate-900 dark:text-slate-100">{numero.format(datos.pacientes)}</strong> pacientes únicos
-            {datos.edadPromedio !== null && <> · edad promedio <strong className="text-slate-900 dark:text-slate-100">{numero.format(datos.edadPromedio)} años</strong></>}
-            {` · edad al ${fechaDia(filtros.fechaFin)}`}
-          </>}
-        </p>
-      </Card>
-      {datos === undefined && <div role="status" aria-label="Cargando demografía" className="grid gap-3 lg:grid-cols-2">
-        <Skeleton className="h-56 dark:bg-slate-800" /><Skeleton className="h-56 dark:bg-slate-800" /></div>}
-      {datos === null && <Card className={superficie}><p role="alert" className="text-sm">No se pudo cargar la demografía.{' '}
-        <button type="button" className="underline" onClick={() => { setResultado(undefined); setReintento((valor) => valor + 1); }}>Reintentar</button></p></Card>}
-      {datos && <div className="grid gap-3 lg:grid-cols-2">
-        <EdadesDemografia datos={datos} />
+      <p className={`text-sm ${secundario}`}>
+        <strong className="text-slate-900 dark:text-slate-100">{numero.format(pacientes)}</strong> pacientes únicos
+        {edadPromedio !== null && <> · edad promedio <strong className="text-slate-900 dark:text-slate-100">{numero.format(edadPromedio)} años</strong></>}
+        {` · edad al ${fechaDia(referencia)}`}
+      </p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <EdadesDemografia porEdad={porEdad} total={pacientes} />
         <TarjetaGrafico titulo="Pacientes por género" nota="Género registrado en la ficha del paciente">
-          <BarrasPacientes total={datos.pacientes} filas={datos.porGenero.map(({ nombre, pacientes }) => ({ nombre: generoLabel(nombre), pacientes }))} />
+          <BarrasPacientes total={pacientes} filas={porGenero.map(({ nombre, pacientes: n }) => ({ nombre: generoLabel(nombre), pacientes: n }))} />
         </TarjetaGrafico>
-      </div>}
-      <MatrizDiagnosticos data={data} filas={seleccion.length ? opciones.filter(({ id }) => seleccion.includes(id)) : opciones}
-        dimension={dimension} onDimension={onDimension} />
+      </div>
+      <MatrizDiagnosticos data={data} filas={data.diagnosticos} dimension={dimension} onDimension={onDimension} />
     </>
   );
 }
@@ -102,19 +44,19 @@ function BarrasPacientes({ filas, total }: { filas: Array<{ nombre: string; paci
   </ol>;
 }
 
-function EdadesDemografia({ datos }: { datos: DemografiaSeleccion }) {
-  const mapa = new Map(datos.porEdad.map((fila) => [fila.nombre, fila.pacientes]));
+function EdadesDemografia({ porEdad, total }: { porEdad: DistribucionDiagnostica[]; total: number }) {
+  const mapa = new Map(porEdad.map((fila) => [fila.nombre, fila.pacientes]));
   const valores = gruposEdad.filter(({ id }) => id !== 'sin-dato' || mapa.has(id)).map(({ id, nombre }) => ({ id, nombre, pacientes: mapa.get(id) ?? 0 }));
   const tope = Math.max(1, ...valores.map(({ pacientes }) => pacientes));
   return (
     <TarjetaGrafico titulo="Pacientes por grupo etario" nota="Años cumplidos al cierre del período">
-      {datos.pacientes ? <ol className="grid grid-cols-3 gap-3 sm:grid-cols-7">
+      {total ? <ol className="grid grid-cols-3 gap-3 sm:grid-cols-7">
         {valores.map(({ id, nombre, pacientes }) => <li key={id} title={`${nombre}: ${pacientes} pacientes`} className="min-w-0 text-center">
           <div className="mb-2 flex h-28 items-end rounded-md bg-slate-50 px-2 dark:bg-slate-800" aria-hidden="true">
             <div className="w-full rounded-t bg-primary-600" style={{ height: `${100 * proporcion(pacientes, tope)}%` }} />
           </div>
           <span className="block text-xs font-semibold">{nombre}</span>
-          <span className={`text-xs tabular-nums ${secundario}`}>{numero.format(pacientes)} · {porCiento(pacientes, datos.pacientes)}</span>
+          <span className={`text-xs tabular-nums ${secundario}`}>{numero.format(pacientes)} · {porCiento(pacientes, total)}</span>
         </li>)}
       </ol> : <VacioGrafico />}
     </TarjetaGrafico>
@@ -138,7 +80,7 @@ function MatrizDiagnosticos({ data, filas, dimension, onDimension }: {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-base font-semibold">Pacientes de cada diagnóstico por {dimension === 'edad' ? 'grupo etario' : 'género'}</h3>
-          <p className={`text-sm ${secundario}`}>Muestra los mismos diagnósticos que los gráficos de arriba.</p>
+          <p className={`text-sm ${secundario}`}>Diagnósticos marcados en el panel lateral, o todos si no hay ninguno marcado.</p>
         </div>
         <select aria-label="Cruce demográfico" value={dimension} className={`${campoAnalitica} w-auto`}
           onChange={(event) => { onDimension(event.target.value === 'edad' ? 'edad' : 'genero'); setPage(1); }}>

@@ -100,9 +100,9 @@ export class ReportesController {
   @Roles('ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR')
   @Header('Cache-Control', 'no-store')
   async getResumenDiagnosticos(@Query() query: FiltrosDiagnosticosDto, @CurrentUser('sub') usuarioId: string) {
-    const resumen = query.modo === 'demografia' ? await this.diagnosticosAnalitica.demografia(query)
-      : query.modo === 'analitica' ? await this.diagnosticosAnalitica.resumen(query)
-        : await this.diagnosticosPaciente.resumir(query);
+    const resumen = query.modo === 'analitica'
+      ? await this.diagnosticosAnalitica.resumen(query)
+      : await this.diagnosticosPaciente.resumir(query);
     await this.auditoriaService.registrar({
       usuarioId,
       accion: 'CONSULTAR_RESUMEN_DIAGNOSTICOS',
