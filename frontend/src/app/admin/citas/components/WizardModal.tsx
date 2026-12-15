@@ -138,7 +138,7 @@ export function WizardModal({
   const totalAsignadas = wizard.especialistas.reduce((s, e) => s + e.citasCount, 0);
 
   return (
-    <DialogoModal tituloId="nueva-cita-titulo" onClose={onClose} className="h-[calc(100dvh-1rem)] max-w-screen-2xl overflow-hidden open:flex sm:h-[calc(100dvh-2rem)] lg:h-[calc(100dvh-3rem)]">
+    <DialogoModal tituloId="nueva-cita-titulo" onClose={onClose} className="h-dvh max-h-dvh w-full max-w-full overflow-hidden rounded-none open:flex sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-screen-2xl sm:rounded-xl lg:h-[calc(100dvh-3rem)] lg:max-h-[calc(100dvh-3rem)]">
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center justify-between p-4 border-b shrink-0">
             <div><h2 id="nueva-cita-titulo" className="text-lg font-bold">Nueva cita</h2>
