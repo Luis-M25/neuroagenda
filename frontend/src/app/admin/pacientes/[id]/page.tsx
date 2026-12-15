@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { pacientesApi, auditoriaApi, hceApi } from '@/lib/api-client';
+import { ROUTES } from '@/lib/routes';
 import type { InasistenciaPaciente, Paciente } from '@/types/api';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -13,19 +14,23 @@ import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, format
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Phone, Stethoscope, Calendar, FileText,
-  AlertTriangle, Ban, CheckCircle, Edit, XCircle,
+  AlertTriangle, CheckCircle, Edit, XCircle,
 } from 'lucide-react';
 import { EditPacienteModal } from './components/EditPacienteModal';
 import { InasistenciasPaciente } from './components/InasistenciasPaciente';
 import { TextoArea } from '@/components/forms/CampoConContador';
 import { TablasTrazabilidadHce } from '@/components/hce/TablasTrazabilidadHce';
+import { HistorialConsultas } from '@/app/admin/hce/components/HistorialConsultas';
+import type { ConsultaHCE } from '@/app/admin/hce/components/consulta-hce';
 import { useAuth } from '@/lib/auth-context';
+
 interface PacienteDetalle extends Paciente {
   citas?: any[];
   [key: string]: any;
 }
 
-type Tab = 'datos' | 'antecedentes' | 'historial' | 'progreso' | 'auditoria' | 'hce';
+type HistorialHce = { consultasHCE?: ConsultaHCE[]; datosClinicosOcultos?: boolean };
+
 function calcEdad(fechaNac?: string) {
   if (!fechaNac) return '-';
   const nac = new Date(fechaNac);
@@ -36,44 +41,54 @@ function calcEdad(fechaNac?: string) {
   return cantidadConUnidad(edad, 'año', 'años');
 }
 
-export default function PacienteDetallePage() {
-  const params = useParams<{ id: string }>();
-  const { user, hasPermission } = useAuth();
-  const id = params?.id as string;
+function CargandoPaciente() {
+  return (
+    <div role="status" className="flex h-64 items-center justify-center">
+      <span className="sr-only">Cargando ficha del paciente</span>
+      <div aria-hidden="true" className="h-8 w-8 rounded-full border-b-2 border-primary-600 motion-safe:animate-spin" />
+    </div>
+  );
+}
 
-  const [tab, setTab] = useState<Tab>('datos');
+export default function PacienteDetallePage() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <Suspense fallback={<CargandoPaciente />}>
+      <FichaPacienteDetalle key={id} id={id} />
+    </Suspense>
+  );
+}
+
+function FichaPacienteDetalle({ id }: { id: string }) {
+  const seccionSolicitada = useSearchParams().get('tab');
+  const { user, hasPermission } = useAuth();
+
   const [data, setData] = useState<PacienteDetalle | null>(null);
   const [loading, setLoading] = useState(true);
-  const [historial, setHistorial] = useState<any[]>([]);
-  const [citas, setCitas] = useState<any[]>([]);
   const [auditoria, setAuditoria] = useState<any[]>([]);
   const [showEdit, setShowEdit] = useState(false);
   const [inasistencias, setInasistencias] = useState<InasistenciaPaciente[]>([]);
   const [cancelModal, setCancelModal] = useState<{ open: boolean; especialidad: string; contador: number } | null>(null);
   const [cancelMotivo, setCancelMotivo] = useState('');
   const [cancelling, setCancelling] = useState(false);
-  const [consultasHCE, setConsultasHCE] = useState<any[]>([]);
-  const [hceExpanded, setHceExpanded] = useState<Set<string>>(new Set());
+  const [historialHce, setHistorialHce] = useState<HistorialHce | null>(null);
 
   const loadData = useCallback(() => {
     if (!id) return;
     setLoading(true);
     Promise.all([
       pacientesApi.getById(id),
-      pacientesApi.getHistorial(id).catch(() => []),
       pacientesApi.getInasistencias(id).catch(() => []),
-      hceApi.getHistorialPaciente(id).catch(() => []),
+      hceApi.getHistorialPaciente(id).catch(() => null),
       auditoriaApi.listar({ entidad: 'Paciente', accion: '', pagina: 1, limite: 50 }).catch(() => ({ items: [] })),
     ])
-      .then(([paciente, hist, inasist, hce, aud]) => {
-        const p = paciente as PacienteDetalle;
-        setData(p);
-        setHistorial(Array.isArray(hist) ? hist : []);
+      .then(([paciente, inasist, hce, aud]) => {
+        setData(paciente as PacienteDetalle);
         setInasistencias(Array.isArray(inasist) ? inasist : []);
-        setConsultasHCE((hce as any)?.consultasHCE || (Array.isArray(hce) ? hce : []));
+        const respuesta = hce as unknown as HistorialHce | ConsultaHCE[] | null;
+        setHistorialHce(Array.isArray(respuesta) ? { consultasHCE: respuesta } : respuesta);
         const items = (aud?.items ?? []).filter((it: any) => it.entidadId === id);
         setAuditoria(items);
-        if (p.citas) setCitas(p.citas);
       })
       .catch((e: any) => toast.error(e.message))
       .finally(() => setLoading(false));
@@ -97,13 +112,7 @@ export default function PacienteDetallePage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
-      </div>
-    );
-  }
+  if (loading) return <CargandoPaciente />;
 
   if (!data) {
     return (
@@ -117,6 +126,18 @@ export default function PacienteDetallePage() {
   }
 
   const p = data;
+  const fichaHref = `${ROUTES.admin.pacientes}/${encodeURIComponent(id)}`;
+  const citas = p.citas ?? [];
+  const consultasHCE = historialHce?.consultasHCE ?? [];
+  const secciones = [
+    { clave: 'datos', etiqueta: 'Datos' },
+    { clave: 'antecedentes', etiqueta: 'Antecedentes' },
+    { clave: 'historial', etiqueta: `Historial (${citas.length})` },
+    { clave: 'progreso', etiqueta: 'Progreso' },
+    { clave: 'auditoria', etiqueta: `Auditoría (${auditoria.length})` },
+    { clave: 'hce', etiqueta: historialHce && !historialHce.datosClinicosOcultos ? `HCE (${consultasHCE.length})` : 'HCE' },
+  ];
+  const tab = secciones.find(({ clave }) => clave === seccionSolicitada)?.clave ?? 'datos';
   const puedeCancelar = ['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'].some((rol) => user?.rol === rol || user?.roles?.includes(rol))
     && hasPermission('cancelar_cita');
   const nombreCompleto = `${p.primerNombre || p.nombres || ''} ${p.segundoNombre || ''} ${p.primerApellido || p.apellidos || ''} ${p.segundoApellido || ''}`.trim();
@@ -138,19 +159,22 @@ export default function PacienteDetallePage() {
         }
       />
 
-      <div className="flex gap-1 bg-white/60 rounded-lg p-0.5 w-fit">
-        {(['datos', 'antecedentes', 'historial', 'progreso', 'auditoria', 'hce'] as Tab[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-5 py-1.5 rounded-md text-sm font-medium transition-all ${
-              tab === t ? 'bg-primary-600 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100'
-            }`}
+      <nav aria-label="Secciones del paciente" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-white/60 p-0.5">
+        {secciones.map(({ clave, etiqueta }) => (
+          <Link
+            key={clave}
+            href={clave === 'datos' ? fichaHref : `${fichaHref}?tab=${clave}`}
+            scroll={false}
+            aria-current={tab === clave ? 'page' : undefined}
+            className={cn(
+              'inline-flex min-h-8 items-center rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800 sm:px-5',
+              tab === clave ? 'bg-primary-600 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100',
+            )}
           >
-            {t === 'datos' ? 'Datos' : t === 'antecedentes' ? 'Antecedentes' : t === 'historial' ? `Historial (${citas.length})` : t === 'progreso' ? 'Progreso' : t === 'hce' ? `HCE (${consultasHCE.length})` : `Auditoría (${auditoria.length})`}
-          </button>
+            {etiqueta}
+          </Link>
         ))}
-      </div>
+      </nav>
 
       {tab === 'datos' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -313,102 +337,27 @@ export default function PacienteDetallePage() {
         </Card>
       )}
       {tab === 'hce' && (
-        <Card className="p-0 overflow-hidden">
-          <TablasTrazabilidadHce pacienteId={id} />
-          {consultasHCE.length === 0 ? (
-            <div className="p-8 text-center text-neutral-500">Sin consultas en historia clínica</div>
+        <div className="min-w-0 space-y-3 text-slate-950">
+          {!historialHce ? (
+            <Card className="flex flex-wrap items-center gap-2 p-4 text-sm">
+              <p role="alert">No se pudo cargar el historial clínico.</p>
+              <button
+                type="button"
+                onClick={loadData}
+                className="min-h-7 font-semibold text-primary-900 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+              >
+                Reintentar
+              </button>
+            </Card>
+          ) : historialHce.datosClinicosOcultos ? (
+            <Card className="p-4 text-sm">Tu perfil no tiene acceso al contenido de las consultas clínicas.</Card>
           ) : (
-            <div className="space-y-2 p-4">
-              {consultasHCE.map((c: any) => {
-                const isOpen = hceExpanded.has(c.id);
-                return (
-                  <div key={c.id} className="border rounded-lg">
-                    <button
-                      onClick={() => {
-                        const next = new Set(hceExpanded);
-                        isOpen ? next.delete(c.id) : next.add(c.id);
-                        setHceExpanded(next);
-                      }}
-                      className="w-full flex items-center justify-between p-3 hover:bg-gray-50 text-left"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                          {c.especialista?.especialidad || '-'} · {c.motivoConsulta || 'Sin motivo'}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {c.createdAt ? new Date(c.createdAt).toLocaleDateString('es-EC') : '-'}
-                          {c.especialista && <> · Dr/a. {c.especialista.nombres} {c.especialista.apellidos}</>}
-                        </p>
-                      </div>
-                      <svg className={cn('w-4 h-4 text-gray-400 transition-transform', isOpen && 'rotate-180')} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                    </button>
-                    {isOpen && (
-                      <div className="px-3 pb-3 border-t space-y-3 pt-3">
-                        {c.motivoConsulta && (
-                          <div>
-                            <p className="text-xs font-semibold text-gray-600 mb-0.5">Motivo de consulta</p>
-                            <p className="text-sm text-gray-800">{c.motivoConsulta}</p>
-                          </div>
-                        )}
-                        {c.enfermedadActual && (
-                          <div>
-                            <p className="text-xs font-semibold text-gray-600 mb-0.5">Enfermedad actual</p>
-                            <p className="text-sm text-gray-800">{c.enfermedadActual}</p>
-                          </div>
-                        )}
-                        {c.diagnosticos?.length > 0 && (
-                          <div>
-                            <p className="text-xs font-semibold text-gray-600 mb-1">Diagnósticos</p>
-                            <div className="space-y-1">
-                              {c.diagnosticos.map((d: any) => (
-                                <div key={d.id} className="flex items-center gap-2 text-sm bg-blue-50 border border-blue-200 rounded px-2 py-1">
-                                  <span className="text-xs font-mono font-bold text-blue-700">{d.codigoCIE10}</span>
-                                  <span className="text-gray-700">{d.descripcion}</span>
-                                  <span className="ml-auto text-xs text-blue-500">{d.tipo}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {c.prescripciones?.length > 0 && (
-                          <div>
-                            <p className="text-xs font-semibold text-gray-600 mb-1">Prescripciones</p>
-                            <div className="space-y-1">
-                              {c.prescripciones.map((p: any) => (
-                                <div key={p.id} className="text-sm bg-green-50 border border-green-200 rounded px-2 py-1">
-                                  <span className="font-medium">{p.medicamento}</span>
-                                  <span className="text-gray-500 ml-1">{p.dosis} · {p.frecuencia}{p.duracion ? ` · ${p.duracion}` : ''}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {c.evoluciones?.length > 0 && (
-                          <div>
-                            <p className="text-xs font-semibold text-gray-600 mb-1">Evolución (SOAP)</p>
-                            {c.evoluciones.map((ev: any) => (
-                              <div key={ev.id} className="text-sm bg-gray-50 rounded p-2 space-y-1">
-                                {ev.subjetivo && <p><span className="font-medium text-gray-600">S:</span> {ev.subjetivo}</p>}
-                                {ev.objetivo && <p><span className="font-medium text-gray-600">O:</span> {ev.objetivo}</p>}
-                                {ev.analisis && <p><span className="font-medium text-gray-600">A:</span> {ev.analisis}</p>}
-                                {ev.plan && <p><span className="font-medium text-gray-600">P:</span> {ev.plan}</p>}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        {c.firmada && (
-                          <div className="flex items-center gap-1 text-xs text-green-600">
-                            <CheckCircle size={12} /> Firmada digitalmente
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <HistorialConsultas consultas={consultasHCE} pacienteId={id} />
           )}
-        </Card>
+          <Card className="overflow-hidden p-0">
+            <TablasTrazabilidadHce pacienteId={id} />
+          </Card>
+        </div>
       )}
 
       {showEdit && <EditPacienteModal paciente={data} onClose={() => setShowEdit(false)} onSaved={loadData} />}
