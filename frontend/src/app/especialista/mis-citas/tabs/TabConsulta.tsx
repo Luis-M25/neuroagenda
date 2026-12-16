@@ -43,7 +43,7 @@ export default function TabConsulta({ consultaId, editable }: { consultaId: stri
       </div>
       {editable && (
         <button onClick={handleSave} disabled={saving}
-          className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700 disabled:opacity-50">
+          className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm hover:bg-primary-900 disabled:opacity-50">
           {saving ? 'Guardando...' : 'Guardar consulta'}
         </button>
       )}

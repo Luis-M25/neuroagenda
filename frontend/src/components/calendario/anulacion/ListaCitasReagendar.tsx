@@ -143,7 +143,7 @@ export default function ListaCitasReagendar({
               className={cn(
                 'flex-1 py-1 rounded-md text-[10px] font-medium transition-all',
                 filtroHora === f
-                  ? 'bg-primary-600 text-white'
+                  ? 'bg-primary-800 text-white'
                   : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200',
               )}
             >

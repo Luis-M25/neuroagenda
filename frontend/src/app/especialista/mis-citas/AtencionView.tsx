@@ -577,7 +577,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                 <button
                   key={s}
                   onClick={() => { setDiagSistema(s); setCieSearch(''); setCieResults([]); setDiagForm({ ...diagForm, codigoCIE10: '', descripcion: '' }); }}
-                  className={`px-3 py-1.5 text-xs font-medium ${diagSistema === s ? 'bg-primary-600 text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
+                  className={`px-3 py-1.5 text-xs font-medium ${diagSistema === s ? 'bg-primary-800 text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
                 >
                   {s === 'CIE10' ? 'CIE-10' : 'DSM-5'}
                 </button>
@@ -589,7 +589,7 @@ export default function AtencionView({ cita, onClose }: Props) {
             </select>
           </div>
           <div className="relative">
-            <Search size={14} className="absolute left-2 top-2.5 text-neutral-400" />
+            <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400" />
              <TextoInput value={cieSearch} onChange={e => { setCieSearch(e.target.value); setDiagForm({...diagForm, codigoCIE10: '', descripcion: ''}); }} placeholder={diagSistema === 'DSM5' ? 'Buscar en el DSM-5' : 'Buscar en la CIE-10'} className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
           </div>
           {cieSearch.trim() && (
@@ -842,7 +842,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                 <Field label="IMC" value={calcularImc(signosData.peso, signosData.talla)?.toFixed(1) ?? signosData.imc} onChange={() => {}} disabled />
                 <Field label="Observaciones" value={signosData.observaciones} onChange={v => setSignosData({...signosData, observaciones: v})} disabled={!editable} />
               </fieldset>
-              {editable && <button type="button" disabled={pendiente !== null} onClick={addSignos} className="mt-2 px-4 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} className="inline mr-1" />Agregar medición</button>}
+              {editable && <button type="button" disabled={pendiente !== null} onClick={addSignos} className="mt-2 px-4 py-2 bg-primary-800 text-white text-sm rounded-lg hover:bg-primary-900 disabled:opacity-50"><Plus size={14} className="inline mr-1" />Agregar medición</button>}
             </Section>
 
             {/* ── EXAMEN FÍSICO ── */}
@@ -1023,7 +1023,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                     <label className="hce-etiqueta">Dosis<TextoInput value={vacForm.dosis} onChange={(e) => setVacForm({ ...vacForm, dosis: e.target.value })} placeholder="Opcional" /></label>
                     <label className="hce-etiqueta">Lote<TextoInput value={vacForm.lote} onChange={(e) => setVacForm({ ...vacForm, lote: e.target.value })} placeholder="Opcional" /></label>
                   </div>
-                  <button type="button" disabled={!!pendiente || !vacForm.nombre.trim() || !vacForm.fecha} onClick={addVacuna} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar vacuna</button>
+                  <button type="button" disabled={!!pendiente || !vacForm.nombre.trim() || !vacForm.fecha} onClick={addVacuna} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-800 text-white text-sm rounded-lg hover:bg-primary-900 disabled:opacity-50"><Plus size={14} /> Agregar vacuna</button>
                 </div>
               )}
             </Section>
@@ -1124,7 +1124,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                   {esOptometria && informeOptometria && (
                     <button
                       onClick={() => hceApi.descargarDevolucionPdf(consultaId).catch((e: any) => toast.error(e.message))}
-                      className="px-3 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700"
+                      className="px-3 py-2 bg-primary-800 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-900"
                     >
                       <FileDown size={14} /> Devolución de resultados
                     </button>

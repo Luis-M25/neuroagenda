@@ -103,7 +103,7 @@ export default function TratamientosPublicos({
                   onClick={() => setFiltro(v)}
                   className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors ${
                     filtro === v
-                      ? 'bg-primary-600 text-white'
+                      ? 'bg-primary-800 text-white'
                       : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
                   }`}
                 >

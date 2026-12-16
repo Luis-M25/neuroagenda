@@ -19,17 +19,17 @@ export default function CalendarHeader({ weekLabel, onToday, onPrevWeek, onNextW
         <div className="flex items-center gap-2">
           <button
             onClick={onToday}
-             className="px-3 py-1.5 bg-primary-800 text-white rounded-lg text-sm font-medium hover:bg-primary-900 transition-colors"
+             className="inline-flex h-8 items-center px-3 bg-primary-800 text-white rounded-lg text-sm font-medium hover:bg-primary-900 transition-colors"
             aria-label="Ir al día de hoy"
           >
             Hoy
           </button>
-          <div className="flex border border-neutral-200 rounded-lg overflow-hidden">
-             <button onClick={onPrevWeek} className="p-1.5 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-800" aria-label="Semana anterior">
+          <div className="flex h-8 border border-neutral-200 rounded-lg overflow-hidden">
+             <button onClick={onPrevWeek} className="flex w-8 items-center justify-center hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-800" aria-label="Semana anterior">
               <ChevronLeft size={16} className="text-neutral-500" />
             </button>
             <div className="w-px bg-neutral-200" />
-             <button onClick={onNextWeek} className="p-1.5 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-800" aria-label="Siguiente semana">
+             <button onClick={onNextWeek} className="flex w-8 items-center justify-center hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-800" aria-label="Siguiente semana">
               <ChevronRight size={16} className="text-neutral-500" />
             </button>
           </div>

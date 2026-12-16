@@ -319,7 +319,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                   <button
                     onClick={() => handleBloquearDiaCompleto(false)}
                     disabled={!descripcion.trim() || saving}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 transition-colors"
                   >
                     <Ban size={16} />
                     {saving ? 'Bloqueando...' : 'Bloquear día completo'}
@@ -469,7 +469,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                   <button
                     onClick={() => handleBloquearEspecialistas(false)}
                     disabled={selectedIds.size === 0 || saving}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 transition-colors"
                   >
                     <CheckCircle2 size={16} />
                     {saving ? 'Bloqueando...' : 'Bloquear especialistas'}

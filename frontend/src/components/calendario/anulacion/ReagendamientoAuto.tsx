@@ -325,7 +325,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
             <button
               onClick={handleIniciar}
               disabled={allCitas.length === 0}
-              className="px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               <Zap size={16} /> Iniciar búsqueda automática
             </button>
@@ -495,7 +495,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
             </button>
             <button
               onClick={handleConfirmar}
-              className="px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 inline-flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 inline-flex items-center gap-1.5"
             >
               <CheckCircle2 size={16} /> Revisar y confirmar
             </button>

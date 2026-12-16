@@ -180,7 +180,7 @@ export default function EnfermeroDashboard() {
                   variant={cita.triajeCompletado ? 'outline' : 'primary'}
                   onClick={(e) => { e.stopPropagation(); handleSelectCita(cita); }}
                 >
-                  {cita.triajeCompletado ? 'Editar Triaje' : 'Iniciar Triaje'}
+                  {cita.triajeCompletado ? 'Editar triaje' : 'Iniciar triaje'}
                 </Button>
               </div>
             </div>

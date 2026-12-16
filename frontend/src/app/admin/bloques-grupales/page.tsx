@@ -209,12 +209,10 @@ export default function BloquesGrupalesPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <PageHeader title="Bloques grupales" description="Gestión de bloqueos grupales de especialistas" actions={
-          <Button onClick={openNewForm} icon={<Plus size={18} />}>Nuevo bloqueo</Button>
-        } />
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Bloques grupales" description="Gestión de bloqueos grupales de especialistas" actions={
+        <Button onClick={openNewForm} icon={<Plus size={18} />}>Nuevo bloqueo</Button>
+      } />
 
       {/* Lista de bloqueos */}
       <div className="space-y-4">
@@ -313,7 +311,7 @@ export default function BloquesGrupalesPage() {
                   <button
                     type="button"
                     onClick={clearEspecialistas}
-                    className="px-3 py-2 text-xs font-medium text-danger-600 bg-danger-50 border border-danger-200 rounded-lg hover:bg-danger-100 transition-colors"
+                    className="h-10 px-3 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50 transition-colors"
                   >
                     Limpiar
                   </button>

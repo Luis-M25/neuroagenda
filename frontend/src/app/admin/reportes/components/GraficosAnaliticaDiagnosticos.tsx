@@ -150,7 +150,7 @@ function TendenciaDiagnosticos({ data, onAgrupar }: { data: AnaliticaDiagnostico
   const dias = serie.length ? (Date.parse(serie[serie.length - 1].hasta) - Date.parse(serie[0].desde)) / 86_400_000 + 1 : 0;
   return (
     <TarjetaGrafico titulo="Evolución de registros"
-      controles={<select aria-label="Agrupar evolución por" className={cn(campoAnalitica, 'w-auto px-2 text-xs')} value={data.agrupacion}
+      controles={<select aria-label="Agrupar evolución por" className={cn(campoAnalitica, 'h-8 w-auto px-2 text-xs')} value={data.agrupacion}
         onChange={(event) => { setPosicion(undefined); onAgrupar(event.target.value as AgrupacionDiagnostica); }}>
         <option value="dia" disabled={dias > 2000}>Por día</option>
         <option value="semana" disabled={dias > 13_994}>Por semana</option>

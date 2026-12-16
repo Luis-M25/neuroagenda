@@ -73,7 +73,7 @@ export function CalendarioRango({ rango, maxDias, onChange }: {
           setVista({ anio: anioBase, mes: mesBase });
           setAbierto((v) => !v);
         }}
-        className="flex h-9 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-800 hover:bg-neutral-50 focus-visible:outline-primary-600"
+        className="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-800 hover:bg-neutral-50 focus-visible:outline-primary-600"
       >
         <CalendarIcon className="h-4 w-4 text-neutral-500" />
         <span>
@@ -116,7 +116,7 @@ export function CalendarioRango({ rango, maxDias, onChange }: {
                   onClick={() => seleccionarDia(fecha)}
                   className={cn(
                     'h-8 rounded-md text-xs font-medium transition-colors',
-                    esExtremo && 'bg-primary-600 text-white',
+                    esExtremo && 'bg-primary-800 text-white',
                     enRango && 'bg-primary-100 text-primary-900',
                     !esExtremo && !enRango && !deshabilitado && 'text-neutral-700 hover:bg-neutral-100',
                     deshabilitado && 'cursor-not-allowed text-neutral-300',

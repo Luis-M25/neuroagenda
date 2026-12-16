@@ -80,8 +80,8 @@ export function InasistenciasTab() {
             <input type="date" value={fechaFin} onChange={(event) => setFechaFin(event.target.value)} className={fieldClass} />
           </div>
           <div className="flex items-end gap-2">
-            <Button onClick={loadData} loading={loading} icon={<Filter size={14} />} size="sm">Filtrar</Button>
-            <Button onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline" size="sm">CSV</Button>
+            <Button onClick={loadData} loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
+            <Button onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
           </div>
         </div>
       </Card>

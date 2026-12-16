@@ -97,7 +97,7 @@ export default function ReagendarDiaModal({
           <p className="text-neutral-600 text-sm">No hay especialistas disponibles</p>
           <button
             onClick={onClose}
-            className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg text-sm"
+            className="mt-4 px-4 py-2 bg-primary-800 text-white rounded-lg text-sm"
           >
             Cerrar
           </button>

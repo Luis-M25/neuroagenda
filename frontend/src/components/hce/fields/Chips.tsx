@@ -33,7 +33,7 @@ export function Chips({
             disabled={disabled}
             className={`px-2.5 py-1 rounded-full text-xs border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
               activa
-                ? 'bg-primary-600 text-white border-primary-600'
+                ? 'bg-primary-800 text-white border-primary-600'
                 : 'bg-white text-neutral-600 border-neutral-200 hover:border-primary-400'
             }`}
           >

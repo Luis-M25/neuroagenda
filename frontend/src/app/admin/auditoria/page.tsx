@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { etiquetaCodigo, etiquetaRol, resumenDetalle } from '@/lib/etiquetas-auditoria';
 
 export default function AuditoriaPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -93,7 +94,7 @@ export default function AuditoriaPage() {
               <option value="Administracion">Administración</option>
               <option value="HorarioEspecialista">Horario</option>
               <option value="Usuario">Usuario</option>
-              <option value="BloqueoGrupal">Bloqueo Grupal</option>
+              <option value="BloqueoGrupal">Bloqueo grupal</option>
             </select>
           </div>
           <div>
@@ -142,7 +143,7 @@ export default function AuditoriaPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-neutral-50/50 text-neutral-500 border-b border-neutral-100">
+                  <tr className="bg-neutral-50/50 text-left text-neutral-500 border-b border-neutral-100">
                     <th className="p-3 font-medium">Fecha</th>
                     <th className="p-3 font-medium">Usuario</th>
                     <th className="p-3 font-medium">Rol</th>
@@ -158,21 +159,17 @@ export default function AuditoriaPage() {
                       <td className="p-3 font-medium">{item.usuario?.email || 'Sistema'}</td>
                       <td className="p-3">
                         <span className="text-xs font-medium px-2 py-0.5 rounded bg-neutral-100">
-                          {item.usuario?.rol || '-'}
+                          {etiquetaRol(item.usuario?.rol)}
                         </span>
                       </td>
                       <td className="p-3">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getAccionColor(item.accion)}`}>
-                          {item.accion}
+                          {etiquetaCodigo(item.accion)}
                         </span>
                       </td>
-                      <td className="p-3 text-neutral-600">{item.entidad}</td>
-                      <td className="p-3 text-neutral-500 max-w-xs truncate">
-                        {item.detalle ? (
-                          typeof item.detalle === 'string'
-                            ? item.detalle
-                            : JSON.stringify(item.detalle)
-                        ) : '-'}
+                      <td className="p-3 text-neutral-600">{etiquetaCodigo(item.entidad)}</td>
+                      <td className="p-3 text-neutral-500 max-w-xs truncate" title={resumenDetalle(item.detalle)}>
+                        {resumenDetalle(item.detalle)}
                       </td>
                     </tr>
                   ))}

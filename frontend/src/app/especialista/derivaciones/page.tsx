@@ -195,29 +195,29 @@ export default function EspecialistaDerivacionesPage() {
       {/* Filtros */}
       <Card padding="md" className="space-y-4">
         <div className="flex flex-wrap gap-2 items-center">
-          <div className="flex rounded-lg border overflow-hidden bg-neutral-100 p-0.5">
+          <div className="flex h-10 rounded-lg border overflow-hidden bg-neutral-100 p-0.5">
             <button
               onClick={() => setFilterTipo('TODAS')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${filterTipo === 'TODAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
+              className={`px-3 text-xs font-medium rounded-md transition-colors ${filterTipo === 'TODAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
               Todas
             </button>
             <button
               onClick={() => setFilterTipo('ENVIADAS')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'ENVIADAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
+              className={`px-3 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'ENVIADAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
               <ArrowUpRight size={13} className="text-info-500" /> Enviadas
             </button>
             <button
               onClick={() => setFilterTipo('RECIBIDAS')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'RECIBIDAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
+              className={`px-3 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'RECIBIDAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
               <ArrowDownLeft size={13} className="text-success-500" /> Recibidas
             </button>
           </div>
 
           <div className="relative flex-1 min-w-[200px]">
-            <Search size={14} className="absolute left-3 top-3 text-neutral-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <TextoInput
               type="text"
               placeholder="Buscar por paciente, cédula o motivo..."
@@ -356,7 +356,7 @@ export default function EspecialistaDerivacionesPage() {
 
             <div className="p-6 space-y-3">
               <div className="relative">
-                <Search size={16} className="absolute left-3 top-3 text-neutral-400" />
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                 <TextoInput
                   autoFocus
                   value={pacienteQuery}

@@ -61,7 +61,7 @@ export default function TabAntecedentes({ pacienteId, editable }: { pacienteId: 
           <div><label className="block text-[10px] text-neutral-500 mb-0.5">Fecha</label>
             <input type="date" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })}
               className="border rounded px-2 py-1.5 text-xs outline-none" /></div>
-          <button onClick={add} disabled={saving} className="px-3 py-1.5 bg-primary-600 text-white rounded text-xs hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /></button>
+          <button onClick={add} disabled={saving} className="px-3 py-1.5 bg-primary-800 text-white rounded text-xs hover:bg-primary-900 disabled:opacity-50"><Plus size={14} /></button>
         </div>
       )}
     </div>

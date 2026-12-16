@@ -33,4 +33,4 @@ export const generoLabel = (valor: string) => valor.charAt(0).toLocaleUpperCase(
 
 export const superficie = 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900';
 export const secundario = 'text-neutral-600 dark:text-neutral-300';
-export const campoAnalitica = `w-full rounded-md border px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${superficie}`;
+export const campoAnalitica = `h-10 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${superficie}`;

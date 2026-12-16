@@ -53,7 +53,7 @@ export default function TabDiagnosticos({ consultaId, editable }: { consultaId: 
             className="w-full border rounded px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary-500" /></div>
           <select value={form.tipo} onChange={e => setForm({ ...form, tipo: e.target.value })}
             className="border rounded px-2 py-1.5 text-xs"><option>PRINCIPAL</option><option>SECUNDARIO</option></select>
-          <button onClick={add} disabled={saving} className="px-3 py-1.5 bg-primary-600 text-white rounded text-xs hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /></button>
+          <button onClick={add} disabled={saving} className="px-3 py-1.5 bg-primary-800 text-white rounded text-xs hover:bg-primary-900 disabled:opacity-50"><Plus size={14} /></button>
         </div>
       )}
     </div>

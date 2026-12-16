@@ -30,7 +30,7 @@ export function FiltroFechasDashboard({ rango, onChange }: {
       <CalendarioRango rango={rango} maxDias={maxDias} onChange={onChange} />
       <div role="group" aria-label="Períodos rápidos" className="flex flex-wrap gap-1">
         {atajos.map((atajo) => (
-          <Button key={atajo.label} type="button" size="sm" variant={mismosDias(rango, atajo.rango) ? 'secondary' : 'outline'}
+          <Button key={atajo.label} type="button" size="md" variant={mismosDias(rango, atajo.rango) ? 'secondary' : 'outline'}
             aria-pressed={mismosDias(rango, atajo.rango)}
             onClick={() => {
               setModo(atajo.id);

@@ -68,7 +68,7 @@ export default function MisCitasPage() {
       <div className="flex gap-2 overflow-x-auto pb-2 flex-wrap items-center">
         {ESTADOS_FILTRO.map(e => (
           <button key={e.value} onClick={() => setFiltro(e.value)}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${filtro === e.value ? 'bg-primary-600 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'}`}>
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${filtro === e.value ? 'bg-primary-800 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'}`}>
             {e.label || 'Todas'}
           </button>
         ))}

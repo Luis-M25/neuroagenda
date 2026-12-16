@@ -30,10 +30,15 @@ function useContador(props: TextoInputProps | TextoAreaProps, maximo: number, vi
   return { id, longitud, maximo, descritoPor, nodo, setLongitudLocal };
 }
 
-function Contador({ id, longitud, maximo }: { id: string; longitud: number; maximo: number }) {
+/**
+ * En campos de una línea el contador visible aparece solo cerca del límite (80 %), para no
+ * descuadrar filas de filtros y botones; en áreas de texto se ve siempre. El lector de pantalla lo anuncia siempre.
+ */
+function Contador({ id, longitud, maximo, siempre = false }: { id: string; longitud: number; maximo: number; siempre?: boolean }) {
+  const mostrar = siempre || longitud >= maximo * 0.8;
   return (
     <>
-      <span aria-hidden="true" className={`campo-texto-contador ${longitud > maximo ? 'text-danger-700' : 'text-neutral-600'}`}>{longitud}/{maximo}</span>
+      {mostrar && <span aria-hidden="true" className={`campo-texto-contador ${longitud > maximo ? 'text-danger-700' : 'text-neutral-600'}`}>{longitud}/{maximo}</span>}
       <span id={id} hidden>{longitud} de {maximo} caracteres</span>
     </>
   );
@@ -77,7 +82,7 @@ export const TextoArea = forwardRef<HTMLTextAreaElement, TextoAreaProps>((props,
       <textarea {...props} className={clases.interior} maxLength={contador.maximo} aria-describedby={contador.descritoPor}
         ref={(elemento) => { contador.nodo.current = elemento; asignarRef(ref, elemento); }}
         onChange={(event) => { if (props.value == null) contador.setLongitudLocal(event.currentTarget.value.length); props.onChange?.(event); }} />
-      {visible && <Contador {...contador} />}
+      {visible && <Contador {...contador} siempre />}
     </span>
   );
 });

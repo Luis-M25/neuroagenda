@@ -42,6 +42,29 @@ body {
   color: var(--color-neutral-800);
 }
 
+@layer base {
+  /* Altura común de los controles de una línea (40 px), igual a la del botón mediano: filtros y acciones quedan alineados.
+     Pesan como un selector de elemento: cualquier clase (h-8, text-xs…) sigue mandando donde se quiera compacto. */
+  input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="color"])),
+  select:where(:not([multiple], [size])) {
+    height: 2.5rem;
+  }
+  /* Mismo tamaño de letra en todos los campos. En móvil se dejan 16 px: con menos, iOS amplía la pantalla al enfocarlos. */
+  @media (min-width: 640px) {
+    input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="color"])),
+    select,
+    textarea {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+  }
+  /* Chrome y Edge añaden relleno vertical al editor de fechas y lo hacen más alto que los demás campos. */
+  ::-webkit-datetime-edit,
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding-block: 0;
+  }
+}
+
 @layer components {
   /* Avisos del sistema: un solo estilo para error, advertencia, información y éxito. */
   .aviso { @apply rounded-lg border px-4 py-3 text-sm leading-relaxed; }
@@ -178,6 +201,11 @@ body {
 }
 
 @layer utilities {
+  /* Una capa fija a pantalla completa (fondo de modal) nunca lleva margen: dentro de un contenedor space-y-*
+     heredaba el margen superior y dejaba una franja sin oscurecer arriba de la pantalla. */
+  .fixed.inset-0 {
+    margin: 0 !important;
+  }
   /* Las listas conservan sus columnas en escritorio y agrupan cada fila en móvil. */
   .responsive-list-table {
     table-layout: fixed;

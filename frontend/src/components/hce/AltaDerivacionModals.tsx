@@ -76,7 +76,7 @@ export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }:
               <p className="mt-2 text-xs text-success-700">Las demás especialidades no fueron afectadas. El paciente puede volver a agendar en esta especialidad si es necesario.</p>
             </div>
             <div className="flex justify-end">
-              <button onClick={onClose} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm">Cerrar</button>
+              <button onClick={onClose} className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm">Cerrar</button>
             </div>
           </div>
         ) : (
@@ -249,7 +249,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
                <span className="text-xs text-primary-600 font-medium">Seleccionados: {seleccionados.length}</span>
             </div>
             <div className="relative mb-2">
-              <Search size={14} className="absolute left-2 top-2.5 text-neutral-400" />
+              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400" />
               <TextoInput value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar especialista o especialidad..." className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
             </div>
             {cargando ? (
@@ -282,7 +282,7 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
 
         <div className="hce-dialogo-pie">
           <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
-          <button onClick={enviar} disabled={saving} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700 disabled:opacity-50">
+          <button onClick={enviar} disabled={saving} className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-900 disabled:opacity-50">
             {saving && <Loader2 size={14} className="animate-spin" />}
             {saving ? 'Enviando...' : 'Enviar derivación'}
           </button>

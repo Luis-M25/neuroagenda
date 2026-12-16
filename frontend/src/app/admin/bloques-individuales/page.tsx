@@ -162,7 +162,7 @@ export default function BloquesIndividualesPage() {
   const getIdentificacion = (e: any) => (e.especialista || e).numeroIdentificacion || '-';
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
+    <div className="space-y-6">
       <PageHeader title="Bloques individuales" description="Suspender o reactivar especialistas de forma individual" />
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

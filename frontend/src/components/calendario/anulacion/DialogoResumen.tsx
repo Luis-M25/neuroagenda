@@ -292,7 +292,7 @@ export default function DialogoResumen({
                     <button
                       onClick={onConfirmar}
                       disabled={procesando}
-                      className="px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+                      className="px-4 py-2 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 inline-flex items-center gap-1.5"
                     >
                       <CheckCircle2 size={14} />
                       {procesando ? 'Aplicando...' : 'Confirmar y aplicar cambios'}

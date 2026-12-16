@@ -501,7 +501,7 @@ export default function AuditorDashboard() {
               <option value="REVISADO_CON_OBSERVACIONES">Con observaciones</option>
             </select>
           </div>
-          <Button onClick={() => { setPagina(1); actualizarListaRevision(); }} size="sm">
+          <Button onClick={() => { setPagina(1); actualizarListaRevision(); }}>
             <Filter size={16} className="mr-1" />
             Filtrar
           </Button>

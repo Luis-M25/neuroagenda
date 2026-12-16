@@ -540,7 +540,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
             <button
               onClick={handleVerResumen}
               disabled={selectedEspIds.size === 0}
-              className="px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               <CalendarClock size={16} /> Revisar cambios
             </button>

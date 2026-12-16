@@ -168,7 +168,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
             aria-current={tab === clave ? 'page' : undefined}
             className={cn(
               'inline-flex min-h-8 items-center rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800 sm:px-5',
-              tab === clave ? 'bg-primary-600 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100',
+              tab === clave ? 'bg-primary-800 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100',
             )}
           >
             {etiqueta}

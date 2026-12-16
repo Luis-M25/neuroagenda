@@ -143,8 +143,8 @@ export function RegistroHcTab() {
               <input type="date" value={filters.fechaFin || ''} onChange={(event) => setFilters({ ...filters, fechaFin: event.target.value })} className={fieldClass} />
             </div>
             <div className="flex items-end gap-2">
-              <Button type="submit" icon={<Filter size={14} />} size="sm">Filtrar</Button>
-              <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline" size="sm">CSV</Button>
+              <Button type="submit" icon={<Filter size={14} />}>Filtrar</Button>
+              <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
             </div>
           </div>
         </Card>

@@ -136,7 +136,7 @@ export default function EspecialistasPage() {
         primerNombre: 'Primer nombre',
         primerApellido: 'Primer apellido',
         numeroIdentificacion: 'Número ID',
-        tipoIdentificacion: 'Tipo ID',
+        tipoIdentificacion: 'Tipo de identificación',
         emailInstitucional: 'Correo institucional',
         telefono: 'Teléfono',
         email: 'Correo de acceso',
@@ -243,12 +243,12 @@ export default function EspecialistasPage() {
                   <div key={s} className="flex items-center gap-2">
                     <div className={cn(
                       'w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors',
-                      wizardStep >= s ? 'bg-primary-600 text-white' : 'bg-neutral-200 text-neutral-500',
+                      wizardStep >= s ? 'bg-primary-800 text-white' : 'bg-neutral-200 text-neutral-500',
                     )}>
                       {s}
                     </div>
                     <span className={cn('text-xs hidden sm:inline', wizardStep >= s ? 'text-primary-700 font-medium' : 'text-neutral-400')}>
-                      {s === 1 && 'Datos Personales'}
+                      {s === 1 && 'Datos personales'}
                       {s === 2 && 'Contacto'}
                       {s === 3 && 'Credenciales'}
                       {s === 4 && 'Profesional'}
@@ -330,21 +330,21 @@ export default function EspecialistasPage() {
                 {!editingId && wizardStep > 1 && (
                   <button
                     onClick={() => setWizardStep(wizardStep - 1)}
-                    className="flex items-center gap-1 px-4 py-2 border rounded-lg hover:bg-neutral-50"
+                    className="flex h-10 items-center gap-1 px-4 text-sm font-medium border rounded-lg hover:bg-neutral-50"
                   >
                     <ChevronLeft size={16} /> Anterior
                   </button>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">
+                <button onClick={() => setShowForm(false)} className="h-10 px-4 text-sm font-medium border rounded-lg hover:bg-neutral-50">
                   Cancelar
                 </button>
                 {editingId ? (
                   <button
                     onClick={async () => { await handleSave(); loadList(); }}
                     disabled={saving}
-                    className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
+                    className="h-10 px-6 text-sm font-medium bg-primary-800 text-white rounded-lg hover:bg-primary-900 disabled:opacity-50"
                   >
                     {saving ? 'Guardando...' : 'Actualizar'}
                   </button>
@@ -352,7 +352,7 @@ export default function EspecialistasPage() {
                   <button
                     onClick={() => goToStep(wizardStep + 1)}
                     disabled={wizardStep === 1 && identificacion.estado === 'consultando'}
-                    className="flex items-center gap-1 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
+                    className="flex h-10 items-center gap-1 px-6 text-sm font-medium bg-primary-800 text-white rounded-lg hover:bg-primary-900 disabled:opacity-50"
                   >
                     Siguiente <ChevronRight size={16} />
                   </button>
@@ -360,7 +360,7 @@ export default function EspecialistasPage() {
                   <button
                     onClick={guardarNuevo}
                     disabled={saving || identificacion.estado !== 'disponible'}
-                    className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
+                    className="h-10 px-6 text-sm font-medium bg-primary-800 text-white rounded-lg hover:bg-primary-900 disabled:opacity-50"
                   >
                     {saving ? 'Guardando...' : 'Crear Especialista'}
                   </button>
@@ -436,7 +436,7 @@ export default function EspecialistasPage() {
               </button>
               <button
                 onClick={() => handleEstadoSave(estadoTarget, estadoData, setShowEstadoModal, loadList, estadoFieldErrors, estadoTouched)}
-                className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                className="px-6 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-900"
               >
                 Guardar
               </button>
@@ -541,7 +541,7 @@ function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handle
           <FieldInput name="segundoApellido" value={form.segundoApellido} onChange={handleChange} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Tipo ID</label>
+          <label className="text-sm font-medium mb-1 block">Tipo de identificación</label>
           <FieldSelect
             name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleIdChange}
             options={[{ value: 'CEDULA', label: 'Cédula' }, { value: 'PASAPORTE', label: 'Pasaporte' }]}
@@ -566,7 +566,7 @@ function Step1DatosPersonales({ form, touched, fieldErrors, handleChange, handle
             options={ESTADO_CIVIL_OPTS.map((e) => ({ value: e, label: etiquetaDatoPaciente(e) }))} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Fecha nacimiento</label>
+          <label className="text-sm font-medium mb-1 block">Fecha de nacimiento</label>
           <FieldInput type="date" name="fechaNacimiento" value={form.fechaNacimiento} onChange={handleChange} />
         </div>
       </div>
@@ -863,7 +863,7 @@ function EditModeForm(props: any) {
           <FieldInput name="segundoApellido" value={form.segundoApellido} onChange={handleChange} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Tipo ID</label>
+          <label className="text-sm font-medium mb-1 block">Tipo de identificación</label>
           <FieldSelect
             name="tipoIdentificacion" value={form.tipoIdentificacion} onChange={handleChange}
             options={[{ value: 'CEDULA', label: 'Cédula' }, { value: 'PASAPORTE', label: 'Pasaporte' }]}
@@ -887,7 +887,7 @@ function EditModeForm(props: any) {
             options={ESTADO_CIVIL_OPTS.map((e) => ({ value: e, label: etiquetaDatoPaciente(e) }))} />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Fecha nacimiento</label>
+          <label className="text-sm font-medium mb-1 block">Fecha de nacimiento</label>
           <FieldInput type="date" name="fechaNacimiento" value={form.fechaNacimiento} onChange={handleChange} />
         </div>
       </div>

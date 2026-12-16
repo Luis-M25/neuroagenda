@@ -59,7 +59,7 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
               <TextoInput type="text" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Indicación..." />
             </div>
           </div>
-          <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar Indicación</button>
+          <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-800 text-white text-sm rounded-lg hover:bg-primary-900 disabled:opacity-50"><Plus size={14} /> Agregar Indicación</button>
         </div>
       )}
     </div>

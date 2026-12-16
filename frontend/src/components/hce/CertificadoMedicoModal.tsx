@@ -140,7 +140,7 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
 
         <div className="hce-dialogo-pie">
           <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
-          <button onClick={generar} disabled={saving} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700 disabled:opacity-50">
+          <button onClick={generar} disabled={saving} className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-900 disabled:opacity-50">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
             {saving ? 'Generando...' : 'Firmar y descargar'}
           </button>

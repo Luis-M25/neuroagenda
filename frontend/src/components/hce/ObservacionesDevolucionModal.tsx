@@ -132,7 +132,7 @@ export function ObservacionesDevolucionModal({
             <button
               onClick={guardar}
               disabled={saving || loading}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700 disabled:opacity-50"
+              className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-900 disabled:opacity-50"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}
               {saving ? 'Guardando...' : 'Guardar observaciones'}

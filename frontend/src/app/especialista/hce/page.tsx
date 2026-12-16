@@ -67,11 +67,11 @@ export default function EspecialistaHcePage() {
         <PageHeader title="Historia clínica" description={`Pacientes atendidos: ${pacientes.length}`} />
         <div className="flex gap-2">
           <button onClick={() => setViewModulos(false)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${!viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${!viewModulos ? 'bg-primary-800 text-white border-primary-800' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
             <List size={16} /> Pacientes
           </button>
           <button onClick={() => setViewModulos(true)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${viewModulos ? 'bg-primary-800 text-white border-primary-800' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
             <LayoutGrid size={16} /> Módulos
           </button>
         </div>

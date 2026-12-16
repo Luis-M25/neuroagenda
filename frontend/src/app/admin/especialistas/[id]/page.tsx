@@ -131,7 +131,7 @@ export default function EspecialistaDetallePage() {
             key={t}
             onClick={() => setTab(t)}
             className={`px-5 py-1.5 rounded-md text-sm font-medium transition-all ${
-              tab === t ? 'bg-primary-600 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100'
+              tab === t ? 'bg-primary-800 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100'
             }`}
           >
             {t === 'datos' ? 'Datos' : `Auditoría (${auditoria.length})`}
@@ -199,7 +199,7 @@ export default function EspecialistaDetallePage() {
                   <TextoInput type="text" value={codigoEdit} onChange={e => setCodigoEdit(e.target.value.slice(0, 3).toUpperCase())} className="w-full border rounded px-2 py-1 text-sm" maxLength={3} placeholder="CP" />
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={saveApariencia} className="flex items-center gap-1 px-3 py-1 bg-primary-600 text-white rounded text-xs"><Check size={12} /> Guardar</button>
+                  <button onClick={saveApariencia} className="flex items-center gap-1 px-3 py-1 bg-primary-800 text-white rounded text-xs"><Check size={12} /> Guardar</button>
                   <button onClick={cancelEditingApariencia} className="flex items-center gap-1 px-3 py-1 border rounded text-xs"><X size={12} /> Cancelar</button>
                 </div>
               </div>

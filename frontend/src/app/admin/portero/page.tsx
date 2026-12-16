@@ -124,7 +124,7 @@ export default function AdminPorteroPage() {
                     <span className="text-xs font-medium text-success-700 bg-success-100 px-3 py-1.5 rounded-lg">En espera ✓</span>
                   ) : (c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') ? (
                     <Button onClick={() => handleEspera(c)} disabled={updatingId === c.id} size="sm">
-                      {updatingId === c.id ? '...' : 'Marcar EN ESPERA'}
+                      {updatingId === c.id ? 'Guardando…' : 'Marcar en espera'}
                     </Button>
                   ) : null}
                 </div>
