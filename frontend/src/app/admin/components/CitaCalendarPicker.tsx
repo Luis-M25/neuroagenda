@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { horariosApi } from '@/lib/api-client';
 import { cn, formatDateEs, toDateInputValue } from '@/lib/utils';
 import { useCitaCalendar } from '../hooks/useCitaCalendar';
@@ -29,9 +30,11 @@ export function CitaCalendarPicker({
   const [feriados, setFeriados] = useState<any[]>([]);
   const [bloqueos, setBloqueos] = useState<any[]>([]);
   const [horarioSemanal, setHorarioSemanal] = useState<any[]>([]);
-  const [slots, setSlots] = useState<any[]>([]);
-  const [loadingSlots, setLoadingSlots] = useState(false);
-  const [slotError, setSlotError] = useState('');
+  const { datos: turnos, error: errorTurnos, cargando: loadingSlots } = useCarga(
+    especialistaId && fecha ? `${especialistaId}|${fecha}|${pacienteId ?? ''}` : null,
+    () => horariosApi.getDisponibles(especialistaId, fecha, pacienteId));
+  const slots: any[] = Array.isArray(turnos) ? turnos : [];
+  const slotError = errorTurnos ? 'No se pudieron cargar los horarios disponibles.' : '';
 
   const { getDayStatus, loadCitasDelMes, loadFeriados } = useCitaCalendar({
     wizardEspecialistaId: especialistaId,
@@ -42,22 +45,6 @@ export function CitaCalendarPicker({
     bloqueos,
     horarioSemanal,
   });
-
-  useEffect(() => {
-    if (!especialistaId || !fecha) return;
-    let vigente = true;
-    setLoadingSlots(true);
-    setSlotError('');
-    horariosApi.getDisponibles(especialistaId, fecha, pacienteId)
-      .then((res) => { if (vigente) setSlots(Array.isArray(res) ? res : []); })
-      .catch(() => {
-        if (!vigente) return;
-        setSlots([]);
-        setSlotError('No se pudieron cargar los horarios disponibles.');
-      })
-      .finally(() => { if (vigente) setLoadingSlots(false); });
-    return () => { vigente = false; };
-  }, [especialistaId, pacienteId, fecha]);
 
   useEffect(() => {
     let activo = true;
@@ -79,7 +66,6 @@ export function CitaCalendarPicker({
   const handleDayClick = (day: number) => {
     const f = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     if (f === fecha) return;
-    setSlots([]);
     onFechaChange(f);
     onHorarioChange('', '');
   };

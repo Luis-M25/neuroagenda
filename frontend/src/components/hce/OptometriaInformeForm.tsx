@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { useCarga } from '@/hooks/useCarga';
 type Fila = { key: string; label: string };
 type Col = { key: string; label: string };
 type TablaCfg = { titulo: string; prefijo: string; filas: Fila[]; cols: Col[] };
@@ -108,17 +109,12 @@ export default function OptometriaInformeForm({
   onLoaded?: (informe: Record<string, any> | null) => void;
 }) {
   const [data, setData] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [existente, setExistente] = useState(false);
 
-  useEffect(() => {
-    if (!consultaId) return;
-    let active = true;
-    setLoading(true);
-    apiClient<Record<string, any> | null>(`/hce/consulta/${consultaId}/optometria`)
-      .then((d) => {
-        if (!active) return;
+  const { cargando: loading } = useCarga(consultaId ? `optometria:${consultaId}` : null,
+    () => apiClient<Record<string, any> | null>(`/hce/consulta/${consultaId}/optometria`), {
+      alCargar: (d) => {
         if (d) {
           const flat: Record<string, string> = {};
           for (const [k, v] of Object.entries(d)) {
@@ -128,18 +124,9 @@ export default function OptometriaInformeForm({
           setExistente(true);
         }
         onLoaded?.(d ?? null);
-      })
-      .catch(() => {
-        if (active) onLoaded?.(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consultaId]);
+      },
+      alError: () => onLoaded?.(null),
+    });
 
   const set = (key: string, value: string) => setData((d) => ({ ...d, [key]: value }));
 

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { citasApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { X, CalendarClock } from 'lucide-react';
 import OpcionesIniciales from './anulacion/OpcionesIniciales';
 import CancelarTodasCitas from './anulacion/CancelarTodasCitas';
@@ -31,6 +32,28 @@ interface Props {
 
 type Opcion = 'reagendar' | 'cancelar' | 'auto' | null;
 
+const SIN_CITAS: CitaDia[] = [];
+const ESTADOS_INACTIVOS = ['CANCELADA', 'REAGENDADA', 'ATENDIDA', 'NO_ASISTIO', 'EN_ATENCION'];
+
+async function cargarCitasDia(fecha: string): Promise<CitaDia[]> {
+  const params: any = { fechaInicio: fecha, fechaFin: fecha };
+  const data = await citasApi.getAll(params);
+  return data
+    .filter((c: any) => !ESTADOS_INACTIVOS.includes(c.estado))
+    .map((c: any) => ({
+      id: c.id,
+      paciente: `${c.paciente?.nombres || ''} ${c.paciente?.apellidos || ''}`,
+      pacienteIdentificacion: c.paciente?.numeroIdentificacion,
+      horaInicio: c.horaInicio,
+      horaFin: c.horaFin,
+      duracionMinutos: c.duracionMinutos,
+      especialidad: c.especialidad,
+      estado: c.estado,
+      especialistaId: c.especialistaId,
+      especialista: `${c.especialista?.nombres || ''} ${c.especialista?.apellidos || ''}`,
+    }));
+}
+
 function fechaLabel(fecha: string): string {
   return new Date(`${fecha}T12:00:00`).toLocaleDateString('es-EC', {
     weekday: 'long',
@@ -47,45 +70,10 @@ export default function ReagendarDiaModal({
   onClose,
   onComplete,
 }: Props) {
-  const [allCitas, setAllCitas] = useState<CitaDia[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Si la consulta falla, el modal sigue abierto sin citas que reagendar.
+  const { datos, cargando: loading } = useCarga(`citas-dia:${fecha}`, () => cargarCitasDia(fecha));
+  const allCitas = datos ?? SIN_CITAS;
   const [opcion, setOpcion] = useState<Opcion>(null);
-
-  const loadCitas = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params: any = { fechaInicio: fecha, fechaFin: fecha };
-      const data = await citasApi.getAll(params);
-      const activas = data
-        .filter(
-          (c: any) =>
-            !['CANCELADA', 'REAGENDADA', 'ATENDIDA', 'NO_ASISTIO', 'EN_ATENCION'].includes(
-              c.estado,
-            ),
-        )
-        .map((c: any) => ({
-          id: c.id,
-          paciente: `${c.paciente?.nombres || ''} ${c.paciente?.apellidos || ''}`,
-          pacienteIdentificacion: c.paciente?.numeroIdentificacion,
-          horaInicio: c.horaInicio,
-          horaFin: c.horaFin,
-          duracionMinutos: c.duracionMinutos,
-          especialidad: c.especialidad,
-          estado: c.estado,
-          especialistaId: c.especialistaId,
-          especialista: `${c.especialista?.nombres || ''} ${c.especialista?.apellidos || ''}`,
-        }));
-      setAllCitas(activas);
-    } catch {
-      setAllCitas([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [fecha]);
-
-  useEffect(() => {
-    loadCitas();
-  }, [loadCitas]);
 
   if (!especialistas || especialistas.length === 0) {
     return (

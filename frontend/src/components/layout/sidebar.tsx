@@ -254,7 +254,7 @@ export function Sidebar({ campana }: { campana?: React.ReactNode }) {
             </div>
           ) : (
             <Link href={isEspecialista ? ROUTES.especialista.dashboard : isEnfermero ? ROUTES.enfermero.dashboard : isAuditor ? ROUTES.auditor.dashboard : isPortero ? ROUTES.portero.root : ROUTES.admin.dashboard} className="block w-full">
-              <Image src="/images/logo-color.png" alt="Logo" width={200} height={50} className="object-contain w-full h-auto" priority />
+              <Image src="/images/logo-color.png" alt="Logo" width={200} height={50} className="object-contain w-full h-auto" loading="eager" />
             </Link>
           )}
           {campana}

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { feriadosApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -12,17 +13,13 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 import { confirmar } from '@/components/ui/confirmar';
 
 export default function FeriadosPage() {
-  const [feriados, setFeriados] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Las recargas tras guardar no muestran el indicador; un fallo deja la lista vacía.
+  const { datos, error, cargando, recargar: fetchFeriados } = useCarga<any[]>('feriados', () => feriadosApi.getAll());
+  const feriados = (!error && datos) || [];
+  const loading = cargando && !datos && !error;
   const [form, setForm] = useState({ fecha: '', nombre: '' });
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const fetchFeriados = async () => {
-    try { const data = await feriadosApi.getAll(); setFeriados(data); } catch { setFeriados([]); } finally { setLoading(false); }
-  };
-
-  useEffect(() => { fetchFeriados(); }, []);
 
   const handleSave = async () => {
     if (!form.fecha || !form.nombre.trim()) { toast.error('Fecha y nombre requeridos'); return; }

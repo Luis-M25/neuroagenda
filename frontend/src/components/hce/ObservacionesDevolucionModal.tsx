@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { hceApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import { Loader2, MessageSquare, X } from 'lucide-react';
 import { TextoArea } from '@/components/forms/CampoConContador';
@@ -19,43 +20,25 @@ interface ObservacionesDevolucionModalProps {
  * Observaciones / recomendaciones adicionales de la Devolución de resultados
  * de Optometría. Se imprime en el bloque homónimo del PDF oficial.
  */
-export function ObservacionesDevolucionModal({
-  isOpen,
+export function ObservacionesDevolucionModal(props: ObservacionesDevolucionModalProps) {
+  if (!props.isOpen) return null;
+  return <EditorObservaciones key={props.consultaId ?? ''} {...props} />;
+}
+
+function EditorObservaciones({
   consultaId,
   editable,
   initialValue,
   onClose,
   onSaved,
 }: ObservacionesDevolucionModalProps) {
-  const [texto, setTexto] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [texto, setTexto] = useState(initialValue || '');
   const [saving, setSaving] = useState(false);
 
-  // Al abrir, precarga lo que ya está guardado en el informe (fuente autoritativa).
-  useEffect(() => {
-    if (!isOpen) return;
-    setTexto(initialValue || '');
-    if (!consultaId) return;
-    let active = true;
-    setLoading(true);
-    hceApi
-      .getOptometria(consultaId)
-      .then((d: any) => {
-        if (active) setTexto(d?.recomendaciones || initialValue || '');
-      })
-      .catch(() => {
-        /* si aún no hay informe, se mantiene el valor inicial */
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, consultaId]);
-
-  if (!isOpen) return null;
+  // Al abrir, precarga lo que ya está guardado en el informe (fuente autoritativa);
+  // si aún no hay informe, se mantiene el valor inicial.
+  const { cargando: loading } = useCarga(consultaId ? `optometria:${consultaId}` : null, () => hceApi.getOptometria(consultaId!),
+    { alCargar: (d: any) => setTexto(d?.recomendaciones || initialValue || '') });
 
   const guardar = async () => {
     if (!consultaId) {

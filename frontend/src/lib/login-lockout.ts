@@ -42,6 +42,19 @@ function escribir(registro: Registro): void {
   } catch {
     // Almacenamiento lleno o bloqueado: el bloqueo seguirá vigente en el servidor.
   }
+  window.dispatchEvent(new Event(CLAVE));
+}
+
+export function suscribirBloqueos(actualizar: () => void): () => void {
+  const alCambiarAlmacenamiento = (evento: StorageEvent) => {
+    if (evento.key === CLAVE || evento.key === null) actualizar();
+  };
+  window.addEventListener('storage', alCambiarAlmacenamiento);
+  window.addEventListener(CLAVE, actualizar);
+  return () => {
+    window.removeEventListener('storage', alCambiarAlmacenamiento);
+    window.removeEventListener(CLAVE, actualizar);
+  };
 }
 
 function podar(registro: Registro, ahora: number): void {
@@ -100,4 +113,5 @@ export function limpiarBloqueos(): void {
   } catch {
     // No hay nada que limpiar.
   }
+  window.dispatchEvent(new Event(CLAVE));
 }

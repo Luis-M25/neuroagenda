@@ -1,9 +1,10 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { citasApi, hceApi } from '@/lib/api-client';
 import type { DerivacionHCE } from '@/lib/api/hce.api';
+import { useCarga } from '@/hooks/useCarga';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -34,11 +35,15 @@ function prioridadBadge(prioridad: string) {
   return 'bg-neutral-100 text-neutral-600 border-neutral-200';
 }
 
+const SIN_DERIVACIONES: DerivacionHCE[] = [];
+
 export default function DerivacionesPage() {
-  const [derivaciones, setDerivaciones] = useState<DerivacionHCE[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filterEstado, setFilterEstado] = useState('');
   const [filterPrioridad, setFilterPrioridad] = useState('');
+  const { datos, cargando: loading, recargar: load } = useCarga(`derivaciones:${filterEstado}|${filterPrioridad}`,
+    () => hceApi.getDerivaciones({ estado: filterEstado || undefined, prioridad: filterPrioridad || undefined }),
+    { conservarAnteriores: true, alError: (e) => toast.error(e.message || 'No se pudieron cargar las derivaciones') });
+  const derivaciones = Array.isArray(datos) ? datos : SIN_DERIVACIONES;
   const [search, setSearch] = useState('');
 
   const [seleccion, setSeleccion] = useState<{ derivacion: DerivacionHCE; destino: DerivacionHCE['destinos'][number] } | null>(null);
@@ -46,19 +51,6 @@ export default function DerivacionesPage() {
   const [horaInicio, setHoraInicio] = useState('09:00');
   const [lugar, setLugar] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    hceApi.getDerivaciones({
-      estado: filterEstado || undefined,
-      prioridad: filterPrioridad || undefined,
-    })
-      .then((res) => setDerivaciones(Array.isArray(res) ? res : []))
-      .catch((e: any) => toast.error(e.message || 'No se pudieron cargar las derivaciones'))
-      .finally(() => setLoading(false));
-  }, [filterEstado, filterPrioridad]);
-
-  useEffect(() => { load(); }, [load]);
 
   const filtradas = useMemo(() => {
     const q = search.trim().toLowerCase();

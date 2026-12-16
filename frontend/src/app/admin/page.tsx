@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { reportesApi, citasApi, hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { ROUTES } from '@/lib/routes';
@@ -48,17 +49,17 @@ export default function AdminDashboard() {
     return { fechaInicio: hoy, fechaFin: hoy };
   });
   const { fechaInicio, fechaFin } = rango;
-  const [revision, setRevision] = useState(0);
-  const [stats, setStats] = useState<DashboardData | null>(null);
-  const [citas, setCitas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { datos: panel, error, cargando: loading, recargar } = useCarga(`${fechaInicio}|${fechaFin}`, () => {
+    const filtros = { fechaInicio, fechaFin };
+    return Promise.all([reportesApi.getDashboard(filtros), citasApi.getAll(filtros)]);
+  });
+  const stats: DashboardData | null = panel?.[0] ?? null;
+  const citas: any[] = Array.isArray(panel?.[1]) ? panel[1] : [];
   const [detailCita, setDetailCita] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'estado' | 'hce'>('estado');
   const [hceData, setHceData] = useState<any>(null);
   const [loadingHce, setLoadingHce] = useState(false);
   const [reagendarCita, setReagendarCita] = useState<any | null>(null);
-  const recargar = () => setRevision((actual) => actual + 1);
 
   const handleCancelar = async (cita: any) => {
     if (!await confirmar({ titulo: '¿Cancelar esta cita?', confirmar: 'Cancelar cita', cancelar: 'Volver', peligro: true })) return;
@@ -85,22 +86,6 @@ export default function AdminDashboard() {
       recargar();
     } catch (e: any) { toast.error(e.message); }
   };
-
-  useEffect(() => {
-    let vigente = true;
-    setLoading(true);
-    setError(false);
-    const filtros = { fechaInicio, fechaFin };
-    Promise.all([reportesApi.getDashboard(filtros), citasApi.getAll(filtros)])
-      .then(([dash, lista]) => {
-        if (!vigente) return;
-        setStats(dash);
-        setCitas(Array.isArray(lista) ? lista : []);
-      })
-      .catch(() => { if (vigente) setError(true); })
-      .finally(() => { if (vigente) setLoading(false); });
-    return () => { vigente = false; };
-  }, [fechaInicio, fechaFin, revision]);
 
   const openDetail = async (cita: any) => {
     setDetailCita(cita);

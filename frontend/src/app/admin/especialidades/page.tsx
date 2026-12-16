@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { especialidadesApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import { Pencil, Trash2, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -16,19 +17,13 @@ interface FormData { nombre: string; descripcion: string; }
 const emptyForm: FormData = { nombre: '', descripcion: '' };
 
 export default function EspecialidadesPage() {
-  const [list, setList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos: list = [], cargando: loading, recargar: loadList } = useCarga<any[]>('especialidades', () => especialidadesApi.getAll(), {
+    alError: (e) => toast.error(e.message),
+  });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => { loadList(); }, []);
-
-  const loadList = () => {
-    setLoading(true);
-    especialidadesApi.getAll().then(setList).catch((e) => toast.error(e.message)).finally(() => setLoading(false));
-  };
 
   const openCreate = () => { setEditingId(null); setForm(emptyForm); setShowForm(true); };
   const openEdit = (c: any) => { setEditingId(c.id); setForm({ nombre: c.nombre, descripcion: c.descripcion || '' }); setShowForm(true); };

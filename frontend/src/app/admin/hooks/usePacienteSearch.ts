@@ -1,31 +1,14 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { pacientesApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 
 export function usePacienteSearch() {
   const [busquedaPaciente, setBusquedaPaciente] = useState('');
-  const [pacientesResult, setPacientesResult] = useState<any[]>([]);
-  const [searchingPaciente, setSearchingPaciente] = useState(false);
-  useEffect(() => {
-    const q = busquedaPaciente.trim();
-    setPacientesResult([]);
-    setSearchingPaciente(Boolean(q));
-    if (!q) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const res = await pacientesApi.getAll({ q }, { signal: controller.signal });
-        if (!controller.signal.aborted) setPacientesResult(Array.isArray(res) ? res : []);
-      } catch {
-        if (!controller.signal.aborted) setPacientesResult([]);
-      } finally {
-        if (!controller.signal.aborted) setSearchingPaciente(false);
-      }
-    }, 300);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [busquedaPaciente]);
+  const q = busquedaPaciente.trim();
+  // Cada búsqueda empieza sin resultados; un fallo también los deja vacíos.
+  const { datos, cargando: searchingPaciente } = useCarga(q || null,
+    (signal) => pacientesApi.getAll({ q }, { signal }), { retraso: 300 });
+  const pacientesResult: any[] = Array.isArray(datos) ? datos : [];
 
   const selectPaciente = useCallback((p: any, setWizard: (w: any) => void, setWizardStep: (s: number) => void, setWizardErrors: (e: any) => void) => {
     setWizard((prev: any) => ({
@@ -42,9 +25,7 @@ export function usePacienteSearch() {
     busquedaPaciente,
     setBusquedaPaciente,
     pacientesResult,
-    setPacientesResult,
     searchingPaciente,
-    setSearchingPaciente,
     selectPaciente,
   };
 }

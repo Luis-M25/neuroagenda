@@ -19,4 +19,3 @@ export interface InasistenciaPaciente {
   ultimaInasistencia: string | null;
   notificacionEnviada: boolean;
 }
-

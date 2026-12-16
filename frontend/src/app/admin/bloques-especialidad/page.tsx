@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { useCarga } from '@/hooks/useCarga';
 import { especialistasApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
 import { cantidadConUnidad, cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
@@ -26,9 +27,13 @@ const estadoLabel: Record<string, string> = {
 export default function BloquesEspecialidadPage() {
   const [especialidades, setEspecialidades] = useState<string[]>([]);
   const [selectedEspecialidad, setSelectedEspecialidad] = useState<string | null>(null);
-  const [especialistas, setEspecialistas] = useState<any[]>([]);
   const [loadingEspecialidades, setLoadingEspecialidades] = useState(true);
-  const [loadingEspecialistas, setLoadingEspecialistas] = useState(false);
+  const { datos: especialistasCargados, cargando, recargar: recargarEspecialistas } = useCarga<any[]>(
+    selectedEspecialidad ? `especialistas:${selectedEspecialidad}` : null,
+    () => especialistasApi.getAll({ especialidad: selectedEspecialidad! }), { alError: (e) => toast.error(e.message) });
+  const especialistas = especialistasCargados ?? [];
+  // El indicador aparece al cambiar de especialidad; las recargas tras guardar mantienen la tabla.
+  const loadingEspecialistas = cargando && !especialistasCargados;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectAll, setSelectAll] = useState(false);
 
@@ -54,19 +59,11 @@ export default function BloquesEspecialidadPage() {
       .finally(() => setLoadingEspecialidades(false));
   }, []);
 
-  useEffect(() => {
-    if (!selectedEspecialidad) {
-      setEspecialistas([]);
-      return;
-    }
-    setLoadingEspecialistas(true);
+  const seleccionarEspecialidad = (esp: string) => {
+    setSelectedEspecialidad(esp === selectedEspecialidad ? null : esp);
     setSelectedIds(new Set());
     setSelectAll(false);
-    especialistasApi.getAll({ especialidad: selectedEspecialidad })
-      .then(setEspecialistas)
-      .catch((e) => toast.error(e.message))
-      .finally(() => setLoadingEspecialistas(false));
-  }, [selectedEspecialidad]);
+  };
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -138,8 +135,7 @@ export default function BloquesEspecialidadPage() {
       setShowBulkModal(false);
       setSelectedIds(new Set());
       setSelectAll(false);
-      const data = await especialistasApi.getAll({ especialidad: selectedEspecialidad! });
-      setEspecialistas(data);
+      recargarEspecialistas();
     } catch (e: any) {
       toast.error(e.message);
     }
@@ -178,8 +174,7 @@ export default function BloquesEspecialidadPage() {
       await especialistasApi.updateEstado(individualTarget.id, data);
       toast.success('Estado actualizado');
       setShowIndividualModal(false);
-      const result = await especialistasApi.getAll({ especialidad: selectedEspecialidad! });
-      setEspecialistas(result);
+      recargarEspecialistas();
     } catch (e: any) {
       toast.error(e.message);
     }
@@ -204,7 +199,7 @@ export default function BloquesEspecialidadPage() {
           {especialidades.map((esp) => (
             <button
               key={esp}
-              onClick={() => setSelectedEspecialidad(esp === selectedEspecialidad ? null : esp)}
+              onClick={() => seleccionarEspecialidad(esp)}
               className={cn(
                 'flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-all text-left',
                 selectedEspecialidad === esp

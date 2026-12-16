@@ -1,6 +1,7 @@
 'use client';
 
-import { Suspense, useEffect, useState, useCallback } from 'react';
+import { Suspense, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { pacientesApi, auditoriaApi, hceApi } from '@/lib/api-client';
@@ -41,6 +42,22 @@ function calcEdad(fechaNac?: string) {
   return cantidadConUnidad(edad, 'año', 'años');
 }
 
+async function cargarFicha(id: string) {
+  const [paciente, inasist, hce, aud] = await Promise.all([
+    pacientesApi.getById(id),
+    pacientesApi.getInasistencias(id).catch(() => []),
+    hceApi.getHistorialPaciente(id).catch(() => null),
+    auditoriaApi.listar({ entidad: 'Paciente', accion: '', pagina: 1, limite: 50 }).catch(() => ({ items: [] })),
+  ]);
+  const respuesta = hce as unknown as HistorialHce | ConsultaHCE[] | null;
+  return {
+    data: paciente as PacienteDetalle,
+    inasistencias: (Array.isArray(inasist) ? inasist : []) as InasistenciaPaciente[],
+    historialHce: Array.isArray(respuesta) ? { consultasHCE: respuesta } : respuesta,
+    auditoria: (aud?.items ?? []).filter((it: any) => it.entidadId === id) as any[],
+  };
+}
+
 function CargandoPaciente() {
   return (
     <div role="status" className="flex h-64 items-center justify-center">
@@ -63,38 +80,16 @@ function FichaPacienteDetalle({ id }: { id: string }) {
   const seccionSolicitada = useSearchParams().get('tab');
   const { user, hasPermission } = useAuth();
 
-  const [data, setData] = useState<PacienteDetalle | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [auditoria, setAuditoria] = useState<any[]>([]);
   const [showEdit, setShowEdit] = useState(false);
-  const [inasistencias, setInasistencias] = useState<InasistenciaPaciente[]>([]);
   const [cancelModal, setCancelModal] = useState<{ open: boolean; especialidad: string; contador: number } | null>(null);
   const [cancelMotivo, setCancelMotivo] = useState('');
   const [cancelling, setCancelling] = useState(false);
-  const [historialHce, setHistorialHce] = useState<HistorialHce | null>(null);
-
-  const loadData = useCallback(() => {
-    if (!id) return;
-    setLoading(true);
-    Promise.all([
-      pacientesApi.getById(id),
-      pacientesApi.getInasistencias(id).catch(() => []),
-      hceApi.getHistorialPaciente(id).catch(() => null),
-      auditoriaApi.listar({ entidad: 'Paciente', accion: '', pagina: 1, limite: 50 }).catch(() => ({ items: [] })),
-    ])
-      .then(([paciente, inasist, hce, aud]) => {
-        setData(paciente as PacienteDetalle);
-        setInasistencias(Array.isArray(inasist) ? inasist : []);
-        const respuesta = hce as unknown as HistorialHce | ConsultaHCE[] | null;
-        setHistorialHce(Array.isArray(respuesta) ? { consultasHCE: respuesta } : respuesta);
-        const items = (aud?.items ?? []).filter((it: any) => it.entidadId === id);
-        setAuditoria(items);
-      })
-      .catch((e: any) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  useEffect(() => { loadData(); }, [loadData]);
+  const { datos: ficha, cargando: loading, recargar: loadData } = useCarga(id ? `ficha-paciente:${id}` : null,
+    () => cargarFicha(id), { alError: (e) => toast.error(e.message) });
+  const data = ficha?.data ?? null;
+  const auditoria = ficha?.auditoria ?? [];
+  const inasistencias = ficha?.inasistencias ?? [];
+  const historialHce = ficha?.historialHce ?? null;
 
   const handleCancelarProtocolo = async () => {
     if (!cancelModal || !cancelMotivo.trim()) return;

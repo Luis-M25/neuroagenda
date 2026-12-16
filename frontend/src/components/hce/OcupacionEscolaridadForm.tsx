@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
 import { historialOcupacionalApi } from '@/lib/api/modulos-funcionales.api';
@@ -38,25 +39,7 @@ export function OcupacionEscolaridadForm({
   const [responsables, setResponsables] = useState<ResponsableLocal[]>([]);
   const [motivo, setMotivo] = useState('');
   const [etiquetas, setEtiquetas] = useState<EtiquetasModulos>(ETIQUETAS_DEFAULT);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let activo = true;
-    setLoading(true);
-    historialOcupacionalApi.consultar(pacienteId)
-      .then(async (resultado) => {
-        const ets = await cargarEtiquetas(especialidad, resultado.grupo === 'NINO');
-        if (!activo) return;
-        setRegistro(resultado);
-        limpiarEntrada();
-        setEditando(false);
-        setEtiquetas(ets);
-      })
-      .catch((e: any) => { if (activo) { setRegistro(null); toast.error(e.message); } })
-      .finally(() => { if (activo) setLoading(false); });
-    return () => { activo = false; };
-  }, [pacienteId, especialidad]);
 
   const toggle = (valor: string, lista: string[], setter: (v: string[]) => void) => {
     setter(lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor]);
@@ -73,6 +56,19 @@ export function OcupacionEscolaridadForm({
     setResponsables([]);
     setMotivo('');
   }
+
+  const { cargando: loading } = useCarga(`ocupacion:${pacienteId}|${especialidad ?? ''}`,
+    () => historialOcupacionalApi.consultar(pacienteId).then(async (resultado) => ({
+      resultado, etiquetas: await cargarEtiquetas(especialidad, resultado.grupo === 'NINO'),
+    })), {
+      alCargar: (cargado) => {
+        setRegistro(cargado.resultado);
+        limpiarEntrada();
+        setEditando(false);
+        setEtiquetas(cargado.etiquetas);
+      },
+      alError: (e) => { setRegistro(null); toast.error(e.message); },
+    });
 
   const tieneContenido = [historial, perfil, ocupacionTexto, nivelAcademico, escolaridadTexto].some((valor) => valor.trim())
     || ocupacionEtiquetas.length > 0 || escolaridadEtiquetas.length > 0 || responsables.some((r) => r.nombre.trim());

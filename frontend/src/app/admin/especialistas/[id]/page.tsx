@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { especialistasApi, auditoriaApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,38 +29,15 @@ export default function EspecialistaDetallePage() {
   const id = params?.id as string;
 
   const [tab, setTab] = useState<Tab>('datos');
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [auditoria, setAuditoria] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
+  const { datos: data = null, cargando: loading, recargar: loadData } = useCarga<any>(id ? `especialista:${id}` : null,
+    () => especialistasApi.getById(id), { alError: (e) => toast.error(e.message) });
+  const { datos: auditoria = [] } = useCarga<any[]>(id ? `auditoria-especialista:${id}` : null,
+    () => auditoriaApi.listar({ entidad: 'Especialista', accion: '', pagina: 1, limite: 50 })
+      .then((r: any) => (r?.items ?? []).filter((it: any) => it.entidadId === id)),
+    { alError: (e) => console.error(e) });
   const [editingApariencia, setEditingApariencia] = useState(false);
   const [colorEdit, setColorEdit] = useState('');
   const [codigoEdit, setCodigoEdit] = useState('');
-
-  const loadData = useCallback(() => {
-    if (!id) return;
-    setLoading(true);
-    especialistasApi.getById(id)
-      .then((d: any) => setData(d))
-      .catch((e: any) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  const loadAuditoria = useCallback(() => {
-    if (!id) return;
-    auditoriaApi.listar({ entidad: 'Especialista', accion: '', pagina: 1, limite: 50 })
-      .then((r: any) => {
-        const items = (r?.items ?? []).filter((it: any) => it.entidadId === id);
-        setAuditoria(items);
-        setTotal(items.length);
-      })
-      .catch((e: any) => console.error(e));
-  }, [id]);
-
-  useEffect(() => {
-    loadData();
-    loadAuditoria();
-  }, [loadData, loadAuditoria]);
 
   const startEditingApariencia = () => {
     setColorEdit(esp.colorCalendario || '');

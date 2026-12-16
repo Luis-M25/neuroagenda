@@ -1,7 +1,8 @@
 ﻿'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { hceApi } from '@/lib/api-client';
@@ -55,7 +56,40 @@ interface Props {
   onClose: () => void;
 }
 
-export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Props) {
+function configuracionPorDefecto(formName: string, campos: Campo[]) {
+  const opciones: Record<string, string[]> = {};
+  const fields = campos.map((c) => {
+    const options = DEFAULTS[`${formName}.${c.name}`] ?? [];
+    opciones[c.name] = options;
+    return { name: c.name, label: c.label, type: 'chips', required: false, options };
+  });
+  return { config: { fields } as any, opciones };
+}
+
+/** Configuración guardada de la especialidad; si no existe o falla, la predeterminada. */
+async function cargarConfiguracion(especialidad: string, formName: string, campos: Campo[]) {
+  try {
+    const cfg: any = await hceApi.getFormsConfig(especialidad);
+    const form = cfg?.[formName];
+    if (!form?.fields) return configuracionPorDefecto(formName, campos);
+    const opciones: Record<string, string[]> = {};
+    for (const c of campos) {
+      const field = form.fields.find((f: any) => f.name === c.name);
+      opciones[c.name] = Array.isArray(field?.options) ? field.options.map(String) : (DEFAULTS[`${formName}.${c.name}`] ?? []);
+    }
+    return { config: form, opciones };
+  } catch {
+    return configuracionPorDefecto(formName, campos);
+  }
+}
+
+/** Cada apertura, o cambio de módulo, vuelve a la lista de categorías con la configuración guardada. */
+export function EtiquetasModal(props: Props) {
+  if (!props.isOpen) return null;
+  return <EditorEtiquetas key={`${props.especialidad}|${props.formName}`} {...props} />;
+}
+
+function EditorEtiquetas({ especialidad, formName, onClose }: Props) {
   const campos = CATALOGOS[formName] ?? SIN_CAMPOS;
   const [config, setConfig] = useState<any>(null);
   const [opciones, setOpciones] = useState<Record<string, string[]>>({});
@@ -65,42 +99,10 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
   const [editando, setEditando] = useState<number | null>(null);
   const [editValor, setEditValor] = useState('');
   const [editError, setEditError] = useState('');
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    let activo = true;
-    setCategoria(null);
-    setLoading(true);
-    const defaults = () => {
-      const opts: Record<string, string[]> = {};
-      const fields = campos.map((c) => {
-        const options = DEFAULTS[`${formName}.${c.name}`] ?? [];
-        opts[c.name] = options;
-        return { name: c.name, label: c.label, type: 'chips', required: false, options };
-      });
-      if (activo) { setConfig({ fields }); setOpciones(opts); }
-    };
-    hceApi.getFormsConfig(especialidad)
-      .then((cfg: any) => {
-        if (!activo) return;
-        const form = cfg?.[formName];
-        if (!form?.fields) { defaults(); return; }
-        const opts: Record<string, string[]> = {};
-        for (const c of campos) {
-          const field = form.fields.find((f: any) => f.name === c.name);
-          opts[c.name] = Array.isArray(field?.options) ? field.options.map(String) : (DEFAULTS[`${formName}.${c.name}`] ?? []);
-        }
-        setConfig(form);
-        setOpciones(opts);
-      })
-      .catch(() => { if (activo) defaults(); })
-      .finally(() => { if (activo) setLoading(false); });
-    return () => { activo = false; };
-  }, [isOpen, especialidad, formName, campos]);
-
-  if (!isOpen) return null;
+  const { cargando: loading } = useCarga(`etiquetas:${especialidad}|${formName}`,
+    () => cargarConfiguracion(especialidad, formName, campos),
+    { alCargar: (cargada) => { setConfig(cargada.config); setOpciones(cargada.opciones); } });
 
   const campoActual = campos.find((c) => c.name === categoria);
   const lista = categoria ? (opciones[categoria] ?? []) : [];

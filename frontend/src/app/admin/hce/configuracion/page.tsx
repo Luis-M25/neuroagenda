@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { hceApi } from '@/lib/api-client';
 import { plantillaModulosHceApi, type ModuloPlantillaHce } from '@/lib/api/plantilla-modulos-hce.api';
 import { Card } from '@/components/ui/card';
@@ -47,8 +48,8 @@ export default function HceConfiguracionPage() {
   const esAdmision = [user?.rol, ...(user?.roles ?? [])].some((rol) => rol === 'ADMISION' || rol === 'ADMISION_PRINCIPAL');
   const puedeEditarPlantilla = [user?.rol, ...(user?.roles ?? [])].some((rol) => rol === 'ADMIN' || rol === 'ADMISION_PRINCIPAL');
   const [vista, setVista] = useState<Vista>('modulos');
-  const [especialidades, setEspecialidades] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos: especialidades = [], cargando: loading, recargar: loadEspecialidades } = useCarga<any[]>('hce-especialidades-modulos',
+    () => hceApi.getEspecialidadesModulos(), { alError: (e) => toast.error(e.message) });
   const [selectedEsp, setSelectedEsp] = useState<any>(null);
   const [modulos, setModulos] = useState<ModuloCfg[]>([]);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -57,30 +58,21 @@ export default function HceConfiguracionPage() {
   const [privacidad, setPrivacidad] = useState<Array<{ especialidad: string; compartirDiagnosticos: boolean }>>([]);
   const [savingPrivacidad, setSavingPrivacidad] = useState<string | null>(null);
 
-  const loadEspecialidades = () => {
-    setLoading(true);
-    hceApi.getEspecialidadesModulos()
-      .then((data: any[]) => setEspecialidades(data))
-      .catch((e: any) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadEspecialidades(); }, []);
-
   useEffect(() => {
     hceApi.getPrivacidadDiagnosticos()
       .then((data) => setPrivacidad(data))
       .catch(() => { /* la privacidad se puede configurar luego */ });
   }, []);
 
-  useEffect(() => {
-    if (!selectedEsp) { setModulos([]); return; }
-    const lista: ModuloCfg[] = (selectedEsp.modulos || []).map((m: any, i: number) => ({
+  // Al elegir una especialidad se copian sus módulos, ordenados, para editarlos.
+  const elegirEspecialidad = (esp: any) => {
+    setSelectedEsp(esp);
+    const lista: ModuloCfg[] = (esp?.modulos || []).map((m: any, i: number) => ({
       ...m,
       orden: typeof m.orden === 'number' ? m.orden : i,
     }));
     setModulos(lista.sort((a, b) => a.orden - b.orden));
-  }, [selectedEsp]);
+  };
 
   useEffect(() => {
     if (vista !== 'plantilla' || !puedeEditarPlantilla) return;
@@ -155,7 +147,7 @@ export default function HceConfiguracionPage() {
       );
       toast.success('Módulos y orden actualizados');
       loadEspecialidades();
-      setSelectedEsp(null);
+      elegirEspecialidad(null);
     } catch (e: any) { toast.error(e.message); }
     finally { setSaving(false); }
   };
@@ -213,7 +205,7 @@ export default function HceConfiguracionPage() {
         {VISTAS.filter(({ id }) => id === 'plantilla' ? puedeEditarPlantilla : esAdmision || id === 'modulos' || id === 'diagnosticos')
           .map(({ id, titulo, detalle, icono: Icono }) => (
             <button key={id} type="button" aria-pressed={vista === id} disabled={saving} onClick={() => {
-              if (id === 'plantilla' && vista !== id) { setSelectedEsp(null); setModulos([]); }
+              if (id === 'plantilla' && vista !== id) elegirEspecialidad(null);
               setVista(id);
             }}
               className={cn(
@@ -290,7 +282,7 @@ export default function HceConfiguracionPage() {
               const habilitadosCount = modulosEsp.filter((m: any) => m.habilitado).length;
               const pct = totalModulos > 0 ? (habilitadosCount / totalModulos) * 100 : 0;
               return (
-                <button key={e.especialidad} onClick={() => setSelectedEsp(e)}
+                <button key={e.especialidad} onClick={() => elegirEspecialidad(e)}
                   className="bg-white rounded-xl border p-4 hover:shadow-md transition-shadow text-left">
                   <div className="flex items-center gap-3 mb-2">
                      <div aria-hidden="true" className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: colorEspecialidad(e.especialidad) }} />
@@ -307,7 +299,7 @@ export default function HceConfiguracionPage() {
         )
       ) : (
         <>
-          <button onClick={() => setSelectedEsp(null)} className="text-sm text-primary-600 hover:text-primary-700 inline-flex items-center gap-1">
+          <button onClick={() => elegirEspecialidad(null)} className="text-sm text-primary-600 hover:text-primary-700 inline-flex items-center gap-1">
             <ArrowLeft size={14} /> Volver a especialidades
           </button>
           <div className="bg-white rounded-xl border p-6 space-y-5">

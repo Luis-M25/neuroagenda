@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { hceApi } from '@/lib/api-client';
 import type { RecetasPagina } from '@/lib/api/hce.api';
 import { ROUTES } from '@/lib/routes';
@@ -18,8 +19,6 @@ function fmtFecha(value?: string | null) {
 
 export default function RecetasHcePage() {
   const router = useRouter();
-  const [data, setData] = useState<RecetasPagina | null>(null);
-  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [desde, setDesde] = useState('');
@@ -35,30 +34,10 @@ export default function RecetasHcePage() {
     return () => clearTimeout(timer);
   }, [q]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    hceApi
-      .getRecetas({
-        q: debouncedQ || undefined,
-        desde: desde || undefined,
-        hasta: hasta || undefined,
-        page,
-        limit: 20,
-      })
-      .then((res) => {
-        if (!cancelled) setData(res);
-      })
-      .catch((error: any) => {
-        if (!cancelled) toast.error(error.message || 'No se pudieron cargar las recetas');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedQ, desde, hasta, page]);
+  const consulta = { q: debouncedQ || undefined, desde: desde || undefined, hasta: hasta || undefined, page, limit: 20 };
+  const { datos, cargando: loading } = useCarga<RecetasPagina>(JSON.stringify(consulta), () => hceApi.getRecetas(consulta),
+    { conservarAnteriores: true, alError: (error) => toast.error(error.message || 'No se pudieron cargar las recetas') });
+  const data = datos ?? null;
 
   const descargar = async (id: string) => {
     setDownloading(id);

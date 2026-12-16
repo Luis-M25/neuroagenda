@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 function segundosRestantes(fin: number | null): number {
   if (fin === null) return 0;
@@ -10,20 +10,14 @@ function segundosRestantes(fin: number | null): number {
  * tick. Así no acumula deriva si el navegador se retrasa.
  */
 export function useCountdown(fin: number | null): number {
-  const [segundos, setSegundos] = useState(() => segundosRestantes(fin));
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- resincroniza al cambiar la hora final
-    setSegundos(segundosRestantes(fin));
-    if (fin === null) return;
-
+  const suscribir = useCallback((actualizar: () => void) => {
+    if (segundosRestantes(fin) === 0) return () => {};
     const id = setInterval(() => {
-      const restantes = segundosRestantes(fin);
-      setSegundos(restantes);
-      if (restantes === 0) clearInterval(id);
+      actualizar();
+      if (segundosRestantes(fin) === 0) clearInterval(id);
     }, 250);
     return () => clearInterval(id);
   }, [fin]);
 
-  return segundos;
+  return useSyncExternalStore(suscribir, () => segundosRestantes(fin), () => 0);
 }

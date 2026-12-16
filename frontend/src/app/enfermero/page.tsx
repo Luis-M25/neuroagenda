@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { enfermeroApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
 import { cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils';
@@ -41,32 +42,19 @@ type CitaTriaje = {
 export default function EnfermeroDashboard() {
   const router = useRouter();
   const user = getUser();
-  const [citas, setCitas] = useState<CitaTriaje[]>([]);
-  const [loading, setLoading] = useState(true);
+  const autorizado = user?.rol === 'ENFERMERO' || user?.rol === 'ADMISION_PRINCIPAL';
+  const { datos, error, cargando, recargar: loadCitas } = useCarga(autorizado ? 'enfermeria-citas-hoy' : null,
+    () => enfermeroApi.getCitasHoy(), { alError: (e) => toast.error(e.message) });
+  const citas: CitaTriaje[] = !error && Array.isArray(datos) ? datos : [];
+  // Sin permiso se mantiene el indicador mientras se redirige al inicio de sesión.
+  const loading = !autorizado || cargando;
   const [selectedCita, setSelectedCita] = useState<CitaTriaje | null>(null);
   const [step, setStep] = useState<'list' | 'triaje'>('list');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (user?.rol !== 'ENFERMERO' && user?.rol !== 'ADMISION_PRINCIPAL') {
-      router.replace('/login');
-      return;
-    }
-    loadCitas();
-  }, [user?.rol, router]);
-
-  const loadCitas = async () => {
-    setLoading(true);
-    try {
-      const data = await enfermeroApi.getCitasHoy();
-      setCitas(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      toast.error(e.message);
-      setCitas([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    if (!autorizado) router.replace('/login');
+  }, [autorizado, router]);
 
   const handleSelectCita = (cita: CitaTriaje) => {
     setSelectedCita(cita);

@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { citasApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
 import { ESTADOS_CITA, cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils';
@@ -10,6 +11,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
 
+const SIN_CITAS: any[] = [];
+
 const ESTADO_ORDEN: Record<string, number> = {
   PENDIENTE: 0, CONFIRMADA: 1, EN_ESPERA: 2, EN_ATENCION: 3, REAGENDADA: 4, NO_ASISTIO: 5, CANCELADA: 6, ATENDIDA: 7,
 };
@@ -17,20 +20,10 @@ const ESTADO_ORDEN: Record<string, number> = {
 export default function MisCitasPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [citas, setCitas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos, cargando: loading } = useCarga<any[]>('mis-citas', () => citasApi.getAll(), { alError: (e) => toast.error(e.message) });
+  const citas = datos ?? SIN_CITAS;
   const [filtro, setFiltro] = useState(searchParams.get('estado') || '');
   const [filtroFecha, setFiltroFecha] = useState('');
-
-  const load = async () => {
-    try {
-      const data = await citasApi.getAll();
-      setCitas(data);
-    } catch (e: any) { toast.error(e.message); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { load(); }, []);
 
   const hoy = todayStr();
 

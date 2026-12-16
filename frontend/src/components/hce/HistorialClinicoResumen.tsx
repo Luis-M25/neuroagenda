@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { hceApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import type { CertificadoMedico, DerivacionHCE, HistorialClinico, HistorialDiagnostico, RecetaMedica } from '@/lib/api/hce.api';
 import { cantidadConUnidad } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -25,18 +26,11 @@ function PrioridadBadge({ prioridad }: { prioridad: string }) {
 }
 
 export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) {
-  const [data, setData] = useState<HistorialClinico | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { datos, cargando } = useCarga<HistorialClinico>(pacienteId ? `historial-clinico:${pacienteId}` : null,
+    () => hceApi.getHistorialClinico(pacienteId), { alError: (e) => toast.error(e.message || 'No se pudo cargar el historial clínico') });
+  const data = datos ?? null;
+  const loading = !pacienteId || cargando;
   const [tab, setTab] = useState<'antecedentes' | 'diagnosticos' | 'recetas' | 'certificados' | 'altas'>('antecedentes');
-
-  useEffect(() => {
-    if (!pacienteId) return;
-    setLoading(true);
-    hceApi.getHistorialClinico(pacienteId)
-      .then((res) => setData(res))
-      .catch((e: any) => toast.error(e.message || 'No se pudo cargar el historial clínico'))
-      .finally(() => setLoading(false));
-  }, [pacienteId]);
 
   if (loading) {
     return <div className="bg-white border rounded-xl p-6 text-sm text-neutral-400">Cargando historial clínico...</div>;

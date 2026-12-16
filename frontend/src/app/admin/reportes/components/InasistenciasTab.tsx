@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { AlertTriangle, Download, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi, especialistasApi } from '@/lib/api-client';
@@ -12,38 +13,30 @@ import type { ReporteNoAsistidos } from '@/types/reportes';
 import { fieldClass, formatFechaEc } from './reportes.utils';
 
 export function InasistenciasTab() {
-  const [items, setItems] = useState<ReporteNoAsistidos[]>([]);
   const [especialidades, setEspecialidades] = useState<string[]>([]);
   const [especialidad, setEspecialidad] = useState('');
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
-  const [loading, setLoading] = useState(true);
+  // La consulta usa los filtros vigentes al pulsar «Filtrar»; la primera carga va sin filtros.
+  const [aplicados, setAplicados] = useState({ especialidad: '', fechaInicio: '', fechaFin: '' });
+  const { datos, cargando: loading, recargar } = useCarga(JSON.stringify(aplicados), () => reportesApi.getNoAsistidos({
+    ...(aplicados.especialidad ? { especialidad: aplicados.especialidad } : {}),
+    ...(aplicados.fechaInicio ? { fechaInicio: aplicados.fechaInicio } : {}),
+    ...(aplicados.fechaFin ? { fechaFin: aplicados.fechaFin } : {}),
+  }), { conservarAnteriores: true, alError: (error) => toast.error(error.message) });
+  const items: ReporteNoAsistidos[] = datos ?? [];
   const [exporting, setExporting] = useState(false);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const data = await reportesApi.getNoAsistidos({
-        ...(especialidad ? { especialidad } : {}),
-        ...(fechaInicio ? { fechaInicio } : {}),
-        ...(fechaFin ? { fechaFin } : {}),
-      });
-      setItems(data);
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     especialistasApi.getEspecialidades()
       .then(setEspecialidades)
       .catch((error) => console.error('Error cargando especialidades:', error));
-    void loadData();
-    // La primera carga usa los filtros vacíos.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const filtrar = () => {
+    setAplicados({ especialidad, fechaInicio, fechaFin });
+    recargar();
+  };
 
   const exportar = async () => {
     setExporting(true);
@@ -80,7 +73,7 @@ export function InasistenciasTab() {
             <input type="date" value={fechaFin} onChange={(event) => setFechaFin(event.target.value)} className={fieldClass} />
           </div>
           <div className="flex items-end gap-2">
-            <Button onClick={loadData} loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
+            <Button onClick={filtrar} loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
             <Button onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
           </div>
         </div>

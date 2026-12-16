@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { ClipboardList, Download, FileText, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
@@ -26,11 +27,15 @@ const EMPTY_FILTERS: FilterState = {
 export function RegistroHcTab() {
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<FilterState>(EMPTY_FILTERS);
-  const [items, setItems] = useState<RegistroHcReporte[]>([]);
   const [page, setPage] = useState(1);
   const [limit] = useState(50);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const consulta = { ...appliedFilters, page, limit };
+  // Mientras se busca, la tabla conserva los registros anteriores.
+  const { datos, cargando: loading, recargar } = useCarga(JSON.stringify(consulta),
+    (senal) => reportesApi.getRegistroHistoriasClinicas(consulta, senal),
+    { conservarAnteriores: true, alError: (error) => toast.error(error.message) });
+  const items: RegistroHcReporte[] = datos?.items ?? [];
+  const total = datos?.total ?? 0;
   const [exporting, setExporting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -47,25 +52,11 @@ export function RegistroHcTab() {
     return () => clearTimeout(timer);
   }, [q, cambioPendiente]);
 
-  useEffect(() => {
-    if (cambioPendiente) return;
-    const controller = new AbortController();
-    setLoading(true);
-    reportesApi.getRegistroHistoriasClinicas({ ...appliedFilters, page, limit }, controller.signal)
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setItems(data.items);
-        setTotal(data.total);
-      })
-      .catch((error) => { if (!controller.signal.aborted) toast.error(error.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [appliedFilters, page, limit, cambioPendiente]);
-
   const filtrar = (event: FormEvent) => {
     event.preventDefault();
     setPage(1);
     setAppliedFilters({ ...filters, q });
+    recargar();
   };
 
   const exportar = async () => {

@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { useCarga } from '@/hooks/useCarga';
 import { actividadUnificadaApi } from '@/lib/api/modulos-funcionales.api';
 import { TextoArea } from '@/components/forms/CampoConContador';
 import { AccionGuardadoHce } from './AccionGuardadoHce';
@@ -13,24 +14,16 @@ export function ActividadFuncionalUnificadaForm({ pacienteId, editable = true }:
 }) {
   const [registro, setRegistro] = useState<Awaited<ReturnType<typeof actividadUnificadaApi.consultar>> | null>(null);
   const [texto, setTexto] = useState('');
-  const [cargando, setCargando] = useState(true);
   const { control, ejecutar, registrarGuardado, setGuardadas } = useGuardadoHce();
   const accion = control('actividad', editable);
-
-  useEffect(() => {
-    let activo = true;
-    setCargando(true);
-    actividadUnificadaApi.consultar(pacienteId)
-      .then((resultado) => {
-        if (!activo) return;
-        setRegistro(resultado);
-        setTexto(resultado.datos.texto ?? '');
-        setGuardadas(resultado.version ? ['actividad'] : []);
-      })
-      .catch(() => { if (activo) setRegistro(null); })
-      .finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
-  }, [pacienteId, setGuardadas]);
+  const { cargando } = useCarga(`actividad-funcional:${pacienteId}`, () => actividadUnificadaApi.consultar(pacienteId), {
+    alCargar: (resultado) => {
+      setRegistro(resultado);
+      setTexto(resultado.datos.texto ?? '');
+      setGuardadas(resultado.version ? ['actividad'] : []);
+    },
+    alError: () => setRegistro(null),
+  });
 
   const guardar = () => ejecutar('actividad', async () => {
     if (!registro || accion.deshabilitado) return;

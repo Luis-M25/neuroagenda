@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { FileDown, Loader2, X } from 'lucide-react';
@@ -13,7 +13,13 @@ interface CertificadoMedicoModalProps {
   onClose: () => void;
 }
 
-export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: CertificadoMedicoModalProps) {
+/** Cada apertura empieza un certificado nuevo. */
+export function CertificadoMedicoModal(props: CertificadoMedicoModalProps) {
+  if (!props.isOpen) return null;
+  return <FormularioCertificado {...props} />;
+}
+
+function FormularioCertificado({ consultaId, onClose }: CertificadoMedicoModalProps) {
   const [tipo, setTipo] = useState<'ASISTENCIA' | 'REPOSO'>('ASISTENCIA');
   const [motivo, setMotivo] = useState('');
   const [observaciones, setObservaciones] = useState('');
@@ -22,19 +28,6 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
   const [fechaFin, setFechaFin] = useState('');
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setTipo('ASISTENCIA');
-    setMotivo('');
-    setObservaciones('');
-    setDiasReposo('3');
-    setFechaInicio(todayStr());
-    setFechaFin('');
-    setPassword('');
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const generar = async () => {
     if (!consultaId) {

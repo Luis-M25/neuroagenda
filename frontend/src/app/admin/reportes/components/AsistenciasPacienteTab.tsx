@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { CalendarCheck, Download, FileText, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
@@ -36,39 +37,22 @@ const ESTADOS = [
 export function AsistenciasPacienteTab() {
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<FilterState>(EMPTY_FILTERS);
-  const [items, setItems] = useState<AsistenciaPacienteReporte[]>([]);
   const [page, setPage] = useState(1);
   const [limit] = useState(50);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const consulta = { ...appliedFilters, page, limit };
+  const { datos, cargando: loading, recargar } = useCarga(JSON.stringify(consulta),
+    () => reportesApi.getAsistenciasPorPaciente(consulta),
+    { conservarAnteriores: true, alError: (error) => toast.error(error.message) });
+  const items: AsistenciaPacienteReporte[] = datos?.items ?? [];
+  const total = datos?.total ?? 0;
   const [exporting, setExporting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await reportesApi.getAsistenciasPorPaciente({
-        ...appliedFilters,
-        page,
-        limit,
-      });
-      setItems(data.items);
-      setTotal(data.total);
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [appliedFilters, page, limit]);
-
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
 
   const filtrar = (event: FormEvent) => {
     event.preventDefault();
     setPage(1);
     setAppliedFilters({ ...filters });
+    recargar();
   };
 
   const exportar = async () => {

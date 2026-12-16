@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { useCarga } from '@/hooks/useCarga';
 // Escala en vertical (filas), columnas horizontales: Escala | Objetivo | Observación.
 // La observación es por cada nivel de escala, no general.
 const ESCALA = [2, 1, 0, -1, -2];
@@ -72,7 +73,6 @@ export default function PlanTratamientoForm({
   editable: boolean;
 }) {
   const [plan, setPlan] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [numeroCitas, setNumeroCitas] = useState('');
   const [objetivos, setObjetivos] = useState<ObjetivoDraft[]>([emptyObjetivo(1)]);
   const [saving, setSaving] = useState(false);
@@ -84,25 +84,18 @@ export default function PlanTratamientoForm({
   const [finishing, setFinishing] = useState(false);
   const [validar, setValidar] = useState(false);
 
-  useEffect(() => {
-    if (!consultaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    apiClient<any>(`/hce/consulta/${consultaId}/plan-tratamiento`)
-      .then((p) => {
+  const { cargando: loading } = useCarga(consultaId ? `plan-tratamiento:${consultaId}` : null,
+    () => apiClient<any>(`/hce/consulta/${consultaId}/plan-tratamiento`), {
+      alCargar: (p) => {
         setPlan(p);
-        if (p) {
-          setNumeroCitas(String(p.numeroCitas ?? ''));
-          if (p.objetivos?.length > 0) {
-            setObjetivos(p.objetivos.map((o: any, i: number) => planToDraft(o, i)));
-          }
+        if (!p) return;
+        setNumeroCitas(String(p.numeroCitas ?? ''));
+        if (p.objetivos?.length > 0) {
+          setObjetivos(p.objetivos.map((o: any, i: number) => planToDraft(o, i)));
         }
-      })
-      .catch(() => setPlan(null))
-      .finally(() => setLoading(false));
-  }, [consultaId]);
+      },
+      alError: () => setPlan(null),
+    });
 
   const finalizado = plan?.estado === 'FINALIZADO';
 

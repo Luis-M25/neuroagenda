@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { sedesApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -16,16 +17,14 @@ interface SedeForm { nombre: string; }
 const emptyForm: SedeForm = { nombre: '' };
 
 export default function SedesPage() {
-  const [list, setList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos: list = [], cargando: loading, recargar: loadList } = useCarga<any[]>('sedes', () => sedesApi.getAll(), {
+    alError: (e) => toast.error(e.message),
+  });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<SedeForm>(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { loadList(); }, []);
-
-  const loadList = () => { setLoading(true); sedesApi.getAll().then(setList).catch((e) => toast.error(e.message)).finally(() => setLoading(false)); };
   const openCreate = () => { setEditingId(null); setForm(emptyForm); setShowForm(true); };
   const openEdit = (c: any) => { setEditingId(c.id); setForm({ nombre: c.nombre }); setShowForm(true); };
 

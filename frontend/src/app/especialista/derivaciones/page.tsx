@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { citasApi, hceApi, pacientesApi } from '@/lib/api-client';
 import { coincidePersona } from '@/lib/busqueda-persona';
 import type { DerivacionHCE } from '@/lib/api/hce.api';
@@ -28,67 +29,43 @@ function prioridadBadge(prioridad: string) {
   return 'bg-neutral-100 text-neutral-600 border-neutral-200';
 }
 
+const SIN_DERIVACIONES: DerivacionHCE[] = [];
+
+/** Pacientes que puede derivar el especialista (máximo 20, sin repetir); un fallo devuelve la lista vacía. */
+async function buscarPacientes(q: string, puedeVerPacientes: boolean, miEspecialistaId?: string): Promise<any[]> {
+  try {
+    const encontrados: any[] = puedeVerPacientes ? await pacientesApi.getAll({ q })
+      : miEspecialistaId
+        ? (await citasApi.getAll({ especialistaId: miEspecialistaId, searchPaciente: q })).flatMap(({ paciente }) => paciente ? [paciente] : [])
+        : [];
+    return Array.from(new Map(encontrados.map((p) => [p.id, p])).values()).slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
 export default function EspecialistaDerivacionesPage() {
   const user = getUser();
   const miEspecialistaId = user?.especialista?.id as string | undefined;
   const puedeVerPacientes = user?.permisos?.includes('ver_pacientes') || user?.roles?.includes('ADMIN');
 
-  const [derivaciones, setDerivaciones] = useState<DerivacionHCE[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filterTipo, setFilterTipo] = useState<'TODAS' | 'ENVIADAS' | 'RECIBIDAS'>('TODAS');
   const [filterEstado, setFilterEstado] = useState('');
   const [filterPrioridad, setFilterPrioridad] = useState('');
+  const { datos, cargando: loading, recargar: load } = useCarga(`derivaciones:${filterEstado}|${filterPrioridad}`,
+    () => hceApi.getDerivaciones({ estado: filterEstado || undefined, prioridad: filterPrioridad || undefined }),
+    { conservarAnteriores: true, alError: (e) => toast.error(e.message || 'No se pudieron cargar las derivaciones') });
+  const derivaciones = Array.isArray(datos) ? datos : SIN_DERIVACIONES;
   const [search, setSearch] = useState('');
 
   const [showNueva, setShowNueva] = useState(false);
   const [pacienteSeleccionado, setPacienteSeleccionado] = useState<any | null>(null);
   const [pacienteQuery, setPacienteQuery] = useState('');
-  const [pacientes, setPacientes] = useState<any[]>([]);
-  const [buscandoPacientes, setBuscandoPacientes] = useState(false);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    hceApi.getDerivaciones({
-      estado: filterEstado || undefined,
-      prioridad: filterPrioridad || undefined,
-    })
-      .then((res) => setDerivaciones(Array.isArray(res) ? res : []))
-      .catch((e: any) => toast.error(e.message || 'No se pudieron cargar las derivaciones'))
-      .finally(() => setLoading(false));
-  }, [filterEstado, filterPrioridad]);
-
-  useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    if (!showNueva) return;
-    const q = pacienteQuery.trim();
-    if (q.length < 2) {
-      setPacientes([]);
-      setBuscandoPacientes(false);
-      return;
-    }
-
-    let active = true;
-    setBuscandoPacientes(true);
-    const timer = setTimeout(async () => {
-      try {
-        const encontrados = puedeVerPacientes ? await pacientesApi.getAll({ q })
-          : miEspecialistaId
-            ? (await citasApi.getAll({ especialistaId: miEspecialistaId, searchPaciente: q })).flatMap(({ paciente }) => paciente ? [paciente] : [])
-            : [];
-        if (active) setPacientes(Array.from(new Map(encontrados.map((p) => [p.id, p])).values()).slice(0, 20));
-      } catch {
-        if (active) setPacientes([]);
-      } finally {
-        if (active) setBuscandoPacientes(false);
-      }
-    }, 250);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [pacienteQuery, showNueva, miEspecialistaId, puedeVerPacientes]);
+  const terminoPaciente = pacienteQuery.trim();
+  const { datos: pacientesEncontrados, cargando: buscandoPacientes } = useCarga(
+    showNueva && terminoPaciente.length >= 2 ? `${miEspecialistaId ?? ''}|${terminoPaciente}` : null,
+    () => buscarPacientes(terminoPaciente, !!puedeVerPacientes, miEspecialistaId), { retraso: 250 });
+  const pacientes: any[] = pacientesEncontrados ?? [];
 
   const filtradas = useMemo(() => {
     let list = derivaciones;
@@ -121,7 +98,6 @@ export default function EspecialistaDerivacionesPage() {
       return;
     }
     setPacienteQuery('');
-    setPacientes([]);
     setPacienteSeleccionado(null);
     setShowNueva(true);
   };
@@ -129,7 +105,6 @@ export default function EspecialistaDerivacionesPage() {
   const cerrarNueva = () => {
     setShowNueva(false);
     setPacienteQuery('');
-    setPacientes([]);
   };
 
   return (

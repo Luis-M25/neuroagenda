@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -12,17 +13,13 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 import { confirmar } from '@/components/ui/confirmar';
 
 export default function SegurosPage() {
-  const [seguros, setSeguros] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Las recargas tras guardar no muestran el indicador; un fallo deja la lista vacía.
+  const { datos, error, cargando, recargar: fetchSeguros } = useCarga('seguros', () => apiClient<any[]>('/seguros'));
+  const seguros = (!error && datos) || [];
+  const loading = cargando && !datos && !error;
   const [form, setForm] = useState({ nombre: '', tipo: '', telefono: '', direccion: '' });
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const fetchSeguros = async () => {
-    try { const data = await apiClient<any[]>('/seguros'); setSeguros(data); } catch { setSeguros([]); } finally { setLoading(false); }
-  };
-
-  useEffect(() => { fetchSeguros(); }, []);
 
   const handleSave = async () => {
     if (!form.nombre.trim() || !form.tipo.trim()) { toast.error('El nombre y el tipo son obligatorios.'); return; }

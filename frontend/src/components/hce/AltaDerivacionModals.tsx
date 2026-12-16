@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { AlertTriangle, Loader2, Search, X } from 'lucide-react';
@@ -13,22 +14,18 @@ interface AltaPacienteModalProps {
   onClose: () => void;
 }
 
-export function AltaPacienteModal({ isOpen, pacienteId, especialidad, onClose }: AltaPacienteModalProps) {
+/** Cada apertura, o cambio de especialidad, empieza un alta nueva. */
+export function AltaPacienteModal(props: AltaPacienteModalProps) {
+  if (!props.isOpen) return null;
+  return <FormularioAlta key={props.especialidad ?? ''} {...props} />;
+}
+
+function FormularioAlta({ pacienteId, especialidad, onClose }: AltaPacienteModalProps) {
   const [motivo, setMotivo] = useState('');
   const [observacion, setObservacion] = useState('');
   const [especialidadManual, setEspecialidadManual] = useState(especialidad || '');
   const [saving, setSaving] = useState(false);
   const [resultado, setResultado] = useState<any>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setMotivo('');
-    setObservacion('');
-    setEspecialidadManual(especialidad || '');
-    setResultado(null);
-  }, [isOpen, especialidad]);
-
-  if (!isOpen) return null;
 
   const confirmar = async () => {
     if (!pacienteId) return;
@@ -131,29 +128,23 @@ interface DerivacionModalProps {
   onCreated?: () => void;
 }
 
-export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOrigenId, onClose, onCreated }: DerivacionModalProps) {
-  const [especialistas, setEspecialistas] = useState<any[]>([]);
+const SIN_ESPECIALISTAS: any[] = [];
+
+/** Cada apertura empieza una derivación nueva y vuelve a consultar los especialistas. */
+export function DerivacionModal(props: DerivacionModalProps) {
+  if (!props.isOpen) return null;
+  return <FormularioDerivacion {...props} />;
+}
+
+function FormularioDerivacion({ pacienteId, consultaId, especialistaOrigenId, onClose, onCreated }: DerivacionModalProps) {
+  const { datos, cargando } = useCarga('especialistas-derivacion', () => hceApi.getEspecialistasDerivacion());
+  const especialistas: any[] = Array.isArray(datos) ? datos : SIN_ESPECIALISTAS;
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [motivo, setMotivo] = useState('');
   const [prioridad, setPrioridad] = useState<'BAJA' | 'MEDIA' | 'ALTA'>('MEDIA');
   const [observacion, setObservacion] = useState('');
   const [saving, setSaving] = useState(false);
-  const [cargando, setCargando] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setSeleccionados([]);
-    setBusqueda('');
-    setMotivo('');
-    setPrioridad('MEDIA');
-    setObservacion('');
-    setCargando(true);
-    hceApi.getEspecialistasDerivacion()
-      .then((list) => setEspecialistas(Array.isArray(list) ? list : []))
-      .catch(() => setEspecialistas([]))
-      .finally(() => setCargando(false));
-  }, [isOpen]);
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -174,8 +165,6 @@ export function DerivacionModal({ isOpen, pacienteId, consultaId, especialistaOr
     }
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [filtrados]);
-
-  if (!isOpen) return null;
 
   const toggle = (id: string) => {
     setSeleccionados((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);

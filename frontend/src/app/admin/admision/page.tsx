@@ -1,8 +1,9 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import { citasApi, pacientesApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { cn, etiquetaEstadoCita, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,36 +18,23 @@ import {
 import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function AdmisionPage() {
-  const [citas, setCitas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterEspecialidad, setFilterEspecialidad] = useState('');
   const [filterEstado, setFilterEstado] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [stats, setStats] = useState({ hoy: 0, enEspera: 0, enAtencion: 0, pendientes: 0, atendidas: 0 });
 
   const today = todayStr();
+  const { datos, cargando: loading, recargar: loadCitas } = useCarga(`admision:${today}`,
+    () => citasApi.getAll({ fechaInicio: today, fechaFin: today }), { alError: (e) => toast.error(e.message) });
+  const citas: any[] = Array.isArray(datos) ? datos : [];
   const especialidades = Array.from(new Set(citas.map((c: any) => c.especialidad).filter(Boolean))) as string[];
-
-  const loadCitas = useCallback(() => {
-    setLoading(true);
-    citasApi.getAll({ fechaInicio: today, fechaFin: today })
-      .then((res: any) => {
-        const list = Array.isArray(res) ? res : [];
-        setCitas(list);
-        setStats({
-          hoy: list.length,
-          enEspera: list.filter((c: any) => c.estado === 'EN_ESPERA').length,
-          enAtencion: list.filter((c: any) => c.estado === 'EN_ATENCION').length,
-          pendientes: list.filter((c: any) => c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA').length,
-          atendidas: list.filter((c: any) => c.estado === 'ATENDIDA').length,
-        });
-      })
-      .catch((e: any) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, [today]);
-
-  useEffect(() => { loadCitas(); }, [loadCitas]);
+  const stats = {
+    hoy: citas.length,
+    enEspera: citas.filter((c: any) => c.estado === 'EN_ESPERA').length,
+    enAtencion: citas.filter((c: any) => c.estado === 'EN_ATENCION').length,
+    pendientes: citas.filter((c: any) => c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA').length,
+    atendidas: citas.filter((c: any) => c.estado === 'ATENDIDA').length,
+  };
 
   const handleEstado = async (citaId: string, estado: string) => {
     setUpdatingId(citaId);

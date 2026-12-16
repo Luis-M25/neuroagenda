@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { hceApi } from '@/lib/api-client';
 import { ApiError } from '@/lib/api/client';
 import type { RecetaMedica } from '@/lib/api/hce.api';
@@ -89,8 +90,31 @@ function DatoReceta({ label, value }: { label: string; value?: string | null }) 
   );
 }
 
-export function RecetaModal({
-  isOpen,
+/** Medicamentos iniciales: las prescripciones de la consulta (máximo 6) o uno vacío. */
+function itemsIniciales(prescripciones: any[]): Item[] {
+  const base = prescripciones.slice(0, 6).map((p: any) => ({
+    medicamento: p.medicamento || '',
+    presentacion: p.formaFarmaceutica ? p.presentacion || '' : '',
+    formaFarmaceutica: p.formaFarmaceutica || p.presentacion || 'Comprimidos',
+    concentracion: p.concentracion || '',
+    via: p.via || 'Oral',
+    cantidad: p.cantidad || '',
+    cantidadLetras: p.cantidadLetras || '',
+    dosis: p.dosis || '',
+    frecuencia: p.frecuencia || '',
+    duracion: p.duracion || '',
+    indicaciones: p.indicaciones || '',
+  }));
+  return base.length > 0 ? base : [{ ...ITEM_VACIO }];
+}
+
+/** Cada apertura, o cambio de consulta, empieza un formulario nuevo con los datos de la consulta. */
+export function RecetaModal(props: RecetaModalProps) {
+  if (!props.isOpen) return null;
+  return <FormularioReceta key={props.consultaId ?? ''} {...props} />;
+}
+
+function FormularioReceta({
   consultaId,
   paciente,
   alergiasClinicas,
@@ -103,12 +127,19 @@ export function RecetaModal({
   inline = false,
   citaAtendida = false,
 }: RecetaModalProps) {
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[]>(() => itemsIniciales(prescripciones));
   const [estadoEnfermedad, setEstadoEnfermedad] = useState<'AGUDO' | 'CRONICO'>('AGUDO');
-  const [diagnostico, setDiagnostico] = useState('');
+  // El diagnóstico es editable, pero se vuelve a proponer cuando cambian los de la consulta.
+  const textoDiagnosticos = buildDiagnosticoTexto(diagnosticos, diagnosticoDiscusion);
+  const [diagnosticosBase, setDiagnosticosBase] = useState(textoDiagnosticos);
+  const [diagnostico, setDiagnostico] = useState(textoDiagnosticos);
+  if (diagnosticosBase !== textoDiagnosticos) {
+    setDiagnosticosBase(textoDiagnosticos);
+    setDiagnostico(textoDiagnosticos);
+  }
   const [validezDias, setValidezDias] = useState<number>(3);
-  const [peso, setPeso] = useState('');
-  const [talla, setTalla] = useState('');
+  const [peso, setPeso] = useState(() => (signosVitales?.peso ? String(signosVitales.peso) : ''));
+  const [talla, setTalla] = useState(() => (signosVitales?.talla ? String(signosVitales.talla) : ''));
   const [signosAlarma, setSignosAlarma] = useState('');
   const [recomendacionesNoFarmacologicas, setRecomendacionesNoFarmacologicas] = useState('');
   const [indicacionesGenerales, setIndicacionesGenerales] = useState('');
@@ -116,71 +147,14 @@ export function RecetaModal({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const initialDataRef = useRef({ diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones });
-
-  useEffect(() => {
-    initialDataRef.current = { diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones };
-  }, [diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones]);
-
   // Historial de recetas emitidas en esta consulta
   const [recetasPrevias, setRecetasPrevias] = useState<RecetaMedica[]>([]);
-  const [estadoHistorial, setEstadoHistorial] = useState<'cargando' | 'listo' | 'error'>('cargando');
+  const historial = useCarga(consultaId ? `recetas-consulta:${consultaId}` : null, () => hceApi.getRecetasConsulta(consultaId!),
+    { alCargar: (res) => setRecetasPrevias(res.filter((receta) => receta.firmada)) });
+  const estadoHistorial = !consultaId || historial.cargando ? 'cargando' : historial.error ? 'error' : 'listo';
+  const cargarRecetasPrevias = historial.recargar;
   const bloqueada = citaAtendida || recetasPrevias.length > 0;
-  const { catalogo, error: errorCatalogo } = useCatalogoReceta(isOpen && !bloqueada && estadoHistorial === 'listo');
-
-  const cargarRecetasPrevias = useCallback(async () => {
-    if (!consultaId) return;
-    setEstadoHistorial('cargando');
-    try {
-      const res = await hceApi.getRecetasConsulta(consultaId);
-      setRecetasPrevias(res.filter((receta) => receta.firmada));
-      setEstadoHistorial('listo');
-    } catch {
-      setEstadoHistorial('error');
-    }
-  }, [consultaId]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const initial = initialDataRef.current;
-    setDiagnostico(buildDiagnosticoTexto(initial.diagnosticos || [], initial.diagnosticoDiscusion));
-
-    setPeso(initial.signosVitales?.peso ? String(initial.signosVitales.peso) : '');
-    setTalla(initial.signosVitales?.talla ? String(initial.signosVitales.talla) : '');
-
-    const base = (initial.prescripciones || []).slice(0, 6).map((p: any) => ({
-      medicamento: p.medicamento || '',
-      presentacion: p.formaFarmaceutica ? p.presentacion || '' : '',
-      formaFarmaceutica: p.formaFarmaceutica || p.presentacion || 'Comprimidos',
-      concentracion: p.concentracion || '',
-      via: p.via || 'Oral',
-      cantidad: p.cantidad || '',
-      cantidadLetras: p.cantidadLetras || '',
-      dosis: p.dosis || '',
-      frecuencia: p.frecuencia || '',
-      duracion: p.duracion || '',
-      indicaciones: p.indicaciones || '',
-    }));
-
-    setItems(base.length > 0 ? base : [{ ...ITEM_VACIO }]);
-    setEstadoEnfermedad('AGUDO');
-    setValidezDias(3);
-    setSignosAlarma('');
-    setRecomendacionesNoFarmacologicas('');
-    setIndicacionesGenerales('');
-    setMostrarFirma(false);
-    setRecetasPrevias([]);
-
-    cargarRecetasPrevias();
-  }, [isOpen, consultaId, cargarRecetasPrevias]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setDiagnostico(buildDiagnosticoTexto(diagnosticos, diagnosticoDiscusion));
-  }, [diagnosticos, diagnosticoDiscusion, isOpen]);
-
-  if (!isOpen) return null;
+  const { catalogo, error: errorCatalogo } = useCatalogoReceta(!bloqueada && estadoHistorial === 'listo');
 
   const diagDiscusion = (diagnosticoDiscusion || '').trim();
   const tieneDiagnostico = diagnosticos.length > 0 || !!diagDiscusion;
@@ -270,7 +244,7 @@ export function RecetaModal({
       if (onRecetaGenerada) onRecetaGenerada();
        setFormError('');
     } catch (error) {
-      if (error instanceof ApiError && error.data.statusCode === 409) await cargarRecetasPrevias();
+      if (error instanceof ApiError && error.data.statusCode === 409) cargarRecetasPrevias();
       throw error;
     } finally {
       setSaving(false);

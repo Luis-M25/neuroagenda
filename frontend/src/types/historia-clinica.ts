@@ -12,4 +12,3 @@ export interface FormConfig {
   formName: string;
   campos: Record<string, any>;
 }
-

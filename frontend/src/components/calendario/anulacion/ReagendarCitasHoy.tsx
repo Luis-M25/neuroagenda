@@ -1,7 +1,8 @@
 'use client';
 
 import { minutosEntreHoras } from '@/lib/duracion-cita';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { cn, getEstadoCitaColor, ESTADOS_CITA } from '@/lib/utils';
 import { horariosApi } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -46,16 +47,59 @@ function getEsp(item: any): any {
   return item.especialista || item;
 }
 
+const DIAS_HABILES = [1, 2, 3, 4, 5];
+const SIN_SLOTS: Record<string, SlotCell[]> = {};
+
+async function cargarSemana(espId: string, dias: Date[], nombreEsp: string): Promise<Record<string, SlotCell[]>> {
+  const porFecha: Record<string, SlotCell[]> = {};
+  for (const d of dias) {
+    const dk = fmtDate(d);
+    try {
+      const slots = await horariosApi.getDisponibles(espId, dk);
+      porFecha[dk] = (slots || []).map((s: Slot) => ({
+        fecha: s.fecha,
+        horaInicio: s.horaInicio,
+        horaFin: s.horaFin,
+        duracionMinutos: s.duracionMinutos,
+        estado:
+          s.estado === 'DISPONIBLE' ? 'disponible' as const
+          : s.estado?.startsWith('OCUPADO') ? 'ocupado' as const
+          : s.estado === 'FERIADO' ? 'feriado' as const
+          : 'no_laboral' as const,
+        ocupadoPor: s.estado?.startsWith('OCUPADO') ? nombreEsp : undefined,
+      })).sort((a: SlotCell, b: SlotCell) => a.horaInicio.localeCompare(b.horaInicio));
+    } catch {
+      porFecha[dk] = [];
+    }
+  }
+  return porFecha;
+}
+
+/** La cita elegida que sigue pendiente se muestra en su horario original como referencia. */
+function conCitaSeleccionada(slots: Record<string, SlotCell[]>, elegida: CitaConReagendamiento | undefined, fecha: string) {
+  if (elegida?.estadoReagendamiento !== 'pendiente') return slots;
+  const { cita } = elegida;
+  const delDia = (slots[fecha] ?? []).filter((s) => s.horaInicio !== cita.horaInicio);
+  delDia.push({
+    fecha,
+    horaInicio: cita.horaInicio,
+    horaFin: cita.horaFin,
+    duracionMinutos: minutosEntreHoras(cita.horaInicio, cita.horaFin),
+    estado: 'seleccionado',
+    ocupadoPor: `${cita.paciente} · ${cita.especialista}`,
+  });
+  return { ...slots, [fecha]: delDia.sort((a, b) => a.horaInicio.localeCompare(b.horaInicio)) };
+}
+
 export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBack, onComplete }: Props) {
   const [selectedEspecialidades, setSelectedEspecialidades] = useState<Set<string>>(new Set());
   const [selectedEspIds, setSelectedEspIds] = useState<Set<string>>(new Set());
   const [selectedSlots, setSelectedSlots] = useState<Record<string, SelectedSlot>>({});
   const [weekOffset, setWeekOffset] = useState(0);
-  const [slotsPorFecha, setSlotsPorFecha] = useState<Record<string, SlotCell[]>>({});
-  const [workingDays, setWorkingDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [step, setStep] = useState<'reagendar' | 'resumen'>('reagendar');
   const [procesando, setProcesando] = useState(false);
   const [citasConEstado, setCitasConEstado] = useState<CitaConReagendamiento[]>([]);
+  const [idsReconciliados, setIdsReconciliados] = useState<string | null>(null);
   const [selectedCitaId, setSelectedCitaId] = useState<string | null>(null);
 
   const selectedEspIdsKey = useMemo(() => Array.from(selectedEspIds).sort().join(','), [selectedEspIds]);
@@ -103,102 +147,34 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
     return allCitas.filter((c) => selectedEspIds.has(c.especialistaId));
   }, [allCitas, selectedEspIds]);
 
-  useEffect(() => {
-    const nuevo: CitaConReagendamiento[] = citasFiltradas.map((c) => {
-      const existing = citasConEstado.find((ce) => ce.cita.id === c.id);
-      if (existing) return existing;
-      return { cita: c, estadoReagendamiento: 'pendiente' };
-    });
+  // Al cambiar el filtro se conservan las citas ya trabajadas, las nuevas entran como pendientes
+  // y las ocultas se descartan junto con el horario que tenían asignado.
+  const idsFiltrados = citasFiltradas.map((c) => c.id).join(',');
+  if (idsReconciliados !== idsFiltrados) {
+    setIdsReconciliados(idsFiltrados);
+    setCitasConEstado((previas) => citasFiltradas.map((c) =>
+      previas.find((ce) => ce.cita.id === c.id) ?? { cita: c, estadoReagendamiento: 'pendiente' as EstadoReagendamiento }));
+    setSelectedSlots((previos) => Object.fromEntries(citasFiltradas.filter((c) => previos[c.id]).map((c) => [c.id, previos[c.id]])));
+  }
 
-    const ids = citasFiltradas.map((c) => c.id);
-    const cleaned = nuevo.filter((ce) => ids.includes(ce.cita.id));
+  // Los turnos de la semana visible son del especialista de la cita elegida (o del primero filtrado).
+  const citaSeleccionada = citasConEstado.find((c) => c.cita.id === selectedCitaId);
+  const targetEspId: string | undefined = citaSeleccionada?.cita.especialistaId || Array.from(selectedEspIds)[0];
+  const diasLaborales = getEsp(especialistas.find((e: any) => getEsp(e).id === targetEspId) || {})?.horarios?.map((h: any) => h.diaSemana) ?? [];
+  const workingDays: number[] = diasLaborales.length ? diasLaborales : DIAS_HABILES;
+  const nombreEsp = especialistasConCitas.find((e) => e.id === targetEspId)?.nombre || '';
+  const { datos: slotsSemana = SIN_SLOTS } = useCarga(selectedEspIdsKey && targetEspId ? `${targetEspId}|${fmtDate(dates[0])}` : null,
+    () => cargarSemana(targetEspId!, dates, nombreEsp), { conservarAnteriores: true });
+  const slotsPorFecha = conCitaSeleccionada(slotsSemana, citaSeleccionada, fecha);
 
-    const cleanedSlots: Record<string, SelectedSlot> = {};
-    for (const id of ids) {
-      if (selectedSlots[id]) cleanedSlots[id] = selectedSlots[id];
-    }
-    setCitasConEstado(cleaned);
-    setSelectedSlots(cleanedSlots);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- derivado de citasFiltradas
-  }, [citasFiltradas]);
-
-  useEffect(() => {
-    if (selectedEspIdsKey) {
-      loadSlotsForWeek();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadSlotsForWeek se redefine en el render
-  }, [weekOffset, selectedEspIdsKey, selectedCitaId]);
-
-  useEffect(() => {
-    if (!selectedCitaId) return;
-    const cita = citasConEstado.find(c => c.cita.id === selectedCitaId);
-    if (!cita) return;
-    const citaDate = new Date(fecha + 'T00:00:00');
+  // Al elegir una cita, el calendario vuelve a la semana del día que se reagenda.
+  const seleccionarCita = (citaId: string) => {
+    setSelectedCitaId(citaId);
+    if (!citasConEstado.some((c) => c.cita.id === citaId)) return;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const diffDays = Math.round((citaDate.getTime() - today.getTime()) / 86400000);
-    const diffWeeks = Math.floor(diffDays / 7);
-    setWeekOffset(diffWeeks);
-  }, [selectedCitaId, fecha, citasConEstado]);
-
-  const loadSlotsForWeek = async () => {
-    const newSlots: Record<string, SlotCell[]> = {};
-    const citaSeleccionada = citasConEstado.find(c => c.cita.id === selectedCitaId);
-    const targetEspId = citaSeleccionada?.cita.especialistaId || Array.from(selectedEspIds)[0];
-    if (!targetEspId) return;
-
-    try {
-      const esp = getEsp(especialistas.find((e: any) => getEsp(e).id === targetEspId) || {});
-      const diasLaborales = esp?.horarios?.map((h: any) => h.diaSemana) || [1, 2, 3, 4, 5];
-      setWorkingDays(diasLaborales.length ? diasLaborales : [1, 2, 3, 4, 5]);
-
-      const espName = especialistasConCitas.find(e => e.id === targetEspId)?.nombre || '';
-
-      for (const d of dates) {
-        const dk = fmtDate(d);
-        try {
-          const slots = await horariosApi.getDisponibles(targetEspId, dk);
-          const cells: SlotCell[] = (slots || []).map((s: Slot) => ({
-            fecha: s.fecha,
-            horaInicio: s.horaInicio,
-            horaFin: s.horaFin,
-            duracionMinutos: s.duracionMinutos,
-            estado:
-              s.estado === 'DISPONIBLE' ? 'disponible' as const
-              : s.estado?.startsWith('OCUPADO') ? 'ocupado' as const
-              : s.estado === 'FERIADO' ? 'feriado' as const
-              : 'no_laboral' as const,
-            ocupadoPor: s.estado?.startsWith('OCUPADO') ? espName : undefined,
-          }));
-          newSlots[dk] = cells.sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
-        } catch {
-          newSlots[dk] = [];
-        }
-      }
-
-      for (const cita of citasConEstado) {
-        if (cita.cita.id === selectedCitaId && cita.estadoReagendamiento === 'pendiente') {
-          const dk = fecha;
-          if (!newSlots[dk]) newSlots[dk] = [];
-          newSlots[dk] = newSlots[dk].filter(s => s.horaInicio !== cita.cita.horaInicio);
-          newSlots[dk].push({
-            fecha: dk,
-            horaInicio: cita.cita.horaInicio,
-            horaFin: cita.cita.horaFin,
-            duracionMinutos: minutosEntreHoras(cita.cita.horaInicio, cita.cita.horaFin),
-            estado: 'seleccionado',
-            ocupadoPor: `${cita.cita.paciente} \u00B7 ${cita.cita.especialista}`,
-          });
-          newSlots[dk].sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
-        }
-      }
-    } catch {
-      for (const d of dates) {
-        const dk = fmtDate(d);
-        if (!newSlots[dk]) newSlots[dk] = [];
-      }
-    }
-    setSlotsPorFecha(newSlots);
+    const diffDays = Math.round((new Date(fecha + 'T00:00:00').getTime() - today.getTime()) / 86400000);
+    setWeekOffset(Math.floor(diffDays / 7));
   };
 
   const handleToggleEspecialidad = (name: string) => {
@@ -422,7 +398,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
                   citas={citasConEstado}
                   onToggleCancelar={handleToggleCancelar}
                   onRemoverSlot={handleRemoverSlot}
-                  onSelectCita={setSelectedCitaId}
+                  onSelectCita={seleccionarCita}
                   onEditEspecialista={handleEditEspecialista}
                   especialistasDisponibles={especialistasConCitas}
                   selectedCitaId={selectedCitaId}

@@ -59,7 +59,7 @@ jobs:
           npm run typecheck --prefix backend
           npm run build --prefix backend
           npm test --prefix backend -- --runInBand
-          npm run lint --prefix frontend -- --quiet
+          npm run lint --prefix frontend -- --max-warnings=0
           npm run build --prefix frontend
           npm test --prefix frontend -- --runInBand --silent
       - name: Verificar migraciones y pruebas de integraciÃ³n

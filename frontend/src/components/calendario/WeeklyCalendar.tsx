@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { calendarioApi, especialistasApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import type {
@@ -23,6 +24,8 @@ import { confirmar } from '@/components/ui/confirmar';
 const ReagendarDiaModal = dynamic(() => import('./ReagendarDiaModal'), { ssr: false });
 const BloquearDiaModal = dynamic(() => import('./BloquearDiaModal'), { ssr: false });
 const CancelarCitaModal = dynamic(() => import('./CancelarCitaModal'), { ssr: false });
+const SIN_EVENTOS: EventoCalendario[] = [];
+const SIN_BLOQUEADOS = new Set<string>();
 
 export default function WeeklyCalendar() {
   const user = getUser();
@@ -30,9 +33,6 @@ export default function WeeklyCalendar() {
   const [especialistas, setEspecialistas] = useState<UsuarioConEspecialista[]>([]);
   const [especialidades, setEspecialidades] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [rawEvents, setRawEvents] = useState<EventoCalendario[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [bloqueados, setBloqueados] = useState<Set<string>>(new Set());
   const [weekOffset, setWeekOffset] = useState(0);
   const [expanded, setExpanded] = useState<{ day: string; hour: string } | null>(null);
   const [detailModal, setDetailModal] = useState<Cita | CitaFallback | null>(null);
@@ -98,8 +98,6 @@ export default function WeeklyCalendar() {
     return `${dates[0].toLocaleDateString('es-EC', opts)} – ${dates[4].toLocaleDateString('es-EC', { ...opts, year: 'numeric' })}`;
   }, [dates]);
 
-  useEffect(() => { setWeekOffset(0); }, []);
-
   useEffect(() => {
     Promise.all([
       especialistasApi.getAll({ activo: true }),
@@ -111,18 +109,17 @@ export default function WeeklyCalendar() {
     }).catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Error al cargar especialistas'));
   }, []);
 
-  useEffect(() => {
-    setLoading(true);
-    Promise.all([
-      calendarioApi.getEventos(startStr, endStr),
-      calendarioApi.getDiasBloqueados(startStr, endStr).catch(() => []),
-    ]).then(([eventos, diasBloqueados]: [EventoCalendario[], any[]]) => {
-      setRawEvents(eventos);
-      const dias = Array.isArray(diasBloqueados) ? new Set(diasBloqueados.map((d: any) => d.fecha)) : new Set<string>();
-      setBloqueados(dias);
-    }).catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Error al cargar eventos'))
-      .finally(() => setLoading(false));
-  }, [startStr, endStr]);
+  // Eventos y días bloqueados de la semana visible; recargar tras editar mantiene la cuadrícula.
+  const { datos: semana, cargando, recargar: loadEvents } = useCarga(`${startStr}|${endStr}`, () => Promise.all([
+    calendarioApi.getEventos(startStr, endStr),
+    calendarioApi.getDiasBloqueados(startStr, endStr).catch(() => []),
+  ]).then(([eventos, diasBloqueados]: [EventoCalendario[], any[]]) => ({
+    eventos: eventos || SIN_EVENTOS,
+    bloqueados: new Set<string>(Array.isArray(diasBloqueados) ? diasBloqueados.map((d: any) => d.fecha) : []),
+  })), { alError: (e) => toast.error(e.message) });
+  const rawEvents = semana?.eventos ?? SIN_EVENTOS;
+  const bloqueados = semana?.bloqueados ?? SIN_BLOQUEADOS;
+  const loading = cargando && !semana;
 
   const grouped = useMemo(() => {
     const map: Record<string, Record<string, EventoCalendario[]>> = {};
@@ -147,15 +144,6 @@ export default function WeeklyCalendar() {
     }
     return map;
   }, [rawEvents, selectedIds, dates]);
-
-  const loadEvents = useCallback(async () => {
-    try {
-      const data = await calendarioApi.getEventos(startStr, endStr);
-      setRawEvents(data || []);
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Error al recargar eventos');
-    }
-  }, [startStr, endStr]);
 
   const handleEventClick = useCallback(async (e: EventoCalendario) => {
     const id = e.id || e.extendedProps.citaId;

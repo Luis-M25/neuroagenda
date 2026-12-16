@@ -1,8 +1,9 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import { citasApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { cn, etiquetaEstadoCita, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,23 +17,14 @@ import {
 import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function AdminPorteroPage() {
-  const [citas, setCitas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterEstado, setFilterEstado] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const today = todayStr();
-
-  const loadCitas = useCallback(() => {
-    setLoading(true);
-    citasApi.getAll({ fechaInicio: today, fechaFin: today })
-      .then((res: any) => setCitas(Array.isArray(res) ? res : []))
-      .catch((e: any) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, [today]);
-
-  useEffect(() => { loadCitas(); }, [loadCitas]);
+  const { datos, cargando: loading, recargar: loadCitas } = useCarga(`porteria:${today}`,
+    () => citasApi.getAll({ fechaInicio: today, fechaFin: today }), { alError: (e) => toast.error(e.message) });
+  const citas: any[] = Array.isArray(datos) ? datos : [];
 
   const handleEspera = async (cita: any) => {
     if (cita.estado !== 'PENDIENTE' && cita.estado !== 'CONFIRMADA') {

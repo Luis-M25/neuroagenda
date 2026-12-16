@@ -72,14 +72,14 @@ export default function CitasPage() {
   const citaCancel = useCitaCancel();
   const hce = useAppointmentHce();
 
-  useEffect(() => {
-    if (citaDetail.showDetail) {
-      hce.loadHceData(citaDetail.showDetail);
-      hce.setDetailTab('cita');
-      hce.setExpandedHce(new Set());
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- callbacks estables via useCallback en useAppointmentHce
-  }, [citaDetail.showDetail, hce.loadHceData, hce.setDetailTab, hce.setExpandedHce]);
+  // Cada detalle se abre en la pestaña de la cita, con la historia clínica plegada y recién cargada.
+  const abrirDetalle = async (cita: any) => {
+    const completa = await citaDetail.openDetail(cita);
+    if (!completa) return;
+    hce.loadHceData(completa);
+    hce.setDetailTab('cita');
+    hce.setExpandedHce(new Set());
+  };
 
   useEffect(() => {
     if (wizard.pacienteId) {
@@ -111,7 +111,6 @@ export default function CitasPage() {
     if (!requirePermission('crearCita')) return;
     setWizard({ ...INITIAL_WIZARD });
     pacienteSearch.setBusquedaPaciente('');
-    pacienteSearch.setPacientesResult([]);
     setWizardErrors({});
     setPacienteData(null);
     setShowWizard(true);
@@ -149,7 +148,7 @@ export default function CitasPage() {
           citas={citas}
           expandedRecurrente={expandedRecurrente}
           onToggleExpand={(id) => { const s = new Set(expandedRecurrente); expandedRecurrente.has(id) ? s.delete(id) : s.add(id); setExpandedRecurrente(s); }}
-          onOpenDetail={citaDetail.openDetail}
+          onOpenDetail={abrirDetalle}
           onOpenModify={setCitaModify}
           onOpenCancel={citaCancel.openCancel}
           onReload={loadCitas}

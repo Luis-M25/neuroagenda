@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { login } from '@/lib/auth';
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCountdown } from '@/hooks/use-countdown';
 import {
-  leerBloqueo, limpiarBloqueos, registrarBloqueo, type LoginBloqueo,
+  leerBloqueo, limpiarBloqueos, registrarBloqueo, suscribirBloqueos,
 } from '@/lib/login-lockout';
 import {
   formatearEspera, getLoginAlert, getLoginBloqueo, type LoginAlert,
@@ -31,18 +31,12 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [loginAlert, setLoginAlert] = useState<LoginAlert | null>(null);
-  const [bloqueo, setBloqueo] = useState<LoginBloqueo | null>(null);
+  const [loginAlert, setLoginAlert] = useState<(LoginAlert & { fin?: number }) | null>(null);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const segundosBloqueo = useCountdown(bloqueo?.fin ?? null);
-
-  useEffect(() => {
-    // Se lee en un efecto para no tocar localStorage durante el render/SSR.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza con el almacenamiento del navegador
-    setBloqueo(leerBloqueo(email));
-  }, [email]);
+  const finGuardado = useSyncExternalStore(suscribirBloqueos, () => leerBloqueo(email)?.fin ?? 0, () => 0);
+  const segundosBloqueo = useCountdown(Math.max(finGuardado, loginAlert?.fin ?? 0) || null);
 
   const validateField = useCallback((field: string, value: string) => {
     let err = '';
@@ -74,7 +68,6 @@ export default function LoginPage() {
     try {
       const data = await login(email, password);
       limpiarBloqueos();
-      setBloqueo(null);
       if (data.user.rol === 'ESPECIALISTA') router.replace(ROUTES.especialista.dashboard);
       else if (data.user.rol === 'PORTERO') router.replace(ROUTES.portero.root);
       else if (data.user.rol === 'ENFERMERO') router.replace('/enfermero');
@@ -82,11 +75,8 @@ export default function LoginPage() {
       else router.replace(ROUTES.admin.dashboard);
     } catch (err) {
       const nuevoBloqueo = getLoginBloqueo(err);
-      if (nuevoBloqueo) {
-        registrarBloqueo(email, nuevoBloqueo);
-        setBloqueo(leerBloqueo(email));
-      }
-      setLoginAlert(getLoginAlert(err));
+      if (nuevoBloqueo) registrarBloqueo(email, nuevoBloqueo);
+      setLoginAlert({ ...getLoginAlert(err), fin: nuevoBloqueo?.fin });
       setTimeout(() => alertRef.current?.focus(), 0);
     } finally {
       setLoading(false);
@@ -95,7 +85,7 @@ export default function LoginPage() {
 
   const emailError = touched.email ? fieldErrors.email : '';
   const passwordError = touched.password ? fieldErrors.password : '';
-  const alertaVencida = loginAlert?.kind === 'throttled' && bloqueo !== null && segundosBloqueo === 0;
+  const alertaVencida = loginAlert?.fin !== undefined && segundosBloqueo === 0;
   const alertaVisible = loginAlert !== null && !alertaVencida;
   const AlertIcon = alertaVisible && loginAlert ? ALERT_ICONS[loginAlert.kind] : null;
 
@@ -104,7 +94,7 @@ export default function LoginPage() {
       <aside aria-hidden="true" className="relative hidden overflow-hidden bg-linear-to-br from-primary-800 via-primary-900 to-neutral-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/5" />
         <div className="pointer-events-none absolute -bottom-40 -left-24 h-112 w-md rounded-full bg-white/5" />
-        <Image src="/images/logo-blanco.png" alt="" width={1603} height={427} priority className="relative h-auto w-56" />
+        <Image src="/images/logo-blanco.png" alt="" width={1603} height={427} loading="eager" className="relative h-auto w-56" />
         <div className="relative max-w-md">
           <p className="text-sm font-medium uppercase tracking-[0.18em] text-primary-200">NeuroAgenda</p>
           <p className="mt-3 text-4xl font-semibold leading-tight tracking-tight">Instituto de Neurociencias</p>
@@ -124,7 +114,7 @@ export default function LoginPage() {
               width={1938}
               height={675}
               className="mb-8 h-auto w-48 lg:hidden"
-              priority
+              loading="eager"
             />
             <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Iniciar sesión</h1>
             <p className="mt-1.5 text-sm text-neutral-600">Ingrese con su cuenta del Instituto de Neurociencias.</p>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -22,51 +23,20 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 
 export function DescargaHcPacienteTab() {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<PacienteConHc[]>([]);
-  const [searching, setSearching] = useState(false);
   const [summary, setSummary] = useState<ResumenHcPaciente | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-
-  useEffect(() => {
-    const value = query.trim();
-    if (summary || loadingSummary) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
-    if (value.length < 2) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    setSearching(true);
-    const timer = setTimeout(async () => {
-      try {
-        const data = await reportesApi.buscarPacientesConHc(value, 15, controller.signal);
-        if (!controller.signal.aborted) setResults(data);
-      } catch (error: any) {
-        if (!controller.signal.aborted) {
-          setResults([]);
-          toast.error(error.message);
-        }
-      } finally {
-        if (!controller.signal.aborted) setSearching(false);
-      }
-    }, 180);
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [query, summary, loadingSummary]);
+  // Mientras se busca se mantienen los resultados anteriores; un fallo los vacía.
+  const termino = query.trim();
+  const { datos, error, cargando: searching } = useCarga<PacienteConHc[]>(
+    summary || loadingSummary || termino.length < 2 ? null : termino,
+    (senal) => reportesApi.buscarPacientesConHc(termino, 15, senal),
+    { retraso: 180, conservarAnteriores: true, alError: (e) => toast.error(e.message) });
+  const results = (!error && datos) || [];
 
   const seleccionar = async (paciente: PacienteConHc) => {
     setQuery(`${paciente.nombres} ${paciente.apellidos} — ${paciente.numeroIdentificacion}`);
-    setResults([]);
     setSummary(null);
     setLoadingSummary(true);
     try {

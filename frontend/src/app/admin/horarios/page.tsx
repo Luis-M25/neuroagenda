@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useEffectEvent, useState, useCallback, useMemo, useRef } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { horariosApi, especialistasApi, feriadosApi, especialidadesApi, sedesApi } from '@/lib/api-client';
 import { cantidadConUnidad, cn, DIAS_SEMANA } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { validateRequired, validateTimeOrder } from '@/lib/validators';
 import { DURACION_CITA_MINUTOS, minutosEntreHoras } from '@/lib/duracion-cita';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 const diasHorario = [1, 2, 3, 4, 5, 6, 0];
+const SIN_BLOQUES: any[] = [];
 
 interface BloqueForm {
   diaSemana: number;
@@ -35,7 +37,9 @@ export default function HorariosPage() {
   const [especialidades, setEspecialidades] = useState<any[]>([]);
   const [sedes, setSedes] = useState<any[]>([]);
   const [especialistaId, setEspecialistaId] = useState('');
-  const [bloques, setBloques] = useState<any[]>([]);
+  const { datos: bloquesCargados, recargar: loadBloques } = useCarga<any[]>(especialistaId ? `bloques:${especialistaId}` : null,
+    () => horariosApi.getByEspecialista(especialistaId, true), { conservarAnteriores: true, alError: (e) => toast.error(e.message) });
+  const bloques = bloquesCargados ?? SIN_BLOQUES;
   const [feriados, setFeriados] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -73,16 +77,6 @@ export default function HorariosPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const loadBloques = useCallback(() => {
-    if (!especialistaId) {
-      setBloques([]);
-      return;
-    }
-    horariosApi.getByEspecialista(especialistaId, true)
-      .then(setBloques)
-      .catch((e) => toast.error(e.message));
-  }, [especialistaId]);
-
   const loadFeriados = () => {
     feriadosApi.getAll()
       .then(setFeriados)
@@ -96,32 +90,6 @@ export default function HorariosPage() {
     const matchesSede = !filterSede || esp.sede === filterSede;
     return matchesEspecialidad && matchesEstado && matchesSede;
   }), [especialistas, filterEspecialidad, filterEstado, filterSede]);
-
-  useEffect(() => {
-    loadBloques();
-  }, [loadBloques]);
-
-  useEffect(() => {
-    const handleMouseUp = () => {
-      if (!isDraggingRef.current) return;
-      isDraggingRef.current = false;
-      const start = dragStartRef.current;
-      const end = dragEndRef.current;
-      dragStartRef.current = null;
-      dragEndRef.current = null;
-      setSelectedRange(null);
-      if (!start || !end || start.dia !== end.dia) return;
-      const horaInicio = Math.min(start.hora, end.hora);
-      const horaFin = Math.max(start.hora, end.hora) + 1;
-      if (horaFin - horaInicio >= 1) {
-        const startStr = `${String(horaInicio).padStart(2, '0')}:00`;
-        const endStr = horaFin <= 23 ? `${String(horaFin).padStart(2, '0')}:00` : '23:59';
-        openCreate(start.dia, startStr, endStr);
-      }
-    };
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => window.removeEventListener('mouseup', handleMouseUp);
-  }, []);
 
   const searchableOptions = useMemo(() => especialistasFiltered.map((e) => {
     const esp = e.especialista || e;
@@ -146,6 +114,31 @@ export default function HorariosPage() {
     });
     setShowForm(true);
   };
+
+  // Al soltar el ratón tras arrastrar sobre la cuadrícula se abre el formulario con ese rango.
+  const alSoltarRaton = useEffectEvent(() => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    const start = dragStartRef.current;
+    const end = dragEndRef.current;
+    dragStartRef.current = null;
+    dragEndRef.current = null;
+    setSelectedRange(null);
+    if (!start || !end || start.dia !== end.dia) return;
+    const horaInicio = Math.min(start.hora, end.hora);
+    const horaFin = Math.max(start.hora, end.hora) + 1;
+    if (horaFin - horaInicio >= 1) {
+      const startStr = `${String(horaInicio).padStart(2, '0')}:00`;
+      const endStr = horaFin <= 23 ? `${String(horaFin).padStart(2, '0')}:00` : '23:59';
+      openCreate(start.dia, startStr, endStr);
+    }
+  });
+
+  useEffect(() => {
+    const handleMouseUp = () => alSoltarRaton();
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => window.removeEventListener('mouseup', handleMouseUp);
+  }, []);
 
   const openEdit = (bloque: any) => {
     setEditingBloqueId(bloque.id);

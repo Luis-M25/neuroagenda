@@ -14,7 +14,8 @@ import { SeccionHce as Section } from '@/components/hce/SeccionHce';
 import { AntecedentesEscritura, useAntecedentesEspecializados } from '@/components/hce/AntecedentesEscritura';
 import { AntecedentesVisualizacion } from '@/components/hce/AntecedentesVisualizacion';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { apiClient, hceApi } from '@/lib/api-client';
 import { avisarPdfPendiente, type EstadoPdfHce } from './avisar-pdf-pendiente';
 import { toast } from 'sonner';
@@ -90,12 +91,17 @@ export default function AtencionView({ cita, onClose }: Props) {
 
   // ── Diagnósticos ──
   const [diagnosticos, setDiagnosticos] = useState<any[]>([]);
-  const [diagnosticosPrevios, setDiagnosticosPrevios] = useState<HistorialDiagnostico[]>([]);
+  // Diagnósticos de consultas anteriores: referencia clínica de solo lectura en la cita actual.
+  const { datos: diagnosticosPrevios = [] } = useCarga<HistorialDiagnostico[]>(paciente?.id ? `diagnosticos-previos:${paciente.id}` : null,
+    () => hceApi.getHistorialDiagnosticos(paciente.id).then((lista) => (Array.isArray(lista) ? lista : [])));
   const [discusionDiagnostica, setDiscusionDiagnostica] = useState<any>(null);
   const [cieSearch, setCieSearch] = useState('');
-  const [cieResults, setCieResults] = useState<any[]>([]);
-  const [cieLoading, setCieLoading] = useState(false);
   const [diagSistema, setDiagSistema] = useState<'CIE10' | 'DSM5'>('CIE10');
+  // ── Búsqueda de diagnósticos CIE-10 / DSM-5 mientras se escribe ──
+  const busquedaCie = cieSearch.trim();
+  const { datos: cieResults = [], cargando: cieLoading } = useCarga<any[]>(busquedaCie ? `${diagSistema}|${busquedaCie}` : null,
+    () => apiClient<any[]>(`/hce/diagnosticos/search?q=${encodeURIComponent(busquedaCie)}&sistema=${diagSistema}`)
+      .then((res) => (Array.isArray(res) ? res : []), () => []), { retraso: 250 });
   const [diagEstado, setDiagEstado] = useState<'DEFINITIVO' | 'PRESUNTIVO'>('PRESUNTIVO');
   const [diagForm, setDiagForm] = useState({ codigoCIE10: '', descripcion: '', tipo: 'PRINCIPAL', esPrincipal: false });
 
@@ -198,15 +204,16 @@ export default function AtencionView({ cita, onClose }: Props) {
   const informeOptometriaVisible = (modulosConfigurados || esOptometria) && modOn('optometria');
   // Hidrata las secciones de cierre de optometría con lo ya guardado, sin pisar
   // lo que el doctor esté escribiendo en ese momento.
-  useEffect(() => {
-    if (!informeOptometria) return;
+  const recibirInformeOptometria = useCallback((informe: any | null) => {
+    setInformeOptometria(informe);
+    if (!informe) return;
     setOptCierre((prev) => ({
-      diagnosticoAO: prev.diagnosticoAO || informeOptometria.diagnosticoAO || '',
-      tratamiento: prev.tratamiento || informeOptometria.tratamiento || '',
-      evaluacion: prev.evaluacion || informeOptometria.evaluacion || '',
-      observacion: prev.observacion || informeOptometria.observacion || '',
+      diagnosticoAO: prev.diagnosticoAO || informe.diagnosticoAO || '',
+      tratamiento: prev.tratamiento || informe.tratamiento || '',
+      evaluacion: prev.evaluacion || informe.evaluacion || '',
+      observacion: prev.observacion || informe.observacion || '',
     }));
-  }, [informeOptometria]);
+  }, []);
 
   // Carga el informe de optometría aunque el acordeón del formulario esté colapsado
   // (lo necesitan las secciones de cierre y el botón de devolución de resultados).
@@ -215,12 +222,12 @@ export default function AtencionView({ cita, onClose }: Props) {
     let active = true;
     hceApi.getOptometria(consultaId)
       .then((d) => { if (active) {
-        setInformeOptometria(d ?? null);
+        recibirInformeOptometria(d ?? null);
         setGuardadas((prev) => [...prev, ...['diagnosticoAO', 'tratamiento', 'evaluacion', 'observacion'].filter((campo) => typeof d?.[campo] === 'string' && d[campo].trim())]);
       } })
       .catch(() => { /* aún no hay informe */ });
     return () => { active = false; };
-  }, [informeOptometriaVisible, consultaId, setGuardadas]);
+  }, [informeOptometriaVisible, consultaId, setGuardadas, recibirInformeOptometria]);
 
   // Diagnóstico libre de la discusión diagnóstica (Neuropsicología): sirve como
   // respaldo para la receta cuando aún no se ha agregado un CIE-10/DSM-5.
@@ -332,19 +339,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     return () => { activa = false; };
   }, [cita, setGuardadas]);
 
-  // Diagnósticos de consultas anteriores: referencia clínica de solo lectura en la cita actual.
-  useEffect(() => {
-    if (!paciente?.id) {
-      setDiagnosticosPrevios([]);
-      return;
-    }
-    let activa = true;
-    hceApi.getHistorialDiagnosticos(paciente.id)
-      .then((lista) => { if (activa) setDiagnosticosPrevios(Array.isArray(lista) ? lista : []); })
-      .catch(() => { if (activa) setDiagnosticosPrevios([]); });
-    return () => { activa = false; };
-  }, [paciente?.id]);
-
   // Reordena físicamente las secciones según el orden guardado en admin.
   useEffect(() => {
     const contenedor = sectionsRef.current;
@@ -354,29 +348,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       .sort((a, b) => Number(a.dataset.orden ?? 999) - Number(b.dataset.orden ?? 999))
       .forEach((hijo) => contenedor.appendChild(hijo));
   }, [ordenes, loading, modulosOn, consultaData.condicionConsulta]);
-
-  // ── Búsqueda de diagnósticos CIE-10 / DSM-5 ──
-  useEffect(() => {
-    const q = cieSearch.trim();
-    if (!q) {
-      setCieResults([]);
-      setCieLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setCieLoading(true);
-    const t = setTimeout(async () => {
-      const res = await apiClient<any[]>(`/hce/diagnosticos/search?q=${encodeURIComponent(q)}&sistema=${diagSistema}`).catch(() => []);
-      if (!cancelled) {
-        setCieResults(Array.isArray(res) ? res : []);
-        setCieLoading(false);
-      }
-    }, 250);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [cieSearch, diagSistema]);
 
   const refreshAlergias = async () => {
     if (!paciente?.id) return;
@@ -479,7 +450,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       setDiagnosticos([...diagnosticos, d]);
       setDiagForm({ codigoCIE10: '', descripcion: '', tipo: 'PRINCIPAL', esPrincipal: false });
       setCieSearch('');
-      setCieResults([]);
     } catch (e: any) { toast.error(e.message); }
   };
 
@@ -576,7 +546,7 @@ export default function AtencionView({ cita, onClose }: Props) {
               {(['CIE10', 'DSM5'] as const).map((s) => (
                 <button
                   key={s}
-                  onClick={() => { setDiagSistema(s); setCieSearch(''); setCieResults([]); setDiagForm({ ...diagForm, codigoCIE10: '', descripcion: '' }); }}
+                  onClick={() => { setDiagSistema(s); setCieSearch(''); setDiagForm({ ...diagForm, codigoCIE10: '', descripcion: '' }); }}
                   className={`px-3 py-1.5 text-xs font-medium ${diagSistema === s ? 'bg-primary-800 text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
                 >
                   {s === 'CIE10' ? 'CIE-10' : 'DSM-5'}
@@ -600,7 +570,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                 <div className="px-3 py-2 text-xs text-neutral-500">Sin resultados para “{cieSearch.trim()}”.</div>
               ) : (
                 cieResults.map((r: any) => (
-                  <button key={`${r.codigo}-${r.descripcion}`} onClick={() => { setDiagForm({...diagForm, codigoCIE10: r.codigo, descripcion: r.descripcion}); setCieSearch(''); setCieResults([]); }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-neutral-50 border-b last:border-0">
+                  <button key={`${r.codigo}-${r.descripcion}`} onClick={() => { setDiagForm({...diagForm, codigoCIE10: r.codigo, descripcion: r.descripcion}); setCieSearch(''); }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-neutral-50 border-b last:border-0">
                     <span className="font-mono text-info-600">{r.codigo}</span> — {r.descripcion}
                   </button>
                 ))
@@ -894,7 +864,7 @@ export default function AtencionView({ cita, onClose }: Props) {
             {informeOptometriaVisible && (
               <Section orden={ord('optometria')} titulo={tituloModulo('optometria', 'Informe optométrico')} defaultCollapsed={esOptometria}>
                  <p className="mb-3 text-xs text-neutral-500">Complete los datos y pulse <strong>Agregar informe</strong>.</p>
-                <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={setInformeOptometria} />
+                <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={recibirInformeOptometria} />
               </Section>
             )}
             {esOptometria && informeOptometriaVisible && (

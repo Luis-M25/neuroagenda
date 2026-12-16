@@ -1,8 +1,9 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useEffectEvent, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { pacientesApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
@@ -27,18 +28,33 @@ import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { limiteIdentificacion } from '@/components/forms/limites-texto';
 const CONVENIO_OPTS = ['PUBLICA', 'PRIVADA'];
 
+type ProximaCita = { fecha: string; especialidad?: string } | null;
+
+async function cargarPacientes() {
+  const [pacientes, citas] = await Promise.all([pacientesApi.getAll(), citasApi.getAll({ estado: 'CONFIRMADA' }).catch(() => [])]);
+  const now = new Date().toISOString();
+  const proximasCitas: Record<string, ProximaCita> = {};
+  for (const p of pacientes) {
+    const pacienteCitas = citas
+      .filter((c: any) => c.pacienteId === p.id && c.fecha >= now)
+      .sort((a: any, b: any) => a.fecha.localeCompare(b.fecha));
+    proximasCitas[p.id] = pacienteCitas.length > 0 ? { fecha: pacienteCitas[0].fecha, especialidad: pacienteCitas[0].especialidad } : null;
+  }
+  return { pacientes: pacientes as any[], proximasCitas };
+}
+
 export default function PacientesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pacienteIdFromUrl = searchParams.get('pacienteId');
   const accionFromUrl = searchParams.get('accion');
 
-  const [pacientes, setPacientes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos: listado, cargando, recargar: loadList } = useCarga('pacientes', cargarPacientes, { alError: (e) => toast.error(e.message) });
+  const pacientes = listado?.pacientes ?? [];
+  const proximasCitas = listado?.proximasCitas ?? {};
   const [search, setSearch] = useState('');
   const [estadoFilter, setEstadoFilter] = useState('TODOS');
   const [citaFilter, setCitaFilter] = useState('TODOS');
-  const [proximasCitas, setProximasCitas] = useState<Record<string, { fecha: string; especialidad?: string } | null>>({});
   const [section, setSection] = useState(0);
   const [showDetail, setShowDetail] = useState<any>(null);
   const [historial, setHistorial] = useState<any[]>([]);
@@ -96,43 +112,19 @@ export default function PacientesPage() {
     { label: 'Laboral', icon: FileText },
   ];
 
-  const loadList = useCallback(() => {
-    Promise.all([
-      pacientesApi.getAll(),
-      citasApi.getAll({ estado: 'CONFIRMADA' }).catch(() => []),
-    ])
-      .then(([pacientes, citas]) => {
-        setPacientes(pacientes);
-        const now = new Date().toISOString();
-        const map: Record<string, { fecha: string; especialidad?: string } | null> = {};
-        for (const p of pacientes) {
-          const pacienteCitas = citas
-            .filter((c: any) => c.pacienteId === p.id && c.fecha >= now)
-            .sort((a: any, b: any) => a.fecha.localeCompare(b.fecha));
-          map[p.id] = pacienteCitas.length > 0 ? { fecha: pacienteCitas[0].fecha, especialidad: pacienteCitas[0].especialidad } : null;
-        }
-        setProximasCitas(map);
-      })
-      .catch((e) => toast.error(e.message));
-  }, []);
+  // Abre la ficha o el formulario que pide la URL (p. ej., desde una notificación).
+  const abrirDesdeUrl = useEffectEvent((p: any, accion: string | null) => {
+    if (accion === 'editar') return hookOpenEdit(p);
+    setShowDetail(p);
+    pacientesApi.getHistorial(p.id).then(setHistorial).catch(() => setHistorial([]));
+  });
 
   useEffect(() => {
-    loadList();
-    setLoading(false);
-    if (pacienteIdFromUrl) {
-      pacientesApi.getById(pacienteIdFromUrl)
-        .then((p: any) => {
-          if (accionFromUrl === 'editar') {
-            hookOpenEdit(p);
-          } else {
-            setShowDetail(p);
-            pacientesApi.getHistorial(p.id).then(setHistorial).catch(() => setHistorial([]));
-          }
-        })
-        .catch(() => toast.error('Paciente no encontrado'));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hookOpenEdit no es estable pero no requiere refetch
-  }, [loadList, accionFromUrl, pacienteIdFromUrl]);
+    if (!pacienteIdFromUrl) return;
+    pacientesApi.getById(pacienteIdFromUrl)
+      .then((p: any) => abrirDesdeUrl(p, accionFromUrl))
+      .catch(() => toast.error('Paciente no encontrado'));
+  }, [accionFromUrl, pacienteIdFromUrl]);
 
   const openCreate = () => {
     if (!requirePermission('crearPaciente')) return;
@@ -232,7 +224,7 @@ export default function PacientesPage() {
       return citaA.fecha.localeCompare(citaB.fecha);
     });
 
-  if (loading) {
+  if (cargando && !listado) {
     return <PageSkeleton />;
   }
 

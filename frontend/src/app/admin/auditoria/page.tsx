@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import { auditoriaApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,42 +13,31 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 import { etiquetaCodigo, etiquetaRol, resumenDetalle } from '@/lib/etiquetas-auditoria';
 
 export default function AuditoriaPage() {
-  const [items, setItems] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
   const [pagina, setPagina] = useState(1);
   const [limite] = useState(50);
-  const [loading, setLoading] = useState(true);
   const [filtros, setFiltros] = useState({
     entidad: '',
     accion: '',
     desde: '',
     hasta: '',
   });
+  const consulta = {
+    ...filtros,
+    entidad: filtros.entidad || undefined,
+    accion: filtros.accion || undefined,
+    desde: filtros.desde || undefined,
+    hasta: filtros.hasta || undefined,
+    pagina,
+    limite,
+  };
+  const { datos, cargando: loading, recargar: loadData } = useCarga(JSON.stringify(consulta), () => auditoriaApi.listar(consulta), {
+    conservarAnteriores: true,
+    alError: (e) => console.error(e),
+  });
+  const items: any[] = datos?.items ?? [];
+  const total = datos?.total ?? 0;
 
   const totalPaginas = Math.ceil(total / limite);
-
-  const loadData = useCallback(() => {
-    setLoading(true);
-    auditoriaApi.listar({
-      ...filtros,
-      entidad: filtros.entidad || undefined,
-      accion: filtros.accion || undefined,
-      desde: filtros.desde || undefined,
-      hasta: filtros.hasta || undefined,
-      pagina,
-      limite,
-    })
-      .then((data) => {
-        setItems(data.items);
-        setTotal(data.total);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [filtros, pagina, limite]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
 
   const handleFilter = (e: React.FormEvent) => {
     e.preventDefault();

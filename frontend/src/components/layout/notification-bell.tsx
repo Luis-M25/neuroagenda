@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Bell, Check } from 'lucide-react';
+import { useCarga } from '@/hooks/useCarga';
 import { useRouter } from 'next/navigation';
 import { io, Socket } from 'socket.io-client';
 import { getUser } from '@/lib/auth';
@@ -52,24 +53,14 @@ export function NotificationBell({ alinear = 'derecha' }: { alinear?: 'derecha' 
   const socketRef = useRef<Socket | null>(null);
   const bellRef = useRef<HTMLDivElement>(null);
 
-  const cargarNotificaciones = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const [lista, conteo] = await Promise.all([
-        notificacionesApi.listar(),
-        notificacionesApi.contarNoLeidas(),
-      ]);
-      setNotificaciones(lista);
-      setNoLeidas(conteo.count);
-    } catch {
-      // fallo silencioso
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-    cargarNotificaciones();
-  }, [userId, cargarNotificaciones]);
+  // La lista cargada se sigue actualizando en local (socket, lecturas); los fallos son silenciosos.
+  const { recargar: cargarNotificaciones } = useCarga(userId ? `notificaciones:${userId}` : null,
+    () => Promise.all([notificacionesApi.listar(), notificacionesApi.contarNoLeidas()]), {
+      alCargar: ([lista, conteo]) => {
+        setNotificaciones(lista);
+        setNoLeidas(conteo.count);
+      },
+    });
 
   useEffect(() => {
     if (!userId) return;

@@ -13,6 +13,7 @@ import {
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { ConfirmacionCitaFields } from './ConfirmacionCitaFields';
+import { useCarga } from '@/hooks/useCarga';
 interface WizardModalProps {
   wizard: WizardState;
   setWizard: (updater: WizardState | ((prev: WizardState) => WizardState)) => void;
@@ -317,17 +318,9 @@ export function WizardModal({
 }
 
 function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId: string }) {
-  const [detail, setDetail] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!pacienteId) { setDetail(null); return; }
-    setLoading(true);
-    import('@/lib/api-client').then(({ pacientesApi }) =>
-      pacientesApi.getById(pacienteId).then((d: any) => setDetail(d)).catch(() => setDetail(null)).finally(() => setLoading(false)),
-    );
-  }, [pacienteId]);
-
+  // Sin detalle (o si falla la consulta) se muestran los datos que ya trae el asistente.
+  const { datos: detail, cargando: loading } = useCarga<any>(pacienteId ? `paciente:${pacienteId}` : null,
+    () => import('@/lib/api-client').then(({ pacientesApi }) => pacientesApi.getById(pacienteId)));
   const data = detail || pacienteData;
 
   const formatFecha = (f?: string) => {
@@ -414,8 +407,9 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
 function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalCalMonth, setGlobalCalYear, addFecha, removeFecha }: any) {
   const [fechaSel, setFechaSel] = useState('');
   const [horaInicio, setHoraInicio] = useState('');
-  const [slots, setSlots] = useState<any[]>([]);
-  const [loadingSlots, setLoadingSlots] = useState(false);
+  const { datos: turnos, cargando: loadingSlots } = useCarga<any[]>(fechaSel ? `${esp.id}|${fechaSel}|${wizardId}` : null,
+    () => horariosApi.getDisponibles(esp.id, fechaSel, wizardId));
+  const slots = turnos ?? [];
   const [horarioLocal, setHorarioLocal] = useState<any[]>([]);
   const [feriados, setFeriados] = useState<any[]>([]);
   const [bloqueos, setBloqueos] = useState<any[]>([]);
@@ -482,18 +476,7 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
     if (fechaSel === fechaStr) return;
     setFechaSel(fechaStr);
     setHoraInicio('');
-    setSlots([]);
   };
-  useEffect(() => {
-    if (!fechaSel) return;
-    let vigente = true;
-    setLoadingSlots(true);
-    horariosApi.getDisponibles(esp.id, fechaSel, wizardId)
-      .then((turnos) => { if (vigente) setSlots(turnos); })
-      .catch(() => { if (vigente) setSlots([]); })
-      .finally(() => { if (vigente) setLoadingSlots(false); });
-    return () => { vigente = false; };
-  }, [esp.id, fechaSel, wizardId]);
 
   return (
     <div className="space-y-2">

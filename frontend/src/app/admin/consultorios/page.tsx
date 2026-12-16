@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { consultoriosApi, sedesApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import type { Consultorio } from '@/types/api';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, X } from 'lucide-react';
@@ -17,17 +18,17 @@ interface ConsultorioForm { nombre: string; sede: string; }
 const emptyForm: ConsultorioForm = { nombre: '', sede: '' };
 
 export default function ConsultoriosPage() {
-  const [list, setList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos: list = [], cargando: loading, recargar: loadList } = useCarga<any[]>('consultorios', () => consultoriosApi.getAll(), {
+    alError: (e) => toast.error(e.message),
+  });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ConsultorioForm>(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [sedes, setSedes] = useState<any[]>([]);
+  const { datos: sedes = [] } = useCarga<any[]>('sedes-activas', () => sedesApi.getAll(true), {
+    alError: (e) => console.error('Error cargando sedes:', e),
+  });
 
-  useEffect(() => { loadList(); sedesApi.getAll(true).then(setSedes).catch((e) => console.error('Error cargando sedes:', e)); }, []);
-
-  const loadList = () => { setLoading(true); consultoriosApi.getAll().then(setList).catch((e) => toast.error(e.message)).finally(() => setLoading(false)); };
   const openCreate = () => { setEditingId(null); setForm(emptyForm); setShowForm(true); };
   const openEdit = (c: any) => { setEditingId(c.id); setForm({ nombre: c.nombre, sede: c.sede }); setShowForm(true); };
 
