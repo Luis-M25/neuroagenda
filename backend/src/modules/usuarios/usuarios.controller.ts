@@ -10,6 +10,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { DisableUsuarioDto } from './dto/disable-usuario.dto';
+import { RevelarIdentidadDto } from './dto/revelar-identidad.dto';
 
 @ApiTags('Usuarios')
 @Controller('usuarios')
@@ -43,7 +44,7 @@ export class UsuariosController {
   @ApiOperation({ summary: 'Re-verifica contraseña y revela identidad/firma digital' })
   async reveal(
     @Param('id') id: string,
-    @Body() body: { password: string; motivo?: string },
+    @Body() body: RevelarIdentidadDto,
     @Req() req: Request & { user?: { sub: string } },
   ) {
     const { password } = body || {};

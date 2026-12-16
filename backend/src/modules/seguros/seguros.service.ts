@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
+import type { CreateSeguroDto, UpdateSeguroDto } from './dto/seguro.dto';
 
 @Injectable()
 export class SegurosService {
@@ -9,11 +10,11 @@ export class SegurosService {
     return this.prisma.seguro.findMany({ where: { activo: true } });
   }
 
-  create(dto: { nombre: string; tipo: string; telefono?: string; direccion?: string }) {
+  create(dto: CreateSeguroDto) {
     return this.prisma.seguro.create({ data: dto });
   }
 
-  update(id: string, dto: { nombre?: string; tipo?: string; telefono?: string; direccion?: string; activo?: boolean }) {
+  update(id: string, dto: UpdateSeguroDto) {
     return this.prisma.seguro.update({ where: { id }, data: dto });
   }
 

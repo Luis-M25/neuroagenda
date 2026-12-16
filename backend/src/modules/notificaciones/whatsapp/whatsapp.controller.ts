@@ -6,6 +6,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { WhatsappEstadosService } from './whatsapp-estados.service';
+import { PruebaWhatsappDto } from './dto/prueba-whatsapp.dto';
 
 function verifyMetaSignature(
   rawBody: Buffer,
@@ -56,7 +57,7 @@ export class WhatsappController {
   @Post('test')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMISION_PRINCIPAL')
-  testWhatsApp(@Body() dto: { to: string; template: string; params: Record<string, string> }) {
-    return this.whatsappService.sendTemplate(dto.to, dto.template, dto.params);
+  testWhatsApp(@Body() dto: PruebaWhatsappDto) {
+    return this.whatsappService.sendTemplate(dto.to, dto.template, dto.params ?? {});
   }
 }

@@ -5,6 +5,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermiso } from '../../common/decorators/permissions.decorator';
 import { PermisosService } from './permisos.service';
+import { ActualizarPermisosRolDto } from './dto/actualizar-permisos-rol.dto';
 
 @ApiTags('Permisos')
 @Controller('permisos')
@@ -49,7 +50,7 @@ export class PermisosController {
   @RequirePermiso('gestionarPermisos')
   async actualizarPermisosRol(
     @Param('id') id: string,
-    @Body() body: { permisoIds: string[] },
+    @Body() body: ActualizarPermisosRolDto,
   ) {
     return this.svc.actualizarPermisosRol(id, body.permisoIds);
   }

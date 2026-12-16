@@ -10,6 +10,7 @@ import {
 import { EspecialistasService } from './especialistas.service';
 import { CreateEspecialistaDto, IdentificacionEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
 import { UpdateEspecialistaEstadoDto } from './dto/update-especialista-estado.dto';
+import { BloqueoGrupalDto } from './dto/bloqueo-grupal.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -84,7 +85,7 @@ export class EspecialistasController {
   @ApiResponse({ status: 201, description: 'Bloqueo grupal creado exitosamente' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
   createBloqueoGrupal(
-    @Body() dto: { nombre: string; descripcion?: string; especialistaIds: string[]; fechaInicio: string; fechaFin?: string; forzar?: boolean },
+    @Body() dto: BloqueoGrupalDto,
     @CurrentUser('sub') userId: string,
   ) {
     return this.svc.createBloqueoGrupal(dto, userId);
@@ -98,7 +99,7 @@ export class EspecialistasController {
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
   updateBloqueoGrupal(
     @Param('id') id: string,
-    @Body() dto: { nombre: string; descripcion?: string; especialistaIds: string[]; fechaInicio: string; fechaFin?: string },
+    @Body() dto: BloqueoGrupalDto,
   ) {
     return this.svc.updateBloqueoGrupal(id, dto);
   }
