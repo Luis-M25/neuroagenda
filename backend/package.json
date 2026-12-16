@@ -13,9 +13,9 @@
     "start:prod": "node dist/src/main",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "ts-node prisma/seed.ts && ts-node prisma/seed-permisos-roles.ts && ts-node prisma/seed-feriados-ecuador.ts",
-    "prisma:seed:permisos": "ts-node prisma/seed-permisos-roles.ts",
-    "regenerate:optometry-pdfs": "ts-node src/scripts/regenerate-optometry-pdfs.ts",
+    "prisma:seed": "tsx prisma/seed.ts && tsx prisma/seed-permisos-roles.ts && tsx prisma/seed-feriados-ecuador.ts",
+    "prisma:seed:permisos": "tsx prisma/seed-permisos-roles.ts",
+    "regenerate:optometry-pdfs": "tsx src/scripts/regenerate-optometry-pdfs.ts",
     "prisma:studio": "prisma studio",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests",
@@ -82,8 +82,8 @@
     "@types/yazl": "^3.3.1",
     "jest": "^30.4.2",
     "prisma": "^5.20.0",
-    "ts-jest": "^29.4.11",
-    "ts-node": "^10.9.2",
-    "typescript": "^5.5.0"
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
   }
 }

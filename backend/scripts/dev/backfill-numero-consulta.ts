@@ -3,7 +3,7 @@
  * a las consultas HCE existentes, agrupadas por (pacienteId, especialistaId),
  * en orden cronológico (createdAt ASC).
  *
- * Uso: npx ts-node scripts/dev/backfill-numero-consulta.ts
+ * Uso: npx tsx scripts/dev/backfill-numero-consulta.ts
  */
 import { PrismaClient } from '@prisma/client';
 

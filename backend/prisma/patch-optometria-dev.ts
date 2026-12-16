@@ -3,7 +3,7 @@
 // - Crea/actualiza las filas EspecialidadModuloHCE con los módulos de optometría habilitados
 // - Crea el optómetra demo optometra.demo@clinica.com / optometria123 (si no existe)
 // - Le asigna horarios L-V 08:30-13:30 (si no tiene)
-// Uso: npx ts-node prisma/patch-optometria-dev.ts
+// Uso: npx tsx prisma/patch-optometria-dev.ts
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
