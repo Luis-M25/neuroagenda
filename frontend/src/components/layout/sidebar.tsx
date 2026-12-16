@@ -138,7 +138,8 @@ export function Sidebar({ campana }: { campana?: React.ReactNode }) {
           : adminLinks;
   const isVisibleToUser = (link: SidebarLinkItem) => {
     if (link.permiso && !hasPermission(link.permiso)) return false;
-    if (link.soloOtrosRoles && !puedeConfigurarCatalogo) return false;
+    // Admisión, Control de portería y Auditoría HC: solo para el personal de Admisión (no administrador ni Admisión principal).
+    if (link.soloOtrosRoles && !(user?.rol === 'ADMISION' || user?.roles?.includes('ADMISION'))) return false;
     if (isAdmision && !link.permiso && link.href !== ROUTES.admin.dashboard) return false;
     return true;
   };

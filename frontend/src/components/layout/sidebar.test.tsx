@@ -57,8 +57,8 @@ describe('Sidebar role navigation', () => {
     expect(screen.getByRole('link', { name: 'Control de portería' })).toBeInTheDocument();
   });
 
-  it('no muestra al administrador las opciones propias de admisión, portería y auditoría', () => {
-    mockGetUser.mockReturnValue({ email: 'admin@clinica.com', rol: 'ADMIN' });
+  it.each(['ADMIN', 'ADMISION_PRINCIPAL'])('no muestra a %s las opciones propias de admisión, portería y auditoría', (rol) => {
+    mockGetUser.mockReturnValue({ email: 'admin@clinica.com', rol });
     mockHasPermission.mockReturnValue(true);
 
     render(<Sidebar />);
