@@ -4,6 +4,7 @@ import { PrismaService } from '../../../common/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { NotificacionesGateway } from '../websocket/notificaciones.gateway';
 import { ConfigService } from '../../../common/config.service';
+import { fechaHoyEc, horaEc, rangoDiasAgenda } from '../../../common/utils/date-ec.utils';
 
 @Injectable()
 export class ReminderScheduler {
@@ -18,18 +19,14 @@ export class ReminderScheduler {
 
   @Cron('*/1 * * * *')
   async enviarRecordatorios5Min() {
-    const now = new Date();
     const minutesBefore = this.configService.notifications.reminder.minutesBefore;
-    const target = new Date(now.getTime() + minutesBefore * 60 * 1000);
+    const target = new Date(Date.now() + minutesBefore * 60 * 1000);
 
-    const targetTime = target.toTimeString().slice(0, 5);
+    // Fecha y hora de Ecuador: antes dependían de la zona horaria del servidor.
     const citas = await this.prisma.cita.findMany({
       where: {
-        fecha: {
-          gte: new Date(target.toDateString()),
-          lt: new Date(new Date(target.toDateString()).getTime() + 86400000),
-        },
-        horaInicio: targetTime,
+        fecha: rangoDiasAgenda(fechaHoyEc(target)),
+        horaInicio: horaEc(target),
         estado: 'CONFIRMADA',
         notificacionEnviada5min: false,
       },

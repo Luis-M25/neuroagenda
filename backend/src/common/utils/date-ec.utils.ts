@@ -4,6 +4,11 @@ export function fechaHoyEc(ahora = new Date()): string {
   return new Date(ahora.getTime() + EC_TZ_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
 }
 
+/** Hora de Ecuador (HH:mm) de un instante, sin depender de la zona horaria del servidor. */
+export function horaEc(instante = new Date()): string {
+  return new Date(instante.getTime() + EC_TZ_OFFSET_MINUTES * 60_000).toISOString().slice(11, 16);
+}
+
 export function ecStartOfDay(year: number, month: number, day: number): Date {
   return new Date(Date.UTC(year, month - 1, day) - EC_TZ_OFFSET_MINUTES * 60_000);
 }
