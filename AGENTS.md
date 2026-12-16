@@ -2,7 +2,11 @@
 
 ## Project overview
 
-NestJS 11 (backend) + Next.js 14 App Router (frontend) + Prisma 5 + PostgreSQL en dev y prod (el schema solo declara provider postgresql). Instituto de Neurociencias, Ecuador.
+NestJS 12 (backend) + Next.js 16 App Router con React 19 (frontend) + Prisma 7 + PostgreSQL en dev y prod (el schema solo declara provider postgresql). Instituto de Neurociencias, Ecuador.
+
+Node 26 para desarrollo y CI (`.nvmrc`). Las pruebas del backend necesitan Node 24.9 o superior porque NestJS 12 es solo ESM.
+
+Prisma 7: ejecuta `npm run prisma:generate` antes de compilar. El cliente se genera en `backend/src/generated/` (ignorado por git) y se importa desde ahí, no desde `@prisma/client`. La conexión está en `backend/src/common/prisma-adaptador.ts`. Para detectar duplicados y conflictos usa `backend/src/common/errores-prisma.ts`; no compares códigos `P2002`/`P2034` a mano.
 
 ## Critical commands
 
