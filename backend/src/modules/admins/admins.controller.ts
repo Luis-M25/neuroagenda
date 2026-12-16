@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { AdminsService } from './admins.service';
-import { CreateAdminDto } from './dto/create-admin.dto';
+import { CreateAdminDto, UpdateAdminDto } from './dto/create-admin.dto';
 import { CreatePorteroDto } from './dto/create-portero.dto';
 import { CreateAuditorDto } from './dto/create-auditor.dto';
 import { CreateEnfermeroDto } from './dto/create-enfermero.dto';
@@ -84,7 +84,7 @@ export class AdminsController {
   @Patch(':id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
   @RequirePermiso('gestionar_administradores')
-  update(@Param('id') id: string, @Body() dto: Partial<CreateAdminDto>) {
+  update(@Param('id') id: string, @Body() dto: UpdateAdminDto) {
     return this.adminsService.update(id, dto);
   }
 

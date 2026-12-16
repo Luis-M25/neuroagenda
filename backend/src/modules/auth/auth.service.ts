@@ -10,6 +10,7 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginThrottleService } from './login-throttle.service';
 import { errorBloqueo, errorCredenciales } from './login-errors';
+import { actualizarCredenciales, bloquearCuenta, exigirSesionVigente, hashearNuevaClave } from './sesiones-cuenta';
 
 const REFRESH_TOKEN_BYTES = 48;
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
@@ -66,12 +67,14 @@ export class AuthService {
     private loginThrottle: LoginThrottleService,
   ) {}
 
-  private async buildAuthPayload(userId: string, email: string, rol: string) {
+  private async buildAuthPayload({ id: userId, email, rol, versionSesion }: {
+    id: string; email: string; rol: string; versionSesion: number;
+  }) {
     const [roles, permisos] = await Promise.all([
       this.permisosService.rolesEfectivos(userId),
       this.permisosService.permisosEfectivos(userId),
     ]);
-    return { sub: userId, email, rol, roles, permisos };
+    return { sub: userId, email, rol, roles, permisos, versionSesion };
   }
 
   private falloLogin(clave: string) {
@@ -85,21 +88,26 @@ export class AuthService {
     return errorCredenciales(resultado.intentosRestantes);
   }
 
-  private async issueTokens(userId: string, email: string, rol: string) {
-    const payload = await this.buildAuthPayload(userId, email, rol);
+  private async issueTokens(user: { id: string; email: string; rol: string; versionSesion: number }) {
+    const usuarioId = user.id;
+    const payload = await this.buildAuthPayload(user);
     const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '15m';
     const accessToken = this.jwtService.sign(payload, { expiresIn: jwtExpiresIn });
     const opaqueToken = generateOpaqueToken();
     const tokenHash = await bcrypt.hash(opaqueToken, 10);
     const family = randomBytes(16).toString('hex');
 
-    await this.prisma.refreshToken.create({
-      data: { usuarioId: userId, family, tokenHash, expiresAt: computeExpiry() },
-    });
-
     const refreshHmac = computeRefreshHmac(opaqueToken);
-    await this.prisma.sesion.create({
-      data: { usuarioId: userId, refreshHash: refreshHmac, expiresAt: computeExpiry() },
+    const expiresAt = computeExpiry();
+    await this.prisma.$transaction(async (tx) => {
+      exigirSesionVigente(await bloquearCuenta(tx, usuarioId), user.versionSesion);
+      await tx.refreshToken.create({ data: { usuarioId, family, tokenHash, expiresAt } });
+      await tx.sesion.create({ data: { usuarioId, refreshHash: refreshHmac, expiresAt } });
+      await tx.usuario.update({ where: { id: usuarioId }, data: { ultimoAcceso: new Date() } });
+      await this.auditoriaService.registrar({
+        usuarioId, accion: 'INICIO_SESION', entidad: 'Usuario', entidadId: usuarioId,
+        detalle: { email: user.email, rol: user.rol },
+      }, tx);
     });
 
     return {
@@ -133,18 +141,7 @@ export class AuthService {
       }
       this.loginThrottle.registrarExito(clave);
       resuelto = true;
-      await this.prisma.usuario.update({
-        where: { id: user.id },
-        data: { ultimoAcceso: new Date() },
-      });
-      await this.auditoriaService.registrar({
-        usuarioId: user.id,
-        accion: 'INICIO_SESION',
-        entidad: 'Usuario',
-        entidadId: user.id,
-        detalle: { email: user.email, rol: user.rol },
-      });
-      const tokens = await this.issueTokens(user.id, user.email, user.rol);
+      const tokens = await this.issueTokens(user);
       return {
         ...tokens,
         user: {
@@ -240,11 +237,12 @@ export class AuthService {
     // Rotación en LA MISMA family — NO llamar issueTokens()
     const newOpaqueToken = generateOpaqueToken();
     const newTokenHash = await bcrypt.hash(newOpaqueToken, 10);
-    const payload = await this.buildAuthPayload(user.id, user.email, user.rol);
+    const payload = await this.buildAuthPayload(user);
     const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '15m';
     const accessToken = this.jwtService.sign(payload, { expiresIn: jwtExpiresIn });
     const expiresAt = computeExpiry();
     await this.prisma.$transaction(async (tx) => {
+      exigirSesionVigente(await bloquearCuenta(tx, user.id), user.versionSesion);
       await lockRefreshFamily(tx, matchedRecord.family);
       const now = new Date();
       const claimed = await tx.sesion.updateMany({
@@ -307,15 +305,10 @@ export class AuthService {
     if (!user) throw new UnauthorizedException('Usuario no encontrado');
     const passwordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!passwordValid) throw new UnauthorizedException('Contrasena actual incorrecta');
-    const newHash = await bcrypt.hash(dto.newPassword, 10);
-    await this.prisma.usuario.update({ where: { id: userId }, data: { passwordHash: newHash } });
-    await this.prisma.refreshToken.updateMany({
-      where: { usuarioId: userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    await this.prisma.sesion.updateMany({
-      where: { usuarioId: userId, revoked: false },
-      data: { revoked: true, revokedAt: new Date() },
+    const passwordHash = await hashearNuevaClave(dto.newPassword);
+    await this.prisma.$transaction(async (tx) => {
+      exigirSesionVigente(await bloquearCuenta(tx, userId), user.versionSesion);
+      await actualizarCredenciales(tx, userId, { passwordHash });
     });
     return { message: 'Contrasena actualizada exitosamente', success: true };
   }
@@ -330,7 +323,7 @@ export class AuthService {
       this.permisosService.rolesEfectivos(userId),
       this.permisosService.permisosEfectivos(userId),
     ]);
-    const { passwordHash, refreshTokens, sesiones, ...safe } = user as any;
+    const { passwordHash, versionSesion, ...safe } = user;
     return { ...safe, roles, permisos };
   }
 }

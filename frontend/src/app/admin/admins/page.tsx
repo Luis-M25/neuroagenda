@@ -10,10 +10,11 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, X, User, Shield, ShieldCheck } from 'lucide-react';
+import { Plus, Trash2, X, User, Shield, ShieldCheck } from 'lucide-react';
 import { validateCedulaEcuador, validateEmail, validateNombres, validateIdentificacion, validatePhoneEcuador, validatePasswordStrength } from '@/lib/validators';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { TablaAdministradores } from './TablaAdministradores';
 const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 
 const ALL_PERMISOS = [
@@ -450,54 +451,8 @@ export default function AdminsPage() {
       {activeTab === 'admins' ? (
         <>
 
-      <div className="bg-white rounded-xl border border-neutral-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-neutral-500 border-b bg-neutral-50">
-                <th className="p-4 font-medium">Nombre</th>
-                <th className="p-4 font-medium">Correo electrónico</th>
-                <th className="p-4 font-medium">Rol</th>
-                <th className="p-4 font-medium">Teléfono</th>
-                <th className="p-4 font-medium">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {admins.map((a) => (
-                <tr key={a.id} className="border-b last:border-0 hover:bg-neutral-50">
-                  <td className="p-4 font-medium text-neutral-900">{[a.administracion?.nombres || a.nombres, a.administracion?.apellidos || a.apellidos].filter(Boolean).join(' ') || <span className="font-normal text-neutral-500">Sin nombre registrado</span>}</td>
-                  <td className="p-4">{a.usuario?.email || a.email}</td>
-                  <td className="p-4">
-                    <span className={cn(
-                      'px-2 py-1 rounded-full text-xs font-medium',
-                      a.rol === 'ADMISION_PRINCIPAL' ? 'bg-purple-100 text-purple-800' : 'bg-info-100 text-info-800'
-                    )}>
-                      {a.rol === 'ADMISION_PRINCIPAL' ? 'Administrador principal' : 'Admisión'}
-                    </span>
-                  </td>
-                  <td className="p-4">{a.telefono}</td>
-                  <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => openEdit(a)} className="p-2 text-primary-600 hover:bg-primary-50 rounded-lg" title="Editar"><Pencil size={16} /></button>
-                      <button
-                        onClick={() => handleDelete(a)}
-                        disabled={a.rol === 'ADMISION_PRINCIPAL'}
-                        className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed"
-                        title="Eliminar"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {admins.length === 0 && (
-                <tr><td colSpan={5} className="p-8 text-center text-neutral-500">No hay administradores</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <TablaAdministradores admins={admins} onEditar={openEdit} onEliminar={handleDelete}
+        onCambioCuenta={(id, activo) => setAdmins((actuales) => actuales.map((cuenta) => cuenta.id === id ? { ...cuenta, activo } : cuenta))} />
 
       {/* Form Modal */}
       {showForm && (

@@ -2,7 +2,7 @@ import { BadRequestException, ValidationPipe, type Type } from '@nestjs/common';
 import { BloqueoGrupalDto } from '../modules/especialistas/dto/bloqueo-grupal.dto';
 import { CreateSeguroDto, UpdateSeguroDto } from '../modules/seguros/dto/seguro.dto';
 import { ActualizarPermisosRolDto } from '../modules/permisos/dto/actualizar-permisos-rol.dto';
-import { RevelarIdentidadDto } from '../modules/usuarios/dto/revelar-identidad.dto';
+import { ResetPasswordDto } from '../modules/usuarios/dto/reset-password.dto';
 import { PruebaWhatsappDto } from '../modules/notificaciones/whatsapp/dto/prueba-whatsapp.dto';
 
 // Mismas opciones que main.ts: un campo no declarado se rechaza con 400.
@@ -45,9 +45,9 @@ describe('validación de cuerpos con los datos que envía el frontend', () => {
     await expect(validar(ActualizarPermisosRolDto, { permisoIds: 'a' })).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('exige la contraseña para revelar la identidad', async () => {
-    await expect(validar(RevelarIdentidadDto, { password: 'clave', motivo: 'Auditoría' })).resolves.toBeDefined();
-    await expect(validar(RevelarIdentidadDto, { motivo: 'sin clave' })).rejects.toBeInstanceOf(BadRequestException);
+  it('exige una nueva contraseña que cumpla la política del sistema', async () => {
+    await expect(validar(ResetPasswordDto, { password: 'Ficticia1!' })).resolves.toBeDefined();
+    await expect(validar(ResetPasswordDto, { password: '123456' })).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('valida el número de la prueba de WhatsApp', async () => {

@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, ConflictException } 
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { CreateAdminDto } from './dto/create-admin.dto';
+import { CreateAdminDto, UpdateAdminDto } from './dto/create-admin.dto';
 import { UpdatePermisosDto } from './dto/update-permisos.dto';
 
 @Injectable()
@@ -265,8 +265,8 @@ export class AdminsService {
     return result;
   }
 
-  async update(id: string, dto: Partial<CreateAdminDto>) {
-    await this.findOne(id); // Responde 404 si no existe.
+  async update(id: string, dto: UpdateAdminDto) {
+    const cuenta = await this.findOne(id);
 
     const updateData: any = {};
     if (dto.nombres) updateData.nombres = dto.nombres;
@@ -275,17 +275,15 @@ export class AdminsService {
     if (dto.direccion) updateData.direccion = dto.direccion;
     if (dto.fotoUrl !== undefined) updateData.fotoUrl = dto.fotoUrl;
 
-    if (dto.email) {
+    if (dto.email && dto.email !== cuenta.email) {
+      if (cuenta.rol === 'ADMISION_PRINCIPAL') {
+        throw new ForbiddenException('No puede modificar el correo de acceso del administrador principal');
+      }
       const existing = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
       if (existing && existing.id !== id) {
         throw new ConflictException('El correo electrónico ya está en uso');
       }
       await this.prisma.usuario.update({ where: { id }, data: { email: dto.email } });
-    }
-
-    if (dto.password) {
-      const passwordHash = await bcrypt.hash(dto.password, 10);
-      await this.prisma.usuario.update({ where: { id }, data: { passwordHash } });
     }
 
     if (Object.keys(updateData).length > 0) {

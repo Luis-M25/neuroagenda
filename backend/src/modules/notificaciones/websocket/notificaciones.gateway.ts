@@ -8,6 +8,8 @@ import {
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { Logger } from '@nestjs/common';
+import { PrismaService } from '../../../common/prisma.service';
+import { usuarioDeSesion, type TokenDeCuenta } from '../../auth/sesiones-cuenta';
 
 @WebSocketGateway({
   namespace: '/notificaciones',
@@ -25,7 +27,7 @@ export class NotificacionesGateway implements OnGatewayConnection, OnGatewayDisc
   private userSockets = new Map<string, string[]>();
   private socketUsers = new Map<string, { userId: string; rol: string }>();
 
-  constructor(private jwtService: JwtService) {}
+  constructor(private jwtService: JwtService, private prisma: PrismaService) {}
 
   async handleConnection(client: Socket) {
     try {
@@ -35,9 +37,9 @@ export class NotificacionesGateway implements OnGatewayConnection, OnGatewayDisc
         return;
       }
 
-      const payload = this.jwtService.verify(token as string);
-      const userId = payload.sub;
-      const rol = payload.rol;
+      const payload = this.jwtService.verify<TokenDeCuenta>(token as string);
+      const { id: userId, rol, versionSesion } = await usuarioDeSesion(this.prisma, payload);
+      client.data.versionSesion = versionSesion;
 
       const sockets = this.userSockets.get(userId) || [];
       sockets.push(client.id);
@@ -100,6 +102,13 @@ export class NotificacionesGateway implements OnGatewayConnection, OnGatewayDisc
 
   emitToUser(userId: string, event: string, data: unknown) {
     this.server.to(`usuario:${userId}`).emit(event, data);
+  }
+
+  async desconectarSesionesAnteriores(userId: string, versionSesion: number) {
+    const sockets = await this.server.in(`usuario:${userId}`).fetchSockets();
+    for (const socket of sockets) {
+      if (socket.data.versionSesion < versionSesion) socket.disconnect();
+    }
   }
 
   emitToAdmision(event: string, data: unknown) {

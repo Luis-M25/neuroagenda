@@ -221,7 +221,7 @@ export default function EspecialistasPage() {
       }} onCambiarEstado={(item) => {
         if (!can('deshabilitar_especialista')) { toast.error('No tiene permiso para deshabilitar'); return; }
         openEstado(item);
-      }} />
+      }} onCambioCuenta={(id, activo) => setItems((actuales) => actuales.map((item) => item.id === id ? { ...item, activo } : item))} />
 
       {/* Modal del Formulario */}
       {showForm && (

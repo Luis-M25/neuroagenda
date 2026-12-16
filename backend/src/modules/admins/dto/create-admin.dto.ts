@@ -1,5 +1,6 @@
 import { IsString, IsEmail, IsOptional } from 'class-validator';
 import { IsStrongPassword } from '../../../common/validators/password-strength.validator';
+import { OmitType, PartialType } from '@nestjs/swagger';
 
 export class CreateAdminDto {
   @IsEmail()
@@ -32,3 +33,5 @@ export class CreateAdminDto {
   @IsString()
   fotoUrl?: string;
 }
+
+export class UpdateAdminDto extends PartialType(OmitType(CreateAdminDto, ['password'])) {}

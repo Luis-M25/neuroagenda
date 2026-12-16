@@ -4,7 +4,8 @@ import { Eye, Pencil, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Especialista } from '@/types/especialista';
 import { cn } from '@/lib/utils';
-import { accionTabla, enlaceAccionTabla, MasAccionesTabla } from '../../components/MasAccionesTabla';
+import { accionTabla, enlaceAccionTabla } from '../../components/MasAccionesTabla';
+import { AccionesCuenta } from '../../components/AccionesCuenta';
 
 type PerfilEspecialista = Partial<Pick<Especialista, 'nombres' | 'apellidos' | 'especialidad' | 'estado' | 'sede' | 'consultorioPredeterminado'>> & {
   primerNombre?: string;
@@ -18,6 +19,8 @@ type PerfilEspecialista = Partial<Pick<Especialista, 'nombres' | 'apellidos' | '
 
 interface RegistroEspecialista {
   id: string;
+  email?: string;
+  activo?: boolean;
   especialista?: PerfilEspecialista;
 }
 
@@ -25,6 +28,7 @@ interface TablaEspecialistasProps {
   items: RegistroEspecialista[];
   onEditar: (item: RegistroEspecialista) => void;
   onCambiarEstado: (item: RegistroEspecialista) => void;
+  onCambioCuenta: (id: string, activo: boolean) => void;
 }
 
 const estados = {
@@ -33,7 +37,7 @@ const estados = {
   SUSPENDIDO_TEMPORAL: { etiqueta: 'Suspendido', color: 'bg-warning-100 text-warning-800' },
 };
 
-export function TablaEspecialistas({ items, onEditar, onCambiarEstado }: TablaEspecialistasProps) {
+export function TablaEspecialistas({ items, onEditar, onCambiarEstado, onCambioCuenta }: TablaEspecialistasProps) {
   return (
     <section aria-label="Resultados de especialistas" className="rounded-xl border border-neutral-200 bg-white shadow-sm">
       <table className="responsive-list-table w-full text-sm" role="table" aria-label="Especialistas">
@@ -83,13 +87,15 @@ export function TablaEspecialistas({ items, onEditar, onCambiarEstado }: TablaEs
                 </td>
                 <td role="cell" data-label="Estado" className="px-3 py-1.5">
                   <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', estado.color)}>{estado.etiqueta}</span>
+                  {item.activo === false && <p className="mt-1 text-xs font-medium text-danger-700">Cuenta desactivada</p>}
                 </td>
                 <td role="cell" data-wide="" className="px-3 py-1.5">
                   <div className="flex flex-wrap items-center justify-end gap-1">
                     <Link href={detalle} className={enlaceAccionTabla}><Eye size={13} aria-hidden="true" /> Ver</Link>
                     <Button type="button" variant="outline" size="sm" icon={<Pencil size={13} aria-hidden="true" />} className={accionTabla}
                       onClick={() => onEditar(item)}>Editar</Button>
-                    <MasAccionesTabla opciones={[{ etiqueta: 'Cambiar estado', onClick: () => onCambiarEstado(item) }]} />
+                    <AccionesCuenta cuenta={item} nombre={nombre || item.email || 'especialista'} onCambio={onCambioCuenta}
+                      opciones={[{ etiqueta: 'Cambiar estado de agenda', onClick: () => onCambiarEstado(item) }]} />
                   </div>
                 </td>
               </tr>

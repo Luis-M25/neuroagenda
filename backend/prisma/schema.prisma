@@ -17,6 +17,7 @@ model Usuario {
   roles            UsuarioRol[]
   permisosOverride UsuarioPermiso[]
   activo           Boolean          @default(true)
+  versionSesion    Int              @default(0)
   ultimoAcceso     DateTime?
   creadoPorId      String?
   creadoPor        Usuario?         @relation("CreadoPor", fields: [creadoPorId], references: [id])

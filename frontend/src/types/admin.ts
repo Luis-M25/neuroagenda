@@ -1,6 +1,9 @@
 export interface Admin {
   id: string;
   email: string;
+  rol?: string;
+  activo?: boolean;
+  administracion?: { nombres?: string; apellidos?: string; telefono?: string };
   nombre?: string;
   nombres?: string;
   apellidos?: string;
