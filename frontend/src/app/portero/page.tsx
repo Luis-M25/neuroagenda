@@ -140,7 +140,7 @@ export default function PorteroPage() {
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="Nombre, cédula o pasaporte..."
-              className="flex-1 px-4 py-2.5 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="flex-1 px-4 py-2.5 border rounded-lg text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
             />
             <Button onClick={handleSearch} disabled={loadingSearch}>{loadingSearch ? 'Buscando…' : 'Buscar'}</Button>
           </div>

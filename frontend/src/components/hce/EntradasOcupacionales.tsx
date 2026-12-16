@@ -22,12 +22,12 @@ export function EntradasOcupacionales({ entradas }: {
         return (
           <li key={version}>
             <details className="py-1.5">
-              <summary className="cursor-pointer break-words text-sm font-semibold">
+              <summary className="cursor-pointer wrap-break-word text-sm font-semibold">
                 Registro {entradas.length - indice} · {fecha ? new Date(fecha).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }) : 'Sin fecha registrada'}
               </summary>
               <dl className="mt-1.5 space-y-1 text-sm">
                 {campos.filter(([, valor]) => valor).map(([campo, valor]) => (
-                  <div key={campo}><dt className="font-medium">{campo}</dt><dd className="whitespace-pre-wrap break-words text-neutral-700">{valor}</dd></div>
+                  <div key={campo}><dt className="font-medium">{campo}</dt><dd className="whitespace-pre-wrap wrap-break-word text-neutral-700">{valor}</dd></div>
                 ))}
               </dl>
             </details>

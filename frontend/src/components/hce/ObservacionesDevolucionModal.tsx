@@ -107,7 +107,7 @@ export function ObservacionesDevolucionModal({
               rows={6}
               disabled={!editable || loading}
               placeholder="Ej: Uso de lentes monofocales con protección UV y antirreflejo. Lágrimas artificiales 4-6 horas, una gota en ambos ojos. Por siempre."
-              className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
+              className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
             />
           </div>
           <p className="text-[11px] text-neutral-500">

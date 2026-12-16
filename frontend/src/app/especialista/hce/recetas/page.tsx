@@ -98,7 +98,7 @@ export default function RecetasHcePage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Paciente, cédula, diagnóstico o especialista..."
-              className="w-full pl-9 pr-3 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full pl-9 pr-3 py-2 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
             />
           </div>
         </div>
@@ -111,7 +111,7 @@ export default function RecetasHcePage() {
               setDesde(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full px-3 py-2 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
           />
         </div>
         <div>
@@ -123,7 +123,7 @@ export default function RecetasHcePage() {
               setHasta(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full px-3 py-2 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
           />
         </div>
         {(q || desde || hasta) && (

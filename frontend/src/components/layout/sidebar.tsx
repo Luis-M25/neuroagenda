@@ -227,7 +227,7 @@ export function Sidebar({ campana }: { campana?: React.ReactNode }) {
   return (
     <>
       {mobileOpen && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 lg:hidden" onClick={() => setMobileOpen(false)} />
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-xs z-40 lg:hidden" onClick={() => setMobileOpen(false)} />
       )}
 
       <button

@@ -88,7 +88,7 @@ export default function SedesPage() {
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" />
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs animate-fade-in" />
           <div className="relative w-full max-w-md animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <Card>
               <div className="flex items-center justify-between mb-4">
@@ -98,7 +98,7 @@ export default function SedesPage() {
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
                 <TextoInput name="nombre" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} placeholder="Ej.: Clínica Central"
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
               </div>
               <div className="flex justify-end gap-2 mt-6">
                 <Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>

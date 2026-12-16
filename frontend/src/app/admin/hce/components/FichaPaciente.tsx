@@ -61,7 +61,7 @@ export function FichaPaciente({ paciente, especialista, consultas }: Props) {
           <div aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-sm font-bold text-primary-900">
             {iniciales || '—'}
           </div>
-          <div className="min-w-0 [overflow-wrap:anywhere]">
+          <div className="min-w-0 wrap-anywhere">
             <h2 className="font-bold leading-tight tracking-tight sm:text-lg">
               {paciente.nombres} {paciente.apellidos}
             </h2>
@@ -72,7 +72,7 @@ export function FichaPaciente({ paciente, especialista, consultas }: Props) {
         {especialista && (
           <div className="flex min-w-0 flex-[1_1_6.5rem] items-start gap-1 rounded-md bg-primary-50 px-1.5 py-1 text-xs leading-4 text-primary-900 sm:gap-1.5 sm:px-2 md:flex-[0_1_14rem]">
             <UserRound size={15} aria-hidden="true" className="shrink-0" />
-            <div className="min-w-0 break-words">
+            <div className="min-w-0 wrap-break-word">
               <p className="font-semibold">Dr/a. {especialista.nombres} {especialista.apellidos}</p>
               <p className="text-neutral-700">{especialista.especialidad || 'Especialidad no indicada'}</p>
             </div>
@@ -84,7 +84,7 @@ export function FichaPaciente({ paciente, especialista, consultas }: Props) {
           aria-expanded={mostrarDatos}
           aria-controls={datosId}
           onClick={() => setMostrarDatos((valor) => !valor)}
-          className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-neutral-200 px-2 text-xs font-semibold text-primary-900 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+          className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-neutral-200 px-2 text-xs font-semibold text-primary-900 hover:bg-primary-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800"
         >
           Datos personales <ChevronDown size={15} aria-hidden="true" className={cn(mostrarDatos && 'rotate-180')} />
         </button>
@@ -93,7 +93,7 @@ export function FichaPaciente({ paciente, especialista, consultas }: Props) {
       {paciente.alergias && (
         <div role="note" className="mx-3 mb-2 flex items-start gap-1.5 rounded-md bg-danger-50 px-2 py-1.5 text-xs leading-4 text-danger-800 sm:mx-4 sm:text-sm">
           <TriangleAlert size={16} aria-hidden="true" className="shrink-0" />
-          <p className="min-w-0 break-words"><strong>Alergias:</strong> {paciente.alergias}</p>
+          <p className="min-w-0 wrap-break-word"><strong>Alergias:</strong> {paciente.alergias}</p>
         </div>
       )}
 
@@ -102,7 +102,7 @@ export function FichaPaciente({ paciente, especialista, consultas }: Props) {
           {datosPersonales.map(([etiqueta, valor]) => (
             <div key={etiqueta} className="min-w-0">
               <dt className="text-xs text-neutral-700">{etiqueta}</dt>
-              <dd className="break-words text-sm font-semibold">{valor}</dd>
+              <dd className="wrap-break-word text-sm font-semibold">{valor}</dd>
             </div>
           ))}
         </dl>
@@ -132,7 +132,7 @@ function Indicador({ valor, etiqueta, claseValor }: {
   return (
     <div className="flex min-w-0 flex-col bg-neutral-50 px-3 py-1.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-2 sm:px-4">
       <dt className="text-xs text-neutral-700">{etiqueta}</dt>
-      <dd className={cn('min-w-0 break-words text-sm font-bold leading-5 tabular-nums', claseValor)}>{valor}</dd>
+      <dd className={cn('min-w-0 wrap-break-word text-sm font-bold leading-5 tabular-nums', claseValor)}>{valor}</dd>
     </div>
   );
 }

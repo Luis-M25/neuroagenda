@@ -56,7 +56,7 @@ export const FormSelect = React.forwardRef<HTMLSelectElement, FormSelectProps>(
       >
         <select
           ref={ref}
-          className="w-full px-3 py-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed transition-all duration-200"
+          className="w-full px-3 py-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed transition-all duration-200"
           {...props}
         >
           {placeholder && (

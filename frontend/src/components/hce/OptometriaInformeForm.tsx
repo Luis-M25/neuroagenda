@@ -329,7 +329,7 @@ function Campo({
         disabled={disabled}
         placeholder={placeholder}
         list={datalist ? 'opto-quick' : undefined}
-        className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
+        className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
       />
     </div>
   );
@@ -354,7 +354,7 @@ function CampoArea({
         onChange={(e) => onChange(e.target.value)}
         rows={2}
         disabled={disabled}
-        className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
+        className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 disabled:text-neutral-600"
       />
     </div>
   );
@@ -398,7 +398,7 @@ function TablaOptometria({
                         <TextoInput
                           value={data[key] || ''}
                           onChange={(e) => set(key, e.target.value)}
-                          className="w-full min-w-[70px] px-2 py-1 text-xs outline-none"
+                          className="w-full min-w-[70px] px-2 py-1 text-xs outline-hidden"
                         />
                       ) : (
                         <span className="block px-2 py-1 min-h-[24px] text-neutral-700">{data[key] || '—'}</span>
@@ -432,7 +432,7 @@ function EntradaCelda({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       list="opto-quick"
-      className="w-full min-w-[70px] px-2 py-1 text-xs outline-none"
+      className="w-full min-w-[70px] px-2 py-1 text-xs outline-hidden"
     />
   );
 }

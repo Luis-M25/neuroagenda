@@ -64,7 +64,7 @@ export default function SearchField({ field, value, onChange, readOnly }: Search
         placeholder={field.placeholder || `Buscar ${field.label}...`}
         required={field.required}
         readOnly={readOnly}
-        className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50"
+        className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden text-sm disabled:bg-neutral-50"
       />
       {isSearching && (
         <div className="absolute right-3 top-9">

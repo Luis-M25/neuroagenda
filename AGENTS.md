@@ -77,7 +77,7 @@ frontend/src/
 - **Backend imports**: relative. `PrismaService` injected from `src/common/prisma.service.ts`.
 - **NestJS modules**: one directory per domain under `modules/<name>/`, with `dto/` subfolder.
 - **API base URL**: `NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1'`
-- **Tailwind**: use primary color tokens (`primary-500`, `primary-600`, etc.), never raw hex.
+- **Tailwind 4**: use primary color tokens (`primary-500`, `primary-600`, etc.), never raw hex. El tema está en `frontend/src/app/tema.css` (no hay `tailwind.config.ts`). En `space-y-*` el margen propio de un hijo gana o se suma, y los elementos en línea (`label`, `span`) lo ignoran: usa `block` o `flex flex-col gap-*`.
 - **Auth flow**: JWT access token (15m) + refresh token (7d) in httpOnly cookie (backend). Frontend stores accessToken in `localStorage` (non-ideal, see known issues).
 
 ## Known issues / gotchas

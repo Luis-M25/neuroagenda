@@ -143,7 +143,7 @@ export default function AdminDashboard() {
             <div className="w-9 h-9 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
               <kpi.icon size={18} className="text-primary-500" />
             </div>
-            <div className="min-w-0 break-words">
+            <div className="min-w-0 wrap-break-word">
               <p className="text-lg font-bold text-neutral-900">{kpi.value}</p>
               <p className="text-[11px] text-neutral-500 leading-tight">{kpi.label}</p>
             </div>
@@ -224,7 +224,7 @@ export default function AdminDashboard() {
       {/* Detail Modal */}
       {detailCita && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setDetailCita(null)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" />
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs animate-fade-in" />
           <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-5 border-b border-neutral-100 bg-neutral-50/50">
               <div>

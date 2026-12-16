@@ -85,7 +85,7 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
               value={notas}
               onChange={(e) => setNotas(e.target.value)}
               rows={2}
-              className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
               placeholder="Razón del cambio..."
             />
           </div>

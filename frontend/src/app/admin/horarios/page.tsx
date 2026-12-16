@@ -351,7 +351,7 @@ export default function HorariosPage() {
       ) : (
         <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm" aria-label="Resultados de horarios">
           <div role="region" aria-label="Cuadrícula semanal" tabIndex={0} className={cn('overflow-x-auto', focoFiltro, 'focus-visible:-outline-offset-2')}>
-            <table aria-label="Horario semanal" className="w-full min-w-[44rem] table-fixed text-sm">
+            <table aria-label="Horario semanal" className="w-full min-w-176 table-fixed text-sm">
               <thead>
                 <tr className="bg-neutral-50 text-left text-xs font-semibold text-neutral-900">
                   <th scope="col" className="w-16 border-b border-neutral-200 px-2 py-1.5">Hora</th>

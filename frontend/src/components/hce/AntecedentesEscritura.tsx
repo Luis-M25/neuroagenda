@@ -111,7 +111,7 @@ function Formulario({ registro, editable, guardar }: {
       <SeccionHce key={clave} titulo="Historial de pérdida visual y/o auditiva" subseccion="h6">
         <div className="space-y-2">
           {registroPrevio?.trim() && (
-            <p className="whitespace-pre-wrap break-words text-sm text-neutral-700">
+            <p className="whitespace-pre-wrap wrap-break-word text-sm text-neutral-700">
               <span className="font-semibold">Registro previo:</span> {registroPrevio}
             </p>
           )}
@@ -145,7 +145,7 @@ function Formulario({ registro, editable, guardar }: {
       if (clave === 'estructuraDinamicaFamiliar' || clave === 'dispositivos') return null;
       if (clave === 'perdidaVisualAuditiva') return perdidaVisual(clave, entradaDispositivos);
       if (clave === 'historialPerdidaVisualAuditiva') return datos[clave] && (
-        <p key={clave} className="whitespace-pre-wrap break-words text-sm">
+        <p key={clave} className="whitespace-pre-wrap wrap-break-word text-sm">
           <strong>{campo[1]}:</strong> {datos[clave]}
         </p>
       );

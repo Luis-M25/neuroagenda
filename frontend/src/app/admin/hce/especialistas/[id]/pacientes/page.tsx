@@ -55,7 +55,7 @@ export default function HcePacientesPorEspecialistaPage() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
         <TextoInput type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar paciente..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+          placeholder="Buscar paciente..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500" />
       </div>
 
       {loading ? (

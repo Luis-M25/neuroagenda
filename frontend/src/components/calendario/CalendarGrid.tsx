@@ -43,7 +43,7 @@ export default function CalendarGrid({ data, state, actions, userRole }: Calenda
         <table className="w-full border-collapse min-w-[700px]">
           <caption className="sr-only">Calendario semanal de citas</caption>
           <thead>
-            <tr className="sticky top-0 z-10 bg-neutral-50/80 backdrop-blur-sm">
+            <tr className="sticky top-0 z-10 bg-neutral-50/80 backdrop-blur-xs">
               <th scope="col" className="border-b border-neutral-200 p-2 w-14 text-[11px] text-neutral-600 font-medium">Hora</th>
               {dates.map((d, i) => {
                 const dk = fmtDate(d);

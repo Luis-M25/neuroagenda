@@ -112,7 +112,7 @@ export default function DynamicForm({
                   required={field.required}
                   readOnly={readOnly}
                   placeholder={field.placeholder || field.label}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-y min-h-[80px] text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden resize-y min-h-[80px] text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
                 />
               )}
             </div>
@@ -129,7 +129,7 @@ export default function DynamicForm({
                 onChange={(e) => updateField(field.name, e.target.value)}
                 required={field.required}
                 disabled={readOnly}
-                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
               >
                 <option value="">Seleccionar...</option>
                 {field.options?.map((opt) => (
@@ -178,7 +178,7 @@ export default function DynamicForm({
                 onChange={(e) => updateField(field.name, e.target.value)}
                 required={field.required}
                 readOnly={readOnly}
-                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
               />
             </div>
           );
@@ -195,7 +195,7 @@ export default function DynamicForm({
                 onChange={(e) => updateField(field.name, e.target.value)}
                 required={field.required}
                 readOnly={readOnly}
-                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
               />
             </div>
           );
@@ -245,7 +245,7 @@ export default function DynamicForm({
               required={field.required}
               readOnly={readOnly}
               placeholder={field.placeholder || field.label}
-              className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
+              className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
             />
           </div>
         );

@@ -223,7 +223,7 @@ export default function EspecialistaDerivacionesPage() {
               placeholder="Buscar por paciente, cédula o motivo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+              className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500 bg-white"
             />
           </div>
 
@@ -362,7 +362,7 @@ export default function EspecialistaDerivacionesPage() {
                   value={pacienteQuery}
                   onChange={(e) => setPacienteQuery(e.target.value)}
                   placeholder="Buscar por nombre, cédula o pasaporte..."
-                  className="w-full pl-9 pr-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                 />
               </div>
 

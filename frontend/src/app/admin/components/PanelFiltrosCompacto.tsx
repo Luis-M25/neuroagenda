@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 export const etiquetaFiltro = 'text-sm font-medium text-neutral-700 sm:text-xs';
 export const campoFiltro = cn('flex min-w-0 flex-col gap-1', etiquetaFiltro);
-export const focoFiltro = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-800';
+export const focoFiltro = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-800';
 export const controlFiltro = cn(
   'h-11 w-full min-w-0 rounded-lg border border-neutral-500 bg-white px-2 text-base font-normal text-neutral-900 sm:h-8 sm:text-sm',
   'disabled:border-neutral-200 disabled:bg-neutral-50 disabled:text-neutral-600', focoFiltro,
@@ -17,7 +17,7 @@ const limiteBusqueda = limiteTexto({ type: 'search' });
 export function PanelFiltrosCompacto({ children, onFiltrar }: { children: ReactNode; onFiltrar?: () => void }) {
   const id = useId();
   return (
-    <details open className="group rounded-xl border border-neutral-200 bg-white p-3 shadow-sm [container-type:inline-size] sm:px-4 sm:py-2">
+    <details open className="group rounded-xl border border-neutral-200 bg-white p-3 shadow-sm @container sm:px-4 sm:py-2">
       <summary id={id} className={cn(
         'flex min-h-7 w-fit cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-neutral-900 sm:min-h-6 [&::-webkit-details-marker]:hidden', focoFiltro,
       )}>

@@ -1,7 +1,7 @@
 import { ETIQUETAS_ESTADO_CITA } from '@/lib/utils';
 
 export const fieldClass =
-  'h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100';
+  'h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-hidden focus:border-primary-400 focus:ring-2 focus:ring-primary-100';
 
 export function formatFechaEc(value?: string | null): string {
   if (!value) return '-';

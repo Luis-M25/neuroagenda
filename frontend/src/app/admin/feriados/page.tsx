@@ -57,12 +57,12 @@ export default function FeriadosPage() {
           <div>
             <label className="block text-xs font-medium text-neutral-600 mb-1">Fecha</label>
             <input type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
+              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
           </div>
           <div>
             <label className="block text-xs font-medium text-neutral-600 mb-1">Nombre del feriado</label>
             <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej.: Año Nuevo"
-              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
+              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
           </div>
           <div className="flex items-end gap-2">
             <Button onClick={handleSave} loading={saving} icon={<Plus size={14} />}>{editId ? 'Actualizar' : 'Agregar feriado'}</Button>

@@ -73,7 +73,7 @@ export function UbicacionSelector({
             onChange={(e) => handleProvinciaChange(e.target.value)}
             onBlur={() => onBlur?.('provincia', provincia)}
             className={cn(
-              'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm appearance-none bg-white',
+              'w-full border rounded-lg px-3 py-2 outline-hidden transition-all duration-200 text-sm appearance-none bg-white',
               'focus:ring-2 focus:border-transparent',
               provinciaError ? 'border-danger-400 bg-danger-50 focus:ring-danger-400' : 'border-neutral-300 focus:ring-primary-500',
             )}
@@ -109,7 +109,7 @@ export function UbicacionSelector({
             onBlur={() => onBlur?.('canton', canton)}
             disabled={!currentProvinciaCodigo}
             className={cn(
-              'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm appearance-none bg-white',
+              'w-full border rounded-lg px-3 py-2 outline-hidden transition-all duration-200 text-sm appearance-none bg-white',
               'focus:ring-2 focus:border-transparent',
               cantonError ? 'border-danger-400 bg-danger-50 focus:ring-danger-400' : 'border-neutral-300 focus:ring-primary-500',
               !currentProvinciaCodigo && 'bg-neutral-100 cursor-not-allowed',
@@ -147,7 +147,7 @@ export function UbicacionSelector({
           onBlur={() => onBlur?.('parroquia', parroquia)}
           disabled={!currentCanton?.codigo}
           className={cn(
-            'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm appearance-none bg-white',
+            'w-full border rounded-lg px-3 py-2 outline-hidden transition-all duration-200 text-sm appearance-none bg-white',
             'focus:ring-2 focus:border-transparent border-neutral-300 focus:ring-primary-500',
             !currentCanton?.codigo && 'bg-neutral-100 cursor-not-allowed',
           )}
@@ -168,7 +168,7 @@ export function UbicacionSelector({
           value={zona}
           onChange={(e) => onChange('zona', e.target.value)}
           onBlur={() => onBlur?.('zona', zona)}
-          className="w-full border border-neutral-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 outline-none text-sm appearance-none bg-white"
+          className="w-full border border-neutral-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 outline-hidden text-sm appearance-none bg-white"
         >
           <option value="">Seleccione zona...</option>
           <option value="URBANA">Urbana</option>

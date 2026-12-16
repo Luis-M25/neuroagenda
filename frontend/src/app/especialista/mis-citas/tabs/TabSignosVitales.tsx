@@ -35,32 +35,32 @@ export default function TabSignosVitales({ pacienteId, editable, consultaId, esp
         <div>
           <label className="block text-sm font-medium mb-1">Presión Arterial</label>
           <TextoInput placeholder="120/80" value={form.presionArterial} onChange={e => setForm({ ...form, presionArterial: e.target.value })}
-            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Frec. Cardíaca</label>
           <input type="number" placeholder="lpm" value={form.frecuenciaCardiaca} onChange={e => setForm({ ...form, frecuenciaCardiaca: e.target.value })}
-            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Temperatura</label>
           <input type="number" step="0.1" placeholder="°C" value={form.temperatura} onChange={e => setForm({ ...form, temperatura: e.target.value })}
-            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Peso (kg)</label>
           <input type="number" step="0.1" value={form.peso} onChange={e => setForm({ ...form, peso: e.target.value })}
-            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Talla (cm)</label>
           <input type="number" step="0.1" value={form.talla} onChange={e => setForm({ ...form, talla: e.target.value })}
-            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Observaciones</label>
           <TextoInput value={form.observaciones} onChange={e => setForm({ ...form, observaciones: e.target.value })}
-            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+            disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
         </div>
       </div>
       {form.peso && form.talla && (

@@ -47,13 +47,13 @@ function BarrasHorizontales({ datos, metrica, base, compacto = false }: {
         </span>;
         const cuerpo = compacto ? (
           <span className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-2 text-xs sm:gap-3">
-            <span className="break-words">{nombre}</span>{barra}
+            <span className="wrap-break-word">{nombre}</span>{barra}
             <span className={`min-w-[3ch] text-right tabular-nums ${secundario}`}>{numero.format(cantidad)}</span>
           </span>
         ) : (
           <>
             <span className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
-              <span className="min-w-0 break-words font-medium">
+              <span className="min-w-0 wrap-break-word font-medium">
                 {detalle && <span className={`mr-1.5 font-mono font-semibold ${secundario}`}>{detalle}</span>}{nombre}
               </span>
               <span className={`whitespace-nowrap tabular-nums ${secundario}`}>{numero.format(cantidad)} · {porCiento(cantidad, base)}</span>
@@ -78,7 +78,7 @@ function RankingDiagnosticos({ data, onDetalle }: { data: AnaliticaDiagnosticos;
   return (
     <TarjetaGrafico titulo={`Diagnósticos por frecuencia (${numero.format(filas.length)})`}
       nota={`Pacientes con cada diagnóstico sobre ${numero.format(data.basePacientes)} pacientes. Un paciente puede tener varios.`}>
-      <div className="max-h-[26rem] overflow-y-auto pr-1">
+      <div className="max-h-104 overflow-y-auto pr-1">
         <BarrasHorizontales metrica="pacientes" base={data.basePacientes}
           datos={filas.map((fila) => ({
             ...fila, detalle: `${sistemaLabel(fila.sistema)} ${fila.codigo}`, color: colores[fila.sistema], accion: () => onDetalle(fila),
@@ -128,7 +128,7 @@ export function DonutDiagnosticos({ titulo, nota, datos, metrica = 'registros' }
           <ul className="space-y-1">
             {segmentos.map((fila) => <li key={fila.nombre} className="flex items-center gap-2 py-0.5 text-xs">
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: fila.color }} />
-              <span className="grow break-words">{fila.nombre}</span>
+              <span className="grow wrap-break-word">{fila.nombre}</span>
               <span className={`shrink-0 tabular-nums ${secundario}`}>{numero.format(fila[metrica])} · {porCiento(fila[metrica], total)}</span>
             </li>)}
           </ul>

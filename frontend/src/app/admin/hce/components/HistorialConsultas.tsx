@@ -23,7 +23,7 @@ type Orden = 'asc' | 'desc';
 type EstadoFiltro = 'todos' | 'firmadas' | 'proceso';
 type PeriodoFiltro = 'todos' | 'mes' | 'tres-meses' | 'anio';
 
-const claseFiltro = 'min-h-8 w-full min-w-0 rounded-md border border-neutral-300 bg-white pl-8 text-sm text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800';
+const claseFiltro = 'min-h-8 w-full min-w-0 rounded-md border border-neutral-300 bg-white pl-8 text-sm text-neutral-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800';
 const claseIconoFiltro = 'pointer-events-none absolute top-1/2 -translate-y-1/2 text-neutral-600';
 
 type Props = {
@@ -90,7 +90,7 @@ export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Pr
             aria-expanded={mostrarFiltros}
             aria-controls="filtros-historial"
             onClick={() => setMostrarFiltros((valor) => !valor)}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 text-xs font-semibold text-primary-900 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 text-xs font-semibold text-primary-900 hover:bg-primary-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800"
           >
             <Filter size={14} aria-hidden="true" />
             Filtros{opcionesActivas > 0 ? ` (${opcionesActivas})` : ''}

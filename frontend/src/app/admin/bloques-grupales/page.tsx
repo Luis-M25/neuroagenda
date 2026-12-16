@@ -273,20 +273,20 @@ export default function BloquesGrupalesPage() {
             <div className="p-6 space-y-5">
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-600">*</span></label>
-                 <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Capacitación mensual" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
+                 <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Capacitación mensual" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
-                <TextoArea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3} placeholder="Motivo del bloqueo (opcional)" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-none" />
+                <TextoArea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3} placeholder="Motivo del bloqueo (opcional)" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden resize-none" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha inicio <span className="text-danger-600">*</span></label>
-                  <input type="date" name="fechaInicio" value={form.fechaInicio} onChange={handleChange} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
+                  <input type="date" name="fechaInicio" value={form.fechaInicio} onChange={handleChange} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha fin</label>
-                  <input type="date" name="fechaFin" value={indefinido ? '' : form.fechaFin} onChange={handleChange} disabled={indefinido} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:bg-neutral-100 disabled:text-neutral-400" />
+                  <input type="date" name="fechaFin" value={indefinido ? '' : form.fechaFin} onChange={handleChange} disabled={indefinido} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden disabled:bg-neutral-100 disabled:text-neutral-400" />
                 </div>
               </div>
               <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
@@ -303,7 +303,7 @@ export default function BloquesGrupalesPage() {
                       setEspecialidadFilter(val);
                       if (val) selectByEspecialidad(val);
                     }}
-                    className="flex-1 border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+                    className="flex-1 border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden"
                   >
                     <option value="">Todas las especialidades</option>
                     {especialidades.map((esp) => <option key={esp} value={esp}>{esp}</option>)}
@@ -339,7 +339,7 @@ export default function BloquesGrupalesPage() {
                   <TextoInput type="text" placeholder="Buscar especialista..." value={especialistaSearch}
                     onChange={(e) => { setEspecialistaSearch(e.target.value); setEspecialistaDropdownOpen(true); }}
                     onFocus={() => setEspecialistaDropdownOpen(true)}
-                    className="w-full pl-9 pr-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none" />
+                    className="w-full pl-9 pr-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden" />
                   {especialistaDropdownOpen && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setEspecialistaDropdownOpen(false)} />

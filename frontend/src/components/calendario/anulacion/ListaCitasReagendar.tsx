@@ -127,7 +127,7 @@ export default function ListaCitasReagendar({
             placeholder="Nombre, cédula o pasaporte..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-none focus:ring-1 focus:ring-primary-400"
+            className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-hidden focus:ring-1 focus:ring-primary-400"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600">

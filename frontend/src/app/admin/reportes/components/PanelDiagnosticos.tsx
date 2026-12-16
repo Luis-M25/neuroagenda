@@ -71,7 +71,7 @@ export function PanelDiagnosticos({ opciones, seleccion, onChange, cargando }: {
                         onClick={() => verDescripcion(fila.id)}>
                         {abiertos.has(fila.id) ? 'Ocultar descripción' : 'Ver descripción'}
                       </button>
-                      {abiertos.has(fila.id) && <p id={`desc-${fila.id}`} className="mt-0.5 break-words text-xs">{fila.nombre}</p>}
+                      {abiertos.has(fila.id) && <p id={`desc-${fila.id}`} className="mt-0.5 wrap-break-word text-xs">{fila.nombre}</p>}
                     </td>
                     <td className={`px-3 py-1.5 text-right align-top tabular-nums ${secundario}`}>{numero.format(fila.pacientes)}</td>
                   </tr>

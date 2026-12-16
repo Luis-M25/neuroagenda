@@ -94,7 +94,7 @@ export function SearchableSelect({
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setOpen(true)}
             placeholder={selectedLabel ?? selected?.label ?? placeholder}
-            className={cn('flex-1 bg-transparent outline-none min-w-0 text-sm', compacto && 'text-base sm:text-sm')}
+            className={cn('flex-1 bg-transparent outline-hidden min-w-0 text-sm', compacto && 'text-base sm:text-sm')}
             autoComplete="off"
             disabled={disabled}
           />

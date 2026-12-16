@@ -35,7 +35,7 @@ function BarrasPacientes({ filas, total }: { filas: Array<{ nombre: string; paci
   if (!total) return <VacioGrafico />;
   return <ol className="space-y-2">
     {filas.map(({ nombre, pacientes }) => <li key={nombre} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-      <span className="break-words">{nombre}</span>
+      <span className="wrap-break-word">{nombre}</span>
       <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-700">
         <span className="block h-full rounded-full bg-primary-600" style={{ width: `${100 * proporcion(pacientes, total)}%` }} />
       </span>

@@ -13,7 +13,7 @@ export function PageHeader({ title, description, actions, actionsBelow = false }
       actionsBelow ? 'flex-col' : 'flex-wrap justify-between',
     )}>
       <div className={cn('min-w-0', !actionsBelow && 'flex-[1_1_16rem]')}>
-        <h1 className="break-words text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl">{title}</h1>
+        <h1 className="wrap-break-word text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl">{title}</h1>
         {description && (
           <p className="mt-1 text-sm text-neutral-600">{description}</p>
         )}

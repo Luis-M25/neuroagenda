@@ -128,7 +128,7 @@ export function EditorCatalogoMedicamentos({ items, puedeCambiarEstado, onGuarda
       <ul className="max-h-96 divide-y divide-neutral-100 overflow-auto">
         {visibles.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-            <span className="min-w-0 flex-[1_1_16rem] break-words font-medium text-neutral-800">{nombreMedicamento(item)}
+            <span className="min-w-0 flex-[1_1_16rem] wrap-break-word font-medium text-neutral-800">{nombreMedicamento(item)}
               {item.cantidad ? ` · ${item.cantidad} (${item.cantidadLetras})` : ' · Falta registrar la cantidad'}
               {!item.activo && ' (inactivo)'}
             </span>

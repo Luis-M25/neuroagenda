@@ -54,13 +54,13 @@ export default function TabAntecedentes({ pacienteId, editable }: { pacienteId: 
         <div className="flex gap-2 items-end bg-neutral-50 p-3 rounded-lg">
           <div><label className="block text-[10px] text-neutral-500 mb-0.5">Tipo</label>
             <TextoInput value={form.tipo} onChange={e => setForm({ ...form, tipo: e.target.value })} placeholder="Ej.: Familiar o personal"
-              className="border rounded px-2 py-1.5 text-xs outline-none w-28" /></div>
+              className="border rounded px-2 py-1.5 text-xs outline-hidden w-28" /></div>
           <div className="flex-1"><label className="block text-[10px] text-neutral-500 mb-0.5">Descripción</label>
             <TextoInput value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })}
-              className="border rounded px-2 py-1.5 text-xs outline-none w-full" /></div>
+              className="border rounded px-2 py-1.5 text-xs outline-hidden w-full" /></div>
           <div><label className="block text-[10px] text-neutral-500 mb-0.5">Fecha</label>
             <input type="date" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })}
-              className="border rounded px-2 py-1.5 text-xs outline-none" /></div>
+              className="border rounded px-2 py-1.5 text-xs outline-hidden" /></div>
           <button onClick={add} disabled={saving} className="px-3 py-1.5 bg-primary-800 text-white rounded text-xs hover:bg-primary-900 disabled:opacity-50"><Plus size={14} /></button>
         </div>
       )}

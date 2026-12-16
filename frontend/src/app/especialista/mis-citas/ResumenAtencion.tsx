@@ -77,7 +77,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
           <div className="flex items-center gap-3 lg:border-r lg:border-neutral-200 lg:pr-4">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-700"><UserRound size={24} aria-hidden="true" /></span>
             <div className="min-w-0">
-              <p className="break-words font-bold text-neutral-900">{nombre}</p>
+              <p className="wrap-break-word font-bold text-neutral-900">{nombre}</p>
               <p className="text-sm text-neutral-600">{paciente?.numeroIdentificacion ? `ID: ${paciente.numeroIdentificacion}` : 'Identificación no disponible'}</p>
             </div>
           </div>
@@ -85,7 +85,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
             {datos.map(({ icono: Icono, titulo, valor }) => (
               <div key={titulo} className="flex min-w-0 items-center gap-2 text-sm">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-50 text-primary-700"><Icono size={16} aria-hidden="true" /></span>
-                <div className="min-w-0 break-words"><dt className="inline font-semibold">{titulo}: </dt><dd className="inline text-neutral-700">{valor || '—'}</dd></div>
+                <div className="min-w-0 wrap-break-word"><dt className="inline font-semibold">{titulo}: </dt><dd className="inline text-neutral-700">{valor || '—'}</dd></div>
               </div>
             ))}
           </dl>
@@ -98,7 +98,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
         </div>
         {citas.length ? (
           <div tabIndex={0} role="region" aria-label="Tabla de citas del paciente" className="max-h-48 overflow-auto rounded-lg border border-neutral-100">
-            <table className="w-full min-w-[40rem] text-left text-sm">
+            <table className="w-full min-w-160 text-left text-sm">
               <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Profesional', 'Especialidad', 'Motivo', 'Estado'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
               <tbody>{citas.map((cita) => <tr key={cita.id} className="border-t border-neutral-100 even:bg-neutral-50">
                 <td className="whitespace-nowrap px-3 py-2">{fechaCivil(cita.fecha)} {cita.horaInicio?.slice(0, 5)}</td>

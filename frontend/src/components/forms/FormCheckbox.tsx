@@ -31,7 +31,7 @@ export const FormCheckbox = React.forwardRef<HTMLInputElement, FormCheckboxProps
             type="checkbox"
             className={cn(
               'mt-1 w-4 h-4 border border-neutral-300 rounded bg-white text-primary-600',
-              'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
+              'focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent',
               'disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed',
               'transition-all duration-200',
             )}
@@ -51,7 +51,7 @@ export const FormCheckbox = React.forwardRef<HTMLInputElement, FormCheckboxProps
         </div>
 
         {error && (
-          <p role="alert" className="mt-1 text-xs text-danger-600 ml-6 animate-fadeIn">
+          <p role="alert" className="mt-1 text-xs text-danger-600 ml-6 animate-fade-in">
             {error}
           </p>
         )}

@@ -173,7 +173,7 @@ export default function BloquesIndividualesPage() {
             placeholder="Buscar por nombre o identificación..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden"
           />
         </div>
         <button
@@ -274,7 +274,7 @@ export default function BloquesIndividualesPage() {
                   onChange={(e) => setSuspendMotivo(e.target.value)}
                   rows={3}
                   placeholder="Motivo de la suspensión (opcional)"
-                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none resize-none"
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden resize-none"
                 />
               </div>
               <div>
@@ -285,7 +285,7 @@ export default function BloquesIndividualesPage() {
                   type="date"
                   value={suspendFechaInicio}
                   onChange={(e) => setSuspendFechaInicio(e.target.value)}
-                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden"
                 />
               </div>
               <div>
@@ -295,7 +295,7 @@ export default function BloquesIndividualesPage() {
                   value={suspendIndefinido ? '' : suspendFechaFin}
                   onChange={(e) => setSuspendFechaFin(e.target.value)}
                   disabled={suspendIndefinido}
-                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:bg-neutral-100 disabled:text-neutral-400"
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden disabled:bg-neutral-100 disabled:text-neutral-400"
                 />
               </div>
               <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
@@ -358,7 +358,7 @@ export default function BloquesIndividualesPage() {
 
       {/* Citas pendientes warning individual */}
       {suspendCitasPendientes && suspendCitasPendientes.length > 0 && (
-        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 max-h-[70vh] overflow-y-auto">
             <div className="p-6 border-b flex items-center gap-3 bg-warning-50">
               <AlertTriangle size={24} className="text-warning-500 shrink-0" />

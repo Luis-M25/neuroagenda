@@ -48,9 +48,9 @@ export default function TabDiagnosticos({ consultaId, editable }: { consultaId: 
       {editable && (
         <div className="flex gap-2 items-end bg-neutral-50 p-3 rounded-lg">
           <div className="flex-1"><TextoInput placeholder="Código CIE-10" value={form.codigoCIE10} onChange={e => setForm({ ...form, codigoCIE10: e.target.value })}
-            className="w-full border rounded px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary-500" /></div>
-          <div className="flex-[2]"><TextoInput placeholder="Descripción" value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })}
-            className="w-full border rounded px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary-500" /></div>
+            className="w-full border rounded px-2 py-1.5 text-xs outline-hidden focus:ring-1 focus:ring-primary-500" /></div>
+          <div className="flex-2"><TextoInput placeholder="Descripción" value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })}
+            className="w-full border rounded px-2 py-1.5 text-xs outline-hidden focus:ring-1 focus:ring-primary-500" /></div>
           <select value={form.tipo} onChange={e => setForm({ ...form, tipo: e.target.value })}
             className="border rounded px-2 py-1.5 text-xs"><option>PRINCIPAL</option><option>SECUNDARIO</option></select>
           <button onClick={add} disabled={saving} className="px-3 py-1.5 bg-primary-800 text-white rounded text-xs hover:bg-primary-900 disabled:opacity-50"><Plus size={14} /></button>

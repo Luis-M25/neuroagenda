@@ -295,7 +295,7 @@ export default function PlanTratamientoForm({
           onChange={(e) => setNumeroCitas(e.target.value)}
           disabled={!editable || !!plan}
           placeholder="Ej.: 8"
-          className="w-40 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
+          className="w-40 border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
         />
         {plan && (
           <span className="ml-2 text-xs text-neutral-500">
@@ -323,7 +323,7 @@ export default function PlanTratamientoForm({
                 onChange={(e) => setDesc(idx, e.target.value)}
                 disabled={!editable}
                 placeholder="Descripción del objetivo general... (obligatoria)"
-                className={`w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 ${validar && !o.descripcion.trim() ? 'border-danger-400 bg-danger-50/50' : ''}`}
+                className={`w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 ${validar && !o.descripcion.trim() ? 'border-danger-400 bg-danger-50/50' : ''}`}
               />
               <TablaEscala
                 draft={o}
@@ -397,7 +397,7 @@ export default function PlanTratamientoForm({
                 max={5}
                 value={citasExtension}
                 onChange={(e) => setCitasExtension(e.target.value)}
-                className="w-28 border rounded-lg px-3 py-2 text-sm outline-none"
+                className="w-28 border rounded-lg px-3 py-2 text-sm outline-hidden"
               />
             </div>
             <div className="flex-1 min-w-[200px]">
@@ -406,7 +406,7 @@ export default function PlanTratamientoForm({
                 value={motivoExtension}
                 onChange={(e) => setMotivoExtension(e.target.value)}
                 placeholder="Motivo de la extensión..."
-                className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
+                className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden"
               />
             </div>
             <button
@@ -473,7 +473,7 @@ export function TablaEscala({
                       onChange={(e) => onChange?.(v, 'objetivo', e.target.value)}
                       rows={2}
                       placeholder="Obligatorio"
-                      className={`w-full text-xs outline-none resize-y min-w-[140px] px-1 py-1 rounded border ${marcarVacios && !niv.objetivo.trim() ? 'border-danger-400 bg-danger-50/50' : 'border-transparent'}`}
+                      className={`w-full text-xs outline-hidden resize-y min-w-[140px] px-1 py-1 rounded border ${marcarVacios && !niv.objetivo.trim() ? 'border-danger-400 bg-danger-50/50' : 'border-transparent'}`}
                     />
                   )}
                 </td>
@@ -485,7 +485,7 @@ export function TablaEscala({
                       value={niv.observacion}
                       onChange={(e) => onChange?.(v, 'observacion', e.target.value)}
                       rows={2}
-                      className="w-full text-xs outline-none resize-y min-w-[140px] px-1 py-1"
+                      className="w-full text-xs outline-hidden resize-y min-w-[140px] px-1 py-1"
                     />
                   )}
                 </td>

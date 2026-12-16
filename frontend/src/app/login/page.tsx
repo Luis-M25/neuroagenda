@@ -101,9 +101,9 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <aside aria-hidden="true" className="relative hidden overflow-hidden bg-gradient-to-br from-primary-800 via-primary-900 to-neutral-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside aria-hidden="true" className="relative hidden overflow-hidden bg-linear-to-br from-primary-800 via-primary-900 to-neutral-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-40 -left-24 h-[28rem] w-[28rem] rounded-full bg-white/5" />
+        <div className="pointer-events-none absolute -bottom-40 -left-24 h-112 w-md rounded-full bg-white/5" />
         <Image src="/images/logo-blanco.png" alt="" width={1603} height={427} priority className="relative h-auto w-56" />
         <div className="relative max-w-md">
           <p className="text-sm font-medium uppercase tracking-[0.18em] text-primary-200">NeuroAgenda</p>
@@ -140,7 +140,7 @@ export default function LoginPage() {
                 aria-atomic="true"
                 tabIndex={-1}
                 className={cn(
-                  'aviso flex gap-3 focus:outline-none focus-visible:ring-2',
+                  'aviso flex gap-3 focus:outline-hidden focus-visible:ring-2',
                   loginAlert.kind === 'throttled'
                     ? 'aviso-advertencia focus-visible:ring-warning-300'
                     : 'aviso-error focus-visible:ring-danger-300',
@@ -199,7 +199,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   aria-pressed={showPassword}
                   title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-neutral-600 transition-colors hover:text-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-neutral-600 transition-colors hover:text-neutral-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-700"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -215,7 +215,7 @@ export default function LoginPage() {
               aria-label={segundosBloqueo > 0
                 ? 'Iniciar sesión no disponible durante el bloqueo temporal'
                 : undefined}
-              className="mt-2 w-full bg-primary-800 hover:bg-primary-900"
+              className="w-full bg-primary-800 hover:bg-primary-900"
               size="lg"
             >
               {segundosBloqueo > 0 ? (

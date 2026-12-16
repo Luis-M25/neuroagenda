@@ -22,7 +22,7 @@ function PanelLateral({ titulo, onClose, children }: { titulo: string; onClose: 
   }, []);
   return (
     <dialog ref={ref} aria-labelledby={id}
-      className="fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full max-w-full overflow-y-auto border-l border-neutral-200 bg-white p-0 text-neutral-900 shadow-lg backdrop:bg-neutral-950/40 sm:max-w-[560px] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+      className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-full overflow-y-auto border-l border-neutral-200 bg-white p-0 text-neutral-900 shadow-lg backdrop:bg-neutral-950/40 sm:max-w-[560px] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
       onCancel={(evento) => { evento.preventDefault(); onClose(); }}
       onClick={(evento) => { if (evento.target === ref.current) onClose(); }}>
       <div className="min-h-full">

@@ -167,7 +167,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
             scroll={false}
             aria-current={tab === clave ? 'page' : undefined}
             className={cn(
-              'inline-flex min-h-8 items-center rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800 sm:px-5',
+              'inline-flex min-h-8 items-center rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800 sm:px-5',
               tab === clave ? 'bg-primary-800 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100',
             )}
           >
@@ -344,7 +344,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
               <button
                 type="button"
                 onClick={loadData}
-                className="min-h-7 font-semibold text-primary-900 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+                className="min-h-7 font-semibold text-primary-900 underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800"
               >
                 Reintentar
               </button>
@@ -413,7 +413,7 @@ function Row({ k, v }: { k: string; v: any }) {
   return (
     <div className="flex items-baseline gap-3 text-sm">
       <span className="text-xs text-neutral-500 min-w-[140px]">{k}</span>
-      <span className="font-medium text-neutral-900 break-words">{v || '-'}</span>
+      <span className="font-medium text-neutral-900 wrap-break-word">{v || '-'}</span>
     </div>
   );
 }

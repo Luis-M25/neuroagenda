@@ -52,7 +52,7 @@ export default function AppointmentFilters({
           <fieldset className="min-w-0">
             <legend className={cn('mb-1', etiquetaFiltro)}>Rango de fechas</legend>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="grid min-w-0 flex-1 basis-[17rem] items-center gap-1.5 [@container(min-width:19rem)]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+              <div className="grid min-w-0 flex-1 basis-68 items-center gap-1.5 [@container(min-width:19rem)]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                 <input aria-label="Fecha inicial" type="date" value={filtroFechaInicio}
                   onChange={(e) => onFechaInicioChange(e.target.value)} className={controlFiltro} />
                 <ArrowRight aria-hidden="true" size={14} className="hidden text-neutral-600 [@container(min-width:19rem)]:block" />

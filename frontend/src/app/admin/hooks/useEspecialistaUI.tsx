@@ -24,7 +24,7 @@ export const useEspecialistaUI = () => {
   ), []);
 
   const fieldCn = (name: string, hasError?: boolean, touched?: Record<string, boolean>, fieldErrors?: Record<string, string>) => cn(
-    'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm',
+    'w-full border rounded-lg px-3 py-2 outline-hidden transition-all duration-200 text-sm',
     'focus:ring-2 focus:border-transparent',
     (touched && touched[name] && fieldErrors && fieldErrors[name]) || hasError
       ? 'border-danger-400 bg-danger-50 focus:ring-danger-400 pr-10'
@@ -47,7 +47,7 @@ export const useEspecialistaUI = () => {
 
   const errorMsg = (name: string, touched?: Record<string, boolean>, fieldErrors?: Record<string, string>) => 
     touched && touched[name] && fieldErrors && fieldErrors[name] ? (
-      <p role="alert" className="mt-1 text-xs text-danger-600 flex items-center gap-1 animate-fadeIn">{fieldErrors[name]}</p>
+      <p role="alert" className="mt-1 text-xs text-danger-600 flex items-center gap-1 animate-fade-in">{fieldErrors[name]}</p>
     ) : null;
 
   const renderField = (

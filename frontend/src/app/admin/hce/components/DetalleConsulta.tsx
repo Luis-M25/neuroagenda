@@ -47,7 +47,7 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
             <button
               type="button"
               onClick={() => hceApi.descargarDevolucionPdf(c.id).catch((e: any) => toast.error(e.message))}
-              className="inline-flex items-center gap-1 rounded bg-sky-100 px-2.5 py-1.5 text-xs text-sky-700 hover:bg-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
+              className="inline-flex items-center gap-1 rounded bg-sky-100 px-2.5 py-1.5 text-xs text-sky-700 hover:bg-sky-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-700"
             >
               <Download size={12} aria-hidden="true" /> Devolución de resultados
             </button>

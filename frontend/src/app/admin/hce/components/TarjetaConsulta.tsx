@@ -14,7 +14,7 @@ const seccionesResumen = [
   { campo: 'optometria', titulo: 'Informe de optometría' },
 ] as const;
 
-const claseAccion = 'inline-flex min-h-7 items-center gap-0.5 whitespace-nowrap rounded-sm px-0.5 text-xs font-semibold text-primary-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800 sm:gap-1 sm:px-1';
+const claseAccion = 'inline-flex min-h-7 items-center gap-0.5 whitespace-nowrap rounded-sm px-0.5 text-xs font-semibold text-primary-900 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800 sm:gap-1 sm:px-1';
 
 type Props = {
   consulta: ConsultaHCE;
@@ -69,11 +69,11 @@ export function TarjetaConsulta({
           <h3
             id={tituloId}
             title={consulta.motivoConsulta || undefined}
-            className="line-clamp-2 break-words text-sm font-semibold leading-5 sm:line-clamp-1"
+            className="line-clamp-2 wrap-break-word text-sm font-semibold leading-5 sm:line-clamp-1"
           >
             {consulta.motivoConsulta || 'Atención sin motivo registrado'}
           </h3>
-          {mostrarEspecialista && autoria && <p className="break-words text-xs text-neutral-700">{autoria}</p>}
+          {mostrarEspecialista && autoria && <p className="wrap-break-word text-xs text-neutral-700">{autoria}</p>}
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 sm:shrink-0">
@@ -102,7 +102,7 @@ export function TarjetaConsulta({
             {secciones.map(({ campo, titulo }) => (
               <div key={campo} className="min-w-0">
                 <dt className="text-xs font-semibold">{titulo}</dt>
-                <dd className="break-words text-sm leading-5 text-neutral-700">{contenido[campo].join(' · ')}</dd>
+                <dd className="wrap-break-word text-sm leading-5 text-neutral-700">{contenido[campo].join(' · ')}</dd>
               </div>
             ))}
           </dl>

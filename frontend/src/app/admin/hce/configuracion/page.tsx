@@ -217,7 +217,7 @@ export default function HceConfiguracionPage() {
               setVista(id);
             }}
               className={cn(
-                'flex min-w-0 items-start gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600',
+                'flex min-w-0 items-start gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600',
                 vista === id ? 'border-primary-300 bg-white text-primary-800 shadow-sm' :
                   'border-transparent text-neutral-700 hover:bg-white/80',
               )}>

@@ -393,7 +393,7 @@ function TriajeWizard({
                       placeholder="ej: 120/80"
                       value={signosForm.presionArterial}
                       onChange={(e) => handleSignosChange('presionArterial', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -403,7 +403,7 @@ function TriajeWizard({
                       placeholder="lpm"
                       value={signosForm.frecuenciaCardiaca}
                       onChange={(e) => handleSignosChange('frecuenciaCardiaca', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -414,7 +414,7 @@ function TriajeWizard({
                       placeholder="36.5"
                       value={signosForm.temperatura}
                       onChange={(e) => handleSignosChange('temperatura', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -424,7 +424,7 @@ function TriajeWizard({
                       placeholder="98"
                       value={signosForm.saturacionOxigeno}
                       onChange={(e) => handleSignosChange('saturacionOxigeno', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -435,7 +435,7 @@ function TriajeWizard({
                       placeholder="70.0"
                       value={signosForm.peso}
                       onChange={(e) => handleSignosChange('peso', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -446,7 +446,7 @@ function TriajeWizard({
                       placeholder="170"
                       value={signosForm.talla}
                       onChange={(e) => handleSignosChange('talla', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -466,7 +466,7 @@ function TriajeWizard({
                       max="10"
                       value={signosForm.dolorEVA}
                       onChange={(e) => handleSignosChange('dolorEVA', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                 </div>
@@ -476,7 +476,7 @@ function TriajeWizard({
                     value={signosForm.observaciones}
                     onChange={(e) => handleSignosChange('observaciones', e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                   />
                 </div>
                 <div className="mt-4 flex justify-end">
@@ -525,7 +525,7 @@ function TriajeWizard({
                       placeholder="ej: Penicilina, Frutos secos..."
                       value={alergiaForm.descripcion}
                       onChange={(e) => setAlergiaForm({ ...alergiaForm, descripcion: e.target.value })}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <Button onClick={handleAgregarAlergia} disabled={saving} size="sm">
@@ -601,7 +601,7 @@ function TriajeWizard({
                       value={antecedenteForm.descripcion}
                       onChange={(e) => setAntecedenteForm({ ...antecedenteForm, descripcion: e.target.value })}
                       rows={2}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <Button onClick={handleAgregarAntecedente} disabled={saving} size="sm">

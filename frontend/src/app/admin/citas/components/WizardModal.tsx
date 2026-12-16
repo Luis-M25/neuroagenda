@@ -138,7 +138,7 @@ export function WizardModal({
   const totalAsignadas = wizard.especialistas.reduce((s, e) => s + e.citasCount, 0);
 
   return (
-    <DialogoModal tituloId="nueva-cita-titulo" onClose={onClose} className="h-dvh max-h-dvh w-full max-w-full overflow-hidden rounded-none open:flex sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-screen-2xl sm:rounded-xl lg:h-[calc(100dvh-3rem)] lg:max-h-[calc(100dvh-3rem)]">
+    <DialogoModal tituloId="nueva-cita-titulo" onClose={onClose} className="h-dvh max-h-dvh w-full max-w-full overflow-hidden rounded-none open:flex sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-(--breakpoint-2xl) sm:rounded-xl lg:h-[calc(100dvh-3rem)] lg:max-h-[calc(100dvh-3rem)]">
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center justify-between p-4 border-b shrink-0">
             <div><h2 id="nueva-cita-titulo" className="text-lg font-bold">Nueva cita</h2>
@@ -163,7 +163,7 @@ export function WizardModal({
               <div className="space-y-3">
                 <div className="relative">
                   <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-                  <TextoInput type="text" aria-label="Buscar paciente" placeholder="Nombre, cédula o pasaporte..." value={pacienteSearch.busquedaPaciente} onChange={(e) => pacienteSearch.setBusquedaPaciente(e.target.value)} autoFocus className="w-full pl-10 pr-4 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+                  <TextoInput type="text" aria-label="Buscar paciente" placeholder="Nombre, cédula o pasaporte..." value={pacienteSearch.busquedaPaciente} onChange={(e) => pacienteSearch.setBusquedaPaciente(e.target.value)} autoFocus className="w-full pl-10 pr-4 border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500" />
                   {pacienteSearch.searchingPaciente && <div className="absolute right-3 top-1/2 -translate-y-1/2"><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-600" /></div>}
                 </div>
                 {pacienteSearch.pacientesResult.length > 0 && (
@@ -209,7 +209,7 @@ export function WizardModal({
                 <div>
                    <label htmlFor="especialidad-nueva-cita" className="block text-sm font-semibold text-neutral-800 mb-2">Especialidad <span aria-hidden="true" className="text-danger-700">*</span></label>
                    <select id="especialidad-nueva-cita" required value={wizard.especialidad} onChange={(e) => setWizard((prev) => ({ ...prev, especialidad: e.target.value }))}
-                    className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500', wizardErrors.especialidad && 'border-danger-400')}>
+                    className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500', wizardErrors.especialidad && 'border-danger-400')}>
                     <option value="">Seleccione una especialidad</option>{especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
                   </select>
                   {wizardErrors.especialidad && <p className="text-xs text-danger-600 mt-1">{wizardErrors.especialidad}</p>}
@@ -223,7 +223,7 @@ export function WizardModal({
                     ) : (
                        <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setShowEspecialistaList(false); }}>
                          <TextoInput id="buscar-especialista-cita" type="text" value={busquedaEspecialista} onChange={(e) => { setBusquedaEspecialista(e.target.value); setShowEspecialistaList(true); }} onFocus={() => setShowEspecialistaList(true)}
-                          placeholder="Escriba para buscar especialista..." className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+                          placeholder="Escriba para buscar especialista..." className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500" />
                         {showEspecialistaList && (
                           <div className="absolute z-10 top-full mt-1 w-full border rounded-lg bg-white shadow-lg max-h-40 overflow-y-auto">
                             {(() => {
@@ -288,7 +288,7 @@ export function WizardModal({
 
                 <div>
                    <label htmlFor="motivo-nueva-cita" className="block text-sm font-medium text-neutral-700 mb-1">Motivo de la consulta (opcional)</label>
-                   <TextoArea id="motivo-nueva-cita" value={wizard.motivo} onChange={(e) => setWizard((prev) => ({ ...prev, motivo: e.target.value }))} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Describa el motivo de la consulta..." />
+                   <TextoArea id="motivo-nueva-cita" value={wizard.motivo} onChange={(e) => setWizard((prev) => ({ ...prev, motivo: e.target.value }))} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500" placeholder="Describa el motivo de la consulta..." />
                 </div>
 
                 <ConfirmacionCitaFields wizard={wizard} disabled={saving} error={wizardErrors.correoConfirmacion}

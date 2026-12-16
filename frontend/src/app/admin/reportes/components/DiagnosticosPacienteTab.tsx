@@ -171,7 +171,7 @@ function Resultados({ datos, filtro, cambiarPagina }: { datos: Resultado; filtro
                 <tr key={item.id} className="align-top">
                   <td className="whitespace-nowrap px-3 py-2">{formatFechaEc(item.fecha)}</td>
                   <td className="px-3 py-2"><strong>{item.codigo}</strong><div className="text-xs text-neutral-600">{item.sistema}</div></td>
-                  <td className="min-w-48 whitespace-pre-wrap break-words px-3 py-2">{item.descripcion}</td>
+                  <td className="min-w-48 whitespace-pre-wrap wrap-break-word px-3 py-2">{item.descripcion}</td>
                   <td className="px-3 py-2">{item.especialidad}<div className="text-xs text-neutral-600">{item.especialista}</div></td>
                   <td className="space-y-1 px-3 py-2">
                     <Badge variant="neutral">{estadoLabel(item.estado)}</Badge>

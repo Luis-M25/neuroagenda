@@ -102,7 +102,7 @@ export function ChipsInput({
           onPaste={onPaste}
           onBlur={() => input && commit(input)}
           placeholder={values.length === 0 ? placeholder : undefined}
-          className="flex-1 min-w-[120px] outline-none text-sm px-1 py-1 bg-transparent"
+          className="flex-1 min-w-[120px] outline-hidden text-sm px-1 py-1 bg-transparent"
         />
       </div>
       {mensaje && <p id={`${id}-mensaje`} role={touched && error ? 'alert' : undefined}

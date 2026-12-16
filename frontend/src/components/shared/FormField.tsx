@@ -76,7 +76,7 @@ export function FormField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-1 text-xs text-danger-600 flex items-center gap-1 animate-fadeIn"
+          className="mt-1 text-xs text-danger-600 flex items-center gap-1 animate-fade-in"
         >
           {error}
         </p>
@@ -118,7 +118,7 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
           ref={ref}
           {...props}
           className={cn(
-            'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm',
+            'w-full border rounded-lg px-3 py-2 outline-hidden transition-all duration-200 text-sm',
             'focus:ring-2 focus:border-transparent',
             showError
               ? 'border-danger-400 bg-danger-50 focus:ring-danger-400 pr-10'
@@ -219,7 +219,7 @@ export const FormTextarea = React.forwardRef<HTMLTextAreaElement, FormTextareaPr
           ref={ref}
           {...props}
           className={cn(
-            'w-full border rounded-lg px-3 py-2 outline-none transition-all duration-200 text-sm resize-none',
+            'w-full border rounded-lg px-3 py-2 outline-hidden transition-all duration-200 text-sm resize-none',
             'focus:ring-2 focus:border-transparent',
             showError
               ? 'border-danger-400 bg-danger-50 focus:ring-danger-400'

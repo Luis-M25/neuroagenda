@@ -82,7 +82,7 @@ function buildDiagnosticoTexto(diagnosticos: any[], discusion?: string) {
 
 function DatoReceta({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="min-w-0 break-words text-xs">
+    <div className="min-w-0 wrap-break-word text-xs">
       <dt className="inline text-neutral-600">{label}: </dt>
       <dd className="inline font-medium text-neutral-900">{value || '—'}</dd>
     </div>
@@ -303,7 +303,7 @@ export function RecetaModal({
             <button type="button" onClick={cargarRecetasPrevias} className="rounded-lg border px-3 py-1.5 text-sm">No se pudieron cargar las recetas. Reintentar</button>
           )}
           <details open={bloqueada || undefined} className="border-b border-neutral-200 pb-1.5">
-            <summary className="w-fit cursor-pointer rounded text-sm font-medium text-primary-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">
+            <summary className="w-fit cursor-pointer rounded text-sm font-medium text-primary-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary-700">
               {estadoHistorial === 'cargando' ? <Loader2 size={14} aria-hidden="true" className="mx-1 inline animate-spin" /> : <History size={14} aria-hidden="true" className="mx-1 inline" />}
               Recetas emitidas ({recetasPrevias.length})
             </summary>
@@ -397,7 +397,7 @@ export function RecetaModal({
              ) : (
                <div className="space-y-0.5 border-l-2 border-primary-200 pl-2 text-xs text-neutral-700">
                  <p className="font-semibold">Diagnóstico registrado</p>
-                 <ul className="break-words">
+                 <ul className="wrap-break-word">
                    {(diagnostico || `Discusión diagnóstica: ${diagDiscusion}`).split(/;\s*/).filter(Boolean).map((line, index) => (
                      <li key={`${index}-${line}`}>{line}</li>
                    ))}
@@ -406,7 +406,7 @@ export function RecetaModal({
              )}
              <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
                <dt className="font-medium text-neutral-700">Alergias en la HC</dt>
-               <dd className={alergias ? 'min-w-0 break-words text-neutral-900' : 'rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-700'}>
+               <dd className={alergias ? 'min-w-0 wrap-break-word text-neutral-900' : 'rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-700'}>
                  {alergias || 'Sin registro'}
                </dd>
              </dl>
@@ -532,7 +532,7 @@ export function RecetaModal({
                           placeholder="Ej.: 30" autoComplete="off" className="w-full"
                        />
                        </label>
-                       {it.cantidadLetras && <p className="break-words font-normal text-neutral-600">En letras: {it.cantidadLetras}</p>}
+                       {it.cantidadLetras && <p className="wrap-break-word font-normal text-neutral-600">En letras: {it.cantidadLetras}</p>}
                      </div>
                      <label className="min-w-0 text-xs font-medium text-neutral-700">
                        <span className="mb-0.5 block">Dosis / Posología *</span>

@@ -119,7 +119,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
               const fecha = examen.fecha ? new Date(examen.fecha) : null;
               const tipo = examen.tipoDocumento || (examen.tipo === 'LAB' ? 'Laboratorio' : examen.tipo);
               return (
-                <li key={examen.id} className="min-w-0 break-words rounded-lg border border-neutral-200 border-l-[3px] border-l-primary-500 bg-white p-3">
+                <li key={examen.id} className="min-w-0 wrap-break-word rounded-lg border border-neutral-200 border-l-[3px] border-l-primary-500 bg-white p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h4 className="text-sm font-semibold text-neutral-900">{examen.nombre}</h4>

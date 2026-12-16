@@ -95,7 +95,7 @@ function HabitosPaciente({ pacienteId, editable }: { pacienteId: string; editabl
       {habitos.length > 0 && (
         <ul className="divide-y divide-neutral-200">
           {habitos.map((habito) => (
-            <li key={habito.id} className="break-words py-1.5 text-sm">
+            <li key={habito.id} className="wrap-break-word py-1.5 text-sm">
               <p className="font-medium">{Object.hasOwn(nombresAnteriores, habito.tipo) ? nombresAnteriores[habito.tipo] : habito.tipo}</p>
               {(habito.afirmativo === false || habito.cantidad || habito.desde || habito.observacion) && (
                 <p className="whitespace-pre-wrap text-neutral-700">

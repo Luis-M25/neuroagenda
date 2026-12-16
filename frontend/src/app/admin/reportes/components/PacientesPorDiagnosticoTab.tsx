@@ -221,7 +221,7 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
           {chips.map(({ label, quitar }) => <li key={Object.keys(quitar)[0]} className="min-w-0">
             <button type="button" aria-label={`Quitar filtro: ${label}`} onClick={() => aplicar({ ...aplicados, ...quitar })}
               className="inline-flex max-w-full items-center gap-1 rounded-md border border-primary-200 px-2 py-1 text-left text-xs text-primary-900 hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-neutral-600 dark:text-primary-200 dark:hover:bg-neutral-800">
-              <span className="min-w-0 break-words">{label}</span><X className="shrink-0" size={14} aria-hidden="true" />
+              <span className="min-w-0 wrap-break-word">{label}</span><X className="shrink-0" size={14} aria-hidden="true" />
             </button>
           </li>)}
         </ul>}

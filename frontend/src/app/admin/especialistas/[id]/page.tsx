@@ -269,7 +269,7 @@ function Row({ k, v }: { k: string; v: any }) {
   return (
     <div className="flex items-baseline gap-3 text-sm">
       <span className="text-xs text-neutral-500 min-w-[140px]">{k}</span>
-      <span className="font-medium text-neutral-900 break-words">{v || '-'}</span>
+      <span className="font-medium text-neutral-900 wrap-break-word">{v || '-'}</span>
     </div>
   );
 }

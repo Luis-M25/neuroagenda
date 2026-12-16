@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -137,7 +137,7 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor={`ocupacion-${pacienteId}`} className="text-xs font-medium text-neutral-600">{nino ? 'Ocupación infantil y juego' : 'Ocupación actual o anterior'}</label>
+        <label htmlFor={`ocupacion-${pacienteId}`} className="block text-xs font-medium text-neutral-600">{nino ? 'Ocupación infantil y juego' : 'Ocupación actual o anterior'}</label>
         <TextoArea
           id={`ocupacion-${pacienteId}`}
           value={ocupacionTexto}
@@ -155,7 +155,7 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="space-y-1.5 border-t border-neutral-200 pt-2">
-        <label className="text-xs font-medium text-neutral-600">Nivel académico</label>
+        <label className="block text-xs font-medium text-neutral-600">Nivel académico</label>
         <select
           value={nivelAcademico}
           onChange={(e) => setNivelAcademico(e.target.value)}
@@ -226,7 +226,7 @@ export function OcupacionEscolaridadForm({
       </div>
 
       <div className="border-t pt-4 space-y-2">
-        <label className="text-xs font-medium text-neutral-600">Motivo del cambio (auditoría)</label>
+        <label className="block text-xs font-medium text-neutral-600">Motivo del cambio (auditoría)</label>
         <TextoInput
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}

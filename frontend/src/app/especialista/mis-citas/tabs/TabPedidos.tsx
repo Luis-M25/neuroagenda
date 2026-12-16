@@ -84,7 +84,7 @@ export default function TabPedidos({ consultaId, editable }: { consultaId: strin
             <li key={p.id} className="hce-grupo flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <span className="text-xs font-medium bg-info-100 text-info-700 px-2 py-0.5 rounded">{p.tipo}</span>
-                <span className="min-w-0 break-words text-sm">{p.descripcion}</span>
+                <span className="min-w-0 wrap-break-word text-sm">{p.descripcion}</span>
                 {p.urgente && <span className="text-xs font-bold text-danger-600">URGENTE</span>}
                 <span className={`text-xs px-2 py-0.5 rounded ${COLOR_ESTADO[p.estado] || COLOR_ESTADO.PENDIENTE}`}>
                   {ETIQUETA_ESTADO[p.estado] || p.estado}

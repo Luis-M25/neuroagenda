@@ -89,7 +89,7 @@ export default function VoiceInput({ onResult, value, placeholder, className }: 
         className="w-full"
       />
       {interim && (
-        <div className="col-start-1 row-start-2 break-words rounded bg-primary-50 px-2 py-1 text-xs italic text-primary-700">
+        <div className="col-start-1 row-start-2 wrap-break-word rounded bg-primary-50 px-2 py-1 text-xs italic text-primary-700">
           {interim}
         </div>
       )}

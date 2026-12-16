@@ -12,7 +12,7 @@ import type { ConsultaHCE } from '@/app/admin/hce/components/consulta-hce';
 import { Aviso } from '@/components/ui/aviso';
 
 type HistorialPaciente = PacienteFicha & { consultasHCE?: ConsultaHCE[] };
-const enlaceRuta = 'inline-flex min-h-7 items-center rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800';
+const enlaceRuta = 'inline-flex min-h-7 items-center rounded-sm hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800';
 
 export default function HcePacientePage() {
   const { id, pid } = useParams<{ id: string; pid: string }>();
@@ -51,7 +51,7 @@ export default function HcePacientePage() {
           href={pacientesHref}
           aria-label="Volver a pacientes"
           title="Volver a pacientes"
-          className="grid size-8 shrink-0 place-items-center rounded-md border border-neutral-200 bg-white text-primary-900 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+          className="grid size-8 shrink-0 place-items-center rounded-md border border-neutral-200 bg-white text-primary-900 hover:bg-primary-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-800"
         >
           <ArrowLeft size={17} aria-hidden="true" />
         </Link>
@@ -94,7 +94,7 @@ function ContenidoHistorial({ especialistaId, pacienteId }: { especialistaId: st
       <Aviso tipo="error" titulo="No se pudo cargar el historial clínico." accion={
         <button
           type="button"
-          className="min-h-8 rounded-sm font-semibold text-danger-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-700"
+          className="min-h-8 rounded-sm font-semibold text-danger-800 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-700"
           onClick={() => {
             setHistorial(undefined);
             setIntento((valor) => valor + 1);

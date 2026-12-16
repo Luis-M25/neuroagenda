@@ -87,7 +87,7 @@ export default function FiltrosEspecialidadEspecialista({
               placeholder="Buscar especialidad..."
               value={searchEspecialidad}
               onChange={(e) => setSearchEspecialidad(e.target.value)}
-              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-none focus:ring-1 focus:ring-primary-400"
+              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-hidden focus:ring-1 focus:ring-primary-400"
             />
           </div>
           <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
@@ -143,7 +143,7 @@ export default function FiltrosEspecialidadEspecialista({
               placeholder="Buscar por nombre o cédula..."
               value={searchEsp}
               onChange={(e) => setSearchEsp(e.target.value)}
-              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-none focus:ring-1 focus:ring-primary-400"
+              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-hidden focus:ring-1 focus:ring-primary-400"
             />
           </div>
         )}

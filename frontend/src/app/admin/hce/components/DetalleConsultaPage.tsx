@@ -75,7 +75,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={volverHref}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-700"
         >
           <ArrowLeft size={16} aria-hidden="true" /> Volver al historial
         </Link>
@@ -106,7 +106,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
               setEstado({ clave, consulta: null, error: '', cargando: true });
               setIntento((valor) => valor + 1);
             }}
-            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-danger-300 bg-white px-3 py-2 text-sm font-semibold text-danger-700 hover:bg-danger-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700"
+            className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-danger-300 bg-white px-3 py-2 text-sm font-semibold text-danger-700 hover:bg-danger-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-700"
           >
             <RefreshCw size={15} aria-hidden="true" /> Reintentar
           </button>

@@ -680,13 +680,13 @@ export default function PacientesPage() {
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo <span className="text-danger-600">*</span></label>
                 <TextoArea value={bloqueoMotivo} onChange={(e) => setBloqueoMotivo(e.target.value)}
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 min-h-[80px]"
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 min-h-[80px]"
                   placeholder="Motivo del bloqueo..." />
               </div>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Especialidad (opcional)</label>
                 <TextoInput type="text" value={bloqueoEspecialidad} onChange={(e) => setBloqueoEspecialidad(e.target.value)}
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
                    placeholder="Ej.: Neurología" />
               </div>
             </div>

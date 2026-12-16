@@ -74,7 +74,7 @@ function Tabla<T extends Fila>({ titulo, filas, columnas, contenido }: {
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {filas.map((fila) => <tr key={fila.id} className="align-top">
-                {contenido(fila).map((celda, i) => <td key={columnas[i]} className="whitespace-pre-wrap break-words px-3 py-2">{celda || '—'}</td>)}
+                {contenido(fila).map((celda, i) => <td key={columnas[i]} className="whitespace-pre-wrap wrap-break-word px-3 py-2">{celda || '—'}</td>)}
                 <td className="min-w-36 px-3 py-2"><DatosEvento evento={fila.registro} /></td>
                 <td className="min-w-36 px-3 py-2">{fila.actualizacion ? <DatosEvento evento={fila.actualizacion} /> : 'Sin actualizaciones'}</td>
               </tr>)}

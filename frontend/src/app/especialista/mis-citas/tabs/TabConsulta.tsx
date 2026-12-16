@@ -34,12 +34,12 @@ export default function TabConsulta({ consultaId, editable }: { consultaId: stri
       <div>
         <label className="block text-sm font-medium mb-1">Motivo de consulta</label>
         <TextoArea value={form.motivoConsulta} onChange={e => setForm({ ...form, motivoConsulta: e.target.value })} rows={2}
-          disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+          disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Enfermedad actual</label>
         <TextoArea value={form.enfermedadActual} onChange={e => setForm({ ...form, enfermedadActual: e.target.value })} rows={2}
-          disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+          disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
       </div>
       {editable && (
         <button onClick={handleSave} disabled={saving}
