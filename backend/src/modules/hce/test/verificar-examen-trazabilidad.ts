@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import type { PrismaService } from '../../../common/prisma.service';
 import { ExamenesResultadosService } from '../examenes-resultados.service';
 import { HceTrazabilidadController } from '../hce-trazabilidad.controller';

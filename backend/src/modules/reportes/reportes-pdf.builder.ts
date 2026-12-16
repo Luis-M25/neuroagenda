@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { parseEcDate } from '../../common/utils/date-ec.utils';
 import {
   LAYOUT,

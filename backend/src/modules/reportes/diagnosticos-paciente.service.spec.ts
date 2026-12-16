@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import type { PrismaService } from '../../common/prisma.service';
 import type { HceService } from '../hce/hce.service';

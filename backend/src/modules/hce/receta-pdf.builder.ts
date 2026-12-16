@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFFont, StandardFonts, rgb } from '@cantoo/pdf-lib';
 import { LAYOUT, resolveAsset } from './optometry-pdf.utils';
 import { dibujarTablaReceta, lineasReceta, TAMANO_TEXTO_RECETA } from './receta-pdf.tabla';
 import { publicarPdfOriginal } from './pdf-file';

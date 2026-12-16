@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { PrismaService } from '../../common/prisma.service';
 import { depositoExamenesHce } from '../../common/utils/deposito-hce';
 import { assertPuedeDescargarConsulta, bloquearConsultaEditable } from './hce-access.policy';

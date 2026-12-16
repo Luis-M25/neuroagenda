@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { PDFDocument as PdfLibDocument } from 'pdf-lib';
+import { PDFDocument as PdfLibDocument } from '@cantoo/pdf-lib';
 import {
   buildDevolucionOptometriaPdf,
   buildHistoriaClinicaOptometriaPdf,

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import type { PrismaService } from '../../common/prisma.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { SanitizePipe } from '../../common/pipes/sanitize.pipe';

@@ -1,6 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { Pool } from 'pg';
-import format from 'pg-format';
+import { Pool, escapeIdentifier } from 'pg';
 import { PrismaService } from '../../common/prisma.service';
 import { ConfigService } from '../../common/config.service';
 
@@ -157,19 +156,19 @@ export class SyncService implements OnModuleInit, OnModuleDestroy {
       const values = Object.values(fields);
       const placeholders = values.map((_, i) => `$${i + 1}`);
 
-      const escapedKeys = keys.map((k) => format.ident(k)).join(', ');
-      const escapedTable = format.ident(pgTable);
-      const setClauses = keys.map((k, i) => `${format.ident(k)} = $${i + 1}`).join(', ');
+      const escapedKeys = keys.map((k) => escapeIdentifier(k)).join(', ');
+      const escapedTable = escapeIdentifier(pgTable);
+      const setClauses = keys.map((k, i) => `${escapeIdentifier(k)} = $${i + 1}`).join(', ');
 
       await this.pgPool.query(
         `INSERT INTO ${escapedTable} (${escapedKeys})
          VALUES (${placeholders.join(', ')})
-         ON CONFLICT (${format.ident('id')}) DO UPDATE SET ${setClauses}`,
+         ON CONFLICT (${escapeIdentifier('id')}) DO UPDATE SET ${setClauses}`,
         [...values, ...values],
       );
     } else if (operacion === 'DELETE') {
       await this.pgPool.query(
-        `DELETE FROM ${format.ident(pgTable)} WHERE ${format.ident('id')} = $1`,
+        `DELETE FROM ${escapeIdentifier(pgTable)} WHERE ${escapeIdentifier('id')} = $1`,
         [id],
       );
     }

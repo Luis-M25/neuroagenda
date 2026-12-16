@@ -1,5 +1,5 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import type { PrismaService } from '../../../common/prisma.service';
 import { HceCertificadosService } from '../hce-certificados.service';
 import { cargarDocumentoFirmado, CIERRE_HC } from '../hce-documento-firmado';
