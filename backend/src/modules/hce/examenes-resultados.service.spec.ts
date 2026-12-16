@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException, ValidationPipe, type ExecutionContext } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
@@ -7,13 +7,11 @@ import { join } from 'node:path';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import type { PrismaService } from '../../common/prisma.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { SanitizePipe } from '../../common/pipes/sanitize.pipe';
+import { crearValidacionGlobal } from '../../common/pipes/validacion-global';
 import { ExamenesResultadosService } from './examenes-resultados.service';
 import { HceExamenesController } from './hce-examenes.controller';
 import { HcePatientGuard } from './hce-patient.guard';
 import { HceService } from './hce.service';
-
-jest.mock('isomorphic-dompurify', () => ({ sanitize: (texto: string) => texto }));
 
 describe('Resultados de exámenes de la consulta', () => {
   const dto = { id: 'test-id', nombre: 'Examen de prueba', resultado: 'Resultado de prueba' };
@@ -116,7 +114,7 @@ describe('Resultados de exámenes de la consulta', () => {
         },
       }).compile();
     const app = modulo.createNestApplication({ logger: false });
-    app.useGlobalPipes(new SanitizePipe(), new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    app.useGlobalPipes(crearValidacionGlobal());
     try {
       await app.listen(0, '127.0.0.1');
       const base = `${await app.getUrl()}/hce/consulta/consulta/examenes`;

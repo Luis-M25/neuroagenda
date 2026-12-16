@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { Transporter } from 'nodemailer';
 import { ConfigService } from '../../../common/config.service';
+import { html } from '../../../common/utils/html';
 
 @Injectable()
 export class MailService {
@@ -69,7 +70,7 @@ export class MailService {
     hora: string;
     lugar: string;
   }) {
-    const html = `
+    const contenido = html`
       <h2>Cita proxima</h2>
       <p>Paciente: <strong>${data.pacienteNombre}</strong></p>
       <p>Hora: <strong>${data.hora}</strong></p>
@@ -77,7 +78,7 @@ export class MailService {
       <p>Su cita comienza en ${this.minutesBefore} minutos.</p>
     `;
 
-    return this.sendMail(data.to, `Su cita es en ${this.minutesBefore} minutos`, html);
+    return this.sendMail(data.to, `Su cita es en ${this.minutesBefore} minutos`, contenido.toString());
   }
 
   async notificarAdminInasistencia(data: {
@@ -91,16 +92,20 @@ export class MailService {
     const colores: Record<string, string> = { BAJA: '🟢', MEDIA: '🟡', ALTA: '🟠', CRITICA: '🔴' };
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
 
-    const html = `
+    const contenido = html`
       <h2>${colores[data.severidad] || '🔴'} Alerta de Inasistencia</h2>
       <p>Paciente: <strong>${data.paciente}</strong></p>
       <p>Especialidad: <strong>${data.especialidad}</strong></p>
       <p>Total inasistencias: <strong>${data.contador}</strong></p>
       <p>Severidad: <strong>${data.severidad}</strong></p>
       <br/>
-      <a href="${frontendUrl}/admin/pacientes/${data.pacienteId}">Ver detalle del paciente</a>
+      <a href="${`${frontendUrl}/admin/pacientes/${encodeURIComponent(data.pacienteId)}`}">Ver detalle del paciente</a>
     `;
 
-    return this.sendMail(data.to, `${colores[data.severidad]} [${data.severidad}] Inasistencia: ${data.paciente} - ${data.especialidad}`, html);
+    return this.sendMail(
+      data.to,
+      `${colores[data.severidad]} [${data.severidad}] Inasistencia: ${data.paciente} - ${data.especialidad}`,
+      contenido.toString(),
+    );
   }
 }

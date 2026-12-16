@@ -41,6 +41,7 @@ import {
 } from './dto/hce-funcionales-nino.dto';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { MailService } from '../notificaciones/mail/mail.service';
+import { correoDerivacion } from './derivacion-correo';
 import {
   SaveEvalNeuroconductualDto, SaveEvalNeuropsicometricaDto, SaveDiscusionDiagnosticaDto,
   CreatePlanTratamientoDto, UpdatePlanTratamientoDto, ExtenderPlanDto, FinalizarPlanDto,
@@ -2046,14 +2047,7 @@ export class HceService {
           await this.mail.sendMail(
             email,
             `Derivación ${dto.prioridad}: ${paciente.nombres} ${paciente.apellidos}`,
-            `<h2>Nueva derivación de paciente</h2>
-             <p><strong>Paciente:</strong> ${paciente.nombres} ${paciente.apellidos} (${paciente.numeroIdentificacion})</p>
-             <p><strong>Especialidad destino:</strong> ${destino.especialidad}</p>
-             <p><strong>Prioridad:</strong> ${dto.prioridad}</p>
-             <p><strong>Motivo:</strong> ${dto.motivo}</p>
-             <p><strong>Derivado por:</strong> ${origen ? `${origen.nombres} ${origen.apellidos} (${origen.especialidad})` : 'Administración'}</p>
-             ${dto.observacion ? `<p><strong>Observación:</strong> ${dto.observacion}</p>` : ''}
-             <p>La cita será coordinada por Admisión.</p>`,
+            correoDerivacion({ paciente, especialidadDestino: destino.especialidad, prioridad: dto.prioridad, motivo: dto.motivo, observacion: dto.observacion, origen }),
           );
         }
       } catch { /* el correo es opcional */ }

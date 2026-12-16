@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger, BadRequestException } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded, raw } from 'express';
 import helmet from 'helmet';
@@ -10,7 +10,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { WinstonModule } from 'nest-winston';
 import { AppModule } from './app.module';
 import { validateRequiredEnv } from './common/env.validation';
-import { SanitizePipe } from './common/pipes/sanitize.pipe';
+import { crearValidacionGlobal } from './common/pipes/validacion-global';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { winstonLogger } from './common/winston.logger';
 
@@ -56,27 +56,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  app.useGlobalPipes(
-    new SanitizePipe(),
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      // Mensajes legibles y estructurados por campo. El frontend usa `errors`
-      // para pintar el error debajo del input correspondiente.
-      exceptionFactory: (errors) => {
-        const fieldErrors = errors.map((e) => ({
-          field: e.property,
-          messages: e.constraints ? Object.values(e.constraints) : [`${e.property} inválido`],
-        }));
-        const messages = fieldErrors.flatMap((e) => e.messages);
-        return new BadRequestException({
-          message: messages.join('; ') || 'Datos inválidos',
-          errors: fieldErrors,
-        });
-      },
-    }),
-  );
+  app.useGlobalPipes(crearValidacionGlobal());
 
   app.setGlobalPrefix('api/v1');
   const frontendOrigin = process.env.FRONTEND_URL || '';
