@@ -32,8 +32,8 @@ export function CitaCalendarPicker({
   const [horarioSemanal, setHorarioSemanal] = useState<any[]>([]);
   const { datos: turnos, error: errorTurnos, cargando: loadingSlots } = useCarga(
     especialistaId && fecha ? `${especialistaId}|${fecha}|${pacienteId ?? ''}` : null,
-    () => horariosApi.getDisponibles(especialistaId, fecha, pacienteId));
-  const slots: any[] = Array.isArray(turnos) ? turnos : [];
+    (signal) => horariosApi.getDisponibles(especialistaId, fecha, pacienteId, undefined, signal));
+  const slots = turnos ?? [];
   const slotError = errorTurnos ? 'No se pudieron cargar los horarios disponibles.' : '';
 
   const { getDayStatus, loadCitasDelMes, loadFeriados } = useCitaCalendar({
@@ -148,12 +148,12 @@ export function CitaCalendarPicker({
           <p role="alert" className="text-sm text-danger-600">{slotError}</p>
         ) : slots.length > 0 ? (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1.5">
-            {slots.map((slot: any, i: number) => {
+            {slots.map((slot, i) => {
               const disponible = slot.estado === 'DISPONIBLE';
               const seleccionado = horaInicio === slot.horaInicio;
               const titulo = disponible
                 ? `Disponible ${slot.horaInicio.slice(0, 5)} - ${slot.horaFin?.slice(0, 5) || ''}`
-                : slot.estado === 'FERIADO' ? 'Feriado' : slot.estado === 'NO_LABORAL' ? 'No laborable' : 'Ocupado';
+                : 'Ocupado';
               return (
                 <button
                   key={`${slot.horaInicio}-${i}`}

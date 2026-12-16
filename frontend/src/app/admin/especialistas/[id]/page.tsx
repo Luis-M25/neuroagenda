@@ -15,6 +15,7 @@ import {
   Hash, Palette, Pen, Check, X,
 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { GestionPasantes } from '@/components/especialistas/GestionPasantes';
 
 const ESTADO_COLOR: Record<string, string> = {
   HABILITADO: 'bg-success-100 text-success-700',
@@ -201,6 +202,9 @@ export default function EspecialistaDetallePage() {
               <Row k="Código proveedor" v={esp.codigoMsp || '-'} />
             </div>
           </Card>
+          {esp.id && <div className="lg:col-span-2">
+            <GestionPasantes key={esp.id} especialistaId={esp.id} habilitado={esp.tienePasantes === true} />
+          </div>}
         </div>
       )}
 

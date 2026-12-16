@@ -34,14 +34,6 @@ interface Props {
   onComplete: () => void;
 }
 
-interface Slot {
-  fecha: string;
-  horaInicio: string;
-  horaFin: string;
-  duracionMinutos: number;
-  estado: 'DISPONIBLE' | 'OCUPADO' | 'NO_LABORAL' | 'FERIADO';
-}
-
 function addDays(fecha: string, dias: number): string {
   const [y, m, d] = fecha.split('-').map(Number);
   const date = new Date(y, m - 1, d);
@@ -86,15 +78,12 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
       const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       try {
         const slots = await horariosApi.getDisponibles(espId, dk);
-        newSlots[dk] = (slots || []).map((s: any) => ({
+        newSlots[dk] = slots.map((s) => ({
           fecha: dk,
           horaInicio: s.horaInicio,
           horaFin: s.horaFin,
           duracionMinutos: s.duracionMinutos,
-          estado: s.estado === 'DISPONIBLE' ? 'disponible' as const
-            : s.estado?.startsWith('OCUPADO') ? 'ocupado' as const
-            : s.estado === 'FERIADO' ? 'feriado' as const
-            : 'no_laboral' as const,
+          estado: s.estado === 'DISPONIBLE' ? 'disponible' as const : 'ocupado' as const,
         }));
       } catch { newSlots[dk] = []; }
     }
@@ -152,7 +141,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
       const dia = new Date(`${candidata}T12:00:00`).getDay();
       if (!mismoDia && (dia === 0 || dia === 6)) continue;
       const turnos = await horariosApi.getDisponibles(espId, candidata).catch(() => []);
-      const turno = (turnos as Slot[]).find((slot) =>
+      const turno = turnos.find((slot) =>
         slot.estado === 'DISPONIBLE' && (!mismaHora || slot.horaInicio === horaOriginal));
       if (turno) return { fecha: candidata, horaInicio: turno.horaInicio, horaFin: turno.horaFin };
     }

@@ -4,6 +4,7 @@ import { Prisma } from '../../../../generated/prisma/client';
 import { PrismaService } from '../../../../common/prisma.service';
 import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { encolarConfirmaciones } from '../../../notificaciones/confirmaciones/encolar-confirmaciones';
+import { comprobarPasanteAsignable } from '../../../pasantes/pasante-asignable';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
 import { normalizeTime } from '../../../../common/utils/time.utils';
@@ -107,27 +108,8 @@ export class CitaCreateService {
       throw new BadRequestException('El primer protocolo del paciente debe ser EVALUACION');
     }
 
-    let atendidaId = dto.atendidaPorId || null;
-    if (!atendidaId && dto.atendidoPorCedula && dto.atendidoPorNombre) {
-      if (!/^\d{10}$/.test(dto.atendidoPorCedula.trim())) {
-        throw new BadRequestException('La cédula del pasante debe tener 10 dígitos');
-      }
-      let pasante = await tx.pasante.findFirst({
-        where: { especialistaId: dto.especialistaId, numeroIdentificacion: dto.atendidoPorCedula.trim() },
-      });
-      if (!pasante) {
-        pasante = await tx.pasante.create({
-          data: {
-            especialistaId: dto.especialistaId,
-            nombres: dto.atendidoPorNombre.trim(),
-            apellidos: '',
-            tipoIdentificacion: 'CEDULA',
-            numeroIdentificacion: dto.atendidoPorCedula.trim(),
-          },
-        });
-      }
-      atendidaId = pasante.id;
-    }
+    const atendidaId = dto.atendidaPorId || null;
+    if (atendidaId) await comprobarPasanteAsignable(tx, dto.especialistaId, atendidaId);
 
     await this.domain.conflicts.validarConflictos(
       dto.especialistaId,
@@ -155,7 +137,7 @@ export class CitaCreateService {
         protocoloId: protocoloId ?? dto.protocoloId ?? null,
         notaAdmin: dto.notaAdmin,
         esRecurrente: dto.esRecurrente || false,
-        atendidaPorId: atendidaId || null,
+        atendidaPorId: atendidaId,
         recurrenciaDiaSemana: dto.recurrenciaDiaSemana,
         recurrenciaFechaFin: dto.recurrenciaFechaFin ? parseEcDate(dto.recurrenciaFechaFin) : null,
         recurrenciaDiasSemana: diasSemana ? JSON.stringify(diasSemana) : null,

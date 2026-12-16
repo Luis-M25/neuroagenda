@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsString,
+  IsNotEmpty,
   IsOptional,
   IsBoolean,
   IsDateString,
@@ -81,15 +82,8 @@ export class CreateCitaDto {
 
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   atendidaPorId?: string;
-
-  @IsOptional()
-  @IsString()
-  atendidoPorNombre?: string;
-
-  @IsOptional()
-  @IsString()
-  atendidoPorCedula?: string;
 
   @IsOptional()
   @IsString()

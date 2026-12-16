@@ -10,8 +10,12 @@ interface Especialidad {
 export const horariosApi = {
   getByEspecialista: (especialistaId: string, todos?: boolean) =>
     apiClient<Horario[]>(`/horarios?especialistaId=${especialistaId}${todos ? '&todos=true' : ''}`),
-  getDisponibles: (especialistaId: string, fecha: string, pacienteId?: string) =>
-    apiClient<Slot[]>(`/horarios/disponibles?especialistaId=${especialistaId}&fecha=${fecha}${pacienteId ? `&pacienteId=${pacienteId}` : ''}`),
+  getDisponibles: (especialistaId: string, fecha: string, pacienteId?: string, pasanteId?: string, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ especialistaId, fecha });
+    if (pacienteId) query.set('pacienteId', pacienteId);
+    if (pasanteId) query.set('pasanteId', pasanteId);
+    return apiClient<Slot[]>(`/horarios/disponibles?${query}`, { signal });
+  },
   create: (data: Partial<Horario>) =>
     apiClient<Horario>('/horarios', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Horario>) =>

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
+import { GestionPasantes } from '@/components/especialistas/GestionPasantes';
 
 export default function MiPerfilPage() {
   const [profile, setProfile] = useState<any>(null);
@@ -63,6 +64,10 @@ export default function MiPerfilPage() {
     <div className="animate-fade-in">
       <PageHeader title="Mi perfil" />
       <div className="grid items-start gap-6 xl:grid-cols-2">
+
+      {esp?.id && esp.tienePasantes && <div className="xl:col-span-2">
+        <GestionPasantes key={esp.id} especialistaId={esp.id} habilitado />
+      </div>}
 
       <Card>
         <h3 className="font-semibold text-neutral-900 pb-3 mb-3 border-b border-neutral-100">Datos personales</h3>

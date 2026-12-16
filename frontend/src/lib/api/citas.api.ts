@@ -13,8 +13,7 @@ export interface PaginaCitas {
 type CrearCitaPayload = Partial<Cita> & {
   notificarWhatsapp?: boolean;
   correoConfirmacion?: string;
-  atendidoPorNombre?: string;
-  atendidoPorCedula?: string;
+  atendidaPorId?: string;
 };
 
 type CitaCreada = Cita & { confirmaciones?: { whatsapp?: EstadoConfirmacion; email?: EstadoConfirmacion } };

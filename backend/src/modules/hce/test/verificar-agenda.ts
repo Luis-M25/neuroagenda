@@ -27,6 +27,25 @@ export async function verificarAgenda(prisma: PrismaService, pacienteId: string,
       { horaInicio: '10:00', horaFin: '11:00', duracionMinutos: 60, estado: 'OCUPADO_ESPECIALISTA' },
       { horaInicio: '11:00', horaFin: '12:00', duracionMinutos: 60, estado: 'DISPONIBLE' },
     ]);
+    await prisma.especialista.update({ where: { id: esp.id }, data: { tienePasantes: true } });
+    const pasante = await prisma.pasante.create({
+      data: { especialistaId: esp.id, nombres: 'Pasante', apellidos: 'Prueba', tipoIdentificacion: 'PASAPORTE', numeroIdentificacion: 'AGENDA-TEST' },
+    });
+    const citaPasante = await prisma.cita.create({
+      data: { ...datos, atendidaPorId: pasante.id, fecha: ocupada.fecha, horaInicio: '11:00', horaFin: '12:00' },
+    });
+    try {
+      const estados = async (paciente?: string) =>
+        (await horarios.getAvailableSlots(esp.id, '2030-05-03', paciente, pasante.id)).map(({ estado }) => estado);
+      expect(await estados()).toEqual(['DISPONIBLE', 'OCUPADO_PASANTE']);
+      expect(await estados(pacienteId)).toEqual(['OCUPADO_PACIENTE', 'OCUPADO_PASANTE']);
+      await prisma.pasante.update({ where: { id: pasante.id }, data: { activo: false } });
+      await expect(estados()).rejects.toBeInstanceOf(BadRequestException);
+    } finally {
+      await prisma.cita.delete({ where: { id: citaPasante.id } });
+      await prisma.pasante.delete({ where: { id: pasante.id } });
+      await prisma.especialista.update({ where: { id: esp.id }, data: { tienePasantes: false } });
+    }
   } finally {
     await prisma.horarioEspecialista.delete({ where: { id: horario.id } });
   }

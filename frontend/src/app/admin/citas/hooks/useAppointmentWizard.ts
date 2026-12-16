@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
-import { validateCedulaEcuador, validateEmail } from '@/lib/validators';
+import { validateEmail } from '@/lib/validators';
 import { cantidadConUnidad } from '@/lib/utils';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ interface EspecialistaCita {
   nombre: string;
   especialidad: string;
   tienePasantes: boolean;
+  pasanteId?: string;
   sede: string;
   consultorio: string;
   citasCount: number;
@@ -43,9 +44,6 @@ export interface WizardState {
   especialistas: EspecialistaCita[];
   notificarWhatsapp: boolean;
   correoConfirmacion: string;
-  quienAtiende: 'especialista' | 'pasante';
-  pasanteNombre: string;
-  pasanteCedula: string;
 }
 
 export const INITIAL_WIZARD: WizardState = {
@@ -59,9 +57,6 @@ export const INITIAL_WIZARD: WizardState = {
   especialistas: [],
   notificarWhatsapp: false,
   correoConfirmacion: '',
-  quienAtiende: 'especialista',
-  pasanteNombre: '',
-  pasanteCedula: '',
 };
 
 export function useAppointmentWizard() {
@@ -102,14 +97,9 @@ export function useAppointmentWizard() {
     }
     const correo = wizard.correoConfirmacion.trim();
     if (correo && !validateEmail(correo).valid) errs.correoConfirmacion = 'Ingrese un correo electrónico válido';
-    if (wizard.quienAtiende === 'pasante') {
-      if (!wizard.pasanteNombre.trim()) errs.pasanteNombre = 'Ingrese el nombre del pasante';
-      const cedulaResult = validateCedulaEcuador(wizard.pasanteCedula);
-      if (!cedulaResult.valid) errs.pasanteCedula = cedulaResult.message;
-    }
     setWizardErrors(errs);
     return Object.keys(errs).length === 0;
-  }, [wizard.especialistas, wizard.totalCitas, wizard.tipo, totalCitasAgendadas, wizard.correoConfirmacion, wizard.quienAtiende, wizard.pasanteNombre, wizard.pasanteCedula]);
+  }, [wizard.especialistas, wizard.totalCitas, wizard.tipo, totalCitasAgendadas, wizard.correoConfirmacion]);
 
   const handleSaveAll = useCallback(
     async (onSuccess: () => void) => {
@@ -132,8 +122,7 @@ export function useAppointmentWizard() {
             lugar: f.consultorio && esp.sede ? `${f.consultorio} (${esp.sede})` : `${esp.consultorio} (${esp.sede})`,
             notificarWhatsapp: wizard.notificarWhatsapp,
             correoConfirmacion: correo || undefined,
-            atendidoPorNombre: wizard.quienAtiende === 'pasante' ? wizard.pasanteNombre.trim() : undefined,
-            atendidoPorCedula: wizard.quienAtiende === 'pasante' ? wizard.pasanteCedula.trim() : undefined,
+            atendidaPorId: esp.pasanteId,
           })),
         );
 

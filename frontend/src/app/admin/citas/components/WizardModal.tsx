@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, toDateInputValue } from '@/lib/utils';
 import { permiteTurnoCompleto } from '@/lib/duracion-cita';
 import { PROTOCOLOS } from '../hooks/useAppointmentWizard';
@@ -13,6 +13,7 @@ import {
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { ConfirmacionCitaFields } from './ConfirmacionCitaFields';
+import { SelectorPasanteCita } from './SelectorPasanteCita';
 import { useCarga } from '@/hooks/useCarga';
 interface WizardModalProps {
   wizard: WizardState;
@@ -44,16 +45,9 @@ export function WizardModal({
   const [globalCalMonth, setGlobalCalMonth] = useState(new Date().getMonth());
   const [globalCalYear, setGlobalCalYear] = useState(new Date().getFullYear());
 
-  const filteredEspecialistas = useMemo(
-    () => wizard.especialidad
-      ? especialistas.filter((e: any) => e.especialista?.especialidad === wizard.especialidad)
-      : especialistas,
-    [especialistas, wizard.especialidad],
-  );
-
-  const disponibleSinCita = filteredEspecialistas.filter(
-    (e: any) => !wizard.especialistas.some(es => es.id === e.especialista?.id),
-  );
+  const disponibleSinCita = especialistas.filter((e) =>
+    (!wizard.especialidad || e.especialista?.especialidad === wizard.especialidad)
+    && !wizard.especialistas.some((es) => es.id === e.especialista?.id));
 
   const goToStep = (s: number) => {
     if (s === 3 && !validateStep2()) return;
@@ -266,8 +260,14 @@ export function WizardModal({
                         <button onClick={() => updateEspCitasCount(esp.id, esp.citasCount + 1)} disabled={wizard.tipo === 'UNICA'} className="w-6 h-6 rounded border bg-white text-xs hover:bg-neutral-100 disabled:opacity-30">+</button>
                       </div>
                     </div>
+                    {esp.citasCount > 0 && esp.tienePasantes && <SelectorPasanteCita
+                      especialistaId={esp.id} pasanteId={esp.pasanteId} ocupado={saving}
+                      onSeleccionar={(id) => setWizard((prev) => ({ ...prev, especialistas: prev.especialistas.map(
+                        (actual) => actual.id === esp.id ? { ...actual, pasanteId: id || undefined, fechas: [] } : actual,
+                      ) }))} />}
                     {esp.citasCount > 0 && (
                       <CalendarMini
+                        key={esp.pasanteId ?? esp.id}
                         esp={esp}
                         wizardId={wizard.pacienteId}
                         globalCalMonth={globalCalMonth} globalCalYear={globalCalYear}
@@ -407,8 +407,8 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
 function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalCalMonth, setGlobalCalYear, addFecha, removeFecha }: any) {
   const [fechaSel, setFechaSel] = useState('');
   const [horaInicio, setHoraInicio] = useState('');
-  const { datos: turnos, cargando: loadingSlots } = useCarga<any[]>(fechaSel ? `${esp.id}|${fechaSel}|${wizardId}` : null,
-    () => horariosApi.getDisponibles(esp.id, fechaSel, wizardId));
+  const { datos: turnos, cargando: loadingSlots, error: errorTurnos } = useCarga(fechaSel ? `${esp.id}|${fechaSel}|${wizardId}|${esp.pasanteId ?? ''}` : null,
+    (signal) => horariosApi.getDisponibles(esp.id, fechaSel, wizardId, esp.pasanteId, signal));
   const slots = turnos ?? [];
   const [horarioLocal, setHorarioLocal] = useState<any[]>([]);
   const [feriados, setFeriados] = useState<any[]>([]);
@@ -521,16 +521,16 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
           <p className="mb-1 text-xs font-medium text-neutral-700">Turnos de 1 hora</p>
           {loadingSlots ? (
              <div role="status" className="text-[10px] text-neutral-600 flex items-center gap-1"><div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary-600" /> Cargando horarios...</div>
-          ) : slots.length > 0 ? (
+           ) : errorTurnos ? <p role="alert" className="text-sm text-danger-700">{errorTurnos.message}</p> : slots.length > 0 ? (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1">
-              {slots.filter((s: any) => s.estado === 'DISPONIBLE').map((s: any, i: number) => (
+              {slots.filter((s) => s.estado === 'DISPONIBLE').map((s, i) => (
                  <button key={i} onClick={() => setHoraInicio(s.horaInicio)}
                    aria-label={`Disponible de ${s.horaInicio} a ${s.horaFin}`} aria-pressed={horaInicio === s.horaInicio}
                    className={cn('min-h-6 px-0.5 rounded text-[10px] font-semibold border text-center', horaInicio === s.horaInicio ? 'bg-primary-800 text-white' : 'bg-white text-neutral-700 border-neutral-300 hover:border-primary-400')}>
                   {s.horaInicio.slice(0, 5)}
                 </button>
               ))}
-              {slots.filter((s: any) => s.estado !== 'DISPONIBLE').map((s: any, i: number) => {
+              {slots.filter((s) => s.estado !== 'DISPONIBLE').map((s, i) => {
                 const isPaciente = s.estado === 'OCUPADO_PACIENTE';
                 const color = isPaciente
                   ? 'bg-orange-50 border-orange-300 text-orange-600'
@@ -549,7 +549,7 @@ function CalendarMini({ esp, wizardId, globalCalMonth, globalCalYear, setGlobalC
 
       {fechaSel && horaInicio && esp.fechas.length < esp.citasCount && (
         <button onClick={() => {
-          const slot = slots.find((s: any) => s.horaInicio === horaInicio && s.estado === 'DISPONIBLE');
+          const slot = slots.find((s) => s.horaInicio === horaInicio && s.estado === 'DISPONIBLE');
           if (!slot) return;
           addFecha(esp.id, { fecha: fechaSel, horaInicio, horaFin: slot.horaFin, duracionMinutos: slot.duracionMinutos, consultorio: esp.consultorio });
           setFechaSel(''); setHoraInicio('');

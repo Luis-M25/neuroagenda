@@ -25,7 +25,11 @@ export class PasantesService {
 
   async findAll(especialistaId: string, userId: string, userRol: string) {
     await this.asegurarAcceso(especialistaId, userId, userRol);
-    return this.prisma.pasante.findMany({ where: { especialistaId, activo: true } });
+    return this.prisma.pasante.findMany({
+      where: { especialistaId, activo: true },
+      orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
+      select: { id: true, nombres: true, apellidos: true, tipoIdentificacion: true, numeroIdentificacion: true },
+    });
   }
 
   async create(especialistaId: string, dto: CreatePasanteDto, userId: string, userRol: string) {

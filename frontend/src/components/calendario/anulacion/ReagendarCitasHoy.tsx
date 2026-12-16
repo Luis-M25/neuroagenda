@@ -19,14 +19,6 @@ interface CitaDia extends CitaItem {
   duracionMinutos: number;
 }
 
-interface Slot {
-  fecha: string;
-  horaInicio: string;
-  horaFin: string;
-  duracionMinutos: number;
-  estado: 'DISPONIBLE' | 'OCUPADO' | 'NO_LABORAL' | 'FERIADO';
-}
-
 interface Props {
   fecha: string;
   allCitas: CitaDia[];
@@ -56,17 +48,13 @@ async function cargarSemana(espId: string, dias: Date[], nombreEsp: string): Pro
     const dk = fmtDate(d);
     try {
       const slots = await horariosApi.getDisponibles(espId, dk);
-      porFecha[dk] = (slots || []).map((s: Slot) => ({
-        fecha: s.fecha,
+      porFecha[dk] = slots.map((s) => ({
+        fecha: dk,
         horaInicio: s.horaInicio,
         horaFin: s.horaFin,
         duracionMinutos: s.duracionMinutos,
-        estado:
-          s.estado === 'DISPONIBLE' ? 'disponible' as const
-          : s.estado?.startsWith('OCUPADO') ? 'ocupado' as const
-          : s.estado === 'FERIADO' ? 'feriado' as const
-          : 'no_laboral' as const,
-        ocupadoPor: s.estado?.startsWith('OCUPADO') ? nombreEsp : undefined,
+        estado: s.estado === 'DISPONIBLE' ? 'disponible' as const : 'ocupado' as const,
+        ocupadoPor: s.estado !== 'DISPONIBLE' ? nombreEsp : undefined,
       })).sort((a: SlotCell, b: SlotCell) => a.horaInicio.localeCompare(b.horaInicio));
     } catch {
       porFecha[dk] = [];

@@ -51,6 +51,19 @@ describe('Confirmación del protocolo en el asistente', () => {
     expect(cerrar).toHaveBeenCalledTimes(1);
   });
 
+  it('envía el pasante seleccionado por su ID en las citas de su especialista', async () => {
+    const { result } = renderHook(useAppointmentWizard);
+    crearProtocolo.mockResolvedValue([{ id: 'cita-de-prueba' }] as Awaited<ReturnType<typeof citasApi.crearProtocolo>>);
+    act(() => result.current.setWizard({
+      ...wizardBase,
+      especialistas: [{ ...wizardBase.especialistas[0], tienePasantes: true, pasanteId: 'pasante-de-prueba' }],
+    }));
+
+    await act(() => result.current.handleSaveAll(jest.fn()));
+
+    expect(crearProtocolo).toHaveBeenCalledWith([expect.objectContaining({ atendidaPorId: 'pasante-de-prueba' })]);
+  });
+
   it('muestra una confirmación en cola sin marcarla como enviada', async () => {
     const { result } = renderHook(useAppointmentWizard);
     crearProtocolo.mockResolvedValue([

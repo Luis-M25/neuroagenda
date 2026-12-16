@@ -25,6 +25,7 @@ describe('CitaCreateService', () => {
     prisma = {
       especialista: { findUnique: jest.fn().mockResolvedValue({ id: 'esp-1', estado: 'HABILITADO' }) },
       paciente: { findUnique: jest.fn().mockResolvedValue({ id: 'pac-1', bloqueado: false, telefono: '0999999999' }) },
+      pasante: { findFirst: jest.fn() },
       confirmacionCita: { createMany: jest.fn() },
       cita: {
         count: jest.fn().mockResolvedValue(0),
@@ -83,6 +84,28 @@ describe('CitaCreateService', () => {
       { ...dtoBase, pacienteId: 'pac-2', tipo: 'EVALUACION' } as any,
     ], 'user-1')).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('asigna un pasante activo vinculado al especialista', async () => {
+    prisma.pasante.findFirst.mockResolvedValue({ id: 'pasante-1' });
+
+    await service.create({ ...dtoBase, tipo: 'EVALUACION', atendidaPorId: 'pasante-1' }, 'user-1');
+
+    expect(prisma.pasante.findFirst).toHaveBeenCalledWith({
+      where: { id: 'pasante-1', especialistaId: 'esp-1', activo: true, especialista: { tienePasantes: true } },
+      select: { id: true },
+    });
+    expect(prisma.cita.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ atendidaPorId: 'pasante-1' }),
+    }));
+  });
+
+  it('rechaza el registro si el pasante no pertenece al especialista o no está activo', async () => {
+    prisma.pasante.findFirst.mockResolvedValue(null);
+
+    await expect(service.create({ ...dtoBase, tipo: 'EVALUACION', atendidaPorId: 'pasante-1' }, 'user-1'))
+      .rejects.toThrow('Seleccione un pasante activo y habilitado para este especialista');
+    expect(prisma.cita.create).not.toHaveBeenCalled();
   });
 
   it('encola WhatsApp en la transacción de la cita sin marcarlo como enviado', async () => {
