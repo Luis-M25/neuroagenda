@@ -4,7 +4,9 @@ El push a `fix/mvp-cierre` ejecuta `.github/workflows/ci.yml`. Las pruebas usan 
 
 El flujo de GitHub usa los secretos `TS_AUTHKEY`, `ZAMVERA_HOST`, `ZAMVERA_USER` y `ZAMVERA_CD_SSH_KEY`. La última es una clave privada dedicada, sin frase de paso. En `~/.ssh/authorized_keys`, su clave pública se instala con `restrict` y un comando obligatorio que inicia `neuroagenda-deploy.service` y lee `deployed.sha`. El flujo verifica la clave pública del servidor fijada en `cd.yml`.
 
-Los archivos privados viven en `~/.local/share/neuroagenda/shared/` (`backend.env`, `frontend.env.production`, `config.yml` y el enlace `uploads`). Los PDF privados conservan su depósito configurado. Cada versión instala las dependencias de sus lockfiles, se compila antes de activarse y restaura la versión anterior si falla la comprobación de los servicios. Las versiones se conservan porque los PDF históricos pueden apuntar a sus rutas.
+Los archivos privados viven en `~/.local/share/neuroagenda/shared/` (`backend.env`, `frontend.env.production`, `config.yml` y la carpeta `uploads`). Los PDF privados conservan su depósito configurado. Cada versión instala las dependencias de sus lockfiles, se compila antes de activarse y restaura la versión anterior si falla la comprobación de los servicios.
+
+`backend.env` define `UPLOADS_DIR=/home/zamvera/.local/share/neuroagenda/shared/uploads`: las rutas de PDF y adjuntos que se guardan en la base apuntan a esa carpeta y no a la de cada versión. Por eso, tras cada despliegue correcto, el script borra las versiones antiguas y conserva la activa, la anterior y las más recientes (`versiones_conservadas`). Si GitHub no responde al consultar el CI, el script termina sin error y el temporizador lo reintenta a los dos minutos.
 
 El despliegue comprueba el estado de Prisma. Si hay migraciones pendientes, primero se requiere respaldo y aplicación aprobada en producción; después se debe reejecutar la corrida original de CI para reintentar la publicación.
 
