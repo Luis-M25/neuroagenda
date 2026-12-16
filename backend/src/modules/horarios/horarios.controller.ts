@@ -39,8 +39,9 @@ export class HorariosController {
     @Query('especialistaId') especialistaId: string,
     @Query('fecha') fecha: string,
     @Query('pacienteId') pacienteId?: string,
+    @Query('pasanteCedula') pasanteCedula?: string,
   ) {
-    return this.horariosService.getAvailableSlots(especialistaId, fecha, pacienteId);
+    return this.horariosService.getAvailableSlots(especialistaId, fecha, pacienteId, pasanteCedula);
   }
 
   @Patch(':id')

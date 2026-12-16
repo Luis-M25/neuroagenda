@@ -148,7 +148,7 @@ export class HorariosService {
     return { message: 'Horario eliminado' };
   }
 
-  async getAvailableSlots(especialistaId: string, fechaStr: string, pacienteId?: string) {
+  async getAvailableSlots(especialistaId: string, fechaStr: string, pacienteId?: string, pasanteCedula?: string) {
     if (!fechaIsoValida(fechaStr)) throw new BadRequestException('Fecha de horario inválida');
     if (fechaStr < fechaHoyEc()) return [];
     const rango = rangoDiasAgenda(fechaStr);
@@ -188,6 +188,27 @@ export class HorariosService {
       select: { horaInicio: true, horaFin: true },
     });
 
+    // Buscar citas del pasante si viene cédula
+    let citasDelPasante: { start: number; end: number }[] = [];
+    if (pasanteCedula) {
+      const pasante = await this.prisma.pasante.findFirst({
+        where: { especialistaId, numeroIdentificacion: pasanteCedula.trim(), activo: true },
+      });
+      if (pasante) {
+        const citasPasante = await this.prisma.cita.findMany({
+          where: {
+            atendidaPorId: pasante.id,
+            ...citaOcupante,
+          },
+          select: { horaInicio: true, horaFin: true },
+        });
+        citasDelPasante = citasPasante.map((c) => ({
+          start: timeToMinutes(c.horaInicio),
+          end: timeToMinutes(c.horaFin),
+        }));
+      }
+    }
+
     const citasPaciente = pacienteId ? await this.prisma.cita.findMany({
       where: {
         pacienteId,
@@ -206,7 +227,7 @@ export class HorariosService {
       end: timeToMinutes(c.horaFin),
     }));
 
-    type SlotStatus = 'DISPONIBLE' | 'OCUPADO_ESPECIALISTA' | 'OCUPADO_PACIENTE';
+    type SlotStatus = 'DISPONIBLE' | 'OCUPADO_ESPECIALISTA' | 'OCUPADO_PACIENTE' | 'OCUPADO_PASANTE';
     const slots: { horaInicio: string; horaFin: string; duracionMinutos: number; estado: SlotStatus }[] = [];
 
     for (const horario of horarios) {
@@ -220,12 +241,24 @@ export class HorariosService {
         const slotStartMin = m;
         const slotEndMin = m + slotDuration;
 
-        const isOccupied = citasOcupadas.some(
-          (c) => c.start < slotEndMin && c.end > slotStartMin,
-        );
-        if (isOccupied) {
-          slots.push({ horaInicio: slotStart, horaFin: slotEnd, duracionMinutos: slotDuration, estado: 'OCUPADO_ESPECIALISTA' });
-          continue;
+        // Si viene cédula de pasante, filtrar solo por ese pasante, no por especialista
+        if (pasanteCedula) {
+          const pasanteConflict = citasDelPasante.some(
+            (c) => c.start < slotEndMin && c.end > slotStartMin,
+          );
+          if (pasanteConflict) {
+            slots.push({ horaInicio: slotStart, horaFin: slotEnd, duracionMinutos: slotDuration, estado: 'OCUPADO_PASANTE' });
+            continue;
+          }
+        } else {
+          // Siempre verificar citas propias del especialista
+          const isOccupied = citasOcupadas.some(
+            (c) => c.start < slotEndMin && c.end > slotStartMin,
+          );
+          if (isOccupied) {
+            slots.push({ horaInicio: slotStart, horaFin: slotEnd, duracionMinutos: slotDuration, estado: 'OCUPADO_ESPECIALISTA' });
+            continue;
+          }
         }
 
         const pacienteConflict = citasDelPaciente.some(
