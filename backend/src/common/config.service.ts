@@ -19,16 +19,8 @@ interface NotificationsConfig {
   reminder: ReminderConfig;
 }
 
-interface SyncConfig {
-  enabled: boolean;
-  intervalMs: number;
-  batchSize: number;
-  conflictResolution: string;
-}
-
 interface AppConfig {
   notifications: NotificationsConfig;
-  sync: SyncConfig;
 }
 
 const DEFAULT_CONFIG: AppConfig = {
@@ -36,12 +28,6 @@ const DEFAULT_CONFIG: AppConfig = {
     whatsapp: { retryIntervalMs: 30000, maxRetries: 3 },
     email: { retryIntervalMs: 15000, maxRetries: 3 },
     reminder: { minutesBefore: 5, cronExpression: '*/1 * * * *' },
-  },
-  sync: {
-    enabled: false,
-    intervalMs: 60000,
-    batchSize: 100,
-    conflictResolution: 'lastWriteWins',
   },
 };
 
@@ -96,10 +82,6 @@ export class ConfigService implements OnModuleInit {
 
   get notifications(): NotificationsConfig {
     return this.config.notifications;
-  }
-
-  get sync(): SyncConfig {
-    return this.config.sync;
   }
 
   get full(): Readonly<AppConfig> {

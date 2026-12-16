@@ -31,7 +31,6 @@ describe('CitasService', () => {
       auditoria: { create: jest.fn() },
       citaModificacion: { create: jest.fn(), findFirst: jest.fn() },
       inasistenciaPorEspecialidad: { upsert: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
-      syncedChange: { create: jest.fn() },
       pasante: { findFirst: jest.fn(), create: jest.fn() },
     };
     mp.$transaction = jest.fn((cb: Function) => cb(mp));

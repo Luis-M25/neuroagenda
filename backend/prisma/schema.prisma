@@ -616,6 +616,7 @@ model Auditoria {
   @@index([createdAt(sort: Desc)])
 }
 
+/// Sin uso desde que se retiró el módulo sync; se eliminará con una migración aparte.
 model SyncedChange {
   id        String    @id @default(cuid())
   entidad   String

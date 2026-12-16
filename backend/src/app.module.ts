@@ -22,7 +22,6 @@ import { FeriadosModule } from './modules/feriados/feriados.module';
 import { ConsultoriosModule } from './modules/consultorios/consultorios.module';
 import { SedesModule } from './modules/sedes/sedes.module';
 import { EspecialidadesModule } from './modules/especialidades/especialidades.module';
-import { SyncModule } from './modules/sync/sync.module';
 import { PasantesModule } from './modules/pasantes/pasantes.module';
 import { SegurosModule } from './modules/seguros/seguros.module';
 import { HceModule } from './modules/hce/hce.module';
@@ -52,7 +51,6 @@ import { AuditorModule } from './modules/auditor/auditor.module';
     ConsultoriosModule,
     SedesModule,
     EspecialidadesModule,
-    SyncModule,
     PasantesModule,
     SegurosModule,
     HceModule,
