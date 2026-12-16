@@ -19,7 +19,7 @@ interface AppointmentDetailModalProps {
   userRole: string;
   especialistas: UsuarioConEspecialista[];
   especialidades: string[];
-  detailModalRef: React.RefObject<HTMLDivElement>;
+  detailModalRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
   onTabChange: (tab: TabKey) => void;
   onEditFormChange: (form: EditFormCita) => void;

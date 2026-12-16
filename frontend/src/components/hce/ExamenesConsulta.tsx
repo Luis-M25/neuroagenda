@@ -38,7 +38,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
   const [descargando, setDescargando] = useState<string>();
   const id = useId();
   const inputArchivo = useRef<HTMLInputElement>(null);
-  const solicitud = useRef<string>();
+  const solicitud = useRef<string | undefined>(undefined);
   const enCurso = useRef(false);
   const url = `/hce/consulta/${consultaId}/examenes`;
 
