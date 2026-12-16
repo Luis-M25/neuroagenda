@@ -1,0 +1,43 @@
+# Actualizaciones automáticas: los parches y versiones menores llegan agrupados cada semana.
+# Las versiones mayores llegan en PR separados para revisarlas en la ventana anual.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+    ignore:
+      # Prisma 8 cambia la forma de definir el esquema; se migra de forma planificada.
+      - dependency-name: prisma
+        versions: ['>=8']
+      - dependency-name: '@prisma/*'
+        versions: ['>=8']
+      # ts-jest y el CLI de NestJS todavía no admiten TypeScript 7.
+      - dependency-name: typescript
+        versions: ['>=6.1']
+      # Los tipos de Node siguen la versión mayor que ejecuta el servidor.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: typescript
+        versions: ['>=6.1']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

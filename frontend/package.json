@@ -2,6 +2,9 @@
   "name": "agendamiento-frontend",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.22.1 <27"
+  },
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
@@ -13,15 +16,12 @@
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.9.0",
-    "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "lucide-react": "^0.441.0",
     "next": "16.5.1",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
-    "react-hook-form": "^7.53.0",
     "socket.io-client": "^4.8.0",
     "sonner": "^1.7.0",
     "tailwind-merge": "^2.5.0"
