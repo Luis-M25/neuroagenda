@@ -1,9 +1,8 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
-import { join } from 'node:path';
 import { PrismaService } from '../../common/prisma.service';
-import { depositoExamenesHce } from '../../common/utils/deposito-hce';
+import { depositoExamenesHce, raizUploads } from '../../common/utils/deposito-hce';
 
 async function directorioDisponible(ruta: string) {
   try {
@@ -37,7 +36,7 @@ export class HealthController {
   async ready() {
     const [database, uploads, examenes] = await Promise.all([
       this.prisma.$queryRaw`SELECT 1`.then(() => true, () => false),
-      directorioDisponible(join(process.cwd(), 'uploads')),
+      directorioDisponible(raizUploads()),
       directorioDisponible(depositoExamenesHce()),
     ]);
     const checks = { database, uploads, examenes };

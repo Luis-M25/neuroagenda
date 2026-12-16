@@ -1,14 +1,14 @@
 import { ConflictException } from '@nestjs/common';
 import { unlink } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 import { fechaHoyEc } from '../../common/utils/date-ec.utils';
+import { rutaUploads } from '../../common/utils/deposito-hce';
 import { guardarVersionFirmada, hashDocumento } from './documento-firmado.version';
 import type { RecetaPdfData } from './receta-pdf.builder';
 
 export const referenciaReceta = (id: string) => `RECETA_MEDICA:${id}`;
-export const rutaPdfReceta = (id: string) => join(process.cwd(), 'uploads', 'hce', `receta-${id}.pdf`);
+export const rutaPdfReceta = (id: string) => rutaUploads('hce', `receta-${id}.pdf`);
 
 export async function emitirRecetaUnica(
   prisma: PrismaService,

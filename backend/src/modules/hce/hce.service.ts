@@ -51,7 +51,7 @@ import * as path from 'path';
 import { MODULOS_HCE, MODULOS_OBLIGATORIOS, MODULO_DIAGNOSTICO, MODULO_DISCUSION_ANTERIOR, modulosConfiguradosHce, momentoDiagnosticoUnificado } from './modulos-hce';
 import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
-import { rutaPdfConsulta } from '../../common/utils/deposito-hce';
+import { rutaPdfConsulta, rutaUploads } from '../../common/utils/deposito-hce';
 
 // ── Módulos HCE de la especialidad Neuropsicología (orden de pestañas) ──
 export const MODULOS_NEUROPSICOLOGIA = [
@@ -501,7 +501,7 @@ export class HceService {
     if (!consulta.optometriaInforme) throw new BadRequestException('La consulta no tiene informe de optometría');
     return buildDevolucionOptometriaPdf(
       { consulta, hashDocumento: consulta.firmas[0]?.hashDocumento || hashDocumento },
-      path.join(process.cwd(), 'uploads', 'hce', `devolucion-${consultaId}.pdf`),
+      rutaUploads('hce', `devolucion-${consultaId}.pdf`),
     );
   }
 
@@ -513,7 +513,7 @@ export class HceService {
     if (!firma) {
       throw new BadRequestException('La devolución de resultados no ha sido generada para esta consulta');
     }
-    const pdfPath = path.join(process.cwd(), 'uploads', 'hce', `devolucion-${consultaId}.pdf`);
+    const pdfPath = rutaUploads('hce', `devolucion-${consultaId}.pdf`);
     if (!fs.existsSync(pdfPath)) {
       // Regenerar si el archivo se perdió (ej: rebuild de dist/)
       return this.generateDevolucionPdf(consultaId, firma.hashDocumento || '');

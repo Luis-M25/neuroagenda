@@ -1,16 +1,16 @@
 import { BadRequestException, ForbiddenException, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import * as bcrypt from 'bcryptjs';
 import type { PrismaService } from '../../common/prisma.service';
 import { fechaHoyEc, fechaIsoValida } from '../../common/utils/date-ec.utils';
+import { rutaUploads } from '../../common/utils/deposito-hce';
 import type { GenerarCertificadoDto } from './dto/hce-clinico.dto';
 import { buildCertificadoPdf, type CertificadoPdfDatos } from './certificado-pdf.builder';
 import { faltaPdfOriginal, guardarVersionFirmada, hashDocumento, verificarVersionFirmada } from './documento-firmado.version';
 
 const tipoAsistencia = 'CERTIFICADO_ASISTENCIA';
 const diaMs = 86_400_000;
-const rutaCertificado = (id: string) => join(process.cwd(), 'uploads', 'hce', `certificado-${id}.pdf`);
+const rutaCertificado = (id: string) => rutaUploads('hce', `certificado-${id}.pdf`);
 const referencia = (id: string) => `CERTIFICADO_MEDICO:${id}`;
 const fechaLarga = new Intl.DateTimeFormat('es-EC', { dateStyle: 'long', timeZone: 'UTC' });
 const formatearDia = (dia: string) => fechaLarga.format(new Date(`${dia}T00:00:00Z`));

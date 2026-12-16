@@ -4,7 +4,7 @@ import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { PrismaService } from '../../common/prisma.service';
-import { depositoExamenesHce } from '../../common/utils/deposito-hce';
+import { depositoExamenesHce, rutaUploads } from '../../common/utils/deposito-hce';
 import { assertPuedeDescargarConsulta, bloquearConsultaEditable } from './hce-access.policy';
 import { registrarCambioHce } from './trazabilidad-registro-hce';
 
@@ -136,7 +136,7 @@ export class ExamenesResultadosService {
       || (examen.mimeType && examen.mimeType !== tipo) || (soloPdf && tipo !== 'application/pdf')) {
       throw new NotFoundException('Este examen no tiene un adjunto disponible.');
     }
-    const directorio = privado ? this.bucket : join(process.cwd(), 'uploads', 'examenes');
+    const directorio = privado ? this.bucket : rutaUploads('examenes');
     try {
       const buffer = await readFile(join(directorio, clave));
       if (examen.checksum && this.sha256(buffer) !== examen.checksum) {

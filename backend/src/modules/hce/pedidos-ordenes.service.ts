@@ -8,8 +8,9 @@ import { ActualizarPedidoDto } from './dto/pedido-resultado.dto';
 import { assertPuedeDescargarConsulta, escribirConsultaEditable } from './hce-access.policy';
 import type { Prisma } from '../../generated/prisma/client';
 import { generarOrdenPdf } from './orden-pdf.builder';
+import { rutaUploads } from '../../common/utils/deposito-hce';
 
-const UPLOAD_DIR = path.join(process.cwd(), 'uploads', 'pedidos');
+const UPLOAD_DIR = rutaUploads('pedidos');
 const URL_PREFIX = '/uploads/pedidos/';
 const EXTENSIONES = /\.(pdf|png|jpe?g|tiff?)$/i;
 const MIME_TIPOS = ['application/pdf', 'image/png', 'image/jpeg', 'image/tiff'];
