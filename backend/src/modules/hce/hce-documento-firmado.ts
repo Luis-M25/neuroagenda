@@ -1,5 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 import { ModulosFuncionalesUnificadosService } from './modulos-funcionales-unificados.service';
 import { optometriaConsultaInclude } from './historia-clinica-pdf.datos';

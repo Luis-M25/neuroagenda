@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../src/common/prisma-adaptador';
 import * as bcrypt from 'bcryptjs';
 import { DURACION_CITA_MINUTOS } from '../src/common/utils/duracion-cita';
-const prisma = new PrismaClient();
+const prisma = crearPrisma();
 
 const MODULOS_HCE = [
   'consulta', 'antecedentes', 'alergias', 'signos_vitales',

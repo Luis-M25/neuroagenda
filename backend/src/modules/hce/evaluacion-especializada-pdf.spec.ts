@@ -1,4 +1,4 @@
-import type { Antecedente } from '@prisma/client';
+import type { Antecedente } from '../../generated/prisma/client';
 import { imprimirAntecedentes, imprimirEvaluacionEspecializada } from './evaluacion-especializada-pdf';
 import * as pdf from './optometry-pdf.utils';
 

@@ -9,7 +9,7 @@ import { timeToMinutes } from '../../../../common/utils/time.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
 import { admisionResponsable, LIMITE_INASISTENCIAS } from '../domain/inasistencias';
 import { citaOperativa } from '../../citas-acceso';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../../../generated/prisma/client';
 
 @Injectable()
 export class CitaEstadosService {

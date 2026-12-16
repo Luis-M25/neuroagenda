@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes, createHmac } from 'crypto';
 import { PrismaService } from '../../common/prisma.service';

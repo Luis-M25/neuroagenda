@@ -4,10 +4,10 @@
 // - Crea el optómetra demo optometra.demo@clinica.com / optometria123 (si no existe)
 // - Le asigna horarios L-V 08:30-13:30 (si no tiene)
 // Uso: npx tsx prisma/patch-optometria-dev.ts
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../src/common/prisma-adaptador';
 import * as bcrypt from 'bcryptjs';
 
-const prisma = new PrismaClient();
+const prisma = crearPrisma();
 
 const MODULOS_OPTOMETRIA = [
   'consulta', 'antecedentes', 'historial_enfermedad',

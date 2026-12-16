@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-const p = new PrismaClient();
+import { crearPrisma } from '../../src/common/prisma-adaptador';
+const p = crearPrisma();
 
 async function main() {
   // Replicar exactamente lo que findAll haría

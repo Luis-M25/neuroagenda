@@ -1,8 +1,9 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 import type { CreateConsultaDto } from './dto/hce.dto';
 import { assertPuedeVerPaciente } from './hce-access.policy';
+import { esConflictoDeEscritura, esDuplicado } from '../../common/errores-prisma';
 
 export async function abrirConsulta(prisma: PrismaService, dto: CreateConsultaDto, usuarioId: string, rol: string) {
   if (!usuarioId || !['ESPECIALISTA', 'ADMISION', 'ADMISION_PRINCIPAL', 'ADMIN'].includes(rol)) {
@@ -51,7 +52,7 @@ export async function abrirConsulta(prisma: PrismaService, dto: CreateConsultaDt
   try {
     return await prisma.$transaction(guardar, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || !['P2034', 'P2002'].includes(error.code)) throw error;
+    if (!esConflictoDeEscritura(error) && !esDuplicado(error)) throw error;
     throw new ConflictException('La consulta cambió durante la apertura. Actualice la cita e inténtelo de nuevo.');
   }
 }

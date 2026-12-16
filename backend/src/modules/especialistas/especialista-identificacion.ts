@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
+import { duplicadoEnCampo } from '../../common/errores-prisma';
 import type { IdentificacionEspecialistaDto } from './dto/create-especialista.dto';
 
 const CAMPO = 'numeroIdentificacion';
@@ -42,11 +42,8 @@ export async function validarIdentificacionDisponible(prisma: PrismaService, doc
 }
 
 export function manejarConflictoIdentificacion(error: unknown): never {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-    const campos = error.meta?.target;
-    if (Array.isArray(campos) && campos.includes(CAMPO)) {
-      throw new ConflictException({ message: DOCUMENTO_DUPLICADO, field: CAMPO });
-    }
+  if (duplicadoEnCampo(error, CAMPO)) {
+    throw new ConflictException({ message: DOCUMENTO_DUPLICADO, field: CAMPO });
   }
   throw error;
 }

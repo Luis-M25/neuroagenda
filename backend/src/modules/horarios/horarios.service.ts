@@ -6,7 +6,7 @@ import { timeToMinutes, normalizeTime } from '../../common/utils/time.utils';
 import { DURACION_CITA_MINUTOS, exigirDuracionCita } from '../../common/utils/duracion-cita';
 import { fechaHoyEc, fechaIsoValida, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { motivoBloqueoAgenda } from '../citas/services/domain/cita-bloqueo-dia';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 
 function validarBloque(horaInicio: string, horaFin: string) {
   if (!(timeToMinutes(horaFin) - timeToMinutes(horaInicio) >= DURACION_CITA_MINUTOS)) {

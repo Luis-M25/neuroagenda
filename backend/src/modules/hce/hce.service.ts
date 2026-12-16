@@ -2,7 +2,7 @@ import { buildRecetaPdf, type RecetaPdfData } from './receta-pdf.builder';
 import { registrarCambioHce } from './trazabilidad-registro-hce';
 import { emitirRecetaUnica, referenciaReceta, rutaPdfReceta } from './emision-receta';
 import { verificarVersionFirmada } from './documento-firmado.version';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { resolverMedicamentosReceta } from './receta-medicamentos';
 import {
   buildDevolucionOptometriaPdf,

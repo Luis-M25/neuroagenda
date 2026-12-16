@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { CitaDomainService } from './services/domain/cita-domain.service';
 import { CitaCreateService } from './services/application/cita-create.service';

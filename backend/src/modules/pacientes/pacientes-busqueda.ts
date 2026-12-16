@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { contieneBusqueda, filtroNombrePaciente, identidadPaciente } from '../../common/utils/busqueda-paciente';
 import type { PrismaService } from '../../common/prisma.service';
 

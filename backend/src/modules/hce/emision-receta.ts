@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 import { fechaHoyEc } from '../../common/utils/date-ec.utils';
 import { guardarVersionFirmada, hashDocumento } from './documento-firmado.version';

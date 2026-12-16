@@ -1,14 +1,12 @@
 const { randomUUID } = require('node:crypto');
 const { rm } = require('node:fs/promises');
 const path = require('node:path');
-const { PrismaClient } = require('@prisma/client');
+const { crearClienteE2e } = require('./prisma-e2e.cjs');
 const { hash } = require('bcryptjs');
 const { assertTestDatabaseUrl } = require('./assert-test-db.js');
 
 async function withMedicamentosFixture(use) {
-  const db = new PrismaClient({
-    datasourceUrl: assertTestDatabaseUrl(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL),
-  });
+  const db = crearClienteE2e(assertTestDatabaseUrl(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL));
   const tag = randomUUID();
   const nombreEspecialidad = `Medicina E2E ${tag}`;
   const otraEspecialidad = `Cardiología E2E ${tag}`;

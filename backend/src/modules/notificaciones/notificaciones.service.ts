@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Notificacion } from '@prisma/client';
+import type { Notificacion } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { admisionResponsable, ESTADOS_PROTOCOLO_PENDIENTE, LIMITE_INASISTENCIAS } from '../citas/services/domain/inasistencias';

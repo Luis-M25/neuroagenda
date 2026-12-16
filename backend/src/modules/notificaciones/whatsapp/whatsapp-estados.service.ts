@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { EstadoConfirmacionCita } from '@prisma/client';
+import type { EstadoConfirmacionCita } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../common/prisma.service';
 
 type EventoWhatsapp = { id: string; status: string; biz_opaque_callback_data?: unknown; timestamp?: unknown };

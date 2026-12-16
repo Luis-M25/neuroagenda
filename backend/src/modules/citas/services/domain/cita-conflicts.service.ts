@@ -1,5 +1,5 @@
 import { Injectable, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../../../generated/prisma/client';
 import { PrismaService } from '../../../../common/prisma.service';
 import { hasOverlap, timeToMinutes } from '../../../../common/utils/time.utils';
 import { rangoDiasAgenda } from '../../../../common/utils/date-ec.utils';

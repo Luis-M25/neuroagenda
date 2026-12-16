@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 
 export const MODULOS_OBLIGATORIOS = ['antecedentes', 'consulta'] as const;
 export const MODULO_DIAGNOSTICO = 'diagnosticos';

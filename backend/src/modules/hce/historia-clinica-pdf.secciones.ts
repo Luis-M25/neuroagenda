@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { imprimirEvaluacionEspecializada } from './evaluacion-especializada-pdf';
 import { flowParagraph, flowSection, formatDate, humanizarEnum, toText, type PdfFlow } from './optometry-pdf.utils';
 

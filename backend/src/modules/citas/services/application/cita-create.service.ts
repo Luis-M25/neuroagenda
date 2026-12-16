@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../../../generated/prisma/client';
 import { PrismaService } from '../../../../common/prisma.service';
 import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { encolarConfirmaciones } from '../../../notificaciones/confirmaciones/encolar-confirmaciones';

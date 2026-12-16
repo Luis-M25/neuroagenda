@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { identidadPaciente } from '../../common/utils/busqueda-paciente';
 

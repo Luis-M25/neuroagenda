@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../../../generated/prisma/client';
 import { rangoDiasAgenda } from '../../../../common/utils/date-ec.utils';
 
 export async function motivoBloqueoAgenda(db: Prisma.TransactionClient, especialistaId: string, dia: string) {

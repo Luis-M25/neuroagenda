@@ -5,9 +5,9 @@
  *
  * Uso: npx tsx scripts/dev/backfill-numero-consulta.ts
  */
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../../src/common/prisma-adaptador';
 
-const prisma = new PrismaClient();
+const prisma = crearPrisma();
 
 async function main() {
   const consultas = await prisma.consultaHCE.findMany({

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import * as fs from 'fs';
 import { PrismaService } from '../../common/prisma.service';
 import { ecDateRange, ecStartOfDay, parseEcDate } from '../../common/utils/date-ec.utils';

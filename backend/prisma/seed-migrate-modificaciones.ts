@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../src/common/prisma-adaptador';
 
 async function main() {
-  const prisma = new PrismaClient();
+  const prisma = crearPrisma();
   const citas = await prisma.cita.findMany({
     where: { notasModificacion: { not: null } },
   });

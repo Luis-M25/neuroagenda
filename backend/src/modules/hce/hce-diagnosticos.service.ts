@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 import type { AddDiagnosticoDto } from './dto/hce.dto';
 import { bloquearConsultaEditable } from './hce-access.policy';

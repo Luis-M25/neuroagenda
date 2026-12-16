@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import { ecDateRange } from '../../common/utils/date-ec.utils';
 import type { FiltrosDiagnosticosDto } from './dto/reportes-query.dto';
 

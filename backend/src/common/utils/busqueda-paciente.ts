@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 
 export const identidadPaciente = {
   id: true, nombres: true, apellidos: true, numeroIdentificacion: true,

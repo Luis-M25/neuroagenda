@@ -1,8 +1,8 @@
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../src/common/prisma-adaptador';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 
-const prisma = new PrismaClient();
+const prisma = crearPrisma();
 
 type PermisoSpec = { clave: string; nombre: string; descripcion: string; categoria: string };
 type RolSpec = { clave: string; nombre: string; descripcion?: string; permisos: string[] };

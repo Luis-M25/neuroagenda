@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma, Cita } from '@prisma/client';
+import { Prisma, Cita } from '../../../../generated/prisma/client';
 import { normalizeTime } from '../../../../common/utils/time.utils';
 import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';

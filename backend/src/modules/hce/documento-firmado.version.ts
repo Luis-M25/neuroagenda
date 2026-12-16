@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { createHash } from 'node:crypto';
 
 export function hashDocumento(snapshot: string): string {

@@ -1,6 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../src/common/prisma-adaptador';
 
-const prisma = new PrismaClient();
+const prisma = crearPrisma();
 
 /**
  * Feriados nacionales de Ecuador.

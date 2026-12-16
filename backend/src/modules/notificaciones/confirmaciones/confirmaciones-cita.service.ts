@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { Prisma, type EstadoConfirmacionCita } from '@prisma/client';
+import { Prisma, type EstadoConfirmacionCita } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../common/prisma.service';
 import { parseEcDate } from '../../../common/utils/date-ec.utils';
 import { timeToMinutes } from '../../../common/utils/time.utils';

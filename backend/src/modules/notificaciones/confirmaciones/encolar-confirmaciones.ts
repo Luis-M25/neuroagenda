@@ -1,4 +1,4 @@
-import type { EstadoConfirmacionCita, Prisma } from '@prisma/client';
+import type { EstadoConfirmacionCita, Prisma } from '../../../generated/prisma/client';
 import { telefonoWhatsapp } from '../../../common/utils/telefono.utils';
 
 export async function encolarConfirmaciones(

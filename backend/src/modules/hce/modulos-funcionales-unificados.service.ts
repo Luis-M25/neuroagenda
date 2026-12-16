@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import type { GuardarHistorialOcupacionalDto } from './dto/modulos-funcionales-unificados.dto';
 import { grupoEtarioHce } from './grupo-etario-hce';

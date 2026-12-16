@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../../../generated/prisma/client';
 
 export const LIMITE_INASISTENCIAS = 3;
 export const PERMISO_CANCELAR_PROTOCOLO = 'cancelar_cita';

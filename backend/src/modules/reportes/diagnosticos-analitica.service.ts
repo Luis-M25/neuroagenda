@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { HceService } from '../hce/hce.service';
 import type { FiltrosDiagnosticosDto, OpcionesDiagnosticosQueryDto, PacientesPorDiagnosticoQueryDto } from './dto/reportes-query.dto';

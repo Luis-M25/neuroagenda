@@ -1,5 +1,5 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
-import type { ConsultaHCE, Prisma } from '@prisma/client';
+import type { ConsultaHCE, Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 
 const CAMBIO_ENFERMEDAD_ACTUAL = 'ENFERMEDAD_ACTUAL';

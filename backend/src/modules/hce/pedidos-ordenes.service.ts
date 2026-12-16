@@ -6,7 +6,7 @@ import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { ActualizarPedidoDto } from './dto/pedido-resultado.dto';
 import { assertPuedeDescargarConsulta, escribirConsultaEditable } from './hce-access.policy';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { generarOrdenPdf } from './orden-pdf.builder';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'uploads', 'pedidos');

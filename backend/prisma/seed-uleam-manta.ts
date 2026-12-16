@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../src/common/prisma-adaptador';
 import * as bcrypt from 'bcryptjs';
 
-const prisma = new PrismaClient();
+const prisma = crearPrisma();
 
 const SEDE = 'Instituto de Neurociencias Matriz Manta';
 

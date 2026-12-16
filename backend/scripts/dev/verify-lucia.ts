@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-const p = new PrismaClient();
+import { crearPrisma } from '../../src/common/prisma-adaptador';
+const p = crearPrisma();
 
 async function main() {
   const lucia = await p.especialista.findFirst({ where: { emailInstitucional: 'lucia.rojas@clinica.com' } });

@@ -6,7 +6,7 @@ import { CreatePacienteDto, UpdatePacienteDto } from './dto/create-paciente.dto'
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
 import { registrarCambioHce } from '../hce/trazabilidad-registro-hce';
 import { cancelarProtocoloPorInasistencias } from './protocolo-cancelacion.service';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 
 const ALERGIA_CAT = 'ALERGIA';
 const ENFPREV_CAT = 'ENFERMEDAD_PREVIA';

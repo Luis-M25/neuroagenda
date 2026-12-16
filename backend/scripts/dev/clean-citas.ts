@@ -1,6 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../../src/common/prisma-adaptador';
 
-const prisma = new PrismaClient();
+const prisma = crearPrisma();
 
 async function main() {
   console.log('Buscando citas inválidas (especialista sin horario ese día)...');

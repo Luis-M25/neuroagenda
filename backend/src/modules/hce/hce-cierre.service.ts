@@ -1,8 +1,9 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import * as fs from 'fs';
 import type { PrismaService } from '../../common/prisma.service';
 import { rutaPdfConsulta } from '../../common/utils/deposito-hce';
+import { esConflictoDeEscritura } from '../../common/errores-prisma';
 import { capturarDocumentoFirmado, CIERRE_HC, DEVOLUCION_RESULTADOS } from './hce-documento-firmado';
 
 interface CerrarParams {
@@ -36,7 +37,7 @@ export class HceCierreService {
         return { hashDevolucion };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+      if (esConflictoDeEscritura(error)) {
         throw cambioConcurrente();
       }
       throw error;

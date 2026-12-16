@@ -1,4 +1,4 @@
-import type { Antecedente } from '@prisma/client';
+import type { Antecedente } from '../../generated/prisma/client';
 import { bloquesEvaluacion } from './evaluacion-especializada.campos';
 import { flowParagraph, flowSection, flowTable, formatDate, humanizarEnum, toText, type PdfFlow } from './optometry-pdf.utils';
 

@@ -1,7 +1,7 @@
 // Aplica manualmente la migración:
 // BACKUP data → ADD columnas con default '' → BACKFILL nombres/apellidos → CREATE nuevas tablas
 import { execSync } from 'child_process';
-import { PrismaClient } from '@prisma/client';
+import { crearPrisma } from '../../src/common/prisma-adaptador';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -13,7 +13,7 @@ async function run() {
   console.log('[1] Backup DB →', BACKUP_PATH);
   fs.copyFileSync(DB_PATH, BACKUP_PATH);
 
-  const prisma = new PrismaClient();
+  const prisma = crearPrisma();
 
   console.log('[2a] Adding primerNombre/segundoNombre/primerApellido/segundoApellido as nullable with default...');
   const ddl = [
