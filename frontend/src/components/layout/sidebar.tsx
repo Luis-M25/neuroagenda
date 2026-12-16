@@ -83,7 +83,6 @@ export function Sidebar({ campana }: { campana?: React.ReactNode }) {
     { href: ROUTES.admin.admins, label: 'Administradores', icon: UserCog, permiso: 'gestionarAdmins' },
     { href: ROUTES.admin.auditoria, label: 'Auditoría', icon: ListChecks },
     { href: ROUTES.admin.permisos, label: 'Permisos', icon: ShieldCheck, permiso: 'gestionarPermisos' },
-    { href: ROUTES.auditor.dashboard, label: 'Auditoría HC', icon: ClipboardCheck, permiso: 'revisar_hce', soloOtrosRoles: true },
     { href: ROUTES.admin.seguros, label: 'Seguros', icon: BadgeDollarSign },
     { href: ROUTES.admin.reportes, label: 'Reportes', icon: BarChart3, permiso: 'verReportes' },
     {
@@ -138,7 +137,7 @@ export function Sidebar({ campana }: { campana?: React.ReactNode }) {
           : adminLinks;
   const isVisibleToUser = (link: SidebarLinkItem) => {
     if (link.permiso && !hasPermission(link.permiso)) return false;
-    // Admisión, Control de portería y Auditoría HC: solo para el personal de Admisión (no administrador ni Admisión principal).
+    // Admisión y Control de portería: solo para el personal de Admisión (misma regla que lib/acceso-rutas.ts).
     if (link.soloOtrosRoles && !(user?.rol === 'ADMISION' || user?.roles?.includes('ADMISION'))) return false;
     if (isAdmision && !link.permiso && link.href !== ROUTES.admin.dashboard) return false;
     return true;

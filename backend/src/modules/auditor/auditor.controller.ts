@@ -8,7 +8,8 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
 @Controller('auditor')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('AUDITOR', 'ADMISION_PRINCIPAL')
+// La revisión de historias clínicas es tarea exclusiva del auditor.
+@Roles('AUDITOR')
 export class AuditorController {
   constructor(private auditorService: AuditorService) {}
 
