@@ -9,6 +9,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { LIMITE_INICIO_SESION } from '../../common/limite-solicitudes';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -32,10 +33,10 @@ export class AuthController {
 
   @Post('login')
   @Header('Cache-Control', 'no-store')
-  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  @Throttle({ default: { ttl: 60_000, limit: LIMITE_INICIO_SESION } })
   @ApiOperation({
     summary: 'Login de usuario',
-    description: 'Autentica un usuario con email y contraseña. Máximo 20 solicitudes por minuto por IP.',
+    description: `Autentica un usuario con email y contraseña. Máximo ${LIMITE_INICIO_SESION} solicitudes por minuto por IP.`,
   })
   @ApiResponse({
     status: 200,
@@ -56,7 +57,7 @@ export class AuthController {
 
   @Post('refresh')
   @Header('Cache-Control', 'no-store')
-  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  // Sin límite propio: cada recarga de página renueva la sesión y aplica el general por IP.
   @ApiOperation({
     summary: 'Refrescar token de acceso',
     description: 'Genera un nuevo accessToken usando el refreshToken de la cookie',

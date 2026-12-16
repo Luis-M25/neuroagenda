@@ -2,10 +2,12 @@ import { Module, Global, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
 import { PrismaModule } from './common/prisma.module';
 import { ConfigService } from './common/config.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { opcionesLimite } from './common/limite-solicitudes';
 import { EspecialistaValidator } from './common/validators/especialista.validator';
 import { AuthModule } from './modules/auth/auth.module';
 import { AdminsModule } from './modules/admins/admins.module';
@@ -34,7 +36,7 @@ import { AuditorModule } from './modules/auditor/auditor.module';
 @Module({
   imports: [
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
+    ThrottlerModule.forRootAsync({ imports: [AuthModule], inject: [JwtService], useFactory: opcionesLimite }),
     PrismaModule,
     AuthModule,
     AdminsModule,
