@@ -20,7 +20,9 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:18
+        # Imagen oficial de Docker, servida por su espejo en ECR Public: Docker Hub limita las descargas
+        # anónimas desde los runners compartidos (429 Too Many Requests). El resumen es el mismo en ambos.
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: neuroagenda_ci
           POSTGRES_PASSWORD: neuroagenda_ci
