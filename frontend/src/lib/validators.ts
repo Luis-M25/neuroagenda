@@ -69,7 +69,7 @@ export function validateCedulaEcuador(cedula: string): ValidationResult {
   return { valid: true, message: '' };
 }
 
-export function validatePasaporte(value: string): ValidationResult {
+function validatePasaporte(value: string): ValidationResult {
   if (!value || value.trim().length === 0) {
     return { valid: false, message: 'El número de pasaporte es obligatorio.' };
   }
@@ -80,13 +80,13 @@ export function validatePasaporte(value: string): ValidationResult {
   return { valid: true, message: '' };
 }
 
-export interface DocumentValidationResult {
+interface DocumentValidationResult {
   valido: boolean;
   tipo: 'CEDULA' | 'PASAPORTE' | null;
   mensaje: string;
 }
 
-export function validateDocument(documento: string): DocumentValidationResult {
+function validateDocument(documento: string): DocumentValidationResult {
   if (!documento || documento.trim().length === 0) {
     return { valido: false, tipo: null, mensaje: 'Debe ingresar un número de identificación' };
   }
@@ -211,7 +211,7 @@ export function validatePasswordStrength(password: string | undefined | null): P
   return { score, label, issues };
 }
 
-export function validatePasswordConfirm(password: string, confirm: string): ValidationResult {
+function validatePasswordConfirm(password: string, confirm: string): ValidationResult {
 
   if (password !== confirm) {
     return { valid: false, message: 'Las contraseñas no coinciden' };
@@ -236,7 +236,7 @@ export function meetsBackendPasswordPolicy(password: string | undefined | null):
 export const BACKEND_PASSWORD_MESSAGE =
   'La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un dígito y un carácter especial';
 
-export function validateDateNotPast(dateStr: string | undefined | null, fieldName: string): ValidationResult {
+function validateDateNotPast(dateStr: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(dateStr)) {
     return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
@@ -252,7 +252,7 @@ export function validateDateNotPast(dateStr: string | undefined | null, fieldNam
   return { valid: true, message: '' };
 }
 
-export function validateDateNotFuture(dateStr: string | undefined | null, fieldName: string): ValidationResult {
+function validateDateNotFuture(dateStr: string | undefined | null, fieldName: string): ValidationResult {
   if (!isDefined(dateStr)) {
     return { valid: false, message: `El campo «${fieldName}» es obligatorio.` };
   }
@@ -268,7 +268,7 @@ export function validateDateNotFuture(dateStr: string | undefined | null, fieldN
   return { valid: true, message: '' };
 }
 
-export function validateDateRange(
+function validateDateRange(
   start: string | undefined | null,
   end: string | undefined | null,
   fieldName: string,
@@ -321,7 +321,7 @@ export function validatePastDate(dateStr: string | undefined | null, fieldName: 
   return { valid: true, message: '' };
 }
 
-export function validateUrl(url: string | undefined | null): ValidationResult {
+function validateUrl(url: string | undefined | null): ValidationResult {
   if (!isDefined(url)) {
     return { valid: true, message: '' };
   }
@@ -333,7 +333,7 @@ export function validateUrl(url: string | undefined | null): ValidationResult {
   }
 }
 
-export function validateMinMax(
+function validateMinMax(
   value: number | undefined | null,
   min: number,
   max: number,

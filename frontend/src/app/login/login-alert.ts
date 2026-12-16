@@ -1,6 +1,6 @@
 import type { LoginBloqueo } from '@/lib/login-lockout';
 
-export type LoginAlertKind = 'credentials' | 'throttled' | 'network' | 'unknown';
+type LoginAlertKind = 'credentials' | 'throttled' | 'network' | 'unknown';
 
 export type LoginAlert = {
   kind: LoginAlertKind;

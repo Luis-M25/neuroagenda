@@ -17,14 +17,6 @@ function joinList(arr?: string[]): string | null | undefined {
   return arr.join(', ');
 }
 
-function splitList(text?: string | null): string[] {
-  if (!text) return [];
-  return text
-    .split(/,|;/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
 @Injectable()
 export class PacientesService {
   constructor(

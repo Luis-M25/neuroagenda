@@ -76,8 +76,8 @@ const emptyForm: EspecialistaForm = {
   colorCalendario: '#3B82F6',
   codigoAlfabetico: '',
 };
-export const GENERO_OPTS = ['MASCULINO', 'FEMENINO', 'OTRO'];
-export const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
+const GENERO_OPTS = ['MASCULINO', 'FEMENINO', 'OTRO'];
+const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 export const ESTADO_CIVIL_OPTS = ['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'UNION_LIBRE'];
 export const DOMINIO_CORREO_INSTITUCIONAL = '@uleam.edu.ec';
 

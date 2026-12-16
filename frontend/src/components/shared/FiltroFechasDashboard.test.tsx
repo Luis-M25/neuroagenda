@@ -3,10 +3,6 @@ import { FiltroFechasDashboard } from './FiltroFechasDashboard';
 
 const rango = { fechaInicio: '2026-01-01', fechaFin: '2026-01-01' };
 
-function cambiar(label: string, value: string) {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
-}
-
 function pulsar(nombre: string) {
   fireEvent.click(screen.getByRole('button', { name: nombre }));
 }

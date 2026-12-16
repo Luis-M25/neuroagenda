@@ -2,7 +2,7 @@ export type EstadoCita =
   | 'PENDIENTE' | 'CONFIRMADA' | 'EN_ESPERA' | 'EN_ATENCION'
   | 'ATENDIDA' | 'NO_ASISTIO' | 'CANCELADA' | 'REAGENDADA' | 'RESERVADO';
 
-export interface CitaModificacion {
+interface CitaModificacion {
   id: string;
   citaId: string;
   fecha: string;
@@ -13,7 +13,7 @@ export interface CitaModificacion {
   createdAt: string;
 }
 
-export interface CitaResumen {
+interface CitaResumen {
   id: string;
   pacienteId?: string;
   especialistaId?: string;
@@ -118,11 +118,6 @@ export interface UpdateEstadoPayload {
   notaEspecialista?: string;
   motivoCancelacion?: string;
   canceladaPor?: 'ADMIN' | 'PACIENTE';
-}
-
-export interface CitasResponse {
-  total: number;
-  citas: Cita[];
 }
 
 export interface CitasDashboardData {

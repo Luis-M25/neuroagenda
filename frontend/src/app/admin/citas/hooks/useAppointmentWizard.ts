@@ -6,7 +6,7 @@ import { cantidadConUnidad } from '@/lib/utils';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 
-export interface EspecialistaCita {
+interface EspecialistaCita {
   id: string;
   nombre: string;
   especialidad: string;

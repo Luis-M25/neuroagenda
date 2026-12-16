@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { CitaReagendarService } from './cita-reagendar.service';
 import { PrismaService } from '../../../../common/prisma.service';
 import { AuditoriaService } from '../../../auditoria/auditoria.service';

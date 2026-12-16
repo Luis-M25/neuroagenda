@@ -15,7 +15,7 @@ export async function verificarAvisoProtocolo(
   const auditoria = { registrar: jest.fn() } as unknown as AuditoriaService;
   const dispatcher = new NotificationDispatcher();
   const gateway = { emitToUser: jest.fn() } as unknown as NotificacionesGateway;
-  const notificaciones = new NotificacionesService(prisma, gateway, dispatcher);
+  const notificaciones = new NotificacionesService(prisma, gateway);
   const citas = new CitaEstadosService(prisma, auditoria, dispatcher, notificaciones);
   const base = { pacienteId, especialidad, horaInicio: '08:00', horaFin: '09:00', lugar: 'Prueba', duracionMinutos: 60, motivo: 'Prueba' };
   const faltas = await prisma.cita.createManyAndReturn({

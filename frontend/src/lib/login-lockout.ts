@@ -1,4 +1,4 @@
-export type LoginBloqueoMotivo = 'cuenta' | 'ip';
+type LoginBloqueoMotivo = 'cuenta' | 'ip';
 
 export interface LoginBloqueo {
   motivo: LoginBloqueoMotivo;

@@ -19,7 +19,7 @@ export function estadoLabel(value: string): string {
   return texto.charAt(0).toLocaleUpperCase('es-EC') + texto.slice(1);
 }
 
-export function estadoVariant(
+function estadoVariant(
   estado: string,
 ): 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'purple' | 'orange' {
   if (estado === 'ATENDIDA' || estado === 'FIRMADA') return 'success';

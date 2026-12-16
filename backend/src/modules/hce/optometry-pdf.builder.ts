@@ -10,7 +10,6 @@ import {
   fechaAtencion,
   flowEnsure,
   flowKeyValues,
-  flowNewPage,
   flowParagraph,
   flowSection,
   flowTable,
@@ -32,13 +31,11 @@ import { savePdf } from './pdf-file';
 import { seccionesAdicionales } from './historia-clinica-pdf.secciones';
 import { imprimirAntecedentes } from './evaluacion-especializada-pdf';
 
-export { optometriaConsultaInclude } from './historia-clinica-pdf.datos';
+;
 
 export interface BuildOptometriaPdfInput {
   consulta: any;
   hashDocumento?: string | null;
-  /** Configuración de módulos HCE de la especialidad (opcional). */
-  modulosHce?: ModuloHcePdf[];
 }
 
 // ── Devolución de Resultados ──────────────────────────────────────
@@ -902,7 +899,7 @@ export async function buildHistoriaClinicaOptometriaPdf(input: BuildOptometriaPd
   return buildHistoriaClinicaPdf(input, outputPath);
 }
 
-export async function buildHistoriaClinicaPdf({ consulta, hashDocumento, modulosHce }: BuildOptometriaPdfInput, outputPath: string) {
+export async function buildHistoriaClinicaPdf({ consulta, hashDocumento }: BuildOptometriaPdfInput, outputPath: string) {
   const paciente = consulta.paciente ?? {};
   const especialista = consulta.especialista ?? {};
   const firma: any = (consulta.firmas ?? [])[0];

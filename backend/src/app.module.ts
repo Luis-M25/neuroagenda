@@ -8,7 +8,6 @@ import { ConfigService } from './common/config.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { opcionesLimite } from './common/limite-solicitudes';
-import { EspecialistaValidator } from './common/validators/especialista.validator';
 import { AuthModule } from './modules/auth/auth.module';
 import { AdminsModule } from './modules/admins/admins.module';
 import { EspecialistasModule } from './modules/especialistas/especialistas.module';
@@ -63,14 +62,13 @@ import { AuditorModule } from './modules/auditor/auditor.module';
   ],
   providers: [
     ConfigService,
-    EspecialistaValidator,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
   ],
-  exports: [ConfigService, EspecialistaValidator],
+  exports: [ConfigService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware).forRoutes('*');
+    consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
   }
 }

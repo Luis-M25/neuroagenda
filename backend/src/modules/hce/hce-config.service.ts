@@ -1,10 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import * as defaultConfig from '../../config/hce-forms.config.json';
 
 @Injectable()
 export class HceConfigService {
-  private readonly logger = new Logger(HceConfigService.name);
   private defaultForms: any;
 
   constructor(private prisma: PrismaService) {

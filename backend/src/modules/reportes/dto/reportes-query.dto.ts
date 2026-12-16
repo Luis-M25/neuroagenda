@@ -30,7 +30,7 @@ export class DashboardQueryDto {
   fechaFin?: string;
 }
 
-export class PaginacionReporteDto {
+class PaginacionReporteDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()

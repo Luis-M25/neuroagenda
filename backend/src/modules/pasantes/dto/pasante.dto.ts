@@ -1,6 +1,6 @@
 import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
-export const TIPOS_IDENTIFICACION_PASANTE = ['CEDULA', 'PASAPORTE'] as const;
+const TIPOS_IDENTIFICACION_PASANTE = ['CEDULA', 'PASAPORTE'] as const;
 
 export class CreatePasanteDto {
   @IsString() @IsNotEmpty() @MaxLength(120)

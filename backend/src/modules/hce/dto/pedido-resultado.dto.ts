@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
-export const ESTADOS_PEDIDO = ['PENDIENTE', 'REALIZADO', 'ANULADO'] as const;
+const ESTADOS_PEDIDO = ['PENDIENTE', 'REALIZADO', 'ANULADO'] as const;
 
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
 

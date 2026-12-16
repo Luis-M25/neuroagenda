@@ -54,37 +54,6 @@ import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqu
 import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
 import { rutaPdfConsulta, rutaUploads } from '../../common/utils/deposito-hce';
 
-// ── Módulos HCE de la especialidad Neuropsicología (orden de pestañas) ──
-export const MODULOS_NEUROPSICOLOGIA = [
-  'consulta',
-  'motivo_consulta',
-  'datos_generales',
-  'antecedentes',
-  'historial_enfermedad',
-  'eval_neuroconductual',
-  'eval_neuropsicometrica',
-  'diagnostico_discusion',
-  'tratamiento',
-  'evolucion',
-];
-
-// ── Módulos HCE de la especialidad Optometría (orden de secciones) ──
-export const MODULOS_OPTOMETRIA = [
-  'consulta',
-  'motivo_consulta',
-  'datos_generales',
-  'antecedentes',
-  'historial_enfermedad',
-  'signos_vitales',
-  'optometria',
-  'examenes',
-  'diagnosticos',
-  'tratamiento',
-  'evolucion',
-  'observaciones',
-  'indicaciones',
-];
-
 @Injectable()
 export class HceService {
   private diagnosticosCache = new Map<string, Array<{ codigo: string; descripcion: string }>>();

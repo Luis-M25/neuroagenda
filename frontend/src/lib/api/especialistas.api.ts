@@ -32,16 +32,4 @@ export const especialistasApi = {
     apiClient<void>(`/especialistas/bloqueo-grupal/${id}`, { method: 'DELETE' }),
   getAllBloqueos: () =>
     apiClient<BloqueoGrupal[]>('/especialistas/bloqueo-grupal'),
-  revealPassword: (usuarioId: string, password: string, motivo?: string) =>
-    apiClient<{ ok: boolean }>(`/usuarios/${usuarioId}/reveal`, {
-      method: 'POST',
-      body: JSON.stringify({ password, motivo }),
-    }),
-};
-
-export const pasantesApi = {
-  getByEspecialista: (especialistaId: string) => apiClient<any[]>(`/pasantes/especialista/${especialistaId}`),
-  create: (especialistaId: string, data: any) => apiClient<any>(`/pasantes/especialista/${especialistaId}`, { method: 'POST', body: data }),
-  update: (id: string, data: any) => apiClient<any>(`/pasantes/${id}`, { method: 'PATCH', body: data }),
-  remove: (id: string) => apiClient<any>(`/pasantes/${id}`, { method: 'DELETE' }),
 };

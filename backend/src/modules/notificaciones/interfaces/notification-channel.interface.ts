@@ -15,7 +15,7 @@ export interface INotificationChannel {
   enviar(params: INotificacionParams): Promise<void>;
 }
 
-export type ResultadoConfirmacion = 'ACEPTADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
+type ResultadoConfirmacion = 'ACEPTADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
 export interface RespuestaConfirmacion {
   estado: ResultadoConfirmacion;
   proveedorId?: string;

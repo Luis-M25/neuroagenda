@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
-import { getProvincias, getCantones, getParroquias, getProvinciaByNombre } from '@/lib/ubicaciones';
+import { getProvincias, getCantones, getParroquias } from '@/lib/ubicaciones';
 
 interface UbicacionSelectorProps {
   provincia: string;
@@ -27,8 +27,6 @@ export function UbicacionSelector({
 }: UbicacionSelectorProps) {
   const id = useId();
   const provinciasList = getProvincias();
-  const cantonesList = provincia ? getCantones(provincia) : [];
-  const parroquiasList = provincia && canton ? getParroquias(provincia, canton) : [];
 
   const currentProvincia = provinciasList.find((p) => p.nombre === provincia);
   const currentProvinciaCodigo = currentProvincia?.codigo || '';

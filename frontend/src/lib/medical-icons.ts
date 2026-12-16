@@ -5,7 +5,7 @@ import {
   CalendarCheck, MessageSquareText,
 } from 'lucide-react';
 
-export const MODULO_ICONS: Record<string, LucideIcon> = {
+const MODULO_ICONS: Record<string, LucideIcon> = {
   consulta: Stethoscope,
   antecedentes: BookOpen,
   alergias: AlertTriangle,
@@ -23,7 +23,7 @@ export const MODULO_ICONS: Record<string, LucideIcon> = {
   observaciones: MessageSquareText,
 };
 
-export const MODULO_COLORS: Record<string, string> = {
+const MODULO_COLORS: Record<string, string> = {
   consulta: 'text-sky-600 bg-sky-50',
   diagnosticos: 'text-purple-600 bg-purple-50',
   prescripcion: 'text-success-600 bg-success-50',

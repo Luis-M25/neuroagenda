@@ -3,7 +3,7 @@ import { CalendarioService } from './calendario.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { RequirePermiso } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ActualizarBloqueoDiaDto, BloquearDiaDto } from './dto/bloqueo-dia.dto';
 import type { ActorCitas } from '../citas/citas-acceso';
@@ -32,7 +32,7 @@ export class CalendarioController {
 
   @Post('bloquear-dia')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('editar_cita')
+  @RequirePermiso('editar_cita')
   bloquearDia(
     @Body() dto: BloquearDiaDto,
     @CurrentUser() user: ActorCitas,
@@ -45,7 +45,7 @@ export class CalendarioController {
 
   @Patch('bloquear-dia/:id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('editar_cita')
+  @RequirePermiso('editar_cita')
   actualizarBloqueo(
     @Param('id') id: string,
     @Body() dto: ActualizarBloqueoDiaDto,
@@ -55,7 +55,7 @@ export class CalendarioController {
 
   @Delete('bloquear-dia/:id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('editar_cita')
+  @RequirePermiso('editar_cita')
   eliminarBloqueo(@Param('id') id: string) {
     return this.calendarioService.eliminarBloqueo(id);
   }

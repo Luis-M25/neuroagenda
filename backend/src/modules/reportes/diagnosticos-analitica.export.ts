@@ -12,14 +12,14 @@ const formatoPorcentaje = new Intl.NumberFormat('es-EC', { style: 'percent', max
 const porcentaje = (valor: number, total: number) => formatoPorcentaje.format(total ? valor / total : 0);
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 /** FEMENINO → Femenino; respeta «Sin información». */
-export const generoLabel = (valor: string) => valor ? valor.charAt(0).toLocaleUpperCase('es-EC') + valor.slice(1).toLocaleLowerCase('es-EC') : valor;
-export const edadLabel = (valor: string) => valor === 'sin-dato' ? 'Sin información'
+const generoLabel = (valor: string) => valor ? valor.charAt(0).toLocaleUpperCase('es-EC') + valor.slice(1).toLocaleLowerCase('es-EC') : valor;
+const edadLabel = (valor: string) => valor === 'sin-dato' ? 'Sin información'
   : valor === '60+' ? '60 años o más' : /^\d+-\d+$/.test(valor) ? `${valor.replace('-', ' a ')} años` : valor;
 const ordenGenero = (valor: string) => { const i = ['MASCULINO', 'FEMENINO', 'OTRO'].indexOf(valor); return i < 0 ? 9 : i; };
 const ordenEdad = ['0-5', '6-11', '12-17', '18-29', '30-59', '60+', 'sin-dato'];
 const normalizar = (valor: string) => valor.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-export function celdaCsv(valor: string | number) {
+function celdaCsv(valor: string | number) {
   const texto = String(valor);
   const seguro = typeof valor === 'string' && (/^[\s\uFEFF]*[=+\-@＝＋－＠]/u.test(texto) || /^[\t\r\n]/.test(texto))
     ? `'${texto}` : texto;

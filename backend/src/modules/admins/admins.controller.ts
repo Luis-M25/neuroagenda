@@ -8,7 +8,7 @@ import { UpdatePermisosDto } from './dto/update-permisos.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { RequirePermiso } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
 @Controller('admins')
@@ -18,7 +18,7 @@ export class AdminsController {
 
   @Post()
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('gestionar_administradores')
+  @RequirePermiso('gestionar_administradores')
   create(@Body() body: CreateAdminDto & { permisos?: Record<string, boolean> }, @CurrentUser('sub') userId: string) {
     const { permisos, ...dto } = body;
     return this.adminsService.create(dto, userId, permisos);
@@ -83,7 +83,7 @@ export class AdminsController {
 
   @Patch(':id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('gestionar_administradores')
+  @RequirePermiso('gestionar_administradores')
   update(@Param('id') id: string, @Body() dto: Partial<CreateAdminDto>) {
     return this.adminsService.update(id, dto);
   }
@@ -100,7 +100,7 @@ export class AdminsController {
 
   @Delete(':id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('gestionar_administradores')
+  @RequirePermiso('gestionar_administradores')
   remove(@Param('id') id: string, @CurrentUser('sub') userId: string) {
     return this.adminsService.remove(id, userId);
   }

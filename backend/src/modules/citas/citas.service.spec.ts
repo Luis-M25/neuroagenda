@@ -12,7 +12,7 @@ import { CitaUpdateService } from './services/application/cita-update.service';
 import { CitaEstadosService } from './services/application/cita-estados.service';
 import { CitaReagendarService } from './services/application/cita-reagendar.service';
 import { NotificationDispatcher } from '../notificaciones/dispatcher/notification-dispatcher.service';
-import { NotificacionesService, TIPO_NOTIFICACION } from '../notificaciones/notificaciones.service';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
 
 describe('CitasService', () => {
   let citasService: CitasService;

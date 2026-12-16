@@ -12,7 +12,7 @@ const estadoColor: Record<string, string> = {
   CANCELADA: 'bg-danger-100 text-danger-800',
 };
 
-export function EstadoAtencion({ estado }: { estado: string }) {
+function EstadoAtencion({ estado }: { estado: string }) {
   return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${estadoColor[estado] ?? 'bg-neutral-100 text-neutral-700'}`}>
     <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{etiquetaEstadoCita(estado)}
   </span>;

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import type { CreateSeguroDto, UpdateSeguroDto } from './dto/seguro.dto';
 

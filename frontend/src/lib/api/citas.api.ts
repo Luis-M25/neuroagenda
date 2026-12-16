@@ -29,7 +29,6 @@ export const citasApi = {
     return apiClient<PaginaCitas>(`/citas/pagina?${query.toString()}`, { signal });
   },
   getById: (id: string) => apiClient<Cita>(`/citas/${id}`),
-  getHoy: () => apiClient<Cita[]>('/citas/hoy'),
   create: (data: CrearCitaPayload) =>
     apiClient<CitaCreada>('/citas', { method: 'POST', body: JSON.stringify(data) }),
   crearProtocolo: (citas: CrearCitaPayload[]) =>
@@ -40,8 +39,6 @@ export const citasApi = {
     apiClient<Cita>(`/citas/${id}/estado`, { method: 'PATCH', body: JSON.stringify(data) }),
   reagendar: (id: string, data: { fecha: string; horaInicio: string; horaFin: string; notasModificacion?: string }) =>
     apiClient<Cita>(`/citas/${id}/reagendar`, { method: 'POST', body: JSON.stringify(data) }),
-  reagendarMasivo: (data: { citas: { id: string; fecha: string; horaInicio: string; horaFin: string }[]; notasModificacion?: string }) =>
-    apiClient<{ id: string; success: boolean; error?: string }[]>('/citas/reagendar/masivo', { method: 'POST', body: JSON.stringify(data) }),
   liberarHorario: (id: string) =>
     apiClient<Cita>(`/citas/${id}/liberar-horario`, { method: 'PATCH' }),
 };
@@ -54,8 +51,6 @@ export const calendarioApi = {
   },
   bloquearDia: (data: { fecha: string; motivo: string; cancelarCitas?: boolean }) =>
     apiClient<any>('/calendario/bloquear-dia', { method: 'POST', body: JSON.stringify(data) }),
-  actualizarBloqueo: (id: string, data: { motivo?: string; activo?: boolean }) =>
-    apiClient<any>(`/calendario/bloquear-dia/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   eliminarBloqueo: (id: string) =>
     apiClient<any>(`/calendario/bloquear-dia/${id}`, { method: 'DELETE' }),
   getDiasBloqueados: (fechaInicio?: string, fechaFin?: string) => {
@@ -64,6 +59,4 @@ export const calendarioApi = {
     if (fechaFin) query.set('fechaFin', fechaFin);
     return apiClient<any[]>(`/calendario/dias-bloqueados?${query.toString()}`);
   },
-  getTodasFechasBloqueadas: () =>
-    apiClient<{ diasBloqueados: any[]; feriados: any[] }>('/calendario/dias-bloqueados/todas'),
 };

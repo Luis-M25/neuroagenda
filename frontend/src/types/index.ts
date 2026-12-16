@@ -1,15 +1,6 @@
 export type {
-  ApiResponse,
-  Pagination,
-  Option,
-  SelectItem,
-} from './common';
-
-export type {
-  LoginRequest,
   LoginResponse,
   AuthProfile,
-  User,
 } from './auth';
 
 export type {
@@ -20,7 +11,6 @@ export type {
 export type {
   Paciente,
   InasistenciaPaciente,
-  ReporteInasistencia,
 } from './paciente';
 
 export type {
@@ -31,15 +21,11 @@ export type {
 
 export type {
   EstadoCita,
-  CitaModificacion,
-  CitaResumen,
-  CitaDerivada,
   Cita,
   CitaFallback,
   EditFormCita,
   UpdateCitaPayload,
   UpdateEstadoPayload,
-  CitasResponse,
   CitasDashboardData,
   DashboardData,
 } from './cita';
@@ -49,9 +35,6 @@ export type {
 } from './calendario';
 
 export type {
-  Provincia,
-  Canton,
-  Parroquia,
   Horario,
   Feriado,
   Consultorio,
@@ -62,7 +45,4 @@ export type {
 export type {
   Consulta,
   FormConfig,
-  Template,
-  Diagnostico,
-  Prescripcion,
 } from './historia-clinica';

@@ -1,4 +1,3 @@
-import PDFDocument from 'pdfkit';
 import {
   attachInstitutionalPage,
   createPdf,

@@ -26,7 +26,6 @@ export const enfermeroApi = {
     apiClient(`/enfermero/hce/${citaId}/alergias`, { method: 'POST', body: JSON.stringify(data) }),
   guardarAntecedente: (citaId: string, data: any) =>
     apiClient(`/enfermero/hce/${citaId}/antecedentes`, { method: 'POST', body: JSON.stringify(data) }),
-  getHceParcial: (citaId: string) => apiClient<any>(`/enfermero/hce/${citaId}`),
   finalizarTriaje: (citaId: string) =>
     apiClient<{ ok: boolean; estado: string }>(`/enfermero/hce/${citaId}/finalizar`, { method: 'POST' }),
 };

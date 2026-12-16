@@ -3,7 +3,6 @@ import type { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 
 const LECTURA_TOTAL = ['ADMIN', 'AUDITOR'];
-const CON_EVOLUCIONES = ['ADMIN', 'ADMISION_PRINCIPAL', 'AUDITOR'];
 const DATOS_CLINICOS = [
   'antecedentes',
   'ocupacionesEscolaridad',
@@ -15,14 +14,9 @@ const DATOS_CLINICOS = [
   'consultasHCE',
 ];
 
-export function lecturaTotal(userRol?: string): boolean {
+function lecturaTotal(userRol?: string): boolean {
   if (!userRol) return true;
   return LECTURA_TOTAL.includes(userRol);
-}
-
-export function puedeVerEvoluciones(userRol?: string): boolean {
-  if (!userRol) return true;
-  return CON_EVOLUCIONES.includes(userRol);
 }
 
 export async function assertPuedeVerPaciente(

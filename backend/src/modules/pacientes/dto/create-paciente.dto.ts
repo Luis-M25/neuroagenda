@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsDateString, Matches, IsEnum, IsArray } from 'class-validator';
+import { IsString, IsOptional, IsDateString, Matches, IsArray } from 'class-validator';
 import { Transform, TransformFnParams } from 'class-transformer';
 
 const normalizePhone = ({ value }: TransformFnParams) =>

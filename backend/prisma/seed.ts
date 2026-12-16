@@ -252,7 +252,7 @@ async function main() {
   console.log('\n--- Pasantes ---');
   const pAndres = await prisma.pasante.create({ data: { especialistaId: eParedes, nombres: 'Andres', apellidos: 'Salazar', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1711234568' } });
   const pDiana = await prisma.pasante.create({ data: { especialistaId: eParedes, nombres: 'Diana', apellidos: 'Castro', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1716543218' } });
-  const pasSofia = await prisma.pasante.create({ data: { especialistaId: eMora, nombres: 'Sofia', apellidos: 'Lopez', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1719876543' } });
+  await prisma.pasante.create({ data: { especialistaId: eMora, nombres: 'Sofia', apellidos: 'Lopez', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1719876543' } });
   console.log('  3 pasantes');
 
   // Pacientes

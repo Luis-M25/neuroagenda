@@ -119,7 +119,7 @@ export function isRetryableError(error: ApiError): boolean {
  * @example
  * await retryWithBackoff(() => apiCall(), { maxRetries: 3 })
  */
-export async function retryWithBackoff<T>(
+async function retryWithBackoff<T>(
   fn: () => Promise<T>,
   options: { maxRetries?: number; initialDelayMs?: number } = {},
 ): Promise<T> {

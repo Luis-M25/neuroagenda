@@ -11,11 +11,4 @@ export interface PermisoSummary {
 export const permisosApi = {
   listar: () => apiClient<PermisoSummary[]>('/permisos'),
   mios: () => apiClient<{ roles: string[]; permisos: string[] }>('/permisos/me'),
-  listarRoles: () => apiClient<any[]>('/permisos/roles'),
-  obtenerPermisosRol: (rolId: string) => apiClient<any>(`/permisos/roles/${rolId}`),
-  actualizarPermisosRol: (rolId: string, permisoIds: string[]) =>
-    apiClient<any>(`/permisos/roles/${rolId}/permisos`, {
-      method: 'PUT',
-      body: JSON.stringify({ permisoIds }),
-    }),
 };

@@ -7,7 +7,7 @@ import type { FiltrosAnalitica, OpcionesAnalitica } from '@/types/diagnosticos-a
 import { BotonesSistema } from './PanelDiagnosticos';
 import { campoAnalitica, GENEROS, generoLabel, gruposEdad, secundario, superficie } from './analitica.utils';
 
-export const camposAvanzados = ['estado', 'firma', 'genero', 'grupoEtario', 'tipoDiagnostico'] as const;
+const camposAvanzados = ['estado', 'firma', 'genero', 'grupoEtario', 'tipoDiagnostico'] as const;
 
 function Selector({ label, valor, onChange, children }: {
   label: string; valor?: string; onChange: (valor?: string) => void; children: ReactNode;

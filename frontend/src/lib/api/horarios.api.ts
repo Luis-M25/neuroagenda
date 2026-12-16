@@ -10,16 +10,12 @@ interface Especialidad {
 export const horariosApi = {
   getByEspecialista: (especialistaId: string, todos?: boolean) =>
     apiClient<Horario[]>(`/horarios?especialistaId=${especialistaId}${todos ? '&todos=true' : ''}`),
-  getDisponibles: (especialistaId: string, fecha: string, pacienteId?: string, tienePasantes?: boolean, pasanteCedula?: string) =>
-    apiClient<Slot[]>(`/horarios/disponibles?especialistaId=${especialistaId}&fecha=${fecha}${pacienteId ? `&pacienteId=${pacienteId}` : ''}${tienePasantes ? '&tienePasantes=true' : ''}${pasanteCedula ? `&pasanteCedula=${pasanteCedula}` : ''}`),
+  getDisponibles: (especialistaId: string, fecha: string, pacienteId?: string) =>
+    apiClient<Slot[]>(`/horarios/disponibles?especialistaId=${especialistaId}&fecha=${fecha}${pacienteId ? `&pacienteId=${pacienteId}` : ''}`),
   create: (data: Partial<Horario>) =>
     apiClient<Horario>('/horarios', { method: 'POST', body: JSON.stringify(data) }),
-  createBatch: (data: Partial<Horario>[]) =>
-    apiClient<Horario[]>('/horarios/batch', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Horario>) =>
     apiClient<Horario>(`/horarios/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  toggleActive: (id: string) =>
-    apiClient<Horario>(`/horarios/${id}/toggle`, { method: 'PATCH' }),
   remove: (id: string) =>
     apiClient<void>(`/horarios/${id}`, { method: 'DELETE' }),
 };

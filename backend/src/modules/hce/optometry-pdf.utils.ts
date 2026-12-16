@@ -8,7 +8,6 @@ import PDFDocument from 'pdfkit';
  * institucionales usadas en la plantilla oficial.
  */
 
-export const PAGE = { width: 595.28, height: 841.89 };
 
 export const LAYOUT = {
   header: { x: 72, y: 19.8, width: 462, height: 44 },
@@ -33,7 +32,6 @@ export const LAYOUT = {
 
 const BODY_COLOR = '#111111';
 const MUTED_COLOR = '#4b5563';
-const RULE_COLOR = '#cbd5e1';
 const HEADER_FILL = '#eef2f7';
 
 /** Ruta de un recurso institucional, tolerante al directorio de ejecución. */
@@ -140,7 +138,7 @@ export function formatLongDate(value?: Date | string | null): string {
   });
 }
 
-export function formatTime(value?: Date | string | null): string {
+function formatTime(value?: Date | string | null): string {
   if (!value) return '';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
@@ -322,17 +320,13 @@ export function createFlow(
   };
 }
 
-export function flowNewPage(flow: PdfFlow): void {
+function flowNewPage(flow: PdfFlow): void {
   flow.doc.addPage();
   flow.y = flow.top;
 }
 
 export function flowEnsure(flow: PdfFlow, height: number): void {
   if (flow.y + height > flow.bottom) flowNewPage(flow);
-}
-
-export function flowSpacer(flow: PdfFlow, height: number): void {
-  flow.y += height;
 }
 
 export function flowSection(flow: PdfFlow, title: string): void {

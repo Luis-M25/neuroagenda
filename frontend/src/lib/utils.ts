@@ -24,7 +24,7 @@ export function formatDate(date: Date | string): string {
   });
 }
 
-export function formatDateTime(date: Date | string, time: string): string {
+function formatDateTime(date: Date | string, time: string): string {
   return `${formatDate(date)} ${time}`;
 }
 
@@ -49,7 +49,7 @@ export function getEstadoCitaColor(estado: string): string {
   return colores[estado] || 'bg-neutral-100 text-neutral-600';
 }
 
-export const ESTADO_CITA_COLORS: Record<string, string> = {
+const ESTADO_CITA_COLORS: Record<string, string> = {
   PENDIENTE: '#F59E0B',
   CONFIRMADA: '#2563EB',
   EN_ESPERA: '#8B5CF6',
@@ -60,7 +60,7 @@ export const ESTADO_CITA_COLORS: Record<string, string> = {
     REAGENDADA: '#A855F7',
   };
 
-export function getEstadoCitaBorderColor(estado: string): string {
+function getEstadoCitaBorderColor(estado: string): string {
   const borders: Record<string, string> = {
     PENDIENTE: 'border-l-4 border-l-warning-400',
     CONFIRMADA: 'border-l-4 border-l-info-400',

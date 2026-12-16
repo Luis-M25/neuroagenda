@@ -266,7 +266,7 @@ export class AdminsService {
   }
 
   async update(id: string, dto: Partial<CreateAdminDto>) {
-    const admin = await this.findOne(id);
+    await this.findOne(id); // Responde 404 si no existe.
 
     const updateData: any = {};
     if (dto.nombres) updateData.nombres = dto.nombres;

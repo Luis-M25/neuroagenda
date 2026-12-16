@@ -20,11 +20,3 @@ export interface InasistenciaPaciente {
   notificacionEnviada: boolean;
 }
 
-export interface ReporteInasistencia extends InasistenciaPaciente {
-  paciente: {
-    nombres: string;
-    apellidos: string;
-    identificacion: string;
-    telefono?: string;
-  };
-}

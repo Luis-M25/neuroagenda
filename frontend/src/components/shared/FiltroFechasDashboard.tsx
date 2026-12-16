@@ -1,10 +1,10 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { hoyEcuador, isValidDate } from '@/lib/utils';
+import { hoyEcuador } from '@/lib/utils';
 import { CalendarioRango } from './CalendarioRango';
-import { esRangoValido, rangoDelDia, rangoDelMes, rangoDeLaSemana, type RangoDashboard } from './rango-fechas-dashboard';
+import { rangoDelDia, rangoDelMes, rangoDeLaSemana, type RangoDashboard } from './rango-fechas-dashboard';
 
 export type { RangoDashboard } from './rango-fechas-dashboard';
 

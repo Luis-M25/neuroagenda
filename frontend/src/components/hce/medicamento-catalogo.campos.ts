@@ -11,7 +11,7 @@ export const VIAS_ADMINISTRACION = [
   'Oftálmica', 'Ótica', 'Nasal', 'Inhalatoria', 'Rectal', 'Vaginal',
 ];
 
-export interface CampoMedicamento {
+interface CampoMedicamento {
   campo: keyof DatosMedicamento;
   etiqueta: string;
   max: number;
@@ -20,7 +20,7 @@ export interface CampoMedicamento {
   ayuda?: string;
 }
 
-export const CAMPOS_MEDICAMENTO: CampoMedicamento[] = [
+const CAMPOS_MEDICAMENTO: CampoMedicamento[] = [
   { campo: 'medicamento', etiqueta: 'Medicamento (DCI)', max: 100, placeholder: 'Ej.: Amoxicilina' },
   { campo: 'presentacion', etiqueta: 'Presentación', max: 100, placeholder: 'Ej.: Caja con 30 comprimidos o frasco de 100 ml' },
   {

@@ -16,7 +16,7 @@ export async function emitirRecetaUnica(
   usuarioId: string,
   generarPdf: (id: string, datos: RecetaPdfData) => Promise<string>,
 ) {
-  const { consultaId, especialistaId, pacienteId } = datos;
+  const { consultaId, especialistaId } = datos;
   let pdfPath: string | undefined;
   try {
     return await prisma.$transaction(async (tx) => {

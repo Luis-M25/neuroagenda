@@ -8,7 +8,7 @@ const ICONOS = { error: AlertCircle, advertencia: AlertTriangle, info: Info, exi
 const COLOR_ICONO = { error: 'text-danger-600', advertencia: 'text-warning-600', info: 'text-info-600', exito: 'text-success-600' } as const;
 
 /** Clases del aviso común, para cajas que ya tienen su propia estructura interna. */
-export const avisoClase = (tipo: TipoAviso) => `aviso aviso-${tipo}`;
+const avisoClase = (tipo: TipoAviso) => `aviso aviso-${tipo}`;
 
 /**
  * Mensaje en pantalla con el estilo único del sistema.

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, Patch, Body, UseGuards, ForbiddenException, NotFoundException, BadRequestException, ConflictException, Req } from '@nestjs/common';
+import { Controller, Get, Param, Post, Patch, Body, UseGuards, ForbiddenException, NotFoundException, BadRequestException, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import * as bcrypt from 'bcryptjs';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';

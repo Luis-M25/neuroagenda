@@ -12,8 +12,8 @@ export function conteoSobreTotal(parte: number, total: number, unidad: 'paciente
 export const sistemaLabel = (valor: string) => ({ CIE10: 'CIE-10', DSM5: 'DSM-5' }[valor] ?? valor);
 export const estadoDiagnosticoLabel = (valor: string) => ({ DEFINITIVO: 'Definitivo', PRESUNTIVO: 'Presuntivo' }[valor] ?? valor);
 export const firmaLabel = (valor: string) => valor === 'FIRMADA' ? 'Firmada' : 'Sin firmar';
-export const claveDiagnostico = ({ sistema, codigo, variante }: OpcionDiagnostico) => JSON.stringify([sistema, codigo, variante]);
-export const etiquetaDiagnostico = (opcion: OpcionDiagnostico) => `${sistemaLabel(opcion.sistema)} · ${opcion.codigo} — ${opcion.nombre}`;
+const claveDiagnostico = ({ sistema, codigo, variante }: OpcionDiagnostico) => JSON.stringify([sistema, codigo, variante]);
+const etiquetaDiagnostico = (opcion: OpcionDiagnostico) => `${sistemaLabel(opcion.sistema)} · ${opcion.codigo} — ${opcion.nombre}`;
 export const normalizarTexto = (texto: string) => texto.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export const fechaDia = (fecha: string) => formatFechaEc(`${fecha}T12:00:00Z`);
 export const gruposEdad = [

@@ -29,7 +29,7 @@ const PERMISO_LABELS: Record<string, string> = {
   gestionarModulosHCE: 'gestionar módulos HCE',
 };
 
-export function canAccess(permiso: string): boolean {
+function canAccess(permiso: string): boolean {
   return hasPermission(permiso);
 }
 

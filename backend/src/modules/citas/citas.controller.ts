@@ -15,7 +15,7 @@ import { UpdateCitaEstadoDto, ReagendarCitaDto, ReagendarMasivoDto } from './dto
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { RequirePermiso } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CitaFiltersDto } from './dto/queries.dto';
 import type { ActorCitas } from './citas-acceso';
@@ -29,7 +29,7 @@ export class CitasController {
 
   @Post()
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('crear_cita')
+  @RequirePermiso('crear_cita')
   @ApiOperation({ summary: 'Crear cita', description: 'Crea una nueva cita médica' })
   @ApiResponse({ status: 201, description: 'Cita creada exitosamente' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
@@ -39,7 +39,7 @@ export class CitasController {
 
   @Post('protocolo')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('crear_cita')
+  @RequirePermiso('crear_cita')
   @ApiOperation({ summary: 'Crear protocolo', description: 'Crea todas las citas de un protocolo de forma atómica' })
   @ApiResponse({ status: 201, description: 'Protocolo creado exitosamente' })
   crearProtocolo(@Body() dto: CreateProtocoloDto, @CurrentUser('sub') userId: string) {
@@ -80,7 +80,7 @@ export class CitasController {
 
   @Patch(':id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('editar_cita')
+  @RequirePermiso('editar_cita')
   @ApiOperation({ summary: 'Actualizar cita', description: 'Actualiza los datos de una cita existente' })
   @ApiResponse({ status: 200, description: 'Cita actualizada exitosamente' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
@@ -102,7 +102,7 @@ export class CitasController {
 
   @Post('reagendar/masivo')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('reagendar_cita')
+  @RequirePermiso('reagendar_cita')
   @ApiOperation({ summary: 'Reagendar masivo', description: 'Reagenda múltiples citas de forma masiva' })
   @ApiResponse({ status: 200, description: 'Reagendamiento masivo completado' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
@@ -112,7 +112,7 @@ export class CitasController {
 
   @Post(':id/reagendar')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
-  @Permissions('reagendar_cita')
+  @RequirePermiso('reagendar_cita')
   @ApiOperation({ summary: 'Reagendar cita', description: 'Reagenda una cita para una nueva fecha/hora' })
   @ApiResponse({ status: 200, description: 'Cita reagendada exitosamente' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })

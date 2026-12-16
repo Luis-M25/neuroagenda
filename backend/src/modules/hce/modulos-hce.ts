@@ -40,7 +40,7 @@ export function momentoModuloNuevo(modulo: string) {
 
 type ModuloGuardado = { modulo: string; orden: number; habilitado: boolean; momento?: string };
 
-export function combinarConfiguracionDiagnostico(codificado?: ModuloGuardado, discusion?: ModuloGuardado) {
+function combinarConfiguracionDiagnostico(codificado?: ModuloGuardado, discusion?: ModuloGuardado) {
   if (!discusion?.habilitado) return codificado ?? discusion;
   if (!codificado?.habilitado) return discusion;
   const momentoCodificado = codificado.momento ?? 'SIEMPRE';

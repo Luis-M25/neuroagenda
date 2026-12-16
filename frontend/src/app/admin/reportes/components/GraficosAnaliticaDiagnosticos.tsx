@@ -6,7 +6,7 @@ import type {
 } from '@/types/diagnosticos-analitica';
 import { campoAnalitica, conteoSobreTotal, fechaDia, numero, porCiento, proporcion, secundario, sistemaLabel, superficie } from './analitica.utils';
 
-export const sinDiagnosticos = 'No existen diagnósticos para los filtros seleccionados.';
+const sinDiagnosticos = 'No existen diagnósticos para los filtros seleccionados.';
 export const colores = { CIE10: '#23a5b8', DSM5: '#8b5cf6', DEFINITIVO: '#16a34a', PRESUNTIVO: '#d97706' };
 const alternos = ['#23a5b8', '#8b5cf6', '#c47113', '#4f6dac', '#79865b', '#a35d87'];
 type Barra = DistribucionDiagnostica & { id?: string; detalle?: string; color?: string; accion?: () => void };
@@ -100,7 +100,7 @@ function GraficoDistribucion({ titulo, datos, base, onElegir }: {
   );
 }
 
-export function DonutDiagnosticos({ titulo, nota, datos, metrica = 'registros' }: {
+function DonutDiagnosticos({ titulo, nota, datos, metrica = 'registros' }: {
   titulo: string; nota: string; datos: DistribucionDiagnostica[]; metrica?: 'pacientes' | 'registros';
 }) {
   const total = datos.reduce((suma, fila) => suma + fila[metrica], 0);

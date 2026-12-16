@@ -18,11 +18,11 @@ export type OpcionesAnalitica = {
   especialistas: Array<{ id: string; nombre: string; especialidad: string }>;
   generos: string[];
 };
-export type ConteosDiagnosticos = { pacientes: number; registros: number; confirmados: number; presuntivos: number };
+type ConteosDiagnosticos = { pacientes: number; registros: number; confirmados: number; presuntivos: number };
 export type FilaDiagnostico = ConteosDiagnosticos & OpcionDiagnostico & { id: string };
 export type DistribucionDiagnostica = { id?: string; nombre: string; pacientes: number; registros: number };
-export type IntervaloDiagnostico = { desde: string; hasta: string; cie10: number; dsm5: number };
-export type CruceDemografico = { id: string; grupo: string; pacientes: number };
+type IntervaloDiagnostico = { desde: string; hasta: string; cie10: number; dsm5: number };
+type CruceDemografico = { id: string; grupo: string; pacientes: number };
 
 export interface AnaliticaDiagnosticos {
   generadoEn: string;

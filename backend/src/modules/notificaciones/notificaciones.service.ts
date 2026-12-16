@@ -4,7 +4,6 @@ import { PrismaService } from '../../common/prisma.service';
 import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { admisionResponsable, ESTADOS_PROTOCOLO_PENDIENTE, LIMITE_INASISTENCIAS } from '../citas/services/domain/inasistencias';
 import { NotificacionesGateway } from './websocket/notificaciones.gateway';
-import { NotificationDispatcher } from './dispatcher/notification-dispatcher.service';
 
 export const TIPO_NOTIFICACION = {
   HCE_PENDIENTE: 'HCE_PENDIENTE',
@@ -30,7 +29,6 @@ export class NotificacionesService {
   constructor(
     private prisma: PrismaService,
     private gateway: NotificacionesGateway,
-    private dispatcher: NotificationDispatcher,
   ) {}
 
   /** Crea una notificación persistente y la emite por WebSocket al usuario. */

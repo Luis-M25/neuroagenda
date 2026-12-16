@@ -23,11 +23,11 @@ export function getProvincias(): { codigo: string; nombre: string }[] {
   return provincias.map((p) => ({ codigo: p.codigo, nombre: p.nombre }));
 }
 
-export function getProvinciaByCodigo(codigo: string): Provincia | undefined {
+function getProvinciaByCodigo(codigo: string): Provincia | undefined {
   return provincias.find((p) => p.codigo === codigo);
 }
 
-export function getProvinciaByNombre(nombre: string): Provincia | undefined {
+function getProvinciaByNombre(nombre: string): Provincia | undefined {
   return provincias.find((p) => p.nombre.toUpperCase() === nombre.toUpperCase().trim());
 }
 
@@ -37,7 +37,7 @@ export function getCantones(provinciaCodigo: string): { codigo: string; nombre: 
   return provincia.cantones.map((c) => ({ codigo: c.codigo, nombre: c.nombre }));
 }
 
-export function getCantonByNombre(provinciaCodigo: string, nombre: string): Canton | undefined {
+function getCantonByNombre(provinciaCodigo: string, nombre: string): Canton | undefined {
   const provincia = provincias.find((p) => p.codigo === provinciaCodigo);
   if (!provincia) return undefined;
   return provincia.cantones.find((c) => c.nombre.toUpperCase() === nombre.toUpperCase().trim());
@@ -51,7 +51,7 @@ export function getParroquias(provinciaCodigo: string, cantonCodigo: string): { 
   return canton.parroquias.map((p) => ({ codigo: p.codigo, nombre: p.nombre }));
 }
 
-export function getParroquiaByNombre(
+function getParroquiaByNombre(
   provinciaCodigo: string,
   cantonCodigo: string,
   nombre: string,
@@ -63,7 +63,7 @@ export function getParroquiaByNombre(
   return canton.parroquias.find((p) => p.nombre.toUpperCase() === nombre.toUpperCase().trim());
 }
 
-export function findInData(
+function findInData(
   provinciaNombre?: string,
   cantonNombre?: string,
   parroquiaNombre?: string,

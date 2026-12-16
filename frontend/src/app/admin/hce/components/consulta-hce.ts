@@ -41,7 +41,7 @@ export function fechaResumen(valor?: string | null): string {
   return `${fecha.getUTCDate()} ${mes}. ${fecha.getUTCFullYear()}`;
 }
 
-export function textoEvolucion(evolucion: any): string {
+function textoEvolucion(evolucion: any): string {
   return evolucion.nota || [evolucion.subjetivo, evolucion.objetivo, evolucion.analisis, evolucion.plan]
     .filter(Boolean)
     .join(' · ');
