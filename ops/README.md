@@ -21,6 +21,18 @@ cat ~/.local/share/neuroagenda/deployed.sha
 git -C ~/neuroagenda rev-parse HEAD
 ```
 
+El servicio PostgreSQL del CI descarga la imagen oficial desde su espejo de ECR Public, porque Docker Hub limita las descargas anónimas desde los runners compartidos.
+
+## Configuración del servidor
+
+- **Node.js 26 de NodeSource**, la misma versión mayor que el CI y `.nvmrc`. La fuente está en `/etc/apt/sources.list.d/nodesource.sources` (`node_26.x`), con la llave en `/etc/apt/keyrings/nodesource.asc` y la prioridad en `/etc/apt/preferences.d/nodesource-nodejs`. Para cambiar de versión mayor se edita la fuente. `npm` viene incluido; no se usan los paquetes `nodejs` ni `npm` de Ubuntu.
+- **Solo nginx atiende desde fuera.** El backend escucha en `127.0.0.1:3000` (`HOST=127.0.0.1` en `backend.env`) y el frontend en `127.0.0.1:3001`, con `next start -H 127.0.0.1` en `/etc/systemd/system/neuroagenda-frontend.service.d/solo-local.conf`.
+- **Tamaño de los envíos:** `/etc/nginx/conf.d/neuroagenda-tamano-cuerpo.conf` fija `client_max_body_size 26m`. El backend admite archivos de hasta 25 MB, pero nginx corta en 1 MB si no se configura.
+- **Acceso público:** un túnel rápido de cloudflared, cuya dirección `*.trycloudflare.com` cambia cada vez que se reinicia cloudflared o el servidor. Para producción hace falta un dominio fijo.
+- **Respaldo diario:** `neuroagenda-db-backup.timer` guarda `pg_dump` y `pg_dumpall --globals-only` en `/var/backups/postgres`, con archivos de `root` en modo 600, y borra los antiguos según su edad. Para producción le faltan:
+  - una copia cifrada fuera del servidor;
+  - incluir `shared/uploads` y el depósito de exámenes, que la recuperación clínica de abajo necesita.
+
 ## Ensayo de recuperación clínica
 
 La copia clínica incluye PostgreSQL, el **contenido** del destino de `shared/uploads` (no solo el enlace) y el depósito privado de exámenes. Captura los tres con las escrituras pausadas o con un mecanismo de instantáneas coherentes. Conserva la fecha, el SHA del aplicativo, un manifiesto de integridad y la ubicación original de los archivos.
