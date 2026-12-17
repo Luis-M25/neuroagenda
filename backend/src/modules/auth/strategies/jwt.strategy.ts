@@ -21,17 +21,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: TokenDeCuenta) {
     const user = await usuarioDeSesion(this.prisma, payload);
 
-    const [rolesEfectivos, permisosEfectivos] = await Promise.all([
-      this.permisosService.rolesEfectivos(user.id),
-      this.permisosService.permisosEfectivos(user.id),
-    ]);
+    const { roles, permisos } = await this.permisosService.efectivos(user.id);
 
     return {
       sub: user.id,
       email: user.email,
       rol: user.rol,
-      roles: rolesEfectivos,
-      permisos: permisosEfectivos,
+      roles,
+      permisos,
     };
   }
 }

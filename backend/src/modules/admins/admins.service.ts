@@ -3,7 +3,7 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreateAdminDto, UpdateAdminDto } from './dto/create-admin.dto';
-import { UpdatePermisosDto } from './dto/update-permisos.dto';
+import { asignarRol } from '../permisos/asignar-rol';
 
 @Injectable()
 export class AdminsService {
@@ -12,7 +12,7 @@ export class AdminsService {
     private auditoriaService: AuditoriaService,
   ) {}
 
-  async create(dto: CreateAdminDto, creadoPorId: string, permisosData?: any) {
+  async create(dto: CreateAdminDto, creadoPorId: string) {
     const existingEmail = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
     if (existingEmail) {
       throw new ConflictException('El email ya esta registrado');
@@ -32,6 +32,7 @@ export class AdminsService {
         email: dto.email,
         passwordHash,
         rol: 'ADMISION',
+        roles: asignarRol('ADMISION'),
         creadoPorId,
         administracion: {
           create: {
@@ -42,14 +43,11 @@ export class AdminsService {
             telefono: dto.telefono,
             direccion: dto.direccion || '',
             fotoUrl: dto.fotoUrl,
-            permisos: {
-              create: permisosData && Object.keys(permisosData).length > 0 ? permisosData : {},
-            },
           },
         },
       },
       include: {
-        administracion: { include: { permisos: true } },
+        administracion: true,
       },
     });
 
@@ -69,7 +67,7 @@ export class AdminsService {
     const users = await this.prisma.usuario.findMany({
       where: { rol: { in: ['ADMISION_PRINCIPAL', 'ADMISION'] } },
       include: {
-        administracion: { include: { permisos: true } },
+        administracion: true,
         creadoPor: { select: { email: true } },
       },
     });
@@ -98,6 +96,7 @@ export class AdminsService {
         email: dto.email,
         passwordHash,
         rol: 'AUDITOR',
+        roles: asignarRol('AUDITOR'),
         nombres: dto.nombres,
         apellidos: dto.apellidos,
         numeroIdentificacion: dto.numeroIdentificacion,
@@ -156,6 +155,7 @@ export class AdminsService {
         email: dto.email,
         passwordHash,
         rol: 'PORTERO',
+        roles: asignarRol('PORTERO'),
         nombres: dto.nombres,
         apellidos: dto.apellidos,
         numeroIdentificacion: dto.numeroIdentificacion,
@@ -213,6 +213,7 @@ export class AdminsService {
         email: dto.email,
         passwordHash,
         rol: 'ENFERMERO',
+        roles: asignarRol('ENFERMERO'),
         nombres: dto.nombres,
         apellidos: dto.apellidos,
         numeroIdentificacion: dto.numeroIdentificacion,
@@ -253,7 +254,7 @@ export class AdminsService {
     const user = await this.prisma.usuario.findUnique({
       where: { id },
       include: {
-        administracion: { include: { permisos: true } },
+        administracion: true,
       },
     });
 
@@ -292,45 +293,6 @@ export class AdminsService {
         data: updateData,
       });
     }
-
-    return this.findOne(id);
-  }
-
-  async updatePermisos(id: string, dto: UpdatePermisosDto, requesterId: string) {
-    const requester = await this.prisma.usuario.findUnique({ where: { id: requesterId } });
-    if (requester?.rol !== 'ADMISION_PRINCIPAL') {
-      throw new ForbiddenException('Solo el administrador principal puede gestionar permisos');
-    }
-
-    const admin = await this.findOne(id);
-    if (admin.rol === 'ADMISION_PRINCIPAL') {
-      throw new ForbiddenException('No puede modificar los permisos del administrador principal');
-    }
-
-    const permisos = await this.prisma.permisosAdmin.findUnique({
-      where: { administracionId: admin.administracion!.id },
-    });
-
-    if (!permisos) {
-      await this.prisma.permisosAdmin.create({
-        data: {
-          administracionId: admin.administracion!.id,
-          ...dto as any,
-        },
-      });
-    } else {
-      await this.prisma.permisosAdmin.update({
-        where: { administracionId: admin.administracion!.id },
-        data: dto as any,
-      });
-    }
-
-    await this.auditoriaService.registrar({
-      usuarioId: id,
-      accion: 'ACTUALIZAR_ADMIN',
-      entidad: 'Administracion',
-      entidadId: id,
-    });
 
     return this.findOne(id);
   }

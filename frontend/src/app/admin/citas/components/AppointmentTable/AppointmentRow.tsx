@@ -141,8 +141,8 @@ export default function AppointmentRow({
                   <div className="flex items-center gap-1">
                     {d.estado !== 'CANCELADA' ? (
                       <>
-                        <button onClick={() => { if (!requirePermission('editarCita')) return; onOpenModify(d); }} className="p-1.5 text-warning-600 hover:bg-warning-100 rounded" title="Reagendar"><CalendarClock size={14} /></button>
-                        <button onClick={() => { if (!requirePermission('cancelarCita')) return; onOpenCancel(d); }} className="p-1.5 text-danger-600 hover:bg-danger-100 rounded" title="Cancelar"><XCircle size={14} /></button>
+                        <button onClick={() => { if (!requirePermission('editar_cita')) return; onOpenModify(d); }} className="p-1.5 text-warning-600 hover:bg-warning-100 rounded" title="Reagendar"><CalendarClock size={14} /></button>
+                        <button onClick={() => { if (!requirePermission('cancelar_cita')) return; onOpenCancel(d); }} className="p-1.5 text-danger-600 hover:bg-danger-100 rounded" title="Cancelar"><XCircle size={14} /></button>
                         <button onClick={() => handleNoAsistio(d)} className="p-1.5 text-orange-600 hover:bg-orange-100 rounded" title="Registrar inasistencia"><UserX size={14} /></button>
                       </>
                     ) : (

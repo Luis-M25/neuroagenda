@@ -17,6 +17,5 @@ export interface User {
   rol?: string;
   roles?: string[];
   permisos?: string[];
-  administracion?: { permisos?: Record<string, boolean> };
   especialista?: any;
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { adminsApi } from '@/lib/api-client';
-import { getUser } from '@/lib/auth';
+import { ROUTES } from '@/lib/routes';
 import { cn, etiquetaDatoPaciente } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,29 +18,6 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 import { TablaAdministradores } from './TablaAdministradores';
 const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 
-const ALL_PERMISOS = [
-  { key: 'verEspecialistas', label: 'Ver especialistas' },
-  { key: 'crearEspecialista', label: 'Crear especialistas' },
-  { key: 'editarEspecialista', label: 'Editar especialistas' },
-  { key: 'deshabilitarEspecialista', label: 'Deshabilitar especialistas' },
-  { key: 'bloquearEspecialistaGrupal', label: 'Bloquear horarios de varios especialistas' },
-  { key: 'verPacientes', label: 'Ver pacientes' },
-  { key: 'crearPaciente', label: 'Registrar pacientes' },
-  { key: 'editarPaciente', label: 'Editar pacientes' },
-  { key: 'verInasistenciasPaciente', label: 'Ver inasistencias' },
-  { key: 'bloquearPaciente', label: 'Bloquear pacientes' },
-  { key: 'verTodasCitas', label: 'Ver todas las citas' },
-  { key: 'crearCita', label: 'Crear citas' },
-  { key: 'editarCita', label: 'Editar citas' },
-  { key: 'cancelarCita', label: 'Cancelar citas' },
-  { key: 'reagendarCita', label: 'Reagendar citas' },
-  { key: 'marcarNoAsistio', label: 'Registrar inasistencias' },
-  { key: 'verCalendario', label: 'Ver calendario' },
-  { key: 'verReportes', label: 'Ver reportes' },
-  { key: 'gestionarAdmins', label: 'Gestionar administradores' },
-  { key: 'gestionarPermisos', label: 'Gestionar permisos' },
-  { key: 'verHistoriaClinica', label: 'Ver HCE' },
-];
 
 export default function AdminsPage() {
   const [admins, setAdmins] = useState<any[]>([]);
@@ -50,12 +28,7 @@ export default function AdminsPage() {
     nombres: '', apellidos: '', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '',
     telefono: '', direccion: '', email: '', password: '',
   });
-  const [permisos, setPermisos] = useState<Record<string, boolean>>(
-    Object.fromEntries(ALL_PERMISOS.map((p) => [p.key, true]))
-  );
   const [saving, setSaving] = useState(false);
-  const user = getUser();
-  const isPrincipal = user?.rol === 'ADMISION_PRINCIPAL';
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [passwordStrength, setPasswordStrength] = useState(validatePasswordStrength(''));
@@ -118,7 +91,6 @@ export default function AdminsPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm({ nombres: '', apellidos: '', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '', telefono: '', direccion: '', email: '', password: '' });
-    setPermisos(Object.fromEntries(ALL_PERMISOS.map((p) => [p.key, true])));
     setShowForm(true);
   };
 
@@ -135,8 +107,6 @@ export default function AdminsPage() {
       email: '',
       password: '',
     });
-    const p = adm.permisos || a.permisos || {};
-    setPermisos(Object.fromEntries(ALL_PERMISOS.map((perm) => [perm.key, p[perm.key] !== false])));
     setShowForm(true);
   };
 
@@ -153,9 +123,6 @@ export default function AdminsPage() {
     validateField(name, value, !!editingId);
   };
 
-  const togglePermiso = (key: string) => {
-    setPermisos({ ...permisos, [key]: !permisos[key] });
-  };
 
   const handleSave = async () => {
     // Validate all required fields
@@ -200,14 +167,9 @@ export default function AdminsPage() {
           tipoIdentificacion: form.tipoIdentificacion, numeroIdentificacion: form.numeroIdentificacion,
           telefono: form.telefono, direccion: form.direccion,
         });
-        if (isPrincipal) {
-          const activePerms = Object.entries(permisos).filter(([, v]) => v).map(([k]) => k);
-          await adminsApi.updatePermisos(editingId, activePerms);
-        }
         toast.success('Administrador actualizado');
       } else {
-        const activePerms = Object.entries(permisos).filter(([, v]) => v).map(([k]) => k);
-        await adminsApi.create({ ...form, permisos: activePerms as any });
+        await adminsApi.create(form);
         toast.success('Administrador creado');
       }
       setShowForm(false);
@@ -565,30 +527,10 @@ export default function AdminsPage() {
                 )}
               </div>
 
-              {isPrincipal && (
-                <>
-                  <h3 className="font-semibold text-neutral-900 pt-4 border-t flex items-center gap-2"><Shield size={16} /> Permisos</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {ALL_PERMISOS.map((perm) => (
-                      <label key={perm.key} className="flex items-center gap-2 p-2 hover:bg-neutral-50 rounded-lg cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={permisos[perm.key] || false}
-                          onChange={() => togglePermiso(perm.key)}
-                          className="rounded"
-                        />
-                        <span className="text-sm">{perm.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              {!isPrincipal && (
-                <p className="text-sm text-neutral-500 pt-4 border-t">
-                  Solo el administrador principal puede gestionar permisos.
-                </p>
-              )}
+              <p className="border-t pt-4 text-sm text-neutral-500">
+                Los permisos se configuran por rol en{' '}
+                <Link href={ROUTES.admin.permisos} className="font-medium text-primary-700 hover:underline">Permisos</Link>.
+              </p>
             </div>
 
             <div className="flex items-center justify-end gap-2 p-6 border-t">

@@ -16,7 +16,7 @@ npm run build          # nest build
 npm run start:dev      # dev with watch (port 3000)
 npm test               # jest --passWithNoTests
 npx prisma migrate deploy  # aplica migraciones a DATABASE_URL (PostgreSQL)
-npm run prisma:seed    # ts-node prisma/seed.ts && ts-node prisma/seed-permisos-roles.ts (NOT all seeds!)
+npm run prisma:seed    # tsx prisma/seed.ts && tsx prisma/seed-feriados-ecuador.ts (NOT all seeds!)
 npm run test:integration   # requiere TEST_DATABASE_URL (BD desechable, perfil `test`)
 
 # Frontend (workdir: frontend)

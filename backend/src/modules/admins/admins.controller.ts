@@ -4,7 +4,6 @@ import { CreateAdminDto, UpdateAdminDto } from './dto/create-admin.dto';
 import { CreatePorteroDto } from './dto/create-portero.dto';
 import { CreateAuditorDto } from './dto/create-auditor.dto';
 import { CreateEnfermeroDto } from './dto/create-enfermero.dto';
-import { UpdatePermisosDto } from './dto/update-permisos.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -19,13 +18,13 @@ export class AdminsController {
   @Post()
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
   @RequirePermiso('gestionar_administradores')
-  create(@Body() body: CreateAdminDto & { permisos?: Record<string, boolean> }, @CurrentUser('sub') userId: string) {
-    const { permisos, ...dto } = body;
-    return this.adminsService.create(dto, userId, permisos);
+  create(@Body() dto: CreateAdminDto, @CurrentUser('sub') userId: string) {
+    return this.adminsService.create(dto, userId);
   }
 
   @Get()
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
+  @RequirePermiso('gestionar_administradores')
   findAll() {
     return this.adminsService.findAll();
   }
@@ -86,16 +85,6 @@ export class AdminsController {
   @RequirePermiso('gestionar_administradores')
   update(@Param('id') id: string, @Body() dto: UpdateAdminDto) {
     return this.adminsService.update(id, dto);
-  }
-
-  @Patch(':id/permisos')
-  @Roles('ADMISION_PRINCIPAL')
-  updatePermisos(
-    @Param('id') id: string,
-    @Body() dto: UpdatePermisosDto,
-    @CurrentUser('sub') userId: string,
-  ) {
-    return this.adminsService.updatePermisos(id, dto, userId);
   }
 
   @Delete(':id')

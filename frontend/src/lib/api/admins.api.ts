@@ -18,8 +18,6 @@ export const adminsApi = {
     apiClient<Admin>('/admins', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Admin>) =>
     apiClient<Admin>(`/admins/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  updatePermisos: (id: string, permisos: string[]) =>
-    apiClient<Admin>(`/admins/${id}/permisos`, { method: 'PATCH', body: JSON.stringify({ permisos }) }),
   remove: (id: string) =>
     apiClient<void>(`/admins/${id}`, { method: 'DELETE' }),
   getAllPorteros: () => apiClient<Portero[]>('/admins/porteros'),

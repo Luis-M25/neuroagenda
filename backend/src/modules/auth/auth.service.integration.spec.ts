@@ -72,7 +72,7 @@ describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
       client,
       new JwtService({ secret: process.env.JWT_SECRET }),
       new AuditoriaService(client),
-      new PermisosService(client),
+      new PermisosService(client, new AuditoriaService(client)),
       new LoginThrottleService(),
     );
   }

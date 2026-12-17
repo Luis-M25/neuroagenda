@@ -127,13 +127,13 @@ export default function PacientesPage() {
   }, [accionFromUrl, pacienteIdFromUrl]);
 
   const openCreate = () => {
-    if (!requirePermission('crearPaciente')) return;
+    if (!requirePermission('crear_paciente')) return;
     setSection(0);
     hookOpenCreate();
   };
 
   const openEdit = (p: any) => {
-    if (!requirePermission('editarPaciente')) return;
+    if (!requirePermission('editar_paciente')) return;
     setSection(0);
     hookOpenEdit(p);
   };

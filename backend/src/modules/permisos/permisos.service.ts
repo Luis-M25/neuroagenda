@@ -1,103 +1,90 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
+import { esConflictoDeEscritura } from '../../common/errores-prisma';
 import { PrismaService } from '../../common/prisma.service';
+import { AuditoriaService } from '../auditoria/auditoria.service';
 
-const ROL_ADMIN = 'ADMIN';
+const rolesProtegidos = ['ADMIN', 'ADMISION_PRINCIPAL'];
+const camposPermiso = { id: true, clave: true, nombre: true, descripcion: true, categoria: true } satisfies Prisma.PermisoSelect;
 
 @Injectable()
 export class PermisosService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly auditoria: AuditoriaService) {}
 
-  async permisosEfectivos(usuarioId: string): Promise<string[]> {
+  async efectivos(usuarioId: string) {
     const usuario = await this.prisma.usuario.findUnique({
       where: { id: usuarioId },
-      include: {
-        roles: { include: { rol: { include: { permisos: true } } } },
-        permisosOverride: true,
-      },
+      select: { rol: true, activo: true, roles: { select: { rol: {
+        select: {
+          clave: true, activo: true, sustituyePermisos: true,
+          permisos: { select: { permiso: { select: { clave: true } } } },
+        },
+      } } } },
     });
+    if (!usuario?.activo) return { roles: [], permisos: [] };
 
-    if (!usuario) return [];
-
-    const esAdmin = usuario.roles.some((ur) => ur.rol.clave === ROL_ADMIN) || usuario.rol === 'ADMISION_PRINCIPAL';
-    if (esAdmin) {
-      const todos = await this.prisma.permiso.findMany({ select: { clave: true } });
-      return todos.map((p) => p.clave);
+    const asignados = usuario.roles.map(({ rol }) => rol);
+    const funcionales = asignados.filter((rol) => rol.activo && !rol.sustituyePermisos);
+    const roles = [...new Set([usuario.rol, ...funcionales.map(({ clave }) => clave)])];
+    if (roles.some((rol) => rolesProtegidos.includes(rol))) {
+      return { roles, permisos: (await this.prisma.permiso.findMany({ select: { clave: true } })).map(({ clave }) => clave) };
     }
-
-    const desdeRoles = new Set<string>();
-    for (const ur of usuario.roles) {
-      for (const rp of ur.rol.permisos) {
-        desdeRoles.add(rp.permisoId);
-      }
-    }
-
-    const desdeOverrides = new Set<string>();
-    const quitados = new Set<string>();
-    for (const up of usuario.permisosOverride) {
-      if (up.granted) desdeOverrides.add(up.permisoId);
-      else quitados.add(up.permisoId);
-    }
-
-    const union = new Set<string>([...desdeRoles, ...desdeOverrides]);
-    quitados.forEach((id) => union.delete(id));
-
-    const permisos = await this.prisma.permiso.findMany({
-      where: { id: { in: Array.from(union) } },
-      select: { clave: true },
-    });
-    return permisos.map((p) => p.clave);
+    const individuales = asignados.filter((rol) => rol.sustituyePermisos && rol.activo);
+    const fuentes = individuales.length ? individuales : funcionales;
+    const permisos = fuentes.flatMap((rol) => rol.permisos.map(({ permiso }) => permiso.clave));
+    return { roles, permisos: [...new Set(permisos)] };
   }
 
-  async rolesEfectivos(usuarioId: string): Promise<string[]> {
-    const roles = await this.prisma.usuarioRol.findMany({
-      where: { usuarioId },
-      include: { rol: true },
-    });
-    return roles.map((r) => r.rol.clave);
+  listar() {
+    return this.prisma.permiso.findMany({ orderBy: [{ categoria: 'asc' }, { nombre: 'asc' }] });
   }
 
-  async listarRoles(): Promise<any[]> {
-    return this.prisma.rol.findMany({
+  async listarRoles() {
+    const roles = await this.prisma.rol.findMany({
       where: { activo: true },
       orderBy: { nombre: 'asc' },
-      include: {
-        permisos: { include: { permiso: { select: { id: true, clave: true, nombre: true } } } },
-      },
+      select: { id: true, clave: true, nombre: true, descripcion: true },
     });
+    return roles.map((rol) => ({ ...rol, editable: !rolesProtegidos.includes(rol.clave) }));
   }
 
-  async obtenerPermisosPorRol(rolId: string): Promise<any> {
-    const rol = await this.prisma.rol.findUnique({
-      where: { id: rolId },
-      include: {
-        permisos: { include: { permiso: true } },
+  async obtenerPermisosPorRol(rolId: string, client: Pick<Prisma.TransactionClient, 'rol'> = this.prisma) {
+    const rol = await client.rol.findFirst({
+      where: { id: rolId, activo: true },
+      select: {
+        id: true, clave: true, nombre: true, descripcion: true,
+        permisos: { select: { permiso: { select: camposPermiso } } },
       },
     });
     if (!rol) throw new NotFoundException('Rol no encontrado');
-    return {
-      id: rol.id,
-      clave: rol.clave,
-      nombre: rol.nombre,
-      permisos: rol.permisos.map((rp) => ({
-        id: rp.permiso.id,
-        clave: rp.permiso.clave,
-        nombre: rp.permiso.nombre,
-      })),
-    };
+    const editable = !rolesProtegidos.includes(rol.clave);
+    const permisos = editable ? rol.permisos.map(({ permiso }) => permiso)
+      : await this.prisma.permiso.findMany({ select: camposPermiso });
+    return { ...rol, editable, permisos };
   }
 
-  async actualizarPermisosRol(rolId: string, permisoIds: string[]): Promise<any> {
-    const rol = await this.prisma.rol.findUnique({ where: { id: rolId } });
-    if (!rol) throw new NotFoundException('Rol no encontrado');
+  async actualizarPermisosRol(rolId: string, permisoIds: string[], actorId: string) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const rol = await this.obtenerPermisosPorRol(rolId, tx);
+        if (!rol.editable) throw new ForbiddenException('El rol principal conserva todos sus permisos');
+        const permisos = await tx.permiso.findMany({ where: { id: { in: permisoIds } }, select: camposPermiso });
+        if (permisos.length !== permisoIds.length) throw new BadRequestException('Hay permisos desconocidos');
 
-    await this.prisma.rolPermiso.deleteMany({ where: { rolId } });
-
-    if (permisoIds.length > 0) {
-      await this.prisma.rolPermiso.createMany({
-        data: permisoIds.map((permisoId) => ({ rolId, permisoId })),
-      });
+        await tx.rolPermiso.deleteMany({ where: { rolId } });
+        if (permisos.length > 0) {
+          await tx.rolPermiso.createMany({ data: permisos.map(({ id }) => ({ rolId, permisoId: id })) });
+        }
+        await this.auditoria.registrar({
+          usuarioId: actorId, accion: 'ACTUALIZAR_PERMISOS_ROL', entidad: 'Rol', entidadId: rolId,
+          antes: { permisos: rol.permisos.map(({ clave }) => clave) },
+          despues: { permisos: permisos.map(({ clave }) => clave) },
+        }, tx);
+        return { ...rol, permisos };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (esConflictoDeEscritura(error)) throw new ConflictException('El rol cambió. Actualice la lista y vuelva a intentarlo.');
+      throw error;
     }
-
-    return this.obtenerPermisosPorRol(rolId);
   }
 }

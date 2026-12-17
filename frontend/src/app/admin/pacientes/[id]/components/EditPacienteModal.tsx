@@ -63,7 +63,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
     if (ok) onClose();
   };
 
-  if (!can('editarPaciente')) {
+  if (!can('editar_paciente')) {
     return (
       <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
         <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 p-6 text-center">

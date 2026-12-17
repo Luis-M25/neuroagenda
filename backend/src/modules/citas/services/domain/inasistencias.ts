@@ -12,11 +12,13 @@ export const admisionResponsable: Prisma.UsuarioWhereInput = {
     { roles: { some: { rol: { clave: 'ADMIN' } } } },
     {
       AND: [
-        { OR: [{ rol: 'ADMISION' }, { roles: { some: { rol: { clave: 'ADMISION' } } } }] },
-        { permisosOverride: { none: { ...permisoCancelacion, granted: false } } },
+        { OR: [{ rol: 'ADMISION' }, { roles: { some: { rol: { clave: 'ADMISION', activo: true } } } }] },
         { OR: [
-          { permisosOverride: { some: { ...permisoCancelacion, granted: true } } },
-          { roles: { some: { rol: { permisos: { some: permisoCancelacion } } } } },
+          { roles: { some: { rol: { activo: true, sustituyePermisos: true, permisos: { some: permisoCancelacion } } } } },
+          { roles: {
+            none: { rol: { sustituyePermisos: true, activo: true } },
+            some: { rol: { activo: true, permisos: { some: permisoCancelacion } } },
+          } },
         ] },
       ],
     },
