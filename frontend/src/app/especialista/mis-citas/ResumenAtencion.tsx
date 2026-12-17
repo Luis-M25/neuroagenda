@@ -24,9 +24,7 @@ interface CitaHistorial {
   fecha?: string;
   horaInicio?: string;
   especialidad?: string;
-  motivo?: string;
   estado?: string;
-  especialista?: { nombres?: string; apellidos?: string };
 }
 
 interface PacienteResumen {
@@ -99,12 +97,11 @@ export function ResumenAtencion({ paciente, hora, estado }: {
         </div>
         {citas.length ? (
           <div tabIndex={0} role="region" aria-label="Tabla de citas del paciente" className="max-h-48 overflow-auto rounded-lg border border-neutral-100">
-            <table className="w-full min-w-160 text-left text-sm">
-              <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Profesional', 'Especialidad', 'Motivo', 'Estado'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Especialidad', 'Estado'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
               <tbody>{citas.map((cita) => <tr key={cita.id} className="border-t border-neutral-100 even:bg-neutral-50">
                 <td className="whitespace-nowrap px-3 py-2">{fechaCivil(cita.fecha)} {cita.horaInicio?.slice(0, 5)}</td>
-                <td className="px-3 py-2">{cita.especialista ? nombreVisible(cita.especialista) : '—'}</td>
-                <td className="px-3 py-2">{cita.especialidad || '—'}</td><td className="px-3 py-2">{cita.motivo || '—'}</td>
+                <td className="px-3 py-2">{cita.especialidad || '—'}</td>
                 <td className="px-3 py-2">{cita.estado ? <EstadoAtencion estado={cita.estado} /> : '—'}</td>
               </tr>)}</tbody>
             </table>
