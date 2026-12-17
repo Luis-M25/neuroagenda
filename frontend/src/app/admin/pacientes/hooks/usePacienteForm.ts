@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { pacientesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePhoneOptional, validatePastDate } from '@/lib/validators';
+import { apellidosDeRegistro, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
 
 export interface PacienteForm {
   nombres: string;
@@ -52,27 +53,6 @@ const empty: PacienteForm = {
   laboralEmpresa: '', laboralCargo: '', laboralDireccion: '', laboralTelefono: '',
 };
 
-function splitFirstFull(value?: string | null): { primerNombre: string; segundoNombre: string; nombres: string } {
-  if (!value) return { primerNombre: '', segundoNombre: '', nombres: '' };
-  const parts = value.trim().split(/\s+/);
-  return {
-    primerNombre: parts[0] ?? '',
-    segundoNombre: parts.slice(1).join(' '),
-    nombres: value.trim(),
-  };
-}
-function splitApellido(value?: string | null): { primerApellido: string; segundoApellido: string; apellidos: string } {
-  if (!value) return { primerApellido: '', segundoApellido: '', apellidos: '' };
-  const parts = value.trim().split(/\s+/);
-  return {
-    primerApellido: parts[0] ?? '',
-    segundoApellido: parts.slice(1).join(' '),
-    apellidos: value.trim(),
-  };
-}
-function joinFirst(...parts: Array<string | undefined | null>): string {
-  return parts.filter((p) => !!p && String(p).trim().length > 0).map((p) => String(p).trim()).join(' ');
-}
 function csvToArray(value: string): string[] {
   return value.split(/,|;/).map((s) => s.trim()).filter(Boolean);
 }
@@ -287,8 +267,8 @@ export function usePacienteForm() {
 
   const openEdit = (record: any) => {
     const p = record;
-    const nombresSplit = splitFirstFull(p.primerNombre ?? p.nombres);
-    const apellidosSplit = splitApellido(p.primerApellido ?? p.apellidos);
+    const nombresSplit = nombresDeRegistro(p);
+    const apellidosSplit = apellidosDeRegistro(p);
     const alergiasCsv = Array.isArray(p.alergias)
       ? arrayToCsv(p.alergias)
       : (p.alergias || '');
