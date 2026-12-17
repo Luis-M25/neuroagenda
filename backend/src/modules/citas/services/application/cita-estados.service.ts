@@ -93,6 +93,9 @@ export class CitaEstadosService {
     if (dto.notaEspecialista) updateData.notaEspecialista = dto.notaEspecialista;
 
     if (dto.estado === 'CANCELADA') {
+      if (!dto.motivoCancelacion?.trim()) {
+        throw new BadRequestException({ message: 'El motivo de cancelación es obligatorio', field: 'motivoCancelacion' });
+      }
       let canceladaPor = dto.canceladaPor;
       if (!canceladaPor) {
         canceladaPor = userRol === 'PACIENTE' ? 'PACIENTE' : 'ADMIN';

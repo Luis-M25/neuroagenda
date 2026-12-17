@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { getModuloIcon, getModuloColor } from '@/lib/medical-icons';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export default function EspecialistaHcePage() {
   const router = useRouter();
@@ -125,7 +126,7 @@ export default function EspecialistaHcePage() {
                       {p.paciente?.nombres?.[0]}{p.paciente?.apellidos?.[0]}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-neutral-900">{p.paciente?.nombres} {p.paciente?.apellidos}</p>
+                      <p className="font-semibold text-neutral-900">{nombreVisible(p.paciente ?? {})}</p>
                       <p className="text-sm text-neutral-500">{p.paciente?.numeroIdentificacion}</p>
                     </div>
                     <div className="shrink-0 text-center">

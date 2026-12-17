@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, formatDate, getEstadoCitaColor } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Phone, Stethoscope, Calendar, FileText,
@@ -135,7 +135,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
   const tab = secciones.find(({ clave }) => clave === seccionSolicitada)?.clave ?? 'datos';
   const puedeCancelar = ['ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION'].some((rol) => user?.rol === rol || user?.roles?.includes(rol))
     && hasPermission('cancelar_cita');
-  const nombreCompleto = `${p.primerNombre || p.nombres || ''} ${p.segundoNombre || ''} ${p.primerApellido || p.apellidos || ''} ${p.segundoApellido || ''}`.trim();
+  const nombreCompleto = nombreVisible(p);
 
   return (
     <div className="space-y-6">
@@ -175,7 +175,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card className="p-4 space-y-2">
             <h3 className="font-semibold flex items-center gap-2"><User size={16} /> Datos personales</h3>
-            <Row k="Nombres" v={nombreCompleto || `${p.nombres || ''} ${p.apellidos || ''}`} />
+            <Row k="Nombres" v={nombreCompleto || '-'} />
              <Row k="Identificación" v={`${etiquetaDatoPaciente(p.tipoIdentificacion)} ${p.numeroIdentificacion}`} />
              <Row k="Género" v={etiquetaDatoPaciente(p.genero)} />
             <Row k="Fecha de nacimiento" v={p.fechaNacimiento ? formatDate(p.fechaNacimiento) : '-'} />
@@ -186,7 +186,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
           <Card className="p-4 space-y-2">
             <h3 className="font-semibold flex items-center gap-2"><Phone size={16} /> Contacto</h3>
             <Row k="Teléfono" v={p.telefono} />
-            <Row k="Teléfono secundario" v={p.telefonoSecundario} />
+            <Row k="Teléfono secundario" v={p.telefonoSecundario} /><Row k="Correo electrónico" v={p.email} />
             <Row k="Dirección" v={p.direccion} />
           </Card>
 
@@ -283,7 +283,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
                          {etiquetaEstadoCita(c.estado)}
                       </span>
                     </td>
-                    <td className="p-3">{c.especialista ? `${c.especialista.nombres || ''} ${c.especialista.apellidos || ''}` : '-'}</td>
+                    <td className="p-3">{c.especialista ? nombreVisible(c.especialista) : '-'}</td>
                   </tr>
                 ))}
                 {citas.length === 0 && (

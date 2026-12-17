@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { Search, Stethoscope } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { contieneBusqueda } from '@/lib/busqueda-persona';
 
 export default function HceEspecialistasPage() {
   const [especialistas, setEspecialistas] = useState<any[]>([]);
@@ -26,8 +27,7 @@ export default function HceEspecialistasPage() {
   }, []);
 
   const filtered = especialistas.filter(e =>
-    e.nombre.toLowerCase().includes(search.toLowerCase()) ||
-    e.especialidad?.toLowerCase().includes(search.toLowerCase())
+    contieneBusqueda(e.nombre, search) || contieneBusqueda(e.especialidad, search)
   );
 
   return (

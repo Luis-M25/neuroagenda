@@ -23,7 +23,9 @@ import {
   Eye, X, CalendarClock, XCircle, UserX, Unlock, FileText, Stethoscope,
   ArrowRight, RotateCcw,
 } from 'lucide-react';
-import { confirmar } from '@/components/ui/confirmar';
+import { confirmar } from '@/components/ui/confirmar'; import { nombreVisible } from '@/lib/nombres-persona';
+import CancelarCitaModal from '@/components/calendario/CancelarCitaModal';
+import { useCitaCancel } from './hooks/useCitaCancel';
 
 const STATUS_MAP: Record<string, { variant: 'warning' | 'info' | 'purple' | 'success' | 'neutral' | 'danger' | 'orange' }> = {
   PENDIENTE: { variant: 'warning' },
@@ -61,15 +63,7 @@ export default function AdminDashboard() {
   const [loadingHce, setLoadingHce] = useState(false);
   const [reagendarCita, setReagendarCita] = useState<any | null>(null);
 
-  const handleCancelar = async (cita: any) => {
-    if (!await confirmar({ titulo: '¿Cancelar esta cita?', confirmar: 'Cancelar cita', cancelar: 'Volver', peligro: true })) return;
-    try {
-      await citasApi.updateEstado(cita.id, { estado: 'CANCELADA' });
-      toast.success('Cita cancelada');
-      setDetailCita(null);
-      recargar();
-    } catch (e: any) { toast.error(e.message); }
-  };
+  const citaCancel = useCitaCancel();
   const handleNoAsistio = async (cita: any) => {
     if (!await confirmar({ titulo: '¿Registrar la inasistencia a esta cita?', mensaje: 'La inasistencia cuenta para el bloqueo del paciente.', confirmar: 'Registrar inasistencia', peligro: true })) return;
     try {
@@ -174,8 +168,8 @@ export default function AdminDashboard() {
                         <td role="cell" data-label={variosDias ? 'Fecha y hora' : 'Hora'} className="px-4 py-3 font-medium tabular-nums text-neutral-800">
                           {variosDias && <span className="block">{formatDate(cita.fecha)}</span>}{cita.horaInicio}
                         </td>
-                        <td role="cell" data-label="Paciente" className="px-4 py-3 text-neutral-800">{cita.paciente?.nombres} {cita.paciente?.apellidos}</td>
-                        <td role="cell" data-label="Especialista" className="px-4 py-3 text-neutral-700">{cita.especialista?.nombres} {cita.especialista?.apellidos}</td>
+                        <td role="cell" data-label="Paciente" className="px-4 py-3 text-neutral-800">{nombreVisible(cita.paciente ?? {})}</td>
+                        <td role="cell" data-label="Especialista" className="px-4 py-3 text-neutral-700">{nombreVisible(cita.especialista ?? {})}</td>
                         <td role="cell" data-label="Especialidad" className="px-4 py-3 text-neutral-600">{cita.especialidad}</td>
                         <td role="cell" data-label="Motivo" data-wide="" className="px-4 py-3 text-neutral-600">{cita.motivo || '-'}</td>
                         <td role="cell" data-wide="" className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
@@ -183,7 +177,7 @@ export default function AdminDashboard() {
                             {cita.estado !== 'CANCELADA' && (
                               <>
                                 <button onClick={() => setReagendarCita(cita)} className="p-1.5 text-warning-600 hover:bg-warning-50 rounded-lg" title="Reagendar"><CalendarClock size={14} /></button>
-                                <button onClick={() => handleCancelar(cita)} className="p-1.5 text-danger-500 hover:bg-danger-50 rounded-lg" title="Cancelar"><XCircle size={14} /></button>
+                                <button onClick={() => citaCancel.openCancel(cita)} className="p-1.5 text-danger-500 hover:bg-danger-50 rounded-lg" title="Cancelar"><XCircle size={14} /></button>
                                 {cita.estado !== 'ATENDIDA' && <button onClick={() => handleNoAsistio(cita)} className="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg" title="Registrar inasistencia"><UserX size={14} /></button>}
                               </>
                             )}
@@ -213,7 +207,7 @@ export default function AdminDashboard() {
           <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-5 border-b border-neutral-100 bg-neutral-50/50">
               <div>
-                <h2 className="text-base font-bold text-neutral-900">{detailCita.paciente?.nombres} {detailCita.paciente?.apellidos}</h2>
+                <h2 className="text-base font-bold text-neutral-900">{nombreVisible(detailCita.paciente ?? {})}</h2>
                 <p className="text-xs text-neutral-500">{detailCita.motivo} · {detailCita.horaInicio} - {detailCita.horaFin}</p>
               </div>
               <button onClick={() => setDetailCita(null)} className="p-2 hover:bg-neutral-100 rounded-lg text-neutral-400 hover:text-neutral-600"><X size={18} /></button>
@@ -232,7 +226,7 @@ export default function AdminDashboard() {
               {activeTab === 'estado' ? (
                 <>
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div><p className="text-xs text-neutral-400">Especialista</p><p className="font-medium text-neutral-800">{detailCita.especialista?.nombres} {detailCita.especialista?.apellidos}</p></div>
+                    <div><p className="text-xs text-neutral-400">Especialista</p><p className="font-medium text-neutral-800">{nombreVisible(detailCita.especialista ?? {})}</p></div>
                     <div><p className="text-xs text-neutral-400">Especialidad</p><p className="font-medium text-neutral-800">{detailCita.especialidad}</p></div>
                     <div><p className="text-xs text-neutral-400">Lugar</p><p className="font-medium text-neutral-800">{detailCita.lugar || '-'}</p></div>
                     <div><p className="text-xs text-neutral-400">Teléfono</p><p className="font-medium text-neutral-800">{detailCita.paciente?.telefono || '-'}</p></div>
@@ -241,7 +235,7 @@ export default function AdminDashboard() {
                     {detailCita.estado !== 'CANCELADA' && detailCita.estado !== 'ATENDIDA' && (
                       <>
                         <Button variant="outline" size="sm" icon={<CalendarClock size={14} />} onClick={() => { setDetailCita(null); setReagendarCita(detailCita); }}>Reagendar</Button>
-                        <Button variant="danger" size="sm" icon={<XCircle size={14} />} onClick={() => handleCancelar(detailCita)}>Cancelar</Button>
+                        <Button variant="danger" size="sm" icon={<XCircle size={14} />} onClick={() => citaCancel.openCancel(detailCita)}>Cancelar</Button>
                         <Button variant="outline" size="sm" icon={<UserX size={14} />} onClick={() => handleNoAsistio(detailCita)}>Registrar inasistencia</Button>
                       </>
                     )}
@@ -288,6 +282,11 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
+      )}
+
+      {citaCancel.showCancel && (
+        <CancelarCitaModal citaId={citaCancel.showCancel.id} onClose={citaCancel.closeCancel}
+          onConfirm={(motivo) => citaCancel.handleCancel(motivo, () => { setDetailCita(null); recargar(); })} />
       )}
 
       {reagendarCita && (

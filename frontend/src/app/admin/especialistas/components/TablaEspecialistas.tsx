@@ -6,6 +6,7 @@ import type { Especialista } from '@/types/especialista';
 import { cn } from '@/lib/utils';
 import { accionTabla, enlaceAccionTabla } from '../../components/MasAccionesTabla';
 import { AccionesCuenta } from '../../components/AccionesCuenta';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 type PerfilEspecialista = Partial<Pick<Especialista, 'nombres' | 'apellidos' | 'especialidad' | 'estado' | 'sede' | 'consultorioPredeterminado'>> & {
   primerNombre?: string;
@@ -58,8 +59,7 @@ export function TablaEspecialistas({ items, onEditar, onCambiarEstado, onCambioC
         <tbody role="rowgroup">
           {items.map((item) => {
             const esp = item.especialista ?? {};
-            const nombre = [esp.primerNombre, esp.segundoNombre, esp.primerApellido, esp.segundoApellido].filter(Boolean).join(' ')
-              || `${esp.nombres ?? ''} ${esp.apellidos ?? ''}`.trim();
+            const nombre = nombreVisible(esp);
             const estado = estados[esp.estado ?? 'HABILITADO'] ?? estados.HABILITADO;
             const detalle = `/admin/especialistas/${item.id}`;
             return (

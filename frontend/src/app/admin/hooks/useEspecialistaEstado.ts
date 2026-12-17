@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { especialistasApi } from '@/lib/api-client';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 const ESTADO_OPTS = ['HABILITADO', 'DESHABILITADO', 'SUSPENDIDO_TEMPORAL'];
 
@@ -16,7 +17,7 @@ const isSameEspecialistaRecord = (record: any, editingId: string | null) => {
 };
 const getEspecialistaName = (record: any) => {
   const esp = getEspecialistaData(record);
-  return `${esp.nombres || ''} ${esp.apellidos || ''}`.trim();
+  return nombreVisible(esp);
 };
 const getRecordEmails = (record: any) => {
   const esp = getEspecialistaData(record);

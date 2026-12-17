@@ -249,7 +249,7 @@ export function humanizarEnum(value: unknown): string {
     O_POSITIVO: 'O positivo',
     O_NEGATIVO: 'O negativo',
     AB_POSITIVO: 'AB positivo',
-    AB_NEGATIVO: 'AB negativo',
+    AB_NEGATIVO: 'AB negativo', DESCONOCIDO: 'No lo sabe',
   };
   return map[raw.toUpperCase()] ?? raw.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }

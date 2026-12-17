@@ -3,22 +3,16 @@
 import { useState, useMemo, useEffect } from 'react';
 import { calendarioApi, especialistasApi, citasApi, ApiError } from '@/lib/api-client';
 import { toast } from 'sonner';
-import { cantidadConUnidad, cn, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
+import { cantidadConUnidad, cn } from '@/lib/utils';
+import { confirmar } from '@/components/ui/confirmar';
 import { coincidePersona } from '@/lib/busqueda-persona';
+import { nombreVisible } from '@/lib/nombres-persona';
 import {
-  X, CalendarDays, ShieldAlert, AlertCircle, CheckSquare, Square,
-  Search, Stethoscope, Users, CheckCircle2, CalendarClock, Trash2, Ban,
+  X, ShieldAlert, AlertCircle, CheckSquare, Square,
+  Search, Users, CheckCircle2, Ban,
 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
-interface CitaPendiente {
-  id: string;
-  fecha: string;
-  horaInicio: string;
-  horaFin: string;
-  estado?: string;
-  paciente: { nombres: string; apellidos: string };
-  especialista: { nombres: string; apellidos: string };
-}
+import { CitasPendientesAlert, type CitaPendiente } from './CitasPendientesAlert';
 
 interface Props {
   fecha: string;
@@ -156,7 +150,11 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
     }
   };
 
-  const handleBloquearEspecialistas = async (forzar = false) => {
+  const handleBloquearEspecialistas = async (cancelarCitas = false) => {
+    if (!descripcion.trim()) {
+      toast.error('Ingrese el motivo del bloqueo');
+      return;
+    }
     if (selectedIds.size === 0) {
       toast.error('Seleccione al menos un especialista');
       return;
@@ -165,11 +163,11 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
     try {
       const body = {
         nombre: `Bloqueo ${fecha}`,
-        descripcion: descripcion.trim() || `Bloqueo de día completo: ${fechaLabel(fecha)}`,
+        descripcion: descripcion.trim(),
         fechaInicio: fecha,
         fechaFin: fecha,
         especialistaIds: Array.from(selectedIds),
-        forzar,
+        cancelarCitas,
       };
       await especialistasApi.createBloqueoGrupal(body);
       toast.success('Especialistas bloqueados correctamente');
@@ -188,22 +186,19 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
 
   const handleCancelarYBloquear = async () => {
     if (!citasPendientes || citasPendientes.length === 0) return;
-    if (!await confirmar({ titulo: `¿Cancelar ${cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} y bloquear el día?`, confirmar: 'Cancelar y bloquear', cancelar: 'Volver', peligro: true })) return;
-    setSaving(true);
-    try {
-      await Promise.all(citasPendientes.map((c) =>
-        citasApi.updateEstado(c.id, { estado: 'CANCELADA', motivoCancelacion: 'Bloqueo de día', canceladaPor: 'ADMIN' }).catch((e) => console.error('Error cancelando cita:', e))
-      ));
-      if (mode === 'completo') {
-        await handleBloquearDiaCompleto(false);
-      } else {
-        await handleBloquearEspecialistas(false);
-      }
-    } catch (e: any) {
-      toast.error(e instanceof ApiError ? e.data?.message || e.message : e.message);
-    } finally {
-      setSaving(false);
+    if (!descripcion.trim()) {
+      toast.error('Ingrese el motivo para cancelar las citas');
+      return;
     }
+    const confirmado = await confirmar({
+      titulo: `¿Cancelar ${cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} y bloquear?`,
+      mensaje: `Motivo: ${descripcion.trim()}. Las citas se cancelarán con ese motivo y no se podrá deshacer.`,
+      confirmar: 'Cancelar y bloquear', cancelar: 'Volver', peligro: true,
+    });
+    if (!confirmado) return;
+    // El servidor cancela las citas y crea el bloqueo en una sola operación.
+    if (mode === 'completo') await handleBloquearDiaCompleto(true);
+    else await handleBloquearEspecialistas(true);
   };
 
   const handleDesbloquearDia = async () => {
@@ -280,14 +275,14 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Motivo del bloqueo</label>
+                <label className="block text-xs font-medium text-neutral-600 mb-1">Motivo del bloqueo <span className="text-danger-600">*</span></label>
                 <TextoInput
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
                   placeholder="Ej.: Feriado, mantenimiento o capacitación general"
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
-                  disabled={yaBloqueado}
+                  disabled={yaBloqueado} aria-required="true"
                 />
               </div>
 
@@ -346,13 +341,14 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Descripción</label>
+                <label className="block text-xs font-medium text-neutral-600 mb-1">Motivo del bloqueo <span className="text-danger-600">*</span></label>
                 <TextoInput
                   type="text"
                   value={descripcion}
                   onChange={(e) => setDescripcion(e.target.value)}
                   placeholder="Ej.: Capacitación o reunión médica"
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
+                  aria-required="true"
                 />
               </div>
 
@@ -422,7 +418,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                               )}
                             </button>
                           </td>
-                          <td className="px-4 py-2.5 font-medium text-neutral-900">{esp.nombres} {esp.apellidos}</td>
+                          <td className="px-4 py-2.5 font-medium text-neutral-900">{nombreVisible(esp)}</td>
                           <td className="px-4 py-2.5 text-neutral-600">{esp.especialidad || '-'}</td>
                           <td className="px-4 py-2.5 text-right">
                             {citasCount > 0 ? (
@@ -468,7 +464,7 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
                   </button>
                   <button
                     onClick={() => handleBloquearEspecialistas(false)}
-                    disabled={selectedIds.size === 0 || saving}
+                    disabled={selectedIds.size === 0 || !descripcion.trim() || saving}
                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 transition-colors"
                   >
                     <CheckCircle2 size={16} />
@@ -479,68 +475,6 @@ export default function BloquearDiaModal({ fecha, especialistas, onClose, onComp
             </>
           )}
         </div>
-      </div>
-    </div>
-  );
-}
-
-function CitasPendientesAlert({
-  citas, onCancelar, onReagendar, saving,
-}: {
-  citas: CitaPendiente[];
-  onCancelar: () => void;
-  onReagendar: () => void;
-  saving: boolean;
-}) {
-  return (
-    <div className="aviso aviso-advertencia p-4 space-y-3">
-      <div className="flex items-start gap-2">
-        <AlertCircle size={18} className="text-warning-600 shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm font-medium text-warning-900">Citas pendientes encontradas</p>
-          <p className="text-xs text-warning-700">Hay {cantidadConUnidad(citas.length, 'cita pendiente', 'citas pendientes')} para el día seleccionado.</p>
-        </div>
-      </div>
-      <div className="border rounded-lg overflow-hidden bg-white max-h-40 overflow-y-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-neutral-50 text-left">
-              <th className="px-3 py-2 text-xs font-semibold text-neutral-600">Paciente</th>
-              <th className="px-3 py-2 text-xs font-semibold text-neutral-600">Especialista</th>
-              <th className="px-3 py-2 text-xs font-semibold text-neutral-600">Hora</th>
-              <th className="px-3 py-2 text-xs font-semibold text-neutral-600">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {citas.slice(0, 20).map((c) => (
-              <tr key={c.id} className="border-t">
-                <td className="px-3 py-2">{c.paciente?.nombres} {c.paciente?.apellidos}</td>
-                <td className="px-3 py-2">{c.especialista?.nombres} {c.especialista?.apellidos}</td>
-                <td className="px-3 py-2">{c.horaInicio?.substring(0, 5)} – {c.horaFin?.substring(0, 5)}</td>
-                <td className="px-3 py-2">
-                  <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium', getEstadoCitaColor(c.estado || ''))}>
-                    {c.estado || '—'}
-                  </span>
-                </td>
-              </tr>
-            ))}
-            {citas.length > 20 && (
-              <tr className="border-t">
-                <td colSpan={4} className="px-3 py-2 text-center text-xs text-neutral-400">
-                  ...y {citas.length - 20} más
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex flex-col gap-2">
-        <button onClick={onReagendar} className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-warning-300 text-warning-700 text-sm font-medium rounded-lg hover:bg-warning-100">
-          <CalendarClock size={16} /> Reagendar citas primero
-        </button>
-        <button onClick={onCancelar} disabled={saving} className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-lg hover:bg-orange-700 disabled:opacity-50">
-          <Trash2 size={16} /> {saving ? 'Procesando...' : 'Cancelar citas y bloquear'}
-        </button>
       </div>
     </div>
   );

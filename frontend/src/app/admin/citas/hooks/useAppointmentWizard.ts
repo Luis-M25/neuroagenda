@@ -3,10 +3,10 @@
 import { useState, useCallback, useRef } from 'react';
 import { validateEmail } from '@/lib/validators';
 import { cantidadConUnidad } from '@/lib/utils';
-import { citasApi } from '@/lib/api-client';
+import { citasApi, pacientesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 
-interface EspecialistaCita {
+export interface EspecialistaCita {
   id: string;
   nombre: string;
   especialidad: string;
@@ -26,6 +26,17 @@ export interface CitaFecha {
   consultorio: string;
 }
 
+/** Si lo asignado a los especialistas supera el total del protocolo, quita el exceso empezando por el último. */
+export function ajustarCitasAlTotal(especialistas: EspecialistaCita[], total: number): EspecialistaCita[] {
+  let exceso = especialistas.reduce((suma, e) => suma + e.citasCount, 0) - total;
+  if (exceso <= 0) return especialistas;
+  return [...especialistas].reverse().map((e) => {
+    const quitar = Math.min(exceso, e.citasCount);
+    exceso -= quitar;
+    return quitar ? { ...e, citasCount: e.citasCount - quitar, fechas: e.fechas.slice(0, e.citasCount - quitar) } : e;
+  }).reverse();
+}
+
 export const PROTOCOLOS = [
   { value: 'UNICA', label: 'Única', citas: 1, desc: 'Consulta sin seguimiento programado' },
   { value: 'CONTROL', label: 'Control', citas: 3, desc: 'Seguimiento de tratamiento' },
@@ -43,7 +54,11 @@ export interface WizardState {
   especialidad: string;
   especialistas: EspecialistaCita[];
   notificarWhatsapp: boolean;
+  notificarCorreo: boolean;
+  /** Correo al que se envía la confirmación; es el del paciente o uno nuevo escrito en el paso 3. */
   correoConfirmacion: string;
+  /** Guarda el correo escrito en el paso 3 en el registro del paciente (solo si no tenía). */
+  guardarCorreoPaciente: boolean;
 }
 
 export const INITIAL_WIZARD: WizardState = {
@@ -56,8 +71,15 @@ export const INITIAL_WIZARD: WizardState = {
   especialidad: '',
   especialistas: [],
   notificarWhatsapp: false,
+  notificarCorreo: false,
   correoConfirmacion: '',
+  guardarCorreoPaciente: false,
 };
+
+/** Lo que hay que reiniciar al cambiar de paciente, para no enviarle la confirmación al correo de otro. */
+export const CONFIRMACION_SIN_CORREO = {
+  notificarCorreo: false, correoConfirmacion: '', guardarCorreoPaciente: false,
+} as const;
 
 export function useAppointmentWizard() {
   const [wizard, setWizardState] = useState<WizardState>({ ...INITIAL_WIZARD });
@@ -95,11 +117,12 @@ export function useAppointmentWizard() {
     if (totalCitasAgendadas !== wizard.totalCitas || wizard.especialistas.some((esp) => esp.fechas.length !== esp.citasCount)) {
       errs.fechas = `Complete las ${wizard.totalCitas} citas según la asignación de cada especialista`;
     }
-    const correo = wizard.correoConfirmacion.trim();
-    if (correo && !validateEmail(correo).valid) errs.correoConfirmacion = 'Ingrese un correo electrónico válido';
+    if (wizard.notificarCorreo && !validateEmail(wizard.correoConfirmacion.trim()).valid) {
+      errs.correoConfirmacion = 'Ingrese un correo electrónico válido';
+    }
     setWizardErrors(errs);
     return Object.keys(errs).length === 0;
-  }, [wizard.especialistas, wizard.totalCitas, wizard.tipo, totalCitasAgendadas, wizard.correoConfirmacion]);
+  }, [wizard.especialistas, wizard.totalCitas, wizard.tipo, totalCitasAgendadas, wizard.notificarCorreo, wizard.correoConfirmacion]);
 
   const handleSaveAll = useCallback(
     async (onSuccess: () => void) => {
@@ -107,7 +130,7 @@ export function useAppointmentWizard() {
       enviando.current = true;
       setSaving(true);
       try {
-        const correo = wizard.correoConfirmacion.trim();
+        const correo = wizard.notificarCorreo ? wizard.correoConfirmacion.trim() : '';
         const payloads = wizard.especialistas.flatMap((esp) =>
           esp.fechas.map((f) => ({
             pacienteId: wizard.pacienteId,
@@ -127,6 +150,11 @@ export function useAppointmentWizard() {
         );
 
         const creadas = await citasApi.crearProtocolo(payloads);
+        if (correo && wizard.guardarCorreoPaciente) {
+          // Las citas ya están guardadas: un fallo aquí solo se avisa, no las deshace.
+          await pacientesApi.update(wizard.pacienteId, { email: correo })
+            .catch(() => toast.warning('Las citas se guardaron, pero no se pudo guardar el correo en el registro del paciente.'));
+        }
         const estados = creadas.flatMap(({ confirmaciones }) => [
           ...(wizard.notificarWhatsapp ? [confirmaciones?.whatsapp] : []),
           ...(correo ? [confirmaciones?.email] : []),

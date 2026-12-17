@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useReducer } from 'react';
 import { auditorApi } from '@/lib/api-client';
-import { cn, formatDate } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -125,9 +125,9 @@ export default function AuditorDashboard() {
             <div>
                <h1 className="text-xl font-bold text-neutral-900">Detalle de la historia clínica</h1>
               <p className="text-sm text-neutral-500">
-                {consultaActual.paciente?.nombres} {consultaActual.paciente?.apellidos}
+                {nombreVisible(consultaActual.paciente ?? {})}
                 {' — '}
-                {consultaActual.especialista?.nombres} {consultaActual.especialista?.apellidos}
+                {nombreVisible(consultaActual.especialista ?? {})}
               </p>
             </div>
           </div>
@@ -298,7 +298,7 @@ export default function AuditorDashboard() {
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Paciente</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {consultaActual.paciente?.nombres} {consultaActual.paciente?.apellidos}
+                  {nombreVisible(consultaActual.paciente ?? {})}
                 </p>
                 <p className="text-neutral-500">ID: {consultaActual.paciente?.numeroIdentificacion}</p>
                 <p className="text-neutral-500">Género: {consultaActual.paciente?.genero}</p>
@@ -311,7 +311,7 @@ export default function AuditorDashboard() {
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Especialista</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {consultaActual.especialista?.nombres} {consultaActual.especialista?.apellidos}
+                  {nombreVisible(consultaActual.especialista ?? {})}
                 </p>
                 <p className="text-neutral-500">{consultaActual.especialista?.especialidad}</p>
                 {consultaActual.especialista?.codigoMsp && (
@@ -339,7 +339,7 @@ export default function AuditorDashboard() {
                         <p className="text-neutral-600 mt-1">{r.observacion}</p>
                       )}
                       <p className="text-xs text-neutral-400 mt-1">
-                        por {r.auditor?.nombres} {r.auditor?.apellidos} ({r.auditor?.email})
+                        por {nombreVisible(r.auditor ?? {})} ({r.auditor?.email})
                       </p>
                     </div>
                   ))}
@@ -471,7 +471,7 @@ export default function AuditorDashboard() {
             >
               <option value="">Todos</option>
               {especialistas.map((e: any) => (
-                <option key={e.id} value={e.id}>{e.nombres} {e.apellidos} - {e.especialidad}</option>
+                <option key={e.id} value={e.id}>{nombreVisible(e)} - {e.especialidad}</option>
               ))}
             </select>
           </div>
@@ -540,7 +540,7 @@ export default function AuditorDashboard() {
                       <div className="flex items-center gap-2 mb-1">
                         <User size={16} className="text-neutral-400 shrink-0" />
                         <p className="font-semibold text-neutral-900 truncate">
-                          {item.paciente?.nombres} {item.paciente?.apellidos}
+                          {nombreVisible(item.paciente ?? {})}
                         </p>
                         <Badge variant={
                           estadoRev === 'REVISADO' ? 'success' :
@@ -552,7 +552,7 @@ export default function AuditorDashboard() {
                       </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
                         <Stethoscope size={14} className="text-neutral-400 inline mr-1" />
-                        {item.especialista?.nombres} {item.especialista?.apellidos}
+                        {nombreVisible(item.especialista ?? {})}
                         <span className="text-neutral-300">|</span>
                         <span>{item.especialista?.especialidad}</span>
                         <span className="text-neutral-300">|</span>

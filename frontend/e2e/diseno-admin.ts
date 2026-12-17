@@ -4,17 +4,14 @@ const vistas = [
   { ruta: '/admin', tablaAdaptable: true },
   { ruta: '/admin/pacientes', tablaAdaptable: true, accion: 'Nuevo paciente' },
   { ruta: '/admin/especialistas', tablaAdaptable: true, accion: 'Nuevo especialista' },
-  { ruta: '/admin/horarios', tablaAdaptable: false, accion: 'Nuevo bloque' },
+  { ruta: '/admin/horarios', tablaAdaptable: false },
   { ruta: '/admin/citas', tablaAdaptable: true, accion: 'Nueva cita' },
 ];
 
 async function seleccionarHorario(page: Page) {
-  const nuevo = page.getByRole('button', { name: 'Nuevo bloque', exact: true });
-  await expect(nuevo).toBeDisabled();
   const filtros = page.getByRole('form', { name: 'Filtros de búsqueda' });
   await filtros.getByRole('button', { name: 'Especialista', exact: true }).press('Enter');
   await filtros.getByRole('button', { name: /^Especialista Pruebas/ }).click();
-  await expect(nuevo).toBeEnabled();
 
   const tabla = page.getByRole('table', { name: 'Horario semanal' });
   await expect(tabla.getByRole('columnheader')).toHaveCount(8);

@@ -3,8 +3,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, toDateInputValue } from '@/lib/utils';
 import { permiteTurnoCompleto } from '@/lib/duracion-cita';
-import { PROTOCOLOS } from '../hooks/useAppointmentWizard';
-import type { WizardState, CitaFecha } from '../hooks/useAppointmentWizard';
+import { PROTOCOLOS, CONFIRMACION_SIN_CORREO, ajustarCitasAlTotal, type WizardState, type CitaFecha } from '../hooks/useAppointmentWizard';
+import { nombreVisible } from '@/lib/nombres-persona';
+import { contieneBusqueda } from '@/lib/busqueda-persona';
 import { horariosApi, feriadosApi, especialistasApi, citasApi } from '@/lib/api-client';
 import {
   X, Search, User, ChevronLeft, ChevronRight, Plus,
@@ -34,12 +35,13 @@ interface WizardModalProps {
 }
 
 export function WizardModal({
-  wizard, setWizard, wizardErrors, setWizardErrors, saving, totalCitasAgendadas,
-  validateStep2, handleSaveAll,
-  onClose, onSuccess, especialistas, especialidades,
-  pacienteSearch, pacienteQuick, pacienteData,
+  wizard, setWizard, wizardErrors, setWizardErrors, saving, totalCitasAgendadas, validateStep2, handleSaveAll,
+  onClose, onSuccess, especialistas, especialidades, pacienteSearch, pacienteQuick, pacienteData,
 }: WizardModalProps) {
   const [step, setStep] = useState(1);
+  // Un paciente recién registrado se elige solo, como al seleccionarlo de la búsqueda: se pasa al paso 2.
+  const [pacienteVisto, setPacienteVisto] = useState(wizard.pacienteId);
+  if (wizard.pacienteId !== pacienteVisto) { setPacienteVisto(wizard.pacienteId); if (wizard.pacienteId) setStep(2); }
   const [busquedaEspecialista, setBusquedaEspecialista] = useState('');
   const [showEspecialistaList, setShowEspecialistaList] = useState(false);
   const [globalCalMonth, setGlobalCalMonth] = useState(new Date().getMonth());
@@ -56,7 +58,7 @@ export function WizardModal({
   };
 
   const selectPaciente = (p: any) => {
-    setWizard((prev) => ({ ...prev, pacienteId: p.id, pacienteNombre: `${p.nombres} ${p.apellidos}`, pacienteIdentificacion: p.numeroIdentificacion }));
+    setWizard((prev) => ({ ...prev, pacienteId: p.id, pacienteNombre: nombreVisible(p), pacienteIdentificacion: p.numeroIdentificacion, ...CONFIRMACION_SIN_CORREO }));
     setWizardErrors({});
     setStep(2);
   };
@@ -67,9 +69,9 @@ export function WizardModal({
       ...prev,
       tipo: value,
       totalCitas: proto?.citas || 1,
-      especialistas: value === 'UNICA'
+      especialistas: ajustarCitasAlTotal(value === 'UNICA'
         ? prev.especialistas.slice(0, 1).map(e => ({ ...e, citasCount: 1 }))
-        : prev.especialistas,
+        : prev.especialistas, proto?.citas || 1),
     }));
   };
 
@@ -80,7 +82,7 @@ export function WizardModal({
       especialidad: prev.especialidad || e.especialidad,
       especialistas: [...prev.especialistas, {
         id: e.id,
-        nombre: `${e.nombres || e.primerNombre || ''} ${e.apellidos || e.primerApellido || ''}`.trim(),
+        nombre: nombreVisible(e),
         especialidad: e.especialidad,
         tienePasantes: e.tienePasantes || false,
         sede: e.sede || '',
@@ -93,20 +95,15 @@ export function WizardModal({
     setShowEspecialistaList(false);
   };
 
-  const removeEspecialista = (id: string) => {
-    setWizard((prev) => ({
-      ...prev,
-      especialistas: prev.especialistas.filter((e) => e.id !== id),
-    }));
-  };
+  const removeEspecialista = (id: string) => setWizard((prev) => ({ ...prev, especialistas: prev.especialistas.filter((e) => e.id !== id) }));
 
   const updateEspCitasCount = (id: string, count: number) => {
-    setWizard((prev) => ({
-      ...prev,
-      especialistas: prev.especialistas.map((e) =>
-        e.id === id ? { ...e, citasCount: Math.max(0, count), fechas: count < e.fechas.length ? e.fechas.slice(0, count) : e.fechas } : e,
-      ),
-    }));
+    setWizard((prev) => {
+      const otras = prev.especialistas.reduce((s, e) => s + (e.id === id ? 0 : e.citasCount), 0);
+      const citasCount = Math.min(Math.max(0, count), Math.max(0, prev.totalCitas - otras));
+      return { ...prev, especialistas: prev.especialistas.map((e) => e.id === id ? { ...e, citasCount,
+        fechas: citasCount < e.fechas.length ? e.fechas.slice(0, citasCount) : e.fechas } : e) };
+    });
   };
 
   const addFechaToEspecialista = (espId: string, fecha: CitaFecha) => {
@@ -166,7 +163,7 @@ export function WizardModal({
                     {pacienteSearch.pacientesResult.map((p: any) => (
                       <button key={p.id} onClick={() => selectPaciente(p)} className="w-full text-left px-3 py-2.5 hover:bg-neutral-50 flex items-center gap-3 text-sm">
                         <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center shrink-0"><User size={14} className="text-primary-600" /></div>
-                        <div className="min-w-0"><p className="font-medium truncate">{p.nombres} {p.apellidos}</p><p className="text-xs text-neutral-500">{p.numeroIdentificacion}</p></div>
+                        <div className="min-w-0"><p className="font-medium truncate">{nombreVisible(p)}</p><p className="text-xs text-neutral-500">{p.numeroIdentificacion}</p></div>
                       </button>
                     ))}
                   </div>
@@ -195,7 +192,7 @@ export function WizardModal({
                   {wizard.tipo && wizard.tipo !== 'UNICA' && (
                     <div className="mt-2 bg-neutral-50 rounded-lg p-2 flex items-center gap-2 text-sm">
                        <label htmlFor="total-citas-protocolo" className="text-neutral-600">Total citas:</label>
-                       <input id="total-citas-protocolo" type="number" min={1} max={20} value={wizard.totalCitas} onChange={(e) => setWizard((prev) => ({ ...prev, totalCitas: Math.max(1, parseInt(e.target.value) || 1) }))} className="w-16 border rounded px-2 py-1 font-bold text-center text-sm" />
+                       <input id="total-citas-protocolo" type="number" min={1} max={20} value={wizard.totalCitas} onChange={(e) => setWizard((prev) => { const totalCitas = Math.max(1, parseInt(e.target.value) || 1); return { ...prev, totalCitas, especialistas: ajustarCitasAlTotal(prev.especialistas, totalCitas) }; })} className="w-16 border rounded px-2 py-1 font-bold text-center text-sm" />
                     </div>
                   )}
                   {wizardErrors.tipo && <p className="text-xs text-danger-600 mt-1">{wizardErrors.tipo}</p>}
@@ -222,9 +219,9 @@ export function WizardModal({
                         {showEspecialistaList && (
                           <div className="absolute z-10 top-full mt-1 w-full border rounded-lg bg-white shadow-lg max-h-40 overflow-y-auto">
                             {(() => {
-                              const filtered = disponibleSinCita.filter((e: any) => `${e.especialista?.nombres} ${e.especialista?.apellidos}`.toLowerCase().includes(busquedaEspecialista.toLowerCase()));
+                              const filtered = disponibleSinCita.filter((e: any) => contieneBusqueda(nombreVisible(e.especialista ?? {}), busquedaEspecialista));
                                if (filtered.length === 0) return <div className="px-3 py-2 text-xs text-neutral-600">Sin resultados</div>;
-                               return filtered.map((e: any) => (<button key={e.especialista?.id} type="button" onClick={() => addEspecialista(e)} className="w-full text-left px-3 py-2 text-sm hover:bg-neutral-50">{e.especialista?.nombres} {e.especialista?.apellidos}</button>));
+                               return filtered.map((e: any) => (<button key={e.especialista?.id} type="button" onClick={() => addEspecialista(e)} className="w-full text-left px-3 py-2 text-sm hover:bg-neutral-50">{nombreVisible(e.especialista ?? {})}</button>));
                             })()}
                           </div>
                         )}
@@ -257,7 +254,7 @@ export function WizardModal({
                         <span className="text-xs text-neutral-500">Citas:</span>
                         <button onClick={() => updateEspCitasCount(esp.id, esp.citasCount - 1)} disabled={esp.citasCount <= 0 || wizard.tipo === 'UNICA'} className="w-6 h-6 rounded border bg-white text-xs hover:bg-neutral-100 disabled:opacity-30">-</button>
                         <span className="text-sm font-bold w-5 text-center">{esp.citasCount}</span>
-                        <button onClick={() => updateEspCitasCount(esp.id, esp.citasCount + 1)} disabled={wizard.tipo === 'UNICA'} className="w-6 h-6 rounded border bg-white text-xs hover:bg-neutral-100 disabled:opacity-30">+</button>
+                        <button onClick={() => updateEspCitasCount(esp.id, esp.citasCount + 1)} disabled={wizard.tipo === 'UNICA' || totalAsignadas >= wizard.totalCitas} title={totalAsignadas >= wizard.totalCitas ? 'Ya asignó todas las citas del protocolo' : undefined} className="w-6 h-6 rounded border bg-white text-xs hover:bg-neutral-100 disabled:opacity-30">+</button>
                       </div>
                     </div>
                     {esp.citasCount > 0 && esp.tienePasantes && <SelectorPasanteCita
@@ -293,6 +290,7 @@ export function WizardModal({
                 </div>
 
                 <ConfirmacionCitaFields wizard={wizard} disabled={saving} error={wizardErrors.correoConfirmacion}
+                  correoPaciente={pacienteData?.id === wizard.pacienteId ? pacienteData?.email : undefined}
                   onCambiar={(cambio) => setWizard((prev) => ({ ...prev, ...cambio }))} />
 
                 <button onClick={() => handleSaveAll(onSuccess)} disabled={saving}
@@ -347,7 +345,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
       ) : data ? (
         <div className="flex-1 overflow-y-auto p-3 space-y-3">
           <div className="space-y-1 text-xs">
-            <p className="font-semibold text-neutral-800">{data.nombres} {data.apellidos}</p>
+            <p className="font-semibold text-neutral-800">{nombreVisible(data)}</p>
             <p className="text-neutral-500">{data.numeroIdentificacion}</p>
             {data.telefono && <p className="text-neutral-500">Teléfono: {data.telefono}</p>}
             {data.fechaNacimiento && (
@@ -376,7 +374,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
                       <span className="font-medium text-neutral-700 truncate">{c.especialidad || '-'}</span>
                     </div>
                      <div className="flex items-center gap-1 text-neutral-600">
-                      {c.especialista && <span className="truncate">{c.especialista.nombres?.split(' ')[0]} {c.especialista.apellidos?.split(' ')[0]}</span>}
+                      {c.especialista && <span className="truncate">{nombreVisible(c.especialista)}</span>}
                       {c.estado && (
                         <>
                           <span className="text-neutral-300">·</span>

@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 
 import { useEffect, useState, useMemo } from 'react';
 import { especialistasApi, citasApi, ApiError } from '@/lib/api-client';
@@ -152,7 +152,7 @@ export default function BloquesIndividualesPage() {
 
   const getNombre = (e: any) => {
     const esp = e.especialista || e;
-    return `${esp.nombres || ''} ${esp.apellidos || ''}`.trim();
+    return nombreVisible(esp);
   };
 
   const getEspecialidad = (e: any) => (e.especialista || e).especialidad || '-';
@@ -379,7 +379,7 @@ export default function BloquesIndividualesPage() {
                 <tbody>
                   {suspendCitasPendientes.map((c: any, i: number) => (
                     <tr key={i} className="border-b last:border-0">
-                      <td className="py-2">{c.paciente?.nombres} {c.paciente?.apellidos}</td>
+                      <td className="py-2">{nombreVisible(c.paciente ?? {})}</td>
                       <td className="py-2">{formatDate(c.fecha)}</td>
                       <td className="py-2">{c.horaInicio}–{c.horaFin}</td>
                     </tr>

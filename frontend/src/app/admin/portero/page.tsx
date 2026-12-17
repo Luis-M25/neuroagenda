@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 
 import { useState } from 'react';
 import { citasApi } from '@/lib/api-client';
@@ -100,7 +100,7 @@ export default function AdminPorteroPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm">{c.paciente?.nombres} {c.paciente?.apellidos}</span>
+                    <span className="font-semibold text-sm">{nombreVisible(c.paciente ?? {})}</span>
                     <span className="text-xs text-neutral-400">{c.paciente?.numeroIdentificacion}</span>
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
                       {etiquetaEstadoCita(c.estado)}

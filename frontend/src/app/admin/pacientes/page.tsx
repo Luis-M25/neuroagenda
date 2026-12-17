@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 
 import { useEffect, useEffectEvent, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -268,7 +268,7 @@ export default function PacientesPage() {
                 <tr role="row" key={p.id} className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50">
                   <td role="cell" data-label="Paciente" data-wide="" className="px-3 py-1.5">
                     <button type="button" onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="text-left font-medium text-neutral-900 hover:underline">
-                      {p.nombres} {p.apellidos}
+                      {nombreVisible(p)}
                     </button>
                     <p className="text-xs tabular-nums text-neutral-700">{p.numeroIdentificacion}</p>
                   </td>
@@ -410,16 +410,12 @@ export default function PacientesPage() {
 
               {section === 1 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FieldInput
-                    label="Teléfono" required name="telefono" value={form.telefono}
-                    onChange={handleChange} onBlur={() => handleBlur('telefono', form.telefono)}
-                    error={fieldErrors.telefono} touched={touched.telefono}
-                  />
-                  <FieldInput
-                    label="Teléfono Secundario" name="telefonoSecundario" value={form.telefonoSecundario}
-                    onChange={handleChange} onBlur={() => handleBlur('telefonoSecundario', form.telefonoSecundario)}
-                    error={fieldErrors.telefonoSecundario} touched={touched.telefonoSecundario}
-                  />
+                  <FieldInput label="Teléfono" required name="telefono" value={form.telefono} onChange={handleChange}
+                    onBlur={() => handleBlur('telefono', form.telefono)} error={fieldErrors.telefono} touched={touched.telefono} />
+                  <FieldInput label="Teléfono Secundario" name="telefonoSecundario" value={form.telefonoSecundario} onChange={handleChange}
+                    onBlur={() => handleBlur('telefonoSecundario', form.telefonoSecundario)} error={fieldErrors.telefonoSecundario} touched={touched.telefonoSecundario} />
+                  <FieldInput type="email" label="Correo electrónico" name="email" value={form.email} onChange={handleChange}
+                    onBlur={() => handleBlur('email', form.email)} error={fieldErrors.email} touched={touched.email} />
                   <div className="md:col-span-2">
                     <FieldInput
                       label="Dirección" required name="direccion" value={form.direccion}
@@ -442,18 +438,14 @@ export default function PacientesPage() {
 
               {section === 2 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FieldSelect
-                    label="Grupo Sanguíneo" required name="grupoSanguineo" value={form.grupoSanguineo}
-                     onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
-                  />
-                  <FieldSelect
-                     label="Tipo de seguro" required name="tipoSeguro" value={form.tipoSeguro}
-                     onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
-                  />
-                  <FieldSelect
-                    label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
-                    onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))}
-                  />
+                  <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
+                    <FieldSelect label="Grupo Sanguíneo" required name="grupoSanguineo" value={form.grupoSanguineo}
+                      onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+                    <FieldSelect label="Tipo de seguro" required name="tipoSeguro" value={form.tipoSeguro}
+                      onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+                    <FieldSelect label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
+                      onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
+                  </div>
                   <ChipsInput
                     label="Alergias"
                     placeholder="Escriba una alergia y presione Enter"
@@ -461,15 +453,13 @@ export default function PacientesPage() {
                     onChange={(arr) => setAlergias(arr)}
                     helpText="Use Enter o coma para separar"
                   />
-                  <div className="md:col-span-2">
-                    <ChipsInput
-                       label="Enfermedades preexistentes"
-                      placeholder="Escriba una enfermedad y presione Enter"
-                      values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
-                      onChange={(arr) => setEnfermedades(arr)}
-                      helpText="Use Enter o coma para separar"
-                    />
-                  </div>
+                  <ChipsInput
+                    label="Enfermedades preexistentes"
+                    placeholder="Escriba una enfermedad y presione Enter"
+                    values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
+                    onChange={(arr) => setEnfermedades(arr)}
+                    helpText="Use Enter o coma para separar"
+                  />
                 </div>
               )}
 
@@ -527,7 +517,7 @@ export default function PacientesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white z-10">
-              <h2 className="text-lg font-bold">{showDetail.nombres} {showDetail.apellidos}</h2>
+              <h2 className="text-lg font-bold">{nombreVisible(showDetail)}</h2>
               <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-6">
@@ -646,7 +636,7 @@ export default function PacientesPage() {
                                  {etiquetaEstadoCita(c.estado)}
                               </span>
                             </td>
-                            <td className="py-2">{c.especialista ? `${c.especialista.nombres} ${c.especialista.apellidos}` : '-'}</td>
+                            <td className="py-2">{c.especialista ? nombreVisible(c.especialista) : '-'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -667,7 +657,7 @@ export default function PacientesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setBloqueoTarget(null)}>
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
              <h2 className="text-lg font-bold">Bloquear paciente</h2>
-            <p className="text-sm text-neutral-500">{bloqueoTarget.nombres} {bloqueoTarget.apellidos} · {bloqueoTarget.numeroIdentificacion}</p>
+            <p className="text-sm text-neutral-500">{nombreVisible(bloqueoTarget)} · {bloqueoTarget.numeroIdentificacion}</p>
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo <span className="text-danger-600">*</span></label>
@@ -697,7 +687,7 @@ export default function PacientesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">Inasistencias - {showInasistencias.nombres} {showInasistencias.apellidos}</h2>
+              <h2 className="text-lg font-bold">Inasistencias - {nombreVisible(showInasistencias)}</h2>
               <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6">

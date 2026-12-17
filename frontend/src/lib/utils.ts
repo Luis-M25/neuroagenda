@@ -122,7 +122,7 @@ const ETIQUETAS_DATOS_PACIENTE = new Map([
   ['O_POSITIVO', 'O positivo'], ['O_NEGATIVO', 'O negativo'],
   ['A_POSITIVO', 'A positivo'], ['A_NEGATIVO', 'A negativo'],
   ['B_POSITIVO', 'B positivo'], ['B_NEGATIVO', 'B negativo'],
-  ['AB_POSITIVO', 'AB positivo'], ['AB_NEGATIVO', 'AB negativo'],
+  ['AB_POSITIVO', 'AB positivo'], ['AB_NEGATIVO', 'AB negativo'], ['DESCONOCIDO', 'No lo sabe'],
 ]);
 
 export function etiquetaDatoPaciente(valor?: string | null): string {

@@ -69,11 +69,11 @@ export function ChipsInput({
 
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-medium mb-1 block">
+      <label htmlFor={id} className="text-sm font-medium text-neutral-700 mb-1 block">
         {label} {values.length > 0 && <span className="text-xs text-neutral-600">({values.length})</span>}
       </label>
       <div
-        className={`w-full border rounded-lg px-2 py-2 flex flex-wrap gap-1.5 items-center bg-white focus-within:ring-2 focus-within:ring-primary-500 ${
+        className={`w-full min-h-[42px] border rounded-lg px-2 py-1 flex flex-wrap gap-1.5 items-center bg-white focus-within:ring-2 focus-within:ring-primary-500 ${
           touched && error ? 'border-danger-400 bg-danger-50' : 'border-neutral-300'
         }`}
       >

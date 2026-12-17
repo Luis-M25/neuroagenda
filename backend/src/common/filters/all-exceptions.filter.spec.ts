@@ -71,6 +71,35 @@ describe('AllExceptionsFilter', () => {
     expect(setHeader).not.toHaveBeenCalled();
   });
 
+  it('reenvía la marca y las citas pendientes de un bloqueo de especialistas', () => {
+    const { host, status, json } = contexto();
+    const citas = [{ id: 'cita-1', horaInicio: '10:00' }];
+
+    filter.catch(
+      new HttpException({ message: 'Hay 1 cita pendiente', codigo: 'CITAS_PENDIENTES', citas }, HttpStatus.BAD_REQUEST),
+      host,
+    );
+
+    expect(status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({
+      codigo: 'CITAS_PENDIENTES',
+      citas,
+    }));
+  });
+
+  it('no reenvía la marca ni listas cuando el error no es de citas pendientes', () => {
+    const { host, json } = contexto();
+
+    filter.catch(
+      new HttpException({ message: 'Otro error', codigo: 'OTRO', citas: [{ id: 'x' }] }, HttpStatus.BAD_REQUEST),
+      host,
+    );
+
+    const cuerpo = json.mock.calls[0][0];
+    expect(cuerpo.codigo).toBeUndefined();
+    expect(cuerpo.citas).toBeUndefined();
+  });
+
   it('no inventa Retry-After cuando el 429 no trae segundos', () => {
     const { host, json, setHeader } = contexto();
 

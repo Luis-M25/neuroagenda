@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Admin } from '@/types/admin';
 import { AccionesCuenta } from '../components/AccionesCuenta';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export function TablaAdministradores({ admins, onEditar, onEliminar, onCambioCuenta }: {
   admins: Admin[];
@@ -22,8 +23,10 @@ export function TablaAdministradores({ admins, onEditar, onEliminar, onCambioCue
         <tbody role="rowgroup">
           {admins.map((admin) => {
             const { administracion, email } = admin;
-            const nombre = [administracion?.nombres || admin.nombres, administracion?.apellidos || admin.apellidos]
-              .filter(Boolean).join(' ');
+            const nombre = nombreVisible({
+              nombres: administracion?.nombres || admin.nombres,
+              apellidos: administracion?.apellidos || admin.apellidos,
+            });
             const principal = admin.rol === 'ADMISION_PRINCIPAL';
             return (
               <tr key={admin.id} role="row" className="border-b last:border-0 hover:bg-neutral-50">

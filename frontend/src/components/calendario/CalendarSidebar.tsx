@@ -3,6 +3,7 @@
 import type { UsuarioConEspecialista } from '@/types/api';
 import { cn } from '@/lib/utils';
 import { hashColor, initials } from './calendar-utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface CalendarSidebarProps {
   especialistas: UsuarioConEspecialista[];
@@ -41,7 +42,7 @@ export default function CalendarSidebar({ especialistas, selectedIds, onToggleSp
                 checked={checked}
                 onChange={() => onToggleSpec(esp.id)}
                 className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500 shrink-0"
-                aria-label={`Filtrar por ${esp.nombres} ${esp.apellidos}`}
+                aria-label={`Filtrar por ${nombreVisible(esp)}`}
               />
               <span
                 className="w-4 h-4 rounded flex items-center justify-center text-[9px] font-bold text-neutral-900 shrink-0"
@@ -49,8 +50,8 @@ export default function CalendarSidebar({ especialistas, selectedIds, onToggleSp
               >
                 {badge}
               </span>
-              <span className="truncate text-neutral-600">
-                {esp.nombres.split(' ')[0]} {esp.apellidos.split(' ')[0]}
+              <span className="truncate text-neutral-600" title={nombreVisible(esp)}>
+                {nombreVisible(esp)}
               </span>
             </label>
           );

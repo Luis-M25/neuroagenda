@@ -10,6 +10,7 @@ import { cantidadConUnidad } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Search, User, ArrowLeft, CalendarDays } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 function calcEdad(fecha: string) {
   const hoy = new Date();
@@ -33,7 +34,7 @@ export default function HcePacientesPorEspecialistaPage() {
         setData(res);
         if (res[0]?.ultimaConsulta?.especialista) {
           const e = res[0].ultimaConsulta.especialista;
-          setEspNombre(`${e.nombres} ${e.apellidos}`);
+          setEspNombre(nombreVisible(e));
         }
       })
       .catch((e) => toast.error(e.message))
@@ -69,7 +70,7 @@ export default function HcePacientesPorEspecialistaPage() {
                 <User size={18} className="text-primary-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-neutral-900">{d.paciente.nombres} {d.paciente.apellidos}</p>
+                <p className="font-semibold text-neutral-900">{nombreVisible(d.paciente)}</p>
                 <p className="text-sm text-neutral-500">
                   {d.paciente.numeroIdentificacion} · {d.paciente.fechaNacimiento ? calcEdad(d.paciente.fechaNacimiento) : ''}
                 </p>

@@ -6,6 +6,7 @@ import { ArrowLeft, Calendar, RefreshCw, Stethoscope } from 'lucide-react';
 import { hceApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 import { DetalleConsulta } from './DetalleConsulta';
 import { formatoFecha, resumenConsulta, type ConsultaHCE } from './consulta-hce';
 
@@ -123,12 +124,12 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
                 </p>
                 <h1 className="mt-1 text-2xl font-bold text-neutral-900">Detalle de la HCE</h1>
                 <p className="mt-2 font-semibold text-neutral-900">
-                  {consulta.paciente?.nombres} {consulta.paciente?.apellidos}
+                  {nombreVisible(consulta.paciente ?? {})}
                 </p>
                 <p className="mt-0.5 text-sm text-neutral-600">
                   {consulta.paciente?.numeroIdentificacion}
                   {consulta.paciente?.numeroIdentificacion ? ' · ' : ''}
-                  {[consulta.especialista?.especialidad, consulta.especialista?.nombres, consulta.especialista?.apellidos]
+                  {[consulta.especialista?.especialidad, nombreVisible(consulta.especialista ?? {})]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>

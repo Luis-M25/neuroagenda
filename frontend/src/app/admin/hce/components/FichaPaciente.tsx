@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { ChevronDown, TriangleAlert, UserRound } from 'lucide-react';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente } from '@/lib/utils';
 import { fechaConsulta, fechaResumen, type ConsultaHCE } from './consulta-hce';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export type PacienteFicha = {
   nombres?: string;
@@ -63,7 +64,7 @@ export function FichaPaciente({ paciente, especialista, consultas }: Props) {
           </div>
           <div className="min-w-0 wrap-anywhere">
             <h2 className="font-bold leading-tight tracking-tight sm:text-lg">
-              {paciente.nombres} {paciente.apellidos}
+              {nombreVisible(paciente)}
             </h2>
             {identificacion && <p className="text-xs leading-4 text-neutral-700 sm:text-sm">{identificacion}</p>}
           </div>
@@ -73,7 +74,7 @@ export function FichaPaciente({ paciente, especialista, consultas }: Props) {
           <div className="flex min-w-0 flex-[1_1_6.5rem] items-start gap-1 rounded-md bg-primary-50 px-1.5 py-1 text-xs leading-4 text-primary-900 sm:gap-1.5 sm:px-2 md:flex-[0_1_14rem]">
             <UserRound size={15} aria-hidden="true" className="shrink-0" />
             <div className="min-w-0 wrap-break-word">
-              <p className="font-semibold">Dr/a. {especialista.nombres} {especialista.apellidos}</p>
+              <p className="font-semibold">Dr/a. {nombreVisible(especialista)}</p>
               <p className="text-neutral-700">{especialista.especialidad || 'Especialidad no indicada'}</p>
             </div>
           </div>

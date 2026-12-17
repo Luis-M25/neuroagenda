@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { X } from 'lucide-react';
 import { TextoArea } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface ModificarCitaModalProps {
   cita: any;
@@ -54,7 +55,7 @@ export function ModificarCitaModal({ cita, onClose, onSuccess }: ModificarCitaMo
           <div>
             <h2 id="modificar-cita-titulo" className="text-lg font-bold text-neutral-900">Modificar cita</h2>
             <p className="text-sm text-neutral-600">
-              {cita.paciente?.nombres} {cita.paciente?.apellidos} · {cita.especialidad || '-'}
+              {nombreVisible(cita.paciente ?? {})} · {cita.especialidad || '-'}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="p-2 hover:bg-neutral-100 rounded-lg text-neutral-400">

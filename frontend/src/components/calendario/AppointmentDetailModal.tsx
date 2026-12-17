@@ -4,7 +4,7 @@ import React from 'react';
 import { X, Stethoscope, CalendarDays, User, Save, Pencil, FileText } from 'lucide-react';
 import Link from 'next/link';
 import type { EstadoCita, Cita, CitaFallback, EditFormCita, UsuarioConEspecialista } from '@/types/api';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils'; import { apellidosDeRegistro, formatearNombrePropio, nombreVisible, nombresDeRegistro } from '@/lib/nombres-persona';
 import { CitaHorarioFields } from './CitaHorarioFields';
 import { ROUTES } from '@/lib/routes';
 import { STATUS_COLORS, STATUS_LABELS, isCita, formatDateEs, inputDateStr, type TabKey } from './calendar-utils';
@@ -83,7 +83,7 @@ export default function AppointmentDetailModal({
               <h3 className="text-base font-semibold text-neutral-900">Detalle de cita</h3>
               <p className="text-xs text-neutral-600">
                 {isCita(detailModal)
-                  ? `${detailModal.paciente.nombres} ${detailModal.paciente.apellidos}`
+                  ? nombreVisible(detailModal.paciente)
                   : detailModal.paciente}
               </p>
             </div>
@@ -225,7 +225,7 @@ export default function AppointmentDetailModal({
                         <option value="">Seleccione</option>
                         {especialistas.map((u) => {
                           const esp = u.especialista;
-                          return <option key={esp.id} value={esp.id}>{esp.nombres} {esp.apellidos}</option>;
+                          return <option key={esp.id} value={esp.id}>{nombreVisible(esp)}</option>;
                         })}
                       </select>
                     </div>
@@ -316,11 +316,11 @@ export default function AppointmentDetailModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                       <div>
                         <span className="block text-xs text-neutral-400">Nombres</span>
-                        <span className="font-medium text-neutral-900">{detailModal.paciente.nombres}</span>
+                        <span className="font-medium text-neutral-900">{formatearNombrePropio(nombresDeRegistro(detailModal.paciente).nombres)}</span>
                       </div>
                       <div>
                         <span className="block text-xs text-neutral-400">Apellidos</span>
-                        <span className="font-medium text-neutral-900">{detailModal.paciente.apellidos}</span>
+                        <span className="font-medium text-neutral-900">{formatearNombrePropio(apellidosDeRegistro(detailModal.paciente).apellidos)}</span>
                       </div>
                       <div>
                         <span className="block text-xs text-neutral-400">Identificación</span>

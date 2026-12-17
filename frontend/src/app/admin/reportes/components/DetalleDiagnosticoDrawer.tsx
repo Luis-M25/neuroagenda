@@ -7,6 +7,7 @@ import type { AnaliticaDiagnosticos, FilaDiagnostico, FiltrosAnalitica } from '@
 import type { PacientesPorDiagnosticoReporte } from '@/types/reportes';
 import { numero, secundario, sistemaLabel } from './analitica.utils';
 import { ReportPagination } from './ReportPagination';
+import { formatearNombrePropio } from '@/lib/nombres-persona';
 
 function PanelLateral({ titulo, onClose, children }: { titulo: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -97,7 +98,7 @@ function PacientesAsociados({ filtros }: { filtros: FiltrosAnalitica }) {
       {resultado && (resultado.items.length ? <>
         <ul className="divide-y divide-neutral-100 text-sm dark:divide-neutral-700">
           {resultado.items.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-1 py-1.5">
-            <span>{item.apellidos}, {item.nombres}</span><span className={secundario}>{item.numeroIdentificacion}</span>
+            <span>{formatearNombrePropio(item.apellidos)}, {formatearNombrePropio(item.nombres)}</span><span className={secundario}>{item.numeroIdentificacion}</span>
           </li>)}
         </ul>
         <ReportPagination page={page} limit={resultado.limit} total={resultado.total}

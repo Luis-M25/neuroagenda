@@ -6,6 +6,7 @@ import { CreateEspecialistaDto, IdentificacionEspecialistaDto, UpdateEspecialist
 import { UpdateEspecialistaEstadoDto } from './dto/update-especialista-estado.dto';
 import { manejarConflictoIdentificacion, validarIdentificacionDisponible } from './especialista-identificacion';
 import { parseEcDate } from '../../common/utils/date-ec.utils';
+import { cancelarCitasPorBloqueo, citasPendientesDeBloqueo } from './bloqueo-grupal-citas';
 
 @Injectable()
 export class EspecialistasService {
@@ -324,45 +325,34 @@ export class EspecialistasService {
     return result.map((r) => r.especialidad).sort();
   }
 
-  async createBloqueoGrupal(dto: { nombre: string; descripcion?: string; especialistaIds: string[]; fechaInicio: string; fechaFin?: string; forzar?: boolean }, creadoPorId: string) {
-    const desde = new Date(`${dto.fechaInicio}T00:00:00.000Z`);
-    const hasta = dto.fechaFin
-      ? new Date(`${dto.fechaFin}T23:59:59.999Z`)
-      : new Date(`${dto.fechaInicio}T23:59:59.999Z`);
-
-    if (!dto.forzar) {
-      const citas = await this.prisma.cita.findMany({
-        where: {
-          especialistaId: { in: dto.especialistaIds },
-          fecha: { gte: desde, lte: hasta },
-          estado: { in: ['PENDIENTE', 'CONFIRMADA'] },
-        },
-        include: {
-          paciente: { select: { nombres: true, apellidos: true } },
-          especialista: { select: { nombres: true, apellidos: true } },
-        },
+  async createBloqueoGrupal(dto: { nombre: string; descripcion?: string; especialistaIds: string[]; fechaInicio: string; fechaFin?: string; forzar?: boolean; cancelarCitas?: boolean }, creadoPorId: string) {
+    const citas = dto.forzar ? [] : await citasPendientesDeBloqueo(this.prisma, dto.especialistaIds, dto.fechaInicio, dto.fechaFin);
+    if (citas.length > 0 && !dto.cancelarCitas) {
+      throw new BadRequestException({
+        message: `Hay ${citas.length} cita(s) pendiente(s) en el rango de fechas seleccionado`,
+        citas,
+        codigo: 'CITAS_PENDIENTES',
       });
-
-      if (citas.length > 0) {
-        throw new BadRequestException({
-          message: `Hay ${citas.length} cita(s) pendiente(s) en el rango de fechas seleccionado`,
-          citas,
-          codigo: 'CITAS_PENDIENTES',
-        });
-      }
+    }
+    const motivo = dto.descripcion?.trim() ?? '';
+    if (citas.length > 0 && !motivo) {
+      throw new BadRequestException({ message: 'El motivo es obligatorio para cancelar las citas del bloqueo', field: 'descripcion' });
     }
 
-    const bloqueo = await this.prisma.bloqueoGrupal.create({
-      data: {
-        nombre: dto.nombre,
-        descripcion: dto.descripcion,
-        fechaInicio: desde,
-        fechaFin: dto.fechaFin ? new Date(`${dto.fechaFin}T00:00:00.000Z`) : null,
-        especialistas: {
-          create: dto.especialistaIds.map((id) => ({ especialistaId: id })),
+    const bloqueo = await this.prisma.$transaction(async (tx) => {
+      if (citas.length > 0) await cancelarCitasPorBloqueo(tx, citas.map((c) => c.id), motivo);
+      return tx.bloqueoGrupal.create({
+        data: {
+          nombre: dto.nombre,
+          descripcion: dto.descripcion,
+          fechaInicio: new Date(`${dto.fechaInicio}T00:00:00.000Z`),
+          fechaFin: dto.fechaFin ? new Date(`${dto.fechaFin}T00:00:00.000Z`) : null,
+          especialistas: {
+            create: dto.especialistaIds.map((id) => ({ especialistaId: id })),
+          },
         },
-      },
-      include: { especialistas: { include: { especialista: true } } },
+        include: { especialistas: { include: { especialista: true } } },
+      });
     });
 
     await this.auditoriaService.registrar({
@@ -370,7 +360,7 @@ export class EspecialistasService {
       accion: 'CREAR_BLOQUEO_GRUPAL',
       entidad: 'BloqueoGrupal',
       entidadId: bloqueo.id,
-      detalle: { nombre: dto.nombre, especialistaIds: dto.especialistaIds },
+      detalle: { nombre: dto.nombre, especialistaIds: dto.especialistaIds, citasCanceladas: citas.length },
     });
 
     return bloqueo;

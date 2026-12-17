@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { pacientesApi } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export function usePacienteSearch() {
   const [busquedaPaciente, setBusquedaPaciente] = useState('');
@@ -14,7 +15,7 @@ export function usePacienteSearch() {
     setWizard((prev: any) => ({
       ...prev,
       pacienteId: p.id,
-      pacienteNombre: `${p.nombres} ${p.apellidos}`,
+      pacienteNombre: nombreVisible(p),
       pacienteIdentificacion: p.numeroIdentificacion,
     }));
     setWizardErrors({});

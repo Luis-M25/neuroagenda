@@ -10,6 +10,7 @@ import { reportesApi } from '@/lib/api/reportes.api';
 import { isValidDate } from '@/lib/utils';
 import type { DiagnosticoPacienteReporte, PacienteReporte, ReportePaginado } from '@/types/reportes';
 import { estadoLabel, fieldClass, formatFechaEc } from './reportes.utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 type Filtro = { pacienteId: string; fechaInicio: string; fechaFin: string; page: number };
 type Resultado = ReportePaginado<DiagnosticoPacienteReporte>;
@@ -112,9 +113,9 @@ export function DiagnosticosPacienteTab() {
                       <li key={item.id}>
                         <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-primary-50 focus-visible:outline-primary-600" onClick={() => {
                           setPaciente(item);
-                          setTexto(`${item.nombres} ${item.apellidos} — ${item.numeroIdentificacion}`);
+                          setTexto(`${nombreVisible(item)} — ${item.numeroIdentificacion}`);
                           setError('');
-                        }}>{item.nombres} {item.apellidos} · {item.numeroIdentificacion}</button>
+                        }}>{nombreVisible(item)} · {item.numeroIdentificacion}</button>
                       </li>
                     ))}
                   </ul>

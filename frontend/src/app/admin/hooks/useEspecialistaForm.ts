@@ -14,6 +14,7 @@ import {
   BACKEND_PASSWORD_MESSAGE,
 } from '@/lib/validators';
 import { generatePassword } from '@/lib/utils';
+import { apellidosDeRegistro, conNombresNormalizados, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
 
 export interface EspecialistaForm {
   email: string;
@@ -80,30 +81,6 @@ const GENERO_OPTS = ['MASCULINO', 'FEMENINO', 'OTRO'];
 const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 export const ESTADO_CIVIL_OPTS = ['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'UNION_LIBRE'];
 export const DOMINIO_CORREO_INSTITUCIONAL = '@uleam.edu.ec';
-
-function joinFirst(...parts: Array<string | undefined | null>): string {
-  return parts.filter((p) => !!p && String(p).trim().length > 0).map((p) => String(p).trim()).join(' ');
-}
-
-function splitFirstFull(value?: string | null): { primerNombre: string; segundoNombre: string; nombres: string } {
-  if (!value) return { primerNombre: '', segundoNombre: '', nombres: '' };
-  const parts = value.trim().split(/\s+/);
-  return {
-    primerNombre: parts[0] ?? '',
-    segundoNombre: parts.slice(1).join(' '),
-    nombres: value.trim(),
-  };
-}
-
-function splitApellido(value?: string | null): { primerApellido: string; segundoApellido: string; apellidos: string } {
-  if (!value) return { primerApellido: '', segundoApellido: '', apellidos: '' };
-  const parts = value.trim().split(/\s+/);
-  return {
-    primerApellido: parts[0] ?? '',
-    segundoApellido: parts.slice(1).join(' '),
-    apellidos: value.trim(),
-  };
-}
 
 export const useEspecialistaForm = () => {
   const [showForm, setShowForm] = useState(false);
@@ -230,8 +207,8 @@ export const useEspecialistaForm = () => {
 
   const openEdit = (record: any) => {
     const esp = record.especialista || record;
-    const nombresSplit = splitFirstFull(esp.primerNombre ?? esp.nombres);
-    const apellidosSplit = splitApellido(esp.primerApellido ?? esp.apellidos);
+    const nombresSplit = nombresDeRegistro(esp);
+    const apellidosSplit = apellidosDeRegistro(esp);
     setEditingId(record.id);
     setForm({
       email: record.email || record.usuario?.email || '',
@@ -363,7 +340,7 @@ export const useEspecialistaForm = () => {
       return;
     }
 
-    const perfil = {
+    const perfil = conNombresNormalizados({
       primerNombre: form.primerNombre,
       segundoNombre: form.segundoNombre || undefined,
       primerApellido: form.primerApellido,
@@ -390,7 +367,7 @@ export const useEspecialistaForm = () => {
       tienePasantes: form.tienePasantes,
       colorCalendario: form.colorCalendario || undefined,
       codigoAlfabetico: form.codigoAlfabetico || undefined,
-    };
+    });
 
     setSaving(true);
     try {

@@ -10,6 +10,13 @@ import type { Prisma } from '../../generated/prisma/client';
 
 const ALERGIA_CAT = 'ALERGIA';
 const ENFPREV_CAT = 'ENFERMEDAD_PREVIA';
+// Campos que se copian tal cual desde el DTO cuando vienen informados.
+const CAMPOS_ACTUALIZABLES = [
+  'primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido', 'nombres', 'apellidos', 'tipoIdentificacion',
+  'numeroIdentificacion', 'genero', 'estadoCivil', 'telefono', 'telefonoSecundario', 'email', 'direccion', 'provincia',
+  'canton', 'parroquia', 'zona', 'grupoSanguineo', 'tipoSeguro', 'nombreConvenio', 'emergenciaNombre', 'emergenciaTelefono',
+  'emergenciaParentesco', 'laboralEmpresa', 'laboralCargo', 'laboralDireccion', 'laboralTelefono',
+] as const;
 
 function joinList(arr?: string[]): string | null | undefined {
   if (arr === undefined) return undefined;
@@ -111,6 +118,7 @@ export class PacientesService {
           estadoCivil: dto.estadoCivil,
           telefono: dto.telefono,
           telefonoSecundario: dto.telefonoSecundario,
+          email: dto.email,
           direccion: dto.direccion,
           provincia: dto.provincia,
           canton: dto.canton,
@@ -187,27 +195,11 @@ export class PacientesService {
     }
 
     const data: any = {};
-    if (dto.primerNombre !== undefined) data.primerNombre = dto.primerNombre;
-    if (dto.segundoNombre !== undefined) data.segundoNombre = dto.segundoNombre;
-    if (dto.primerApellido !== undefined) data.primerApellido = dto.primerApellido;
-    if (dto.segundoApellido !== undefined) data.segundoApellido = dto.segundoApellido;
-    if (dto.nombres !== undefined) data.nombres = dto.nombres;
-    if (dto.apellidos !== undefined) data.apellidos = dto.apellidos;
-    if (dto.tipoIdentificacion !== undefined) data.tipoIdentificacion = dto.tipoIdentificacion;
-    if (dto.numeroIdentificacion !== undefined) data.numeroIdentificacion = dto.numeroIdentificacion;
-    if (dto.genero !== undefined) data.genero = dto.genero;
+    for (const campo of CAMPOS_ACTUALIZABLES) {
+      if (dto[campo] !== undefined) data[campo] = dto[campo];
+    }
     if (dto.fechaNacimiento) data.fechaNacimiento = new Date(dto.fechaNacimiento);
-    if (dto.estadoCivil !== undefined) data.estadoCivil = dto.estadoCivil;
-    if (dto.telefono !== undefined) data.telefono = dto.telefono;
-    if (dto.telefonoSecundario !== undefined) data.telefonoSecundario = dto.telefonoSecundario;
-    if (dto.direccion !== undefined) data.direccion = dto.direccion;
-    if (dto.provincia !== undefined) data.provincia = dto.provincia;
-    if (dto.canton !== undefined) data.canton = dto.canton;
-    if (dto.parroquia !== undefined) data.parroquia = dto.parroquia;
-    if (dto.zona !== undefined) data.zona = dto.zona;
-    if (dto.grupoSanguineo !== undefined) data.grupoSanguineo = dto.grupoSanguineo;
-    if (dto.tipoSeguro !== undefined) data.tipoSeguro = dto.tipoSeguro;
-    if (dto.nombreConvenio !== undefined) data.nombreConvenio = dto.nombreConvenio;
+    if (data.email === '') data.email = null;
 
     if (dto.alergias !== undefined) {
       data.alergias = joinList(dto.alergias) ?? null;
@@ -215,14 +207,6 @@ export class PacientesService {
     if (dto.enfermedadesPreexistentes !== undefined) {
       data.enfermedadesPreexistentes = joinList(dto.enfermedadesPreexistentes) ?? null;
     }
-
-    if (dto.emergenciaNombre !== undefined) data.emergenciaNombre = dto.emergenciaNombre;
-    if (dto.emergenciaTelefono !== undefined) data.emergenciaTelefono = dto.emergenciaTelefono;
-    if (dto.emergenciaParentesco !== undefined) data.emergenciaParentesco = dto.emergenciaParentesco;
-    if (dto.laboralEmpresa !== undefined) data.laboralEmpresa = dto.laboralEmpresa;
-    if (dto.laboralCargo !== undefined) data.laboralCargo = dto.laboralCargo;
-    if (dto.laboralDireccion !== undefined) data.laboralDireccion = dto.laboralDireccion;
-    if (dto.laboralTelefono !== undefined) data.laboralTelefono = dto.laboralTelefono;
 
     await this.prisma.$transaction(async (tx) => {
       if (Object.keys(data).length > 0) {

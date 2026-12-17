@@ -11,6 +11,7 @@ import { ArrowLeft, Calendar, Download, FileText, Loader2, Pill, Search, User } 
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 function fmtFecha(value?: string | null) {
   if (!value) return '—';
@@ -161,14 +162,14 @@ export default function RecetasHcePage() {
                   </div>
                   <p className="mt-1 font-semibold text-neutral-900 inline-flex items-center gap-1.5">
                     <User size={14} className="text-neutral-400" />
-                    {r.paciente ? `${r.paciente.apellidos} ${r.paciente.nombres}` : 'Paciente'}
+                    {r.paciente ? nombreVisible(r.paciente) : 'Paciente'}
                     {r.paciente?.numeroIdentificacion && (
                       <span className="text-xs font-normal text-neutral-400">· {r.paciente.numeroIdentificacion}</span>
                     )}
                   </p>
                   {r.diagnostico && <p className="text-sm text-neutral-600 mt-1">{r.diagnostico}</p>}
                   <p className="text-xs text-neutral-400 mt-1">
-                    {r.especialista ? `${r.especialista.nombres} ${r.especialista.apellidos} · ${r.especialista.especialidad}` : 'Especialista'}
+                    {r.especialista ? `${nombreVisible(r.especialista)} · ${r.especialista.especialidad}` : 'Especialista'}
                     {' · '}
                     {r.items?.length || 0} medicamento{(r.items?.length || 0) === 1 ? '' : 's'}
                   </p>

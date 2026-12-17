@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card';
 import type { PacienteConHc, ResumenHcPaciente } from '@/types/reportes';
 import { fieldClass, formatFechaEc } from './reportes.utils';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export function DescargaHcPacienteTab() {
   const [query, setQuery] = useState('');
@@ -36,7 +37,7 @@ export function DescargaHcPacienteTab() {
   const results = (!error && datos) || [];
 
   const seleccionar = async (paciente: PacienteConHc) => {
-    setQuery(`${paciente.nombres} ${paciente.apellidos} — ${paciente.numeroIdentificacion}`);
+    setQuery(`${nombreVisible(paciente)} — ${paciente.numeroIdentificacion}`);
     setSummary(null);
     setLoadingSummary(true);
     try {
@@ -136,7 +137,7 @@ export function DescargaHcPacienteTab() {
                     <UserRound size={17} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-neutral-900">{paciente.nombres} {paciente.apellidos}</p>
+                    <p className="truncate text-sm font-semibold text-neutral-900">{nombreVisible(paciente)}</p>
                     <p className="text-xs text-neutral-500">{paciente.numeroIdentificacion}</p>
                   </div>
                   <div className="shrink-0 text-right text-xs text-neutral-500">
@@ -167,7 +168,7 @@ export function DescargaHcPacienteTab() {
                   <UserRound size={22} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-neutral-900">{summary.paciente.nombres} {summary.paciente.apellidos}</h3>
+                  <h3 className="font-semibold text-neutral-900">{nombreVisible(summary.paciente)}</h3>
                   <p className="text-sm text-neutral-500">{summary.paciente.numeroIdentificacion}</p>
                 </div>
               </div>

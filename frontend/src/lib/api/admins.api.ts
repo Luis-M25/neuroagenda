@@ -21,7 +21,7 @@ export const adminsApi = {
   remove: (id: string) =>
     apiClient<void>(`/admins/${id}`, { method: 'DELETE' }),
   getAllPorteros: () => apiClient<Portero[]>('/admins/porteros'),
-  createPortero: (data: Partial<Portero>) =>
+  createPortero: (data: { nombres: string; apellidos: string; email: string; password: string; numeroIdentificacion: string }) =>
     apiClient<Portero>('/admins/porteros', { method: 'POST', body: JSON.stringify(data) }),
   removePortero: (id: string) =>
     apiClient<void>(`/admins/porteros/${id}`, { method: 'DELETE' }),

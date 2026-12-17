@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useCarga } from '@/hooks/useCarga';
 import { especialistasApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cantidadConUnidad, cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
+import { cantidadConUnidad, cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -281,7 +281,7 @@ export default function BloquesEspecialidadPage() {
                                 <User className="w-4 h-4 text-primary-600" />
                               </div>
                             )}
-                            <span>{e.especialista?.nombres || e.nombres} {e.especialista?.apellidos || e.apellidos}</span>
+                            <span>{nombreVisible(e.especialista ?? e)}</span>
                           </div>
                         </td>
                         <td className="p-4 text-neutral-600">{e.especialista?.numeroIdentificacion || e.numeroIdentificacion || '-'}</td>
@@ -369,7 +369,7 @@ export default function BloquesEspecialidadPage() {
               </button>
             </div>
             <p className="text-sm text-neutral-600 mb-4">
-              {individualTarget.especialista?.nombres || individualTarget.nombres} {individualTarget.especialista?.apellidos || individualTarget.apellidos}
+              {nombreVisible(individualTarget.especialista ?? individualTarget)}
             </p>
             <div className="space-y-4">
               <div>

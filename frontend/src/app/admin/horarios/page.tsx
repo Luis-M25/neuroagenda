@@ -5,14 +5,14 @@ import { useCarga } from '@/hooks/useCarga';
 import { horariosApi, especialistasApi, feriadosApi, especialidadesApi, sedesApi } from '@/lib/api-client';
 import { cantidadConUnidad, cn, DIAS_SEMANA } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
-import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta'; import { AvisoEstadoEspecialista, sufijoEstado } from '../components/EstadoEspecialista';
 import { campoFiltro, focoFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, X, CalendarX, ChevronDown, ToggleLeft, CircleAlert } from 'lucide-react';
 import { SearchableSelect } from '@/components/shared/SearchableSelect';
 import { validateRequired, validateTimeOrder } from '@/lib/validators';
 import { DURACION_CITA_MINUTOS, minutosEntreHoras } from '@/lib/duracion-cita';
-import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador'; import { nombreVisible } from '@/lib/nombres-persona';
 const diasHorario = [1, 2, 3, 4, 5, 6, 0];
 const SIN_BLOQUES: any[] = [];
 
@@ -62,7 +62,7 @@ export default function HorariosPage() {
 
   useEffect(() => {
     Promise.all([
-      especialistasApi.getAll({ activo: true }),
+      especialistasApi.getAll(),
       feriadosApi.getAll(),
       especialidadesApi.getAll(true),
       sedesApi.getAll(true),
@@ -96,7 +96,7 @@ export default function HorariosPage() {
     const idInfo = esp.numeroIdentificacion ? ` · ${esp.tipoIdentificacion === 'PASAPORTE' ? 'Pas: ' : 'Céd: '}${esp.numeroIdentificacion}` : '';
     return {
       value: esp.id || '',
-      label: `${esp.nombres} ${esp.apellidos}${idInfo} · ${esp.especialidad || ''}`,
+      label: `${nombreVisible(esp)}${idInfo} · ${esp.especialidad || ''}${sufijoEstado(esp.estado)}`,
       filterKey: `${esp.numeroIdentificacion || ''} ${e.email || ''} ${e.emailInstitucional || ''} ${e.emailPersonal || ''} ${esp.emailInstitucional || ''} ${esp.emailPersonal || ''}`,
     };
   }), [especialistasFiltered]);
@@ -311,8 +311,7 @@ export default function HorariosPage() {
   }
 
   return (
-    <PaginaAdminCompacta titulo="Horarios" descripcion="Gestión de horarios semanales por especialista"
-      accion={{ etiqueta: 'Nuevo bloque', deshabilitada: !especialistaId, onClick: () => openCreate(diasHorario[0]) }}>
+    <PaginaAdminCompacta titulo="Horarios" descripcion="Gestión de horarios semanales por especialista">
       <PanelFiltrosCompacto>
         <div className="grid gap-x-3 gap-y-2 [@container(min-width:19rem)]:grid-cols-2 [@container(min-width:43rem)]:grid-cols-[2fr_1fr_1fr_1fr]">
           <div className={campoFiltro}>
@@ -336,7 +335,7 @@ export default function HorariosPage() {
           </SelectorFiltro>
         </div>
       </PanelFiltrosCompacto>
-
+      <AvisoEstadoEspecialista especialistas={especialistas} especialistaId={especialistaId} />
       {!especialistaId ? (
         <p role="status" className="rounded-xl border border-neutral-200 bg-white p-4 text-center text-sm text-neutral-700 shadow-sm">
           Seleccione un especialista para ver y editar sus horarios
