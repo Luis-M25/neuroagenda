@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { useCarga } from '@/hooks/useCarga';
 import { pasantesApi } from '@/lib/api/pasantes.api';
 import { Button } from '@/components/ui/button';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export function SelectorPasanteCita({ especialistaId, pasanteId, onSeleccionar, ocupado }: {
   especialistaId: string;
@@ -25,7 +26,7 @@ export function SelectorPasanteCita({ especialistaId, pasanteId, onSeleccionar, 
         {pasanteId && !pasantes.some((p) => p.id === pasanteId) && (
           <option value={pasanteId} disabled>Pasante no disponible</option>
         )}
-        {pasantes.map((pasante) => <option key={pasante.id} value={pasante.id}>{pasante.nombres} {pasante.apellidos}</option>)}
+        {pasantes.map((pasante) => <option key={pasante.id} value={pasante.id}>{nombreVisible(pasante)}</option>)}
       </select>
       <p id={`${id}-ayuda`} className="text-xs text-neutral-600">
         {cargando ? 'Cargando pasantes…' : !error && pasantes.length === 0 ? 'No hay pasantes activos para este especialista.'

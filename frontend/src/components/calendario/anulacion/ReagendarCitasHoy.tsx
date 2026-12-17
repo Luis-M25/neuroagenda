@@ -14,6 +14,8 @@ import FiltrosEspecialidadEspecialista, { type EspecialistaConCitas } from './Fi
 import ListaCitasReagendar, { type CitaItem, type CitaConReagendamiento, type EstadoReagendamiento } from './ListaCitasReagendar';
 import DialogoResumen from './DialogoResumen';
 import { aplicarReagendamiento } from './aplicar-reagendamiento';
+import { citaAsignadaEn, horariosDelEspecialista } from './horarios-asignados';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface CitaDia extends CitaItem {
   duracionMinutos: number;
@@ -107,7 +109,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
       if (!esp.id) continue;
       map.set(esp.id, {
         id: esp.id,
-        nombre: `${esp.nombres || ''} ${esp.apellidos || ''}`.trim(),
+        nombre: nombreVisible(esp),
         especialidad: esp.especialidad || '-',
         citas: 0,
         numeroIdentificacion: esp.numeroIdentificacion,
@@ -213,57 +215,51 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
   };
 
   const handleSlotClick = (slot: SelectedSlot) => {
-    setSelectedSlots((prev) => {
-      const next = { ...prev };
-      const asignadoA = Object.keys(next).find(
-        (citaId) =>
-          next[citaId].fecha === slot.fecha && next[citaId].horaInicio === slot.horaInicio,
-      );
-      if (asignadoA) {
-        delete next[asignadoA];
-        setCitasConEstado((prev2) =>
-          prev2.map((c) =>
-            c.cita.id === asignadoA
-              ? { ...c, estadoReagendamiento: 'pendiente' as EstadoReagendamiento, nuevaFecha: undefined, nuevaHoraInicio: undefined, nuevaHoraFin: undefined }
-              : c,
-          ),
-        );
-        if (selectedCitaId === asignadoA) setSelectedCitaId(null);
-        return next;
-      }
-
-      const citaTarget = selectedCitaId
-        ? citasConEstado.find((c) => c.cita.id === selectedCitaId && c.estadoReagendamiento === 'pendiente' && !next[c.cita.id])
-        : null;
-
-      const target = citaTarget || citasConEstado.find(
-        (c) => c.estadoReagendamiento === 'pendiente' && !next[c.cita.id],
-      );
-
-      if (!target) {
-        toast.error('Todas las citas ya tienen horario asignado');
-        return next;
-      }
-      next[target.cita.id] = slot;
-
-      setCitasConEstado((prev2) =>
-        prev2.map((c) =>
-          c.cita.id === target.cita.id
-            ? {
-                ...c,
-                estadoReagendamiento: 'reagendada' as EstadoReagendamiento,
-                nuevaFecha: slot.fecha,
-                nuevaHoraInicio: slot.horaInicio,
-                nuevaHoraFin: slot.horaFin,
-              }
+    // Solo se libera o asigna horario a citas del especialista cuyo calendario se está viendo.
+    const asignadoA = citaAsignadaEn(selectedSlots, citasConEstado, targetEspId, slot);
+    if (asignadoA) {
+      const next = { ...selectedSlots };
+      delete next[asignadoA];
+      setSelectedSlots(next);
+      setCitasConEstado((prev) =>
+        prev.map((c) =>
+          c.cita.id === asignadoA
+            ? { ...c, estadoReagendamiento: 'pendiente' as EstadoReagendamiento, nuevaFecha: undefined, nuevaHoraInicio: undefined, nuevaHoraFin: undefined }
             : c,
         ),
       );
+      if (selectedCitaId === asignadoA) setSelectedCitaId(null);
+      return;
+    }
 
-      if (selectedCitaId === target.cita.id) setSelectedCitaId(null);
+    const citaTarget = selectedCitaId
+      ? citasConEstado.find((c) => c.cita.id === selectedCitaId && c.estadoReagendamiento === 'pendiente' && !selectedSlots[c.cita.id])
+      : null;
+    const target = citaTarget || citasConEstado.find(
+      (c) => c.cita.especialistaId === targetEspId
+        && c.estadoReagendamiento === 'pendiente'
+        && !selectedSlots[c.cita.id],
+    );
 
-      return next;
-    });
+    if (!target) {
+      toast.error('Todas las citas ya tienen horario asignado');
+      return;
+    }
+    setSelectedSlots((prev) => ({ ...prev, [target.cita.id]: slot }));
+    setCitasConEstado((prev) =>
+      prev.map((c) =>
+        c.cita.id === target.cita.id
+          ? {
+              ...c,
+              estadoReagendamiento: 'reagendada' as EstadoReagendamiento,
+              nuevaFecha: slot.fecha,
+              nuevaHoraInicio: slot.horaInicio,
+              nuevaHoraFin: slot.horaFin,
+            }
+          : c,
+      ),
+    );
+    if (selectedCitaId === target.cita.id) setSelectedCitaId(null);
   };
 
   const handleRemoverSlot = (citaId: string) => {
@@ -282,19 +278,17 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
   };
 
   const handleToggleCancelar = (citaId: string) => {
-    setCitasConEstado((prev) =>
-      prev.map((c) => {
-        if (c.cita.id !== citaId) return c;
-        if (c.estadoReagendamiento === 'cancelada') {
-          return { ...c, estadoReagendamiento: 'pendiente' as EstadoReagendamiento };
-        }
-        const next = { ...c, estadoReagendamiento: 'cancelada' as EstadoReagendamiento, nuevaFecha: undefined, nuevaHoraInicio: undefined, nuevaHoraFin: undefined };
-        const newSlots = { ...selectedSlots };
-        delete newSlots[citaId];
-        setSelectedSlots(newSlots);
-        return next;
-      }),
-    );
+    const actual = citasConEstado.find((c) => c.cita.id === citaId);
+    if (!actual) return;
+    const cancelando = actual.estadoReagendamiento !== 'cancelada';
+    setCitasConEstado((prev) => prev.map((c) => {
+      if (c.cita.id !== citaId) return c;
+      if (c.estadoReagendamiento === 'cancelada') return { ...c, estadoReagendamiento: 'pendiente' as EstadoReagendamiento };
+      return { ...c, estadoReagendamiento: 'cancelada' as EstadoReagendamiento, nuevaFecha: undefined, nuevaHoraInicio: undefined, nuevaHoraFin: undefined };
+    }));
+    if (!cancelando) return;
+    setSelectedSlots((prev) => { const next = { ...prev }; delete next[citaId]; return next; });
+    if (selectedCitaId === citaId) setSelectedCitaId(null);
   };
 
   const handleEditEspecialista = useCallback((citaId: string, nuevoEspId: string) => {
@@ -438,7 +432,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
                   <WeeklySlotPicker
                     dates={dates}
                     slotsPorFecha={slotsPorFecha}
-                    selectedSlots={Object.values(selectedSlots)}
+                    selectedSlots={horariosDelEspecialista(selectedSlots, citasConEstado, targetEspId)}
                     onSlotClick={handleSlotClick}
                     onSlotRemove={(slot) => handleSlotClick(slot)}
                     workingDays={workingDays}

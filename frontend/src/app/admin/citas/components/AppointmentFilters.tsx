@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight, Check } from 'lucide-react';
+import { nombreVisible } from '@/lib/nombres-persona';
 import { Button } from '@/components/ui/button';
 import { addDaysStr, cn, ESTADOS_CITA, getEstadoCitaColor, hoyEcuador } from '@/lib/utils';
 import type { UsuarioConEspecialista } from '@/types/especialista';
@@ -76,7 +77,7 @@ export default function AppointmentFilters({
           <SelectorFiltro etiqueta="Especialista" value={filtroEspecialista} onChange={onEspecialistaChange}>
             <option value="">Todos</option>
             {especialistas.map(({ especialista }) => especialista && (
-              <option key={especialista.id} value={especialista.id}>{especialista.nombres} {especialista.apellidos}</option>
+              <option key={especialista.id} value={especialista.id}>{nombreVisible(especialista)}</option>
             ))}
           </SelectorFiltro>
           <SelectorFiltro etiqueta="Estado de la cita" value={filtroEstado} onChange={onEstadoChange}>

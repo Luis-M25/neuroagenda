@@ -34,6 +34,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = typeof resp.message === 'string' ? resp.message : exception.message;
         if (Array.isArray(resp.errors)) details.errors = resp.errors;
         if (typeof resp.field === 'string') details.field = resp.field;
+        // Bloqueo de especialistas con citas pendientes: el cliente muestra la lista para confirmar su cancelación.
+        if (resp.codigo === 'CITAS_PENDIENTES' && Array.isArray(resp.citas)) {
+          details.codigo = resp.codigo;
+          details.citas = resp.citas;
+        }
         for (const campo of CAMPOS_LOGIN) {
           if (resp[campo] !== undefined) details[campo] = resp[campo];
         }

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { AlertTriangle, Loader2, Search, X } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { contieneBusqueda } from '@/lib/busqueda-persona';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface AltaPacienteModalProps {
   isOpen: boolean;
@@ -153,7 +154,7 @@ function FormularioDerivacion({ pacienteId, consultaId, especialistaOrigenId, on
       .filter((e) => e?.id && e.id !== especialistaOrigenId)
       .filter((e) => {
         if (!q) return true;
-        return contieneBusqueda(`${e.nombres} ${e.apellidos} ${e.especialidad}`, q);
+        return contieneBusqueda(`${nombreVisible(e)} ${e.especialidad}`, q);
       });
   }, [especialistas, busqueda, especialistaOrigenId]);
 
@@ -257,7 +258,7 @@ function FormularioDerivacion({ pacienteId, consultaId, especialistaOrigenId, on
                         return (
                           <label key={e.id} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm ${checked ? 'bg-primary-50' : 'hover:bg-neutral-50'}`}>
                             <input type="checkbox" checked={checked} onChange={() => toggle(e.id)} />
-                            <span className="flex-1">{e.nombres} {e.apellidos}</span>
+                            <span className="flex-1">{nombreVisible(e)}</span>
                             <span className="text-[11px] text-neutral-400">{e.sede || ''}</span>
                           </label>
                         );

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 const SIN_CITAS: any[] = [];
 
@@ -115,8 +116,8 @@ export default function MisCitasPage() {
                 </div>
                 <span className="hidden text-xs font-medium text-neutral-500 w-[95px] shrink-0 truncate sm:block">{formatCitaFecha(cita.fecha)}</span>
                 <div className="flex-1 min-w-0 pr-2">
-                  <p className="font-semibold text-sm text-neutral-900 truncate" title={`${cita.paciente?.nombres} ${cita.paciente?.apellidos}`}>
-                    {cita.paciente?.nombres} {cita.paciente?.apellidos}
+                  <p className="font-semibold text-sm text-neutral-900 truncate" title={nombreVisible(cita.paciente ?? {})}>
+                    {nombreVisible(cita.paciente ?? {})}
                   </p>
                   <p className="text-xs text-neutral-400 truncate mt-0.5" title={`${cita.especialidad} · ${cita.lugar || ''}${cita.motivo ? ` · ${cita.motivo}` : ''}`}>
                     <span className="sm:hidden">{formatCitaFecha(cita.fecha)} · </span>{cita.especialidad} · {cita.lugar || 'Consultorio'}{cita.motivo ? ` · ${cita.motivo}` : ''}

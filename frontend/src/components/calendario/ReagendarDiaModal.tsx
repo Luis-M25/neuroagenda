@@ -8,6 +8,7 @@ import OpcionesIniciales from './anulacion/OpcionesIniciales';
 import CancelarTodasCitas from './anulacion/CancelarTodasCitas';
 import ReagendarCitasHoy from './anulacion/ReagendarCitasHoy';
 import ReagendamientoAuto from './anulacion/ReagendamientoAuto';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface CitaDia {
   id: string;
@@ -42,7 +43,7 @@ async function cargarCitasDia(fecha: string): Promise<CitaDia[]> {
     .filter((c: any) => !ESTADOS_INACTIVOS.includes(c.estado))
     .map((c: any) => ({
       id: c.id,
-      paciente: `${c.paciente?.nombres || ''} ${c.paciente?.apellidos || ''}`,
+      paciente: nombreVisible(c.paciente ?? {}),
       pacienteIdentificacion: c.paciente?.numeroIdentificacion,
       horaInicio: c.horaInicio,
       horaFin: c.horaFin,
@@ -50,7 +51,7 @@ async function cargarCitasDia(fecha: string): Promise<CitaDia[]> {
       especialidad: c.especialidad,
       estado: c.estado,
       especialistaId: c.especialistaId,
-      especialista: `${c.especialista?.nombres || ''} ${c.especialista?.apellidos || ''}`,
+      especialista: nombreVisible(c.especialista ?? {}),
     }));
 }
 

@@ -15,6 +15,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { FiltroFechasDashboard, type RangoDashboard } from '@/components/shared/FiltroFechasDashboard';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export default function EspecialistaDashboard() {
   const [rango, setRango] = useState<RangoDashboard>(() => {
@@ -132,7 +133,7 @@ export default function EspecialistaDashboard() {
         <div className="bg-white rounded-xl border border-neutral-100 shadow-sm p-6 border-l-4 border-primary-500 hover:shadow-md transition-shadow duration-200">
           <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">Próxima cita</p>
           <p className="text-lg font-semibold text-neutral-900">
-            {data.proxima.paciente.nombres} {data.proxima.paciente.apellidos}
+            {nombreVisible(data.proxima.paciente)}
           </p>
           <div className="flex items-center gap-3 mt-2 text-sm text-neutral-600">
             <div className="flex items-center gap-1.5">
@@ -235,7 +236,7 @@ function CitasSection({
                   {mostrarFecha && <span className="block">{formatDate(cita.fecha)}</span>}{cita.horaInicio}
                 </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5 text-neutral-800">
-                  {cita.paciente?.nombres} {cita.paciente?.apellidos}
+                  {nombreVisible(cita.paciente ?? {})}
                 </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${getEstadoCitaColor(cita.estado)}`}>

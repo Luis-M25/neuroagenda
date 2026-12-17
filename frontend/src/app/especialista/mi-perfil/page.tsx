@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
 import { GestionPasantes } from '@/components/especialistas/GestionPasantes';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export default function MiPerfilPage() {
   const [profile, setProfile] = useState<any>(null);
@@ -72,7 +73,7 @@ export default function MiPerfilPage() {
       <Card>
         <h3 className="font-semibold text-neutral-900 pb-3 mb-3 border-b border-neutral-100">Datos personales</h3>
         <div className="grid grid-cols-2 gap-4 text-sm">
-          <div><span className="text-neutral-500 text-xs">Nombre</span><p className="font-medium text-neutral-800">{esp?.nombres} {esp?.apellidos}</p></div>
+          <div><span className="text-neutral-500 text-xs">Nombre</span><p className="font-medium text-neutral-800">{nombreVisible(esp ?? {})}</p></div>
           <div><span className="text-neutral-500 text-xs">Identificación</span><p className="font-medium text-neutral-800">{esp?.numeroIdentificacion}</p></div>
           <div><span className="text-neutral-500 text-xs">Género</span><p className="font-medium text-neutral-800">{etiquetaDatoPaciente(esp?.genero)}</p></div>
           <div><span className="text-neutral-500 text-xs">Código del MSP</span><p className="font-medium text-neutral-800">{esp?.codigoMsp}</p></div>

@@ -6,7 +6,7 @@ import { cantidadConUnidad } from '@/lib/utils';
 import { citasApi, pacientesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 
-interface EspecialistaCita {
+export interface EspecialistaCita {
   id: string;
   nombre: string;
   especialidad: string;
@@ -24,6 +24,17 @@ export interface CitaFecha {
   horaFin: string;
   duracionMinutos: number;
   consultorio: string;
+}
+
+/** Si lo asignado a los especialistas supera el total del protocolo, quita el exceso empezando por el último. */
+export function ajustarCitasAlTotal(especialistas: EspecialistaCita[], total: number): EspecialistaCita[] {
+  let exceso = especialistas.reduce((suma, e) => suma + e.citasCount, 0) - total;
+  if (exceso <= 0) return especialistas;
+  return [...especialistas].reverse().map((e) => {
+    const quitar = Math.min(exceso, e.citasCount);
+    exceso -= quitar;
+    return quitar ? { ...e, citasCount: e.citasCount - quitar, fechas: e.fechas.slice(0, e.citasCount - quitar) } : e;
+  }).reverse();
 }
 
 export const PROTOCOLOS = [

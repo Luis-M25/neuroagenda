@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useCarga } from '@/hooks/useCarga';
 import { citasApi, hceApi, pacientesApi } from '@/lib/api-client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 import type { DerivacionHCE } from '@/lib/api/hce.api';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
@@ -247,7 +247,7 @@ export default function EspecialistaDerivacionesPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-neutral-900">
-                      {d.paciente?.nombres} {d.paciente?.apellidos}
+                      {nombreVisible(d.paciente ?? {})}
                     </span>
                     <span className="text-xs text-neutral-500 font-mono">
                       C.I: {d.paciente?.numeroIdentificacion || '—'}
@@ -257,7 +257,7 @@ export default function EspecialistaDerivacionesPage() {
                     </Badge>
                   </div>
                   <p className="text-xs text-neutral-500 mt-0.5">
-                    Derivado por: <span className="font-medium text-neutral-700">{d.especialistaOrigen?.nombres} {d.especialistaOrigen?.apellidos}</span> ({d.especialistaOrigen?.especialidad}) — {fmtFecha(d.createdAt)}
+                    Derivado por: <span className="font-medium text-neutral-700">{nombreVisible(d.especialistaOrigen ?? {})}</span> ({d.especialistaOrigen?.especialidad}) — {fmtFecha(d.createdAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -296,7 +296,7 @@ export default function EspecialistaDerivacionesPage() {
                           <span className="text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">{dest.estado}</span>
                         </div>
                         <p className="text-neutral-600 mt-1">
-                          {dest.especialista ? `${dest.especialista.nombres} ${dest.especialista.apellidos}` : 'Cualquier especialista'}
+                          {dest.especialista ? nombreVisible(dest.especialista) : 'Cualquier especialista'}
                         </p>
                         {dest.cita ? (
                           <p className="text-success-700 font-medium mt-1">
@@ -371,7 +371,7 @@ export default function EspecialistaDerivacionesPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-neutral-900 truncate">
-                          {p.nombres} {p.apellidos}
+                          {nombreVisible(p)}
                         </p>
                         <p className="text-xs text-neutral-500">{p.numeroIdentificacion || 'Sin identificación'}</p>
                       </div>

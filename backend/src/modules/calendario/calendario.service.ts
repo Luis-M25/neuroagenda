@@ -22,7 +22,8 @@ export class CalendarioService {
     if (porteria && (hoy < fechaInicio || hoy > fechaFin)) return [];
     const where: Prisma.CitaWhereInput = {
       fecha: porteria ? rangoDiasAgenda(hoy) : rangoDiasAgenda(fechaInicio, fechaFin),
-      estado: { notIn: ['CANCELADA'] },
+      // Una cita cancelada sigue a la vista mientras su horario no se libere.
+      NOT: { estado: 'CANCELADA', slotLiberado: true },
     };
 
     if (userRol === 'ESPECIALISTA') {
@@ -104,6 +105,7 @@ export class CalendarioService {
         },
         include: {
           paciente: { select: { nombres: true, apellidos: true } },
+          especialista: { select: { nombres: true, apellidos: true } },
         },
       });
 
@@ -124,8 +126,11 @@ export class CalendarioService {
             requiereAccion: true,
             citasAfectadas: citasDelDia.map((c) => ({
               id: c.id,
-              paciente: `${c.paciente.nombres} ${c.paciente.apellidos}`,
+              fecha: dto.fecha,
+              paciente: c.paciente,
+              especialista: c.especialista,
               horaInicio: c.horaInicio,
+              horaFin: c.horaFin,
               estado: c.estado,
             })),
             mensaje: `Hay ${citasDelDia.length} citas activas en esta fecha. Debe cancelarlas o reagendarlas.`,

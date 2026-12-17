@@ -25,9 +25,9 @@ import { ModificarCitaModal } from './components/ModificarCitaModal';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { useAppointmentHce } from './hooks/useAppointmentHce';
 import { useAppointmentWizard, CONFIRMACION_SIN_CORREO } from './hooks/useAppointmentWizard';
-import { TextoArea } from '@/components/forms/CampoConContador';
 import { nombreVisible } from '@/lib/nombres-persona';
 import { PacienteRapidoModal } from './components/PacienteRapidoModal';
+import CancelarCitaModal from '@/components/calendario/CancelarCitaModal';
 import type { UsuarioConEspecialista } from '@/types/especialista';
 
 export default function CitasPage() {
@@ -191,10 +191,10 @@ export default function CitasPage() {
               <div>
                 <div className="p-6 space-y-3">
                   <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div><span className="block text-neutral-500 font-medium">Paciente</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.nombres} {citaDetail.showDetail.paciente?.apellidos}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Paciente</span><span className="text-neutral-900">{nombreVisible(citaDetail.showDetail.paciente ?? {})}</span></div>
                     <div><span className="block text-neutral-500 font-medium">Identificación</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.numeroIdentificacion}</span></div>
                     <div><span className="block text-neutral-500 font-medium">Edad</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.fechaNacimiento ? calcEdadCita(citaDetail.showDetail.paciente.fechaNacimiento) : '-'}</span></div>
-                    <div><span className="block text-neutral-500 font-medium">Especialista</span><span className="text-neutral-900">{citaDetail.showDetail.especialista?.nombres} {citaDetail.showDetail.especialista?.apellidos}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Especialista</span><span className="text-neutral-900">{nombreVisible(citaDetail.showDetail.especialista ?? {})}</span></div>
                     <div><span className="block text-neutral-500 font-medium">Especialidad</span><span className="text-neutral-900">{citaDetail.showDetail.especialidad}</span></div>
                     <div><span className="block text-neutral-500 font-medium">Fecha</span><span className="text-neutral-900">{formatDate(citaDetail.showDetail.fecha)}</span></div>
                     <div><span className="block text-neutral-500 font-medium">Horario</span><span className="text-neutral-900">{citaDetail.showDetail.horaInicio} - {citaDetail.showDetail.horaFin}</span></div>
@@ -245,24 +245,9 @@ export default function CitasPage() {
         />
       )}
 
-      {/* Cancel Modal */}
       {citaCancel.showCancel && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
-            <div className="flex items-center justify-between p-6 border-b">
-               <h2 className="text-lg font-bold text-danger-600">Cancelar cita</h2>
-              <button onClick={citaCancel.closeCancel} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
-            </div>
-            <div className="p-6 space-y-4">
-              <p className="text-sm text-neutral-600">¿Está seguro de cancelar la cita de <strong>{citaCancel.showCancel.paciente?.nombres} {citaCancel.showCancel.paciente?.apellidos}</strong> del {formatDate(citaCancel.showCancel.fecha)} a las {citaCancel.showCancel.horaInicio}?</p>
-              <div><label className="block text-sm font-medium text-neutral-700 mb-1">Motivo de cancelación</label><TextoArea value={citaCancel.cancelMotivo} onChange={(e) => citaCancel.setCancelMotivo(e.target.value)} rows={3} className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500" placeholder="Indique el motivo..." /></div>
-            </div>
-            <div className="flex items-center justify-end gap-3 p-6 border-t">
-              <button onClick={citaCancel.closeCancel} className="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50">Volver</button>
-              <button onClick={() => citaCancel.handleCancel(loadCitas)} className="px-4 py-2 text-sm font-medium text-white bg-danger-600 rounded-lg hover:bg-danger-700">Confirmar Cancelación</button>
-            </div>
-          </div>
-        </div>
+        <CancelarCitaModal citaId={citaCancel.showCancel.id} onClose={citaCancel.closeCancel}
+          onConfirm={(motivo) => citaCancel.handleCancel(motivo, loadCitas)} />
       )}
     </PaginaAdminCompacta>
   );

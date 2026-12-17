@@ -12,7 +12,7 @@ import { Plus, Pencil, Trash2, X, CalendarX, ChevronDown, ToggleLeft, CircleAler
 import { SearchableSelect } from '@/components/shared/SearchableSelect';
 import { validateRequired, validateTimeOrder } from '@/lib/validators';
 import { DURACION_CITA_MINUTOS, minutosEntreHoras } from '@/lib/duracion-cita';
-import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador'; import { nombreVisible } from '@/lib/nombres-persona';
 const diasHorario = [1, 2, 3, 4, 5, 6, 0];
 const SIN_BLOQUES: any[] = [];
 
@@ -96,7 +96,7 @@ export default function HorariosPage() {
     const idInfo = esp.numeroIdentificacion ? ` · ${esp.tipoIdentificacion === 'PASAPORTE' ? 'Pas: ' : 'Céd: '}${esp.numeroIdentificacion}` : '';
     return {
       value: esp.id || '',
-      label: `${esp.nombres} ${esp.apellidos}${idInfo} · ${esp.especialidad || ''}${sufijoEstado(esp.estado)}`,
+      label: `${nombreVisible(esp)}${idInfo} · ${esp.especialidad || ''}${sufijoEstado(esp.estado)}`,
       filterKey: `${esp.numeroIdentificacion || ''} ${e.email || ''} ${e.emailInstitucional || ''} ${e.emailPersonal || ''} ${esp.emailInstitucional || ''} ${esp.emailPersonal || ''}`,
     };
   }), [especialistasFiltered]);

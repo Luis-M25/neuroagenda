@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCarga } from '@/hooks/useCarga';
 import { enfermeroApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -139,7 +139,7 @@ export default function EnfermeroDashboard() {
                   <div className="flex items-center gap-2 mb-1">
                     <User size={16} className="text-neutral-400 shrink-0" />
                     <p className="font-semibold text-neutral-900 truncate">
-                      {cita.paciente.nombres} {cita.paciente.apellidos}
+                      {nombreVisible(cita.paciente)}
                     </p>
                     <Badge variant={cita.estado === 'EN_ESPERA' ? 'info' : cita.estado === 'CONFIRMADA' ? 'success' : 'warning'}>
                        {etiquetaEstadoCita(cita.estado)}
@@ -152,7 +152,7 @@ export default function EnfermeroDashboard() {
                   </div>
                   <div className="flex items-center gap-2 mt-1 text-sm text-neutral-500">
                     <Stethoscope size={14} className="text-neutral-400" />
-                    <span>{cita.especialista.nombres} {cita.especialista.apellidos}</span>
+                    <span>{nombreVisible(cita.especialista)}</span>
                     <span className="text-neutral-300">|</span>
                     <span>{cita.especialista.especialidad}</span>
                     {cita.lugar && (
@@ -331,7 +331,7 @@ function TriajeWizard({
           <div>
              <h1 className="text-xl font-bold text-neutral-900">Triaje del paciente</h1>
             <p className="text-sm text-neutral-500">
-              {cita.paciente.nombres} {cita.paciente.apellidos} — {cita.horaInicio} | {cita.especialista.especialidad}
+              {nombreVisible(cita.paciente)} — {cita.horaInicio} | {cita.especialista.especialidad}
             </p>
           </div>
         </div>
@@ -622,7 +622,7 @@ function TriajeWizard({
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Paciente</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {cita.paciente.nombres} {cita.paciente.apellidos}
+                  {nombreVisible(cita.paciente)}
                 </p>
                 <p className="text-neutral-500">{cita.paciente.tipoIdentificacion}: {cita.paciente.numeroIdentificacion}</p>
                 <p className="text-neutral-500">Tel: {cita.paciente.telefono}</p>
@@ -635,7 +635,7 @@ function TriajeWizard({
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Especialista</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {cita.especialista.nombres} {cita.especialista.apellidos}
+                  {nombreVisible(cita.especialista)}
                 </p>
                 <p className="text-neutral-500">{cita.especialista.especialidad}</p>
                 {cita.especialista.consultorioPredeterminado && (

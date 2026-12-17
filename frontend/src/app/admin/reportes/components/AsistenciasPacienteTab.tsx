@@ -14,6 +14,7 @@ import { ReportPagination } from './ReportPagination';
 import { etiquetaEstadoCita } from '@/lib/utils';
 import { fieldClass, formatFechaEc } from './reportes.utils';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 type FilterState = Omit<AsistenciasFiltros, 'page' | 'limit' | 'pacienteId'>;
 
@@ -140,7 +141,7 @@ export function AsistenciasPacienteTab() {
                 <tr><td colSpan={7} className="p-12"><EmptyState icon={<CalendarCheck size={22} />} title="Sin registros de asistencia" description="No hay citas que coincidan con los filtros." /></td></tr>
               ) : items.map((item) => (
                 <tr key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                  <td className="px-4 py-3 font-medium text-neutral-900">{item.paciente.nombres} {item.paciente.apellidos}</td>
+                  <td className="px-4 py-3 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
                   <td className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
                   <td className="px-4 py-3 font-medium text-neutral-700">{item.totalCitas}</td>
                   <td className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>

@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { especialistasApi, ApiError } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
 import { cantidadConUnidad, cn, formatDate } from '@/lib/utils';
-import type { BloqueoGrupal } from '@/types/api';
+import type { BloqueoGrupal } from '@/types/api'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -112,10 +112,11 @@ export default function BloquesGrupalesPage() {
     [especialistas, form.especialistaIds],
   );
 
-  const handleSubmit = async (forzar = false) => {
+  const handleSubmit = async (forzar = false, cancelarCitas = false) => {
     if (!form.nombre.trim()) { toast.error('El nombre es obligatorio'); return; }
     if (!form.fechaInicio) { toast.error('La fecha de inicio es obligatoria'); return; }
     if (form.especialistaIds.length === 0) { toast.error('Debe seleccionar al menos un especialista'); return; }
+    if (cancelarCitas && !form.descripcion.trim()) { toast.error('Ingrese el motivo para cancelar las citas'); return; }
 
     setSaving(true);
     try {
@@ -129,6 +130,7 @@ export default function BloquesGrupalesPage() {
           return getEspId(found);
         }),
         forzar,
+        cancelarCitas,
       };
 
       if (editingBloqueo) {
@@ -141,10 +143,7 @@ export default function BloquesGrupalesPage() {
         const nuevo = await especialistasApi.createBloqueoGrupal(body);
         const enriched: BloqueoGrupal = {
           ...nuevo,
-          especialistas: selectedEspecialistas.map((e) => {
-            const esp = getEsp(e);
-            return { id: e.id, nombres: esp.nombres || '', apellidos: esp.apellidos || '' };
-          }),
+          especialistas: selectedEspecialistas.map((e) => ({ id: e.id, nombres: getEsp(e).nombres || '', apellidos: getEsp(e).apellidos || '' })),
         };
         setBloqueos((prev) => [enriched, ...prev]);
         toast.success('Bloqueo grupal creado exitosamente');
@@ -240,7 +239,7 @@ export default function BloquesGrupalesPage() {
                     const espId = getEspId(e);
                     return (
                       <span key={espId} className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-100 text-primary-700 rounded-full text-xs font-medium">
-                        {esp.nombres} {esp.apellidos}
+                        {nombreVisible(esp)}
                       </span>
                     );
                   })}
@@ -276,7 +275,7 @@ export default function BloquesGrupalesPage() {
                  <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej.: Capacitación mensual" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción / motivo (obligatorio para cancelar citas)</label>
                 <TextoArea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3} placeholder="Motivo del bloqueo (opcional)" className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden resize-none" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -327,7 +326,7 @@ export default function BloquesGrupalesPage() {
                       const esp = getEsp(e);
                       return (
                         <span key={e.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-50 text-primary-700 rounded-full text-xs font-medium">
-                          {esp.nombres} {esp.apellidos}
+                          {nombreVisible(esp)}
                           <button type="button" onClick={() => toggleEspecialista(e.id)} className="hover:text-primary-900"><X size={12} /></button>
                         </span>
                       );
@@ -353,7 +352,7 @@ export default function BloquesGrupalesPage() {
                             return (
                               <label key={e.id} className={cn('flex items-center gap-2 px-3 py-2 text-sm cursor-pointer transition-colors', checked ? 'bg-primary-50 text-primary-700' : 'hover:bg-neutral-50')}>
                                 <input type="checkbox" checked={checked} onChange={() => toggleEspecialista(e.id)} className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500" />
-                                {esp.nombres} {esp.apellidos}
+                                {nombreVisible(esp)}
                                 <span className="ml-auto text-xs text-neutral-400">{esp.especialidad}</span>
                               </label>
                             );
@@ -381,7 +380,7 @@ export default function BloquesGrupalesPage() {
               <AlertTriangle size={24} className="text-warning-500 shrink-0" />
               <div>
                 <h2 className="text-lg font-bold text-neutral-900">Citas pendientes encontradas</h2>
-                 <p className="text-sm text-warning-700">Hay {cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo. Reagenda las citas antes de aplicar el bloqueo.</p>
+                 <p className="text-sm text-warning-700">Hay {cantidadConUnidad(citasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo. Reagéndalas antes, cancélalas con el motivo del bloqueo o bloquea sin cancelarlas.</p>
               </div>
             </div>
             <div className="p-6 space-y-3">
@@ -397,8 +396,8 @@ export default function BloquesGrupalesPage() {
                 <tbody>
                   {citasPendientes.map((c: any, i: number) => (
                     <tr key={i} className="border-b last:border-0">
-                      <td className="py-2">{c.paciente?.nombres} {c.paciente?.apellidos}</td>
-                      <td className="py-2">{c.especialista?.nombres} {c.especialista?.apellidos}</td>
+                      <td className="py-2">{nombreVisible(c.paciente ?? {})}</td>
+                      <td className="py-2">{nombreVisible(c.especialista ?? {})}</td>
                       <td className="py-2">{formatDate(c.fecha)}</td>
                       <td className="py-2">{c.horaInicio}–{c.horaFin}</td>
                     </tr>
@@ -408,9 +407,8 @@ export default function BloquesGrupalesPage() {
             </div>
             <div className="flex items-center justify-end gap-2 p-6 border-t">
               <button onClick={() => setCitasPendientes(null)} className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors">Cancelar</button>
-              <button onClick={() => { setCitasPendientes(null); handleSubmit(true); }} className="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm hover:bg-danger-700 transition-colors">
-                Bloquear de todas formas
-              </button>
+              <button onClick={() => { setCitasPendientes(null); handleSubmit(false, true); }} className="px-4 py-2 bg-warning-600 text-white rounded-lg text-sm hover:bg-warning-700 transition-colors">Cancelar citas y bloquear</button>
+              <button onClick={() => { setCitasPendientes(null); handleSubmit(true); }} className="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm hover:bg-danger-700 transition-colors">Bloquear de todas formas</button>
             </div>
           </div>
         </div>

@@ -14,7 +14,13 @@ describe('formato de nombre propio', () => {
     expect(formatearNombrePropio('JUAN DEL VALLE')).toBe('Juan del Valle');
   });
 
-  it('respeta lo que ya mezcla mayúsculas y minúsculas', () => {
+  it('corrige palabra por palabra cuando el texto mezcla mayúsculas y minúsculas', () => {
+    expect(formatearNombrePropio('kiara carolina ZAMBRANO vera')).toBe('Kiara Carolina Zambrano Vera');
+    expect(formatearNombrePropio('Juan DE LA CRUZ')).toBe('Juan de la Cruz');
+    expect(formatearNombrePropio("O'NEIL")).toBe("O'Neil");
+  });
+
+  it('respeta las palabras que ya mezclan mayúsculas y minúsculas', () => {
     expect(formatearNombrePropio('McDonald')).toBe('McDonald');
     expect(formatearNombrePropio('De la Torre')).toBe('De la Torre');
     expect(formatearNombrePropio('')).toBe('');

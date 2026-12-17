@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 
 import { useState } from 'react';
 import { citasApi, pacientesApi } from '@/lib/api-client';
@@ -16,6 +16,8 @@ import {
   AlertTriangle, Users, Stethoscope, X,
 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import CancelarCitaModal from '@/components/calendario/CancelarCitaModal';
+import { useCitaCancel } from '../hooks/useCitaCancel';
 
 export default function AdmisionPage() {
   const [search, setSearch] = useState('');
@@ -23,6 +25,7 @@ export default function AdmisionPage() {
   const [filterEstado, setFilterEstado] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
+  const citaCancel = useCitaCancel();
   const today = todayStr();
   const { datos, cargando: loading, recargar: loadCitas } = useCarga(`admision:${today}`,
     () => citasApi.getAll({ fechaInicio: today, fechaFin: today }), { alError: (e) => toast.error(e.message) });
@@ -133,7 +136,7 @@ export default function AdmisionPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-sm text-neutral-900">
-                      {c.paciente?.nombres} {c.paciente?.apellidos}
+                      {nombreVisible(c.paciente ?? {})}
                     </span>
                     <span className="text-xs text-neutral-400">{c.paciente?.numeroIdentificacion}</span>
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
@@ -143,7 +146,7 @@ export default function AdmisionPage() {
                   <div className="flex items-center gap-3 mt-1 text-xs text-neutral-500">
                     <span className="flex items-center gap-1"><Clock size={12} /> {c.horaInicio?.slice(0, 5)} - {c.horaFin?.slice(0, 5)}</span>
                     <span className="flex items-center gap-1"><Stethoscope size={12} /> {c.especialidad}</span>
-                    <span className="flex items-center gap-1"><User size={12} /> {c.especialista?.nombres} {c.especialista?.apellidos}</span>
+                    <span className="flex items-center gap-1"><User size={12} /> {nombreVisible(c.especialista ?? {})}</span>
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
@@ -166,7 +169,7 @@ export default function AdmisionPage() {
                     </Button>
                   )}
                   {(c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') && (
-                    <Button onClick={() => handleEstado(c.id, 'CANCELADA')} disabled={updatingId === c.id}
+                    <Button onClick={() => citaCancel.openCancel(c)} disabled={updatingId === c.id}
                       size="sm" variant="danger">
                       {updatingId === c.id ? '...' : 'Cancelar'}
                     </Button>
@@ -177,6 +180,10 @@ export default function AdmisionPage() {
           </div>
         )}
       </Card>
+      {citaCancel.showCancel && (
+        <CancelarCitaModal citaId={citaCancel.showCancel.id} onClose={citaCancel.closeCancel}
+          onConfirm={(motivo) => citaCancel.handleCancel(motivo, loadCitas)} />
+      )}
     </div>
   );
 }

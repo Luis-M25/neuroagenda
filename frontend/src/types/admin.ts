@@ -16,5 +16,8 @@ export interface Admin {
 export interface Portero {
   id: string;
   email: string;
-  nombre: string;
+  nombres?: string;
+  apellidos?: string;
+  numeroIdentificacion?: string;
+  activo?: boolean;
 }

@@ -9,6 +9,7 @@ import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import type { Cita, CitaDerivada } from '@/types/cita';
 import { confirmar } from '@/components/ui/confirmar';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface AppointmentRowProps {
   cita: Cita;
@@ -66,7 +67,7 @@ export default function AppointmentRow({
             )}
             <div className="min-w-0">
               <div className="font-medium text-neutral-900">
-                {cita.paciente ? `${cita.paciente.nombres} ${cita.paciente.apellidos}` : '—'}
+                {cita.paciente ? nombreVisible(cita.paciente) : '—'}
               </div>
               {cita.paciente?.numeroIdentificacion && (
                 <div className="text-xs tabular-nums text-neutral-700">{cita.paciente.numeroIdentificacion}</div>
@@ -77,7 +78,7 @@ export default function AppointmentRow({
         <td role="cell" data-label="Especialidad / Especialista" className="px-3 py-1.5">
           <div className="font-medium text-neutral-900">{cita.especialidad || '—'}</div>
           {cita.especialista && (
-            <div className="text-xs text-neutral-700">{cita.especialista.nombres} {cita.especialista.apellidos}</div>
+            <div className="text-xs text-neutral-700">{nombreVisible(cita.especialista)}</div>
           )}
         </td>
         <td role="cell" data-label="Fecha y hora" className="px-3 py-1.5 tabular-nums text-neutral-800">

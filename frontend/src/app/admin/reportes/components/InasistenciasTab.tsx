@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { ReporteNoAsistidos } from '@/types/reportes';
 import { fieldClass, formatFechaEc } from './reportes.utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export function InasistenciasTab() {
   const [especialidades, setEspecialidades] = useState<string[]>([]);
@@ -103,7 +104,7 @@ export function InasistenciasTab() {
                 const variant = count <= 1 ? 'info' : count <= 3 ? 'warning' : 'danger';
                 return (
                   <tr key={`${item.paciente.id}-${item.especialidad}`} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                    <td className="px-5 py-4 font-medium text-neutral-900">{item.paciente.nombres} {item.paciente.apellidos}</td>
+                    <td className="px-5 py-4 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
                     <td className="px-5 py-4 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
                     <td className="px-5 py-4 text-neutral-600">{item.especialidad}</td>
                     <td className="px-5 py-4"><Badge variant={variant}>{count}</Badge></td>

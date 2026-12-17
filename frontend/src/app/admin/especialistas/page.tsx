@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona, contieneBusqueda } from '@/lib/busqueda-persona';
+import { coincidePersona, contieneBusqueda } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 
 import { useState, useEffect, useRef } from 'react';
 import { especialistasApi, especialidadesApi, consultoriosApi, sedesApi } from '@/lib/api-client';
@@ -377,7 +377,7 @@ export default function EspecialistasPage() {
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-lg font-bold">
-                Cambiar estado — {(estadoTarget.especialista?.nombres || '')} {(estadoTarget.especialista?.apellidos || '')}
+                Cambiar estado — {nombreVisible(estadoTarget.especialista ?? {})}
               </h2>
               <button onClick={() => setShowEstadoModal(false)} className="p-2 hover:bg-neutral-100 rounded-lg">
                 <X size={20} />

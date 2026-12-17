@@ -15,7 +15,7 @@ import { Plus, Trash2, X, User, Shield, ShieldCheck } from 'lucide-react';
 import { validateCedulaEcuador, validateEmail, validateNombres, validateIdentificacion, validatePhoneEcuador, validatePasswordStrength } from '@/lib/validators';
 import { PasswordStrengthBar } from '@/components/shared/FormField';
 import { TextoInput } from '@/components/forms/CampoConContador';
-import { TablaAdministradores } from './TablaAdministradores';
+import { TablaAdministradores } from './TablaAdministradores'; import { apellidosDeRegistro, formatearNombrePropio, nombreVisible, nombresDeRegistro } from '@/lib/nombres-persona';
 const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 
 
@@ -98,8 +98,8 @@ export default function AdminsPage() {
     setEditingId(a.id);
     const adm = a.administracion || a;
     setForm({
-      nombres: adm.nombres || a.nombres || '',
-      apellidos: adm.apellidos || a.apellidos || '',
+      nombres: nombresDeRegistro(adm).nombres || a.nombres || '',
+      apellidos: apellidosDeRegistro(adm).apellidos || a.apellidos || '',
       tipoIdentificacion: adm.tipoIdentificacion || a.tipoIdentificacion || 'CEDULA',
       numeroIdentificacion: adm.numeroIdentificacion || a.numeroIdentificacion || '',
       telefono: adm.telefono || a.telefono || '',
@@ -163,13 +163,13 @@ export default function AdminsPage() {
     try {
       if (editingId) {
         await adminsApi.update(editingId, {
-          nombres: form.nombres, apellidos: form.apellidos,
+          nombres: formatearNombrePropio(form.nombres), apellidos: formatearNombrePropio(form.apellidos),
           tipoIdentificacion: form.tipoIdentificacion, numeroIdentificacion: form.numeroIdentificacion,
           telefono: form.telefono, direccion: form.direccion,
         });
         toast.success('Administrador actualizado');
       } else {
-        await adminsApi.create(form);
+        await adminsApi.create({ ...form, nombres: formatearNombrePropio(form.nombres), apellidos: formatearNombrePropio(form.apellidos) });
         toast.success('Administrador creado');
       }
       setShowForm(false);
@@ -186,7 +186,7 @@ export default function AdminsPage() {
       toast.error('No se puede eliminar al administrador principal');
       return;
     }
-    if (!await confirmar({ titulo: `¿Eliminar a ${a.nombres} ${a.apellidos}?`, mensaje: 'La cuenta dejará de tener acceso al sistema.', confirmar: 'Eliminar', peligro: true })) return;
+    if (!await confirmar({ titulo: `¿Eliminar a ${nombreVisible({ nombres: a.administracion?.nombres || a.nombres, apellidos: a.administracion?.apellidos || a.apellidos })}?`, mensaje: 'La cuenta dejará de tener acceso al sistema.', confirmar: 'Eliminar', peligro: true })) return;
     try {
       await adminsApi.remove(a.id);
       toast.success('Administrador eliminado');
@@ -236,7 +236,7 @@ export default function AdminsPage() {
     }
     setSavingPortero(true);
     try {
-      await adminsApi.createPortero(porteroForm);
+      await adminsApi.createPortero({ ...porteroForm, nombres: formatearNombrePropio(porteroForm.nombres), apellidos: formatearNombrePropio(porteroForm.apellidos) });
       toast.success('Portero creado');
       setShowPorteroForm(false);
       setPorteroForm({ nombres: '', apellidos: '', email: '', password: '', numeroIdentificacion: '' });
@@ -295,7 +295,7 @@ export default function AdminsPage() {
     }
     setSavingAuditor(true);
     try {
-      await adminsApi.createAuditor(auditorForm);
+      await adminsApi.createAuditor({ ...auditorForm, nombres: formatearNombrePropio(auditorForm.nombres), apellidos: formatearNombrePropio(auditorForm.apellidos) });
       toast.success('Auditor creado');
       setShowAuditorForm(false);
       setAuditorForm({ nombres: '', apellidos: '', email: '', password: '', numeroIdentificacion: '' });
@@ -354,7 +354,7 @@ export default function AdminsPage() {
     }
     setSavingEnfermero(true);
     try {
-      await adminsApi.createEnfermero(enfermeroForm);
+      await adminsApi.createEnfermero({ ...enfermeroForm, nombres: formatearNombrePropio(enfermeroForm.nombres), apellidos: formatearNombrePropio(enfermeroForm.apellidos) });
       toast.success('Enfermero creado');
       setShowEnfermeroForm(false);
       setEnfermeroForm({ nombres: '', apellidos: '', email: '', password: '', numeroIdentificacion: '' });
@@ -558,7 +558,7 @@ export default function AdminsPage() {
                 <tbody>
                   {auditores.map((a) => (
                     <tr key={a.id} className="border-b last:border-0 hover:bg-neutral-50">
-                      <td className="p-4 font-medium text-neutral-900">{a.nombres || a.email?.split('@')[0] || '-'} {a.apellidos || ''}</td>
+                      <td className="p-4 font-medium text-neutral-900">{nombreVisible(a) || a.email?.split('@')[0] || '-'}</td>
                       <td className="p-4">{a.email}</td>
                       <td className="p-4 text-neutral-500">{a.numeroIdentificacion || '-'}</td>
                       <td className="p-4">
@@ -636,7 +636,7 @@ export default function AdminsPage() {
                 <tbody>
                   {enfermeros.map((e) => (
                     <tr key={e.id} className="border-b last:border-0 hover:bg-neutral-50">
-                      <td className="p-4 font-medium text-neutral-900">{e.nombres || e.email?.split('@')[0] || '-'} {e.apellidos || ''}</td>
+                      <td className="p-4 font-medium text-neutral-900">{nombreVisible(e) || e.email?.split('@')[0] || '-'}</td>
                       <td className="p-4">{e.email}</td>
                       <td className="p-4 text-neutral-500">{e.numeroIdentificacion || '-'}</td>
                       <td className="p-4">
@@ -714,7 +714,7 @@ export default function AdminsPage() {
                 <tbody>
                   {porteros.map((p) => (
                     <tr key={p.id} className="border-b last:border-0 hover:bg-neutral-50">
-                      <td className="p-4 font-medium text-neutral-900">{p.nombres || p.email?.split('@')[0] || '-'} {p.apellidos || ''}</td>
+                      <td className="p-4 font-medium text-neutral-900">{nombreVisible(p) || p.email?.split('@')[0] || '-'}</td>
                       <td className="p-4">{p.email}</td>
                       <td className="p-4 text-neutral-500">{p.numeroIdentificacion || (p as any).detalle?.numeroIdentificacion || '-'}</td>
                       <td className="p-4">

@@ -5,6 +5,7 @@ import { hceApi } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
 import type { CertificadoMedico, DerivacionHCE, HistorialClinico, HistorialDiagnostico, RecetaMedica } from '@/lib/api/hce.api';
 import { cantidadConUnidad } from '@/lib/utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 import { toast } from 'sonner';
 import {
   Activity, Calendar, Download, FileText, HeartPulse, Pill,
@@ -133,7 +134,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                   <span className="text-xs text-neutral-500">{fmtFecha(r.fecha)}</span>
                   {r.especialista && (
                     <span className="text-xs text-neutral-500">
-                      {r.especialista.nombres} {r.especialista.apellidos} · {r.especialista.especialidad}
+                      {nombreVisible(r.especialista)} · {r.especialista.especialidad}
                     </span>
                   )}
                   {r.estadoEnfermedad && (
@@ -212,7 +213,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                 {c.tipo === 'REPOSO' && (
                    <span className="text-xs text-neutral-500">{c.diasReposo == null ? 'Duración no registrada' : cantidadConUnidad(c.diasReposo, 'día', 'días')} · Del {fmtFecha(c.fechaInicio)} al {fmtFecha(c.fechaFin)}</span>
                 )}
-                {c.especialista && <span className="text-xs text-neutral-500">{c.especialista.nombres} {c.especialista.apellidos}</span>}
+                {c.especialista && <span className="text-xs text-neutral-500">{nombreVisible(c.especialista)}</span>}
                 {c.archivoPdfUrl && (
                   <button onClick={() => hceApi.descargarCertificadoMedicoPdf(c.id).catch((e: any) => toast.error(e.message))} className="ml-auto inline-flex items-center gap-1 text-xs text-primary-600 hover:text-primary-700">
                     <Download size={12} /> PDF
@@ -261,7 +262,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                       <div className="mt-1.5 space-y-1">
                         {d.destinos.map((dest) => (
                           <div key={dest.id} className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
-                            <span>{dest.especialista ? `${dest.especialista.nombres} ${dest.especialista.apellidos}` : dest.especialidad}</span>
+                            <span>{dest.especialista ? nombreVisible(dest.especialista) : dest.especialidad}</span>
                             <span className={`px-1.5 py-0.5 rounded text-[10px] ${dest.estado === 'PROGRAMADA' ? 'bg-success-100 text-success-700' : 'bg-neutral-100 text-neutral-500'}`}>
                               {dest.estado}
                             </span>

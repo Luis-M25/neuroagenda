@@ -160,7 +160,7 @@ describe('FichaPaciente', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: 'PRUEBA Paciente LOTE 127' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Prueba Paciente Lote 127' })).toBeInTheDocument();
     expect(screen.getByText(/Dr\/a\. Heberth Alcivar/)).toBeInTheDocument();
     expect(screen.getByText(/ID PRUEBA-PRUEBA-LOTE-20261215-P-127/)).toBeVisible();
     expect(screen.getByRole('note')).toHaveTextContent('Alergias: Dato sintético de prueba');

@@ -19,8 +19,16 @@ describe('Visibilidad de eventos del calendario', () => {
   it('limita al especialista autenticado a su calendario cuando no aplica filtros', async () => {
     await calendario.getEventos(inicio, fin, undefined, 'usuario', 'ESPECIALISTA');
     expect(cita.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ especialistaId: 'propio', estado: { notIn: ['CANCELADA'] } }),
+      where: expect.objectContaining({ especialistaId: 'propio' }),
     }));
+  });
+
+  it('muestra las citas canceladas, salvo las que ya liberaron su horario', async () => {
+    await calendario.getEventos(inicio, fin, 'propio', 'admision', 'ADMISION');
+    expect(cita.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ NOT: { estado: 'CANCELADA', slotLiberado: true } }),
+    }));
+    expect(cita.findMany.mock.calls[0][0].where).not.toHaveProperty('estado');
   });
 
   it('rechaza filtros ajenos y sesiones sin perfil asociado antes de consultar citas', async () => {
@@ -107,13 +115,42 @@ describe('Bloqueo de días del calendario', () => {
 
   it('incluye las citas antiguas UTC y no bloquea el día mientras queden citas por reagendar', async () => {
     cita.findMany.mockResolvedValue([{
-      id: 'cita-antigua', paciente: { nombres: 'Paciente', apellidos: 'Prueba' }, horaInicio: '10:00', estado: 'PENDIENTE',
+      id: 'cita-antigua', paciente: { nombres: 'Paciente', apellidos: 'Prueba' },
+      especialista: { nombres: 'Profesional', apellidos: 'Prueba' }, horaInicio: '10:00', horaFin: '10:30', estado: 'PENDIENTE',
     }]);
     await expect(service.bloquearDia({ fecha: '2099-12-10', motivo: 'Mantenimiento', reagendarCitas: true }, 'usuario'))
-      .resolves.toMatchObject({ requiereAccion: true });
+      .resolves.toMatchObject({
+        requiereAccion: true,
+        citasAfectadas: [{
+          id: 'cita-antigua', fecha: '2099-12-10',
+          paciente: { nombres: 'Paciente', apellidos: 'Prueba' },
+          especialista: { nombres: 'Profesional', apellidos: 'Prueba' },
+        }],
+      });
     expect(cita.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ fecha: { gte: new Date('2099-12-10T00:00:00Z'), lt: new Date('2099-12-11T00:00:00Z') } }),
+      where: expect.objectContaining({
+        fecha: { gte: new Date('2099-12-10T00:00:00Z'), lt: new Date('2099-12-11T00:00:00Z') },
+        estado: { notIn: ['CANCELADA', 'ATENDIDA', 'NO_ASISTIO', 'REAGENDADA'] },
+      }),
     }));
     expect(diaBloqueado.upsert).not.toHaveBeenCalled();
+  });
+
+  it('cancela las citas con el motivo del bloqueo y libera su horario cuando se confirma', async () => {
+    cita.findMany.mockResolvedValue([{
+      id: 'cita-1', paciente: { nombres: 'Paciente', apellidos: 'Prueba' },
+      especialista: { nombres: 'Profesional', apellidos: 'Prueba' }, horaInicio: '10:00', horaFin: '10:30', estado: 'EN_ESPERA',
+    }]);
+    await service.bloquearDia({ fecha: '2099-12-10', motivo: 'Capacitación', cancelarCitas: true }, 'usuario');
+
+    expect(cita.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['cita-1'] } },
+      data: expect.objectContaining({
+        estado: 'CANCELADA',
+        motivoCancelacion: 'Día bloqueado: Capacitación',
+        slotLiberado: true,
+      }),
+    });
+    expect(diaBloqueado.upsert).toHaveBeenCalled();
   });
 });

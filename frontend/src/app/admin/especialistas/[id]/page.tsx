@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
 import { GestionPasantes } from '@/components/especialistas/GestionPasantes';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 const ESTADO_COLOR: Record<string, string> = {
   HABILITADO: 'bg-success-100 text-success-700',
@@ -86,9 +87,7 @@ export default function EspecialistaDetallePage() {
   }
 
   const esp = data.especialista || {};
-  const nombreCompleto = [
-    esp.primerNombre, esp.segundoNombre, esp.primerApellido, esp.segundoApellido,
-  ].filter(Boolean).join(' ');
+  const nombreCompleto = nombreVisible(esp);
 
   const fData = {
     title: nombreCompleto || 'Especialista',
@@ -127,7 +126,7 @@ export default function EspecialistaDetallePage() {
                 {esp.estado || 'HABILITADO'}
               </span>
             </div>
-            <Row k="Nombre" v={nombreCompleto || `${esp.nombres || ''} ${esp.apellidos || ''}`} />
+            <Row k="Nombre" v={nombreCompleto} />
             <Row k="Identificación" v={`${esp.tipoIdentificacion} ${esp.numeroIdentificacion}`} />
             <Row k="Género" v={esp.genero} />
             <Row k="Fecha de nacimiento" v={esp.fechaNacimiento ? new Date(esp.fechaNacimiento).toLocaleDateString('es-EC') : '-'} />

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { contenidoResumenConsulta, fechaResumen, type ConsultaHCE } from './consulta-hce';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 const seccionesResumen = [
   { campo: 'diagnosticos', titulo: 'Diagnóstico' },
@@ -41,7 +42,7 @@ export function TarjetaConsulta({
   const tieneResumen = secciones.length > 0;
   const abierto = tieneResumen && resumenAbierto;
   const especialista = consulta.especialista;
-  const nombreEspecialista = [especialista?.nombres, especialista?.apellidos].filter(Boolean).join(' ');
+  const nombreEspecialista = nombreVisible(especialista ?? {});
   const autoria = [especialista?.especialidad, nombreEspecialista].filter(Boolean).join(' · ');
 
   return (

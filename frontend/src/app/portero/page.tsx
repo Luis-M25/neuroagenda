@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { Search, User, Clock, LogOut, ShieldCheck, CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export default function PorteroPage() {
   const router = useRouter();
@@ -157,7 +158,7 @@ export default function PorteroPage() {
                     {p.nombres?.[0]}{p.apellidos?.[0]}
                   </div>
                   <div>
-                    <p className="font-medium text-neutral-900">{p.nombres} {p.apellidos}</p>
+                    <p className="font-medium text-neutral-900">{nombreVisible(p)}</p>
                     <p className="text-xs text-neutral-500">{p.numeroIdentificacion}</p>
                   </div>
                 </button>
@@ -178,7 +179,7 @@ export default function PorteroPage() {
                   {selectedPaciente.nombres?.[0]}{selectedPaciente.apellidos?.[0]}
                 </div>
                 <div>
-                  <h2 className="font-semibold text-neutral-900">{selectedPaciente.nombres} {selectedPaciente.apellidos}</h2>
+                  <h2 className="font-semibold text-neutral-900">{nombreVisible(selectedPaciente)}</h2>
                   <p className="text-xs text-neutral-500">{selectedPaciente.numeroIdentificacion}</p>
                 </div>
               </div>
@@ -219,7 +220,7 @@ export default function PorteroPage() {
                         </span>
                       </div>
                       <p className="text-xs text-neutral-500 truncate">
-                        {c.especialidad} — {c.especialista?.nombres} {c.especialista?.apellidos}
+                        {c.especialidad} — {nombreVisible(c.especialista ?? {})}
                       </p>
                     </div>
                     {c.estado === 'EN_ESPERA' ? (

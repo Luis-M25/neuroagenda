@@ -17,6 +17,7 @@ import {
   CalendarDays, CheckCircle2, Clock, Search, Share2, Stethoscope, X,
 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 function addDays(dateStr: string, days: number) {
   const d = new Date(`${dateStr}T12:00:00`);
@@ -191,7 +192,7 @@ export default function DerivacionesPage() {
                 <div className="flex-1 min-w-[200px]">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-neutral-900">
-                      {d.paciente?.nombres} {d.paciente?.apellidos}
+                      {nombreVisible(d.paciente ?? {})}
                     </h3>
                     <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${prioridadBadge(d.prioridad)}`}>
                       {d.prioridad}
@@ -206,7 +207,7 @@ export default function DerivacionesPage() {
                   <p className="text-sm text-neutral-700 mt-2">{d.motivo}</p>
                   {d.observacion && <p className="text-xs text-neutral-500 mt-1">{d.observacion}</p>}
                   <p className="text-xs text-neutral-500 mt-1.5">
-                    Origen: {d.especialistaOrigen ? `${d.especialistaOrigen.nombres} ${d.especialistaOrigen.apellidos} — ${d.especialistaOrigen.especialidad}` : 'Administración'}
+                    Origen: {d.especialistaOrigen ? `${nombreVisible(d.especialistaOrigen)} — ${d.especialistaOrigen.especialidad}` : 'Administración'}
                   </p>
                 </div>
               </div>
@@ -217,7 +218,7 @@ export default function DerivacionesPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Stethoscope size={14} className="text-primary-600" />
                       <span className="text-sm font-medium text-neutral-800">
-                        {dest.especialista ? `${dest.especialista.nombres} ${dest.especialista.apellidos}` : dest.especialidad}
+                        {dest.especialista ? nombreVisible(dest.especialista) : dest.especialidad}
                       </span>
                       <span className="text-[11px] text-neutral-500">{dest.especialidad}</span>
                       <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${dest.estado === 'PROGRAMADA' ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'}`}>
@@ -260,7 +261,7 @@ export default function DerivacionesPage() {
               <div>
                 <h2 className="text-base font-bold text-neutral-900">Programar cita de derivación</h2>
                 <p className="text-xs text-neutral-500">
-                  {seleccion.derivacion.paciente?.nombres} {seleccion.derivacion.paciente?.apellidos} → {seleccion.destino.especialidad}
+                  {nombreVisible(seleccion.derivacion.paciente ?? {})} → {seleccion.destino.especialidad}
                 </p>
               </div>
               <button onClick={() => setSeleccion(null)} className="p-1.5 hover:bg-neutral-100 rounded-lg">

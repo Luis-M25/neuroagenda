@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { citasApi, pacientesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
-import { INITIAL_WIZARD, useAppointmentWizard } from './useAppointmentWizard';
+import { INITIAL_WIZARD, ajustarCitasAlTotal, useAppointmentWizard } from './useAppointmentWizard';
 
 jest.mock('@/lib/api-client', () => ({ citasApi: { crearProtocolo: jest.fn() }, pacientesApi: { update: jest.fn() } }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() } }));
@@ -15,6 +15,29 @@ const wizardBase = {
     }],
   }],
 };
+
+describe('Total de citas del protocolo', () => {
+  const fecha = (dia: string) => ({ fecha: dia, horaInicio: '09:00', horaFin: '10:00', duracionMinutos: 60, consultorio: '1' });
+  const especialista = (id: string, citasCount: number) => ({
+    ...wizardBase.especialistas[0], id, citasCount, fechas: Array.from({ length: citasCount }, (_, i) => fecha(`2099-12-0${i + 1}`)),
+  });
+
+  it('no cambia nada si lo asignado cabe en el total', () => {
+    const lista = [especialista('a', 1), especialista('b', 2)];
+    expect(ajustarCitasAlTotal(lista, 3)).toBe(lista);
+  });
+
+  it('quita el exceso empezando por el último especialista y recorta sus fechas', () => {
+    const [a, b] = ajustarCitasAlTotal([especialista('a', 2), especialista('b', 2)], 3);
+    expect([a.citasCount, a.fechas.length]).toEqual([2, 2]);
+    expect([b.citasCount, b.fechas.length]).toEqual([1, 1]);
+  });
+
+  it('puede vaciar a los últimos especialistas cuando el total baja mucho', () => {
+    const resultado = ajustarCitasAlTotal([especialista('a', 2), especialista('b', 2), especialista('c', 1)], 1);
+    expect(resultado.map((e) => e.citasCount)).toEqual([1, 0, 0]);
+  });
+});
 
 describe('Confirmación del protocolo en el asistente', () => {
   const crearProtocolo = jest.mocked(citasApi.crearProtocolo);

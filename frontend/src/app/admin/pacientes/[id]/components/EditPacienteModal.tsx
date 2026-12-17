@@ -169,12 +169,14 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
 
           {section === 2 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <EditSelect label="Grupo Sanguíneo" name="grupoSanguineo" value={form.grupoSanguineo}
-                onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
-              <EditSelect label="Tipo de seguro" name="tipoSeguro" value={form.tipoSeguro}
-                onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
-              <EditSelect label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
-                onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
+              <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
+                <EditSelect label="Grupo Sanguíneo" name="grupoSanguineo" value={form.grupoSanguineo}
+                  onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+                <EditSelect label="Tipo de seguro" name="tipoSeguro" value={form.tipoSeguro}
+                  onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+                <EditSelect label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
+                  onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
+              </div>
               <ChipsInput
                 label="Alergias"
                 placeholder="Escriba una alergia y presione Enter"
@@ -182,15 +184,13 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
                 onChange={(arr) => setAlergias(arr)}
                 helpText="Use Enter o coma para separar"
               />
-              <div className="md:col-span-2">
-                <ChipsInput
-                   label="Enfermedades preexistentes"
-                  placeholder="Escriba una enfermedad y presione Enter"
-                  values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
-                  onChange={(arr) => setEnfermedades(arr)}
-                  helpText="Use Enter o coma para separar"
-                />
-              </div>
+              <ChipsInput
+                label="Enfermedades preexistentes"
+                placeholder="Escriba una enfermedad y presione Enter"
+                values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
+                onChange={(arr) => setEnfermedades(arr)}
+                helpText="Use Enter o coma para separar"
+              />
             </div>
           )}
 

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CalendarDays, Droplet, Eye, FileText, MapPin, Phone, Shield, Stethoscope, UserRound } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { cantidadConUnidad, etiquetaEstadoCita } from '@/lib/utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 const estadoColor: Record<string, string> = {
   EN_ATENCION: 'bg-success-100 text-success-800',
@@ -49,7 +50,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
   hora?: string;
   estado: string;
 }) {
-  const nombre = paciente ? `${paciente.nombres} ${paciente.apellidos}` : 'Paciente';
+  const nombre = paciente ? nombreVisible(paciente) : 'Paciente';
   const nacimiento = paciente?.fechaNacimiento?.slice(0, 10);
   const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
   const edad = nacimiento ? Number(hoy.slice(0, 4)) - Number(nacimiento.slice(0, 4)) - Number(hoy.slice(5) < nacimiento.slice(5)) : null;
@@ -102,7 +103,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
               <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Profesional', 'Especialidad', 'Motivo', 'Estado'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
               <tbody>{citas.map((cita) => <tr key={cita.id} className="border-t border-neutral-100 even:bg-neutral-50">
                 <td className="whitespace-nowrap px-3 py-2">{fechaCivil(cita.fecha)} {cita.horaInicio?.slice(0, 5)}</td>
-                <td className="px-3 py-2">{cita.especialista ? [cita.especialista.nombres, cita.especialista.apellidos].filter(Boolean).join(' ') : '—'}</td>
+                <td className="px-3 py-2">{cita.especialista ? nombreVisible(cita.especialista) : '—'}</td>
                 <td className="px-3 py-2">{cita.especialidad || '—'}</td><td className="px-3 py-2">{cita.motivo || '—'}</td>
                 <td className="px-3 py-2">{cita.estado ? <EstadoAtencion estado={cita.estado} /> : '—'}</td>
               </tr>)}</tbody>

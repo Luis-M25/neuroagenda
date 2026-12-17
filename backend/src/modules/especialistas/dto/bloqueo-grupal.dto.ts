@@ -25,4 +25,8 @@ export class BloqueoGrupalDto {
 
   @IsOptional() @IsBoolean()
   forzar?: boolean;
+
+  /** Cancela las citas pendientes del rango al crear el bloqueo; exige un motivo en `descripcion`. */
+  @IsOptional() @IsBoolean()
+  cancelarCitas?: boolean;
 }

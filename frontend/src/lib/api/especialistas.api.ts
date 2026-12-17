@@ -1,6 +1,17 @@
 import { apiClient } from './client';
 import type { Especialista, BloqueoGrupal, UsuarioConEspecialista } from '@/types/api';
 
+/** Datos de un bloqueo grupal de especialistas. `cancelarCitas` cancela las citas del rango con el motivo dado. */
+export interface DatosBloqueoGrupal {
+  nombre: string;
+  descripcion?: string;
+  fechaInicio: string;
+  fechaFin?: string;
+  especialistaIds: string[];
+  forzar?: boolean;
+  cancelarCitas?: boolean;
+}
+
 export const especialistasApi = {
   getAll: (params?: { activo?: boolean; especialidad?: string }) => {
     const query = new URLSearchParams();
@@ -24,9 +35,9 @@ export const especialistasApi = {
     apiClient<Especialista>(`/especialistas/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   updateEstado: (id: string, data: Partial<Especialista>) =>
     apiClient<Especialista>(`/especialistas/${id}/estado`, { method: 'PATCH', body: JSON.stringify(data) }),
-  createBloqueoGrupal: (data: Partial<BloqueoGrupal>) =>
+  createBloqueoGrupal: (data: Partial<DatosBloqueoGrupal>) =>
     apiClient<BloqueoGrupal>('/especialistas/bloqueo-grupal', { method: 'POST', body: JSON.stringify(data) }),
-  updateBloqueoGrupal: (id: string, data: Partial<BloqueoGrupal>) =>
+  updateBloqueoGrupal: (id: string, data: Partial<DatosBloqueoGrupal>) =>
     apiClient<BloqueoGrupal>(`/especialistas/bloqueo-grupal/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteBloqueoGrupal: (id: string) =>
     apiClient<void>(`/especialistas/bloqueo-grupal/${id}`, { method: 'DELETE' }),

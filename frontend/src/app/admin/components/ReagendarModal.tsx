@@ -7,6 +7,7 @@ import { formatDateEs, toDateInputValue } from '@/lib/utils';
 import { CitaCalendarPicker } from './CitaCalendarPicker';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface ReagendarModalProps {
   cita: any;
@@ -46,7 +47,7 @@ export function ReagendarModal({ cita, onClose, onSuccess }: ReagendarModalProps
           <div>
             <h3 className="text-lg font-bold text-neutral-900">Reagendar cita</h3>
             <p className="text-sm text-neutral-500">
-              {cita.paciente?.nombres} {cita.paciente?.apellidos} · {cita.horaInicio} - {cita.horaFin}
+              {nombreVisible(cita.paciente ?? {})} · {cita.horaInicio} - {cita.horaFin}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600">

@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { hceApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
-import { cantidadConUnidad, cn } from '@/lib/utils';
+import { cantidadConUnidad, cn } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Calendar, Clock, Activity, FileText,
@@ -123,7 +123,7 @@ export default function EspecialistaHcePacientePage() {
             {paciente.nombres?.[0]}{paciente.apellidos?.[0]}
           </div>
           <div>
-            <h1 className="text-xl font-bold">{paciente.nombres} {paciente.apellidos}</h1>
+            <h1 className="text-xl font-bold">{nombreVisible(paciente)}</h1>
             <p className="text-sm text-neutral-500 mt-0.5">
               {paciente.numeroIdentificacion} · {paciente.fechaNacimiento ? calcEdad(paciente.fechaNacimiento) : ''}
               {paciente.grupoSanguineo ? ` · ${paciente.grupoSanguineo.replace(/_/g, ' ')}` : ''}
@@ -196,7 +196,7 @@ export default function EspecialistaHcePacientePage() {
                     <span className="px-2 py-0.5 rounded text-xs font-medium bg-info-50 text-info-700">
                       {c.especialista?.especialidad || '-'}
                     </span>
-                    <span className="text-xs text-neutral-500">{c.especialista?.nombres} {c.especialista?.apellidos}</span>
+                    <span className="text-xs text-neutral-500">{nombreVisible(c.especialista ?? {})}</span>
                     <ChevronRight size={14} className={cn('ml-auto text-neutral-400 transition-transform shrink-0', isExpanded && 'rotate-90')} />
                   </div>
                   {c.motivoConsulta && (

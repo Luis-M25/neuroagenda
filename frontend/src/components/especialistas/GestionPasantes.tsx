@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { confirmar } from '@/components/ui/confirmar';
+import { apellidosDeRegistro, formatearNombrePropio, nombreVisible, nombresDeRegistro } from '@/lib/nombres-persona';
 
 const vacio: DatosPasante = { nombres: '', apellidos: '', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '' };
 
@@ -26,7 +27,7 @@ export function GestionPasantes({ especialistaId, habilitado }: { especialistaId
     desactivacionEnCurso.current = true;
     try {
       const aceptado = await confirmar({
-        titulo: `¿Desactivar a ${pasante.nombres} ${pasante.apellidos}?`,
+        titulo: `¿Desactivar a ${nombreVisible(pasante)}?`,
         mensaje: 'Ya no aparecerá para nuevas citas. Se conservarán sus citas registradas.',
         confirmar: 'Desactivar',
         peligro: true,
@@ -65,7 +66,7 @@ export function GestionPasantes({ especialistaId, habilitado }: { especialistaId
           : (
             <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
               {pasantes.map((pasante) => {
-                const nombre = `${pasante.nombres} ${pasante.apellidos}`.trim();
+                const nombre = nombreVisible(pasante);
                 return (
                   <li key={pasante.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                     <div>
@@ -99,7 +100,7 @@ function PasanteDialogo({ especialistaId, pasante, onClose, onSaved }: {
 }) {
   const titulo = useId();
   const [datos, setDatos] = useState<DatosPasante>(() => pasante ? {
-    nombres: pasante.nombres, apellidos: pasante.apellidos, tipoIdentificacion: pasante.tipoIdentificacion,
+    nombres: nombresDeRegistro(pasante).nombres, apellidos: apellidosDeRegistro(pasante).apellidos, tipoIdentificacion: pasante.tipoIdentificacion,
     numeroIdentificacion: pasante.numeroIdentificacion,
   } : vacio);
   const [guardando, setGuardando] = useState(false);
@@ -110,7 +111,7 @@ function PasanteDialogo({ especialistaId, pasante, onClose, onSaved }: {
     evento.preventDefault();
     if (enviando.current) return;
     const limpio = {
-      ...datos, nombres: datos.nombres.trim(), apellidos: datos.apellidos.trim(),
+      ...datos, nombres: formatearNombrePropio(datos.nombres), apellidos: formatearNombrePropio(datos.apellidos),
       numeroIdentificacion: datos.numeroIdentificacion.trim(),
     };
     if (!limpio.nombres || !limpio.apellidos || !limpio.numeroIdentificacion) {

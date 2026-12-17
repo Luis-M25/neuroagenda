@@ -12,7 +12,7 @@ import { MedicamentoSelect, useCatalogoReceta } from './MedicamentoSelect';
 import { datosParaReceta, faltantesMedicamento, FORMAS_FARMACEUTICAS, LIMITE_MEDICAMENTO, MEDICAMENTO_VACIO as ITEM_VACIO, nombreMedicamento, VIAS_ADMINISTRACION } from './medicamento-catalogo.campos';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { numeroALetras } from '@/lib/numero-a-letras';
-import { cantidadConUnidad } from '@/lib/utils';
+import { cantidadConUnidad } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { FirmaDigitalModal } from './FirmaDigitalModal';
 interface RecetaModalProps {
   isOpen: boolean;
@@ -308,7 +308,7 @@ function FormularioReceta({
               {/* Sección 1: Datos del Paciente y Parámetros Clínicos */}
                <div className="space-y-2">
              <dl aria-label="Datos del paciente" className="flex flex-wrap gap-x-4 gap-y-0.5">
-               <DatoReceta label="Nombre completo" value={`${paciente?.nombres || ''} ${paciente?.apellidos || ''}`.trim()} />
+               <DatoReceta label="Nombre completo" value={nombreVisible(paciente ?? {})} />
                <DatoReceta label="Documento" value={paciente?.numeroIdentificacion} />
                <DatoReceta label="HC" value={historiaClinica} />
                <DatoReceta label="Sexo" value={sexoPaciente(paciente)} />
