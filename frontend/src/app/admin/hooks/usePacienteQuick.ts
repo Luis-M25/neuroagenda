@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
 import { pacientesApi } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
-import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePastDate } from '@/lib/validators';
+import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePastDate, validateEmail } from '@/lib/validators';
+import { formatearNombrePropio } from '@/lib/nombres-persona';
 import { toast } from 'sonner';
 
 interface QuickPacienteData {
@@ -13,6 +14,7 @@ interface QuickPacienteData {
   genero: string;
   estadoCivil: string;
   telefono: string;
+  email: string;
   emergenciaNombre: string;
   emergenciaTelefono: string;
   emergenciaParentesco: string;
@@ -25,26 +27,30 @@ interface QuickPacienteData {
   tipoSeguro: string;
 }
 
+// El grupo sanguíneo no se inventa: queda «No lo sabe» hasta que se registre el real.
+const PACIENTE_RAPIDO_VACIO: QuickPacienteData = {
+  tipoIdentificacion: 'CEDULA',
+  numeroIdentificacion: '',
+  nombres: '',
+  apellidos: '',
+  fechaNacimiento: '',
+  genero: 'MASCULINO',
+  estadoCivil: 'SOLTERO',
+  telefono: '',
+  email: '',
+  emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
+  direccion: '',
+  provincia: '',
+  canton: '',
+  parroquia: '',
+  zona: '',
+  grupoSanguineo: 'DESCONOCIDO',
+  tipoSeguro: 'PARTICULAR',
+};
+
 export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
   const [showQuickPaciente, setShowQuickPaciente] = useState(false);
-  const [quickPaciente, setQuickPaciente] = useState<QuickPacienteData>({
-    tipoIdentificacion: 'CEDULA',
-    numeroIdentificacion: '',
-    nombres: '',
-    apellidos: '',
-    fechaNacimiento: '',
-    genero: 'MASCULINO',
-    estadoCivil: 'SOLTERO',
-    telefono: '',
-    emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
-    direccion: '',
-    provincia: '',
-    canton: '',
-    parroquia: '',
-    zona: '',
-    grupoSanguineo: 'O_POSITIVO',
-    tipoSeguro: 'PARTICULAR',
-  });
+  const [quickPaciente, setQuickPaciente] = useState<QuickPacienteData>(PACIENTE_RAPIDO_VACIO);
   const [savingQuick, setSavingQuick] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState('');
   const [quickTouched, setQuickTouched] = useState<Record<string, boolean>>({});
@@ -68,6 +74,7 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
     nombres: validateNombres(quickPaciente.nombres, 'Nombres').message,
     apellidos: validateNombres(quickPaciente.apellidos, 'Apellidos').message,
     telefono: validatePhoneEcuador(quickPaciente.telefono, 'Teléfono').message,
+    email: quickPaciente.email.trim() ? validateEmail(quickPaciente.email).message : '',
     fechaNacimiento: validatePastDate(quickPaciente.fechaNacimiento, 'Fecha de nacimiento').message,
     emergenciaNombre: validateNombres(quickPaciente.emergenciaNombre, 'Nombre de contacto').message,
     emergenciaTelefono: validatePhoneEcuador(quickPaciente.emergenciaTelefono, 'Teléfono de emergencia').message,
@@ -98,34 +105,21 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
 
     setSavingQuick(true);
     try {
-      const [primerNombre, ...nombres] = quickPaciente.nombres.trim().split(/\s+/);
-      const [primerApellido, ...apellidos] = quickPaciente.apellidos.trim().split(/\s+/);
+      const nombresPropios = formatearNombrePropio(quickPaciente.nombres);
+      const apellidosPropios = formatearNombrePropio(quickPaciente.apellidos);
+      const [primerNombre, ...nombres] = nombresPropios.split(' ');
+      const [primerApellido, ...apellidos] = apellidosPropios.split(' ');
       const datos = {
         ...quickPaciente,
+        nombres: nombresPropios, apellidos: apellidosPropios,
         numeroIdentificacion: quickPaciente.numeroIdentificacion.trim(),
+        email: quickPaciente.email.trim() || undefined,
         primerNombre, segundoNombre: nombres.join(' '), primerApellido, segundoApellido: apellidos.join(' '),
       };
       const p = await pacientesApi.create(datos);
       if (onPacienteCreated) onPacienteCreated(p);
       setShowQuickPaciente(false);
-      setQuickPaciente({
-        tipoIdentificacion: 'CEDULA',
-        numeroIdentificacion: '',
-        nombres: '',
-        apellidos: '',
-        fechaNacimiento: '',
-        genero: 'MASCULINO',
-        estadoCivil: 'SOLTERO',
-        telefono: '',
-        emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
-        direccion: '',
-        provincia: '',
-        canton: '',
-        parroquia: '',
-        zona: '',
-        grupoSanguineo: 'O_POSITIVO',
-        tipoSeguro: 'PARTICULAR',
-      });
+      setQuickPaciente(PACIENTE_RAPIDO_VACIO);
       setQuickTouched({});
       toast.success('Paciente creado rápidamente');
     } catch (error) {
@@ -140,24 +134,7 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
   }, []);
 
   const openQuickPaciente = useCallback(() => {
-    setQuickPaciente({
-      tipoIdentificacion: 'CEDULA',
-      numeroIdentificacion: '',
-      nombres: '',
-      apellidos: '',
-      fechaNacimiento: '',
-      genero: 'MASCULINO',
-      estadoCivil: 'SOLTERO',
-      telefono: '',
-      emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
-      direccion: '',
-      provincia: '',
-      canton: '',
-      parroquia: '',
-      zona: '',
-      grupoSanguineo: 'O_POSITIVO',
-      tipoSeguro: 'PARTICULAR',
-    });
+    setQuickPaciente(PACIENTE_RAPIDO_VACIO);
     setQuickTouched({});
     setErrorGuardado('');
     setShowQuickPaciente(true);

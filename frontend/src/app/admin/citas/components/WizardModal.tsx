@@ -3,8 +3,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, toDateInputValue } from '@/lib/utils';
 import { permiteTurnoCompleto } from '@/lib/duracion-cita';
-import { PROTOCOLOS } from '../hooks/useAppointmentWizard';
-import type { WizardState, CitaFecha } from '../hooks/useAppointmentWizard';
+import { PROTOCOLOS, CONFIRMACION_SIN_CORREO, type WizardState, type CitaFecha } from '../hooks/useAppointmentWizard';
+import { nombreVisible } from '@/lib/nombres-persona';
+import { contieneBusqueda } from '@/lib/busqueda-persona';
 import { horariosApi, feriadosApi, especialistasApi, citasApi } from '@/lib/api-client';
 import {
   X, Search, User, ChevronLeft, ChevronRight, Plus,
@@ -34,12 +35,13 @@ interface WizardModalProps {
 }
 
 export function WizardModal({
-  wizard, setWizard, wizardErrors, setWizardErrors, saving, totalCitasAgendadas,
-  validateStep2, handleSaveAll,
-  onClose, onSuccess, especialistas, especialidades,
-  pacienteSearch, pacienteQuick, pacienteData,
+  wizard, setWizard, wizardErrors, setWizardErrors, saving, totalCitasAgendadas, validateStep2, handleSaveAll,
+  onClose, onSuccess, especialistas, especialidades, pacienteSearch, pacienteQuick, pacienteData,
 }: WizardModalProps) {
   const [step, setStep] = useState(1);
+  // Un paciente recién registrado se elige solo, como al seleccionarlo de la búsqueda: se pasa al paso 2.
+  const [pacienteVisto, setPacienteVisto] = useState(wizard.pacienteId);
+  if (wizard.pacienteId !== pacienteVisto) { setPacienteVisto(wizard.pacienteId); if (wizard.pacienteId) setStep(2); }
   const [busquedaEspecialista, setBusquedaEspecialista] = useState('');
   const [showEspecialistaList, setShowEspecialistaList] = useState(false);
   const [globalCalMonth, setGlobalCalMonth] = useState(new Date().getMonth());
@@ -56,7 +58,7 @@ export function WizardModal({
   };
 
   const selectPaciente = (p: any) => {
-    setWizard((prev) => ({ ...prev, pacienteId: p.id, pacienteNombre: `${p.nombres} ${p.apellidos}`, pacienteIdentificacion: p.numeroIdentificacion }));
+    setWizard((prev) => ({ ...prev, pacienteId: p.id, pacienteNombre: nombreVisible(p), pacienteIdentificacion: p.numeroIdentificacion, ...CONFIRMACION_SIN_CORREO }));
     setWizardErrors({});
     setStep(2);
   };
@@ -93,12 +95,7 @@ export function WizardModal({
     setShowEspecialistaList(false);
   };
 
-  const removeEspecialista = (id: string) => {
-    setWizard((prev) => ({
-      ...prev,
-      especialistas: prev.especialistas.filter((e) => e.id !== id),
-    }));
-  };
+  const removeEspecialista = (id: string) => setWizard((prev) => ({ ...prev, especialistas: prev.especialistas.filter((e) => e.id !== id) }));
 
   const updateEspCitasCount = (id: string, count: number) => {
     setWizard((prev) => ({
@@ -166,7 +163,7 @@ export function WizardModal({
                     {pacienteSearch.pacientesResult.map((p: any) => (
                       <button key={p.id} onClick={() => selectPaciente(p)} className="w-full text-left px-3 py-2.5 hover:bg-neutral-50 flex items-center gap-3 text-sm">
                         <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center shrink-0"><User size={14} className="text-primary-600" /></div>
-                        <div className="min-w-0"><p className="font-medium truncate">{p.nombres} {p.apellidos}</p><p className="text-xs text-neutral-500">{p.numeroIdentificacion}</p></div>
+                        <div className="min-w-0"><p className="font-medium truncate">{nombreVisible(p)}</p><p className="text-xs text-neutral-500">{p.numeroIdentificacion}</p></div>
                       </button>
                     ))}
                   </div>
@@ -222,7 +219,7 @@ export function WizardModal({
                         {showEspecialistaList && (
                           <div className="absolute z-10 top-full mt-1 w-full border rounded-lg bg-white shadow-lg max-h-40 overflow-y-auto">
                             {(() => {
-                              const filtered = disponibleSinCita.filter((e: any) => `${e.especialista?.nombres} ${e.especialista?.apellidos}`.toLowerCase().includes(busquedaEspecialista.toLowerCase()));
+                              const filtered = disponibleSinCita.filter((e: any) => contieneBusqueda(nombreVisible(e.especialista ?? {}), busquedaEspecialista));
                                if (filtered.length === 0) return <div className="px-3 py-2 text-xs text-neutral-600">Sin resultados</div>;
                                return filtered.map((e: any) => (<button key={e.especialista?.id} type="button" onClick={() => addEspecialista(e)} className="w-full text-left px-3 py-2 text-sm hover:bg-neutral-50">{e.especialista?.nombres} {e.especialista?.apellidos}</button>));
                             })()}
@@ -293,6 +290,7 @@ export function WizardModal({
                 </div>
 
                 <ConfirmacionCitaFields wizard={wizard} disabled={saving} error={wizardErrors.correoConfirmacion}
+                  correoPaciente={pacienteData?.id === wizard.pacienteId ? pacienteData?.email : undefined}
                   onCambiar={(cambio) => setWizard((prev) => ({ ...prev, ...cambio }))} />
 
                 <button onClick={() => handleSaveAll(onSuccess)} disabled={saving}

@@ -247,6 +247,7 @@ model Paciente {
 
   telefono           String
   telefonoSecundario String?
+  email              String?
   direccion          String
   provincia          String
   canton             String

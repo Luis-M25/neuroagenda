@@ -146,6 +146,9 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
               <EditField label="Teléfono Secundario" name="telefonoSecundario" value={form.telefonoSecundario}
                 onChange={handleChange} onBlur={() => handleBlur('telefonoSecundario', form.telefonoSecundario)}
                 error={fieldErrors.telefonoSecundario} touched={touched.telefonoSecundario} />
+              <EditField type="email" label="Correo electrónico" name="email" value={form.email}
+                onChange={handleChange} onBlur={() => handleBlur('email', form.email)}
+                error={fieldErrors.email} touched={touched.email} />
               <div className="md:col-span-2">
                 <EditField label="Dirección" required name="direccion" value={form.direccion}
                   onChange={handleChange} onBlur={() => handleBlur('direccion', form.direccion)}

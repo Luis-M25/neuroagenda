@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Search, X, ChevronDown } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { contieneBusqueda } from '@/lib/busqueda-persona';
 
 interface Option {
   value: string;
@@ -47,7 +48,7 @@ export function SearchableSelect({
   const filtered = useMemo(
     () => options.filter((o) => {
       const searchText = o.filterKey ? `${o.label} ${o.filterKey}` : o.label;
-      return searchText.toLowerCase().includes(query.toLowerCase());
+      return contieneBusqueda(searchText, query);
     }),
     [options, query],
   );

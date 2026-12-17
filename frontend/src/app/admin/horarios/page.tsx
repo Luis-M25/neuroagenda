@@ -311,8 +311,7 @@ export default function HorariosPage() {
   }
 
   return (
-    <PaginaAdminCompacta titulo="Horarios" descripcion="Gestión de horarios semanales por especialista"
-      accion={{ etiqueta: 'Nuevo bloque', deshabilitada: !especialistaId, onClick: () => openCreate(diasHorario[0]) }}>
+    <PaginaAdminCompacta titulo="Horarios" descripcion="Gestión de horarios semanales por especialista">
       <PanelFiltrosCompacto>
         <div className="grid gap-x-3 gap-y-2 [@container(min-width:19rem)]:grid-cols-2 [@container(min-width:43rem)]:grid-cols-[2fr_1fr_1fr_1fr]">
           <div className={campoFiltro}>

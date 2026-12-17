@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona, contieneBusqueda } from '@/lib/busqueda-persona';
 
 import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
@@ -41,8 +41,7 @@ export default function FiltrosEspecialidadEspecialista({
 
   const especialidadesFiltradas = useMemo(() => {
     if (!searchEspecialidad) return especialidades;
-    const q = searchEspecialidad.toLowerCase();
-    return especialidades.filter((e) => e.toLowerCase().includes(q));
+    return especialidades.filter((e) => contieneBusqueda(e, searchEspecialidad));
   }, [especialidades, searchEspecialidad]);
 
   const especialistasFiltrados = useMemo(() => {

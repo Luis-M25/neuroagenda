@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona, contieneBusqueda } from '@/lib/busqueda-persona';
 
 import { useState, useEffect, useRef } from 'react';
 import { especialistasApi, especialidadesApi, consultoriosApi, sedesApi } from '@/lib/api-client';
@@ -185,8 +185,8 @@ export default function EspecialistasPage() {
   const busqueda = search.trim().toLowerCase();
   const filteredItems = items.filter((item) => {
     const esp = item.especialista || {};
-    const coincideBusqueda = coincidePersona(esp, busqueda) || (item.email || '').toLowerCase().includes(busqueda)
-      || (esp.emailInstitucional || '').toLowerCase().includes(busqueda);
+    const coincideBusqueda = coincidePersona(esp, busqueda) || contieneBusqueda(item.email, busqueda)
+      || contieneBusqueda(esp.emailInstitucional, busqueda);
     return coincideBusqueda
       && (!filterEspecialidad || esp.especialidad === filterEspecialidad)
       && (!filterEstado || esp.estado === filterEstado)

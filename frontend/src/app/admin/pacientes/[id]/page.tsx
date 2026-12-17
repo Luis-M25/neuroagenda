@@ -186,7 +186,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
           <Card className="p-4 space-y-2">
             <h3 className="font-semibold flex items-center gap-2"><Phone size={16} /> Contacto</h3>
             <Row k="Teléfono" v={p.telefono} />
-            <Row k="Teléfono secundario" v={p.telefonoSecundario} />
+            <Row k="Teléfono secundario" v={p.telefonoSecundario} /><Row k="Correo electrónico" v={p.email} />
             <Row k="Dirección" v={p.direccion} />
           </Card>
 

@@ -1,4 +1,37 @@
-import { apellidosDeRegistro, joinFirst, nombresDeRegistro } from './nombres-persona';
+import {
+  apellidosDeRegistro, conNombresNormalizados, formatearNombrePropio, joinFirst, nombresDeRegistro, nombreVisible,
+} from './nombres-persona';
+
+describe('formato de nombre propio', () => {
+  it('corrige lo escrito todo en mayúsculas o todo en minúsculas', () => {
+    expect(formatearNombrePropio('ORLEY ANTONIO')).toBe('Orley Antonio');
+    expect(formatearNombrePropio('  maría   josé ')).toBe('María José');
+    expect(formatearNombrePropio('ANA-MARÍA')).toBe('Ana-María');
+  });
+
+  it('deja en minúscula las partículas intermedias', () => {
+    expect(formatearNombrePropio('DE LA CRUZ')).toBe('De la Cruz');
+    expect(formatearNombrePropio('JUAN DEL VALLE')).toBe('Juan del Valle');
+  });
+
+  it('respeta lo que ya mezcla mayúsculas y minúsculas', () => {
+    expect(formatearNombrePropio('McDonald')).toBe('McDonald');
+    expect(formatearNombrePropio('De la Torre')).toBe('De la Torre');
+    expect(formatearNombrePropio('')).toBe('');
+    expect(formatearNombrePropio(undefined)).toBe('');
+  });
+
+  it('muestra el nombre completo con ambos nombres y apellidos', () => {
+    expect(nombreVisible({ primerNombre: 'ORLEY', segundoNombre: 'ANTONIO', primerApellido: 'ZAMBRANO', segundoApellido: 'VERA' }))
+      .toBe('Orley Antonio Zambrano Vera');
+    expect(nombreVisible({ nombres: 'MARÍA BELÉN', apellidos: 'CEVALLOS' })).toBe('María Belén Cevallos');
+  });
+
+  it('normaliza solo los campos de nombre al guardar', () => {
+    expect(conNombresNormalizados({ primerNombre: 'ORLEY', apellidos: 'ZAMBRANO VERA', direccion: 'AV. 4', telefono: '0999999999' }))
+      .toEqual({ primerNombre: 'Orley', apellidos: 'Zambrano Vera', direccion: 'AV. 4', telefono: '0999999999' });
+  });
+});
 
 describe('nombres de un registro para editar', () => {
   it('conserva el segundo nombre y el segundo apellido guardados', () => {

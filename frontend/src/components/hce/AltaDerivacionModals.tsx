@@ -6,6 +6,7 @@ import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { AlertTriangle, Loader2, Search, X } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { contieneBusqueda } from '@/lib/busqueda-persona';
 
 interface AltaPacienteModalProps {
   isOpen: boolean;
@@ -147,12 +148,12 @@ function FormularioDerivacion({ pacienteId, consultaId, especialistaOrigenId, on
   const [saving, setSaving] = useState(false);
 
   const filtrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = busqueda.trim();
     return especialistas
       .filter((e) => e?.id && e.id !== especialistaOrigenId)
       .filter((e) => {
         if (!q) return true;
-        return `${e.nombres} ${e.apellidos} ${e.especialidad}`.toLowerCase().includes(q);
+        return contieneBusqueda(`${e.nombres} ${e.apellidos} ${e.especialidad}`, q);
       });
   }, [especialistas, busqueda, especialistaOrigenId]);
 

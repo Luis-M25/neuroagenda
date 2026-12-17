@@ -410,16 +410,12 @@ export default function PacientesPage() {
 
               {section === 1 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FieldInput
-                    label="Teléfono" required name="telefono" value={form.telefono}
-                    onChange={handleChange} onBlur={() => handleBlur('telefono', form.telefono)}
-                    error={fieldErrors.telefono} touched={touched.telefono}
-                  />
-                  <FieldInput
-                    label="Teléfono Secundario" name="telefonoSecundario" value={form.telefonoSecundario}
-                    onChange={handleChange} onBlur={() => handleBlur('telefonoSecundario', form.telefonoSecundario)}
-                    error={fieldErrors.telefonoSecundario} touched={touched.telefonoSecundario}
-                  />
+                  <FieldInput label="Teléfono" required name="telefono" value={form.telefono} onChange={handleChange}
+                    onBlur={() => handleBlur('telefono', form.telefono)} error={fieldErrors.telefono} touched={touched.telefono} />
+                  <FieldInput label="Teléfono Secundario" name="telefonoSecundario" value={form.telefonoSecundario} onChange={handleChange}
+                    onBlur={() => handleBlur('telefonoSecundario', form.telefonoSecundario)} error={fieldErrors.telefonoSecundario} touched={touched.telefonoSecundario} />
+                  <FieldInput type="email" label="Correo electrónico" name="email" value={form.email} onChange={handleChange}
+                    onBlur={() => handleBlur('email', form.email)} error={fieldErrors.email} touched={touched.email} />
                   <div className="md:col-span-2">
                     <FieldInput
                       label="Dirección" required name="direccion" value={form.direccion}

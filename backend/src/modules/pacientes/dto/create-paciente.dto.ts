@@ -1,8 +1,10 @@
-import { IsString, IsOptional, IsDateString, Matches, IsArray } from 'class-validator';
+import { IsString, IsOptional, IsDateString, Matches, IsArray, IsEmail, ValidateIf } from 'class-validator';
 import { Transform, TransformFnParams } from 'class-transformer';
 
 const normalizePhone = ({ value }: TransformFnParams) =>
   typeof value === 'string' ? value.replace(/[\s-]/g, '') : value;
+const normalizeEmail = ({ value }: TransformFnParams) =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 export class CreatePacienteDto {
   @IsString() primerNombre: string;
@@ -25,6 +27,7 @@ export class CreatePacienteDto {
   @Transform(normalizePhone)
   telefono: string;
   @IsOptional() @IsString() @Transform(normalizePhone) telefonoSecundario?: string;
+  @IsOptional() @Transform(normalizeEmail) @IsEmail() email?: string;
   @IsString() direccion: string;
   @IsString() provincia: string;
   @IsString() canton: string;
@@ -64,6 +67,8 @@ export class UpdatePacienteDto {
 
   @IsOptional() @IsString() @Transform(normalizePhone) telefono?: string;
   @IsOptional() @IsString() @Transform(normalizePhone) telefonoSecundario?: string;
+  // Una cadena vacía borra el correo guardado.
+  @IsOptional() @Transform(normalizeEmail) @ValidateIf((_, valor) => valor !== '') @IsEmail() email?: string;
   @IsOptional() @IsString() direccion?: string;
   @IsOptional() @IsString() provincia?: string;
   @IsOptional() @IsString() canton?: string;

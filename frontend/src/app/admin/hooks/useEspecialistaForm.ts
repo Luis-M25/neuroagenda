@@ -14,7 +14,7 @@ import {
   BACKEND_PASSWORD_MESSAGE,
 } from '@/lib/validators';
 import { generatePassword } from '@/lib/utils';
-import { apellidosDeRegistro, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
+import { apellidosDeRegistro, conNombresNormalizados, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
 
 export interface EspecialistaForm {
   email: string;
@@ -340,7 +340,7 @@ export const useEspecialistaForm = () => {
       return;
     }
 
-    const perfil = {
+    const perfil = conNombresNormalizados({
       primerNombre: form.primerNombre,
       segundoNombre: form.segundoNombre || undefined,
       primerApellido: form.primerApellido,
@@ -367,7 +367,7 @@ export const useEspecialistaForm = () => {
       tienePasantes: form.tienePasantes,
       colorCalendario: form.colorCalendario || undefined,
       codigoAlfabetico: form.codigoAlfabetico || undefined,
-    };
+    });
 
     setSaving(true);
     try {
