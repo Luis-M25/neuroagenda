@@ -233,15 +233,6 @@ export class AddHabitoDto {
   observacion?: string;
 }
 
-export class AddProblemaActivoDto {
-  @IsString()
-  descripcion: string;
-
-  @IsOptional()
-  @IsString()
-  estado?: string;
-}
-
 export class UpdateConsultaDto {
   @IsOptional() @IsArray() @IsIn(['Cardiovascular', 'Respiratorio', 'Abdomen', 'Neurológico', 'Extremidades', 'Piel', 'Cabeza/Cuello'], { each: true }) efAreas?: string[];
   @IsOptional() @IsString() motivoConsulta?: string;
