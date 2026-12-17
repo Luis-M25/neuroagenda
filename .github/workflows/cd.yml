@@ -61,20 +61,31 @@ jobs:
 
           # Clave pública del servidor obtenida mediante la conexión SSH de confianza.
           printf '%s\n' 'neuroagenda-zamvera ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBza1+B0IelfSY+hTHIzReJCPifIYhblcvvW4+QzvpGx' > "$ssh_dir/known_hosts"
-          deployed_sha=$(ssh -F /dev/null -nT -i "$ssh_dir/id_deploy" \
-            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=10 \
-            -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
-            -o StrictHostKeyChecking=yes -o HostKeyAlias=neuroagenda-zamvera \
-            -o HostKeyAlgorithms=ssh-ed25519 -o GlobalKnownHostsFile=/dev/null \
-            -o UserKnownHostsFile="$ssh_dir/known_hosts" -l "$SSH_USER" -- "$SSH_HOST" desplegar)
+          solicitar_despliegue() {
+            ssh -F /dev/null -nT -i "$ssh_dir/id_deploy" \
+              -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=10 \
+              -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+              -o StrictHostKeyChecking=yes -o HostKeyAlias=neuroagenda-zamvera \
+              -o HostKeyAlgorithms=ssh-ed25519 -o GlobalKnownHostsFile=/dev/null \
+              -o UserKnownHostsFile="$ssh_dir/known_hosts" -l "$SSH_USER" -- "$SSH_HOST" desplegar
+          }
 
-          if [[ "$deployed_sha" == "$DEPLOY_SHA" ]]; then
-            echo "Desplegado y verificado: $deployed_sha"
-            exit 0
-          fi
-          head_sha=$(remote_head)
-          if [[ "$head_sha" == "$DEPLOY_SHA" ]]; then
-            echo "::error::El servidor no confirmó el despliegue de $DEPLOY_SHA."
-            exit 1
-          fi
-          echo 'La rama avanzó durante el despliegue. Se esperará la validación del último commit.'
+          # El servidor puede estar ocupado con la ejecución del temporizador, o la API de GitHub puede
+          # tardar en reflejar el CI aprobado; en ambos casos la primera solicitud termina sin desplegar.
+          # Se reintenta mientras la rama siga en este commit, en vez de fallar y exigir reejecutar a mano.
+          deployed_sha=''
+          for intento in 1 2 3 4 5 6; do
+            deployed_sha=$(solicitar_despliegue || true)
+            if [[ "$deployed_sha" == "$DEPLOY_SHA" ]]; then
+              echo "Desplegado y verificado: $deployed_sha"
+              exit 0
+            fi
+            if [[ "$(remote_head)" != "$DEPLOY_SHA" ]]; then
+              echo 'La rama avanzó durante el despliegue. Se esperará la validación del último commit.'
+              exit 0
+            fi
+            echo "Intento $intento: el servidor aún no confirma $DEPLOY_SHA (activo: ${deployed_sha:-desconocido})."
+            sleep 20
+          done
+          echo "::error::El servidor no confirmó el despliegue de $DEPLOY_SHA."
+          exit 1
