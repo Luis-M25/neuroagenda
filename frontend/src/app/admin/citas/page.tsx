@@ -4,7 +4,7 @@ import { EstadoConfirmacionesCita } from '@/components/calendario/EstadoConfirma
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { citasApi, especialistasApi, pacientesApi } from '@/lib/api-client';
-import { cantidadConUnidad, cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate, fechaCivil } from '@/lib/utils';
 import { requirePermission } from '@/lib/use-permission';
 import { ROUTES } from '@/lib/routes';
 import { toast } from 'sonner';
@@ -37,7 +37,7 @@ export default function CitasPage() {
 
   const calcEdadCita = (fechaNac?: string) => {
     if (!fechaNac) return '-';
-    const nac = new Date(fechaNac);
+    const nac = fechaCivil(fechaNac);
     const hoy = new Date();
     let edad = hoy.getFullYear() - nac.getFullYear();
     const m = hoy.getMonth() - nac.getMonth();

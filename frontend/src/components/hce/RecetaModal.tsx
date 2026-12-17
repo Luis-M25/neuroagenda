@@ -12,7 +12,7 @@ import { MedicamentoSelect, useCatalogoReceta } from './MedicamentoSelect';
 import { datosParaReceta, faltantesMedicamento, FORMAS_FARMACEUTICAS, LIMITE_MEDICAMENTO, MEDICAMENTO_VACIO as ITEM_VACIO, nombreMedicamento, VIAS_ADMINISTRACION } from './medicamento-catalogo.campos';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { numeroALetras } from '@/lib/numero-a-letras';
-import { cantidadConUnidad } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
+import { cantidadConUnidad, fechaCivil } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { FirmaDigitalModal } from './FirmaDigitalModal';
 interface RecetaModalProps {
   isOpen: boolean;
@@ -31,7 +31,7 @@ type Item = DatosMedicamento & { catalogoId?: string; catalogoVersion?: string }
 
 function calcEdad(fechaNacimiento?: string | null) {
   if (!fechaNacimiento) return '';
-  const nacimiento = new Date(fechaNacimiento);
+  const nacimiento = fechaCivil(fechaNacimiento);
   if (Number.isNaN(nacimiento.getTime())) return '';
   const hoy = new Date();
   let años = hoy.getFullYear() - nacimiento.getFullYear();
@@ -300,7 +300,7 @@ function FormularioReceta({
                <DatoReceta label="Documento" value={paciente?.numeroIdentificacion} />
                <DatoReceta label="HC" value={historiaClinica} />
                <DatoReceta label="Sexo" value={sexoPaciente(paciente)} />
-               <DatoReceta label="Fecha de nacimiento" value={paciente?.fechaNacimiento ? new Date(paciente.fechaNacimiento).toLocaleDateString('es-EC') : ''} />
+               <DatoReceta label="Fecha de nacimiento" value={paciente?.fechaNacimiento ? fechaCivil(paciente.fechaNacimiento).toLocaleDateString('es-EC') : ''} />
                <DatoReceta label="Edad" value={edadPaciente} />
              </dl>
 

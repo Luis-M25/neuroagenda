@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, toDateInputValue } from '@/lib/utils';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, toDateInputValue, fechaCivil } from '@/lib/utils';
 import { permiteTurnoCompleto } from '@/lib/duracion-cita';
 import { PROTOCOLOS, CONFIRMACION_SIN_CORREO, ajustarCitasAlTotal, type WizardState, type CitaFecha } from '../hooks/useAppointmentWizard';
 import { nombreVisible } from '@/lib/nombres-persona';
@@ -329,7 +329,7 @@ function SidePanel({ pacienteData, pacienteId }: { pacienteData: any; pacienteId
 
   const calcEdad = (f?: string) => {
     if (!f) return null;
-    const nac = new Date(f);
+    const nac = fechaCivil(f);
     const hoy = new Date();
     let edad = hoy.getFullYear() - nac.getFullYear();
     const m = hoy.getMonth() - nac.getMonth();

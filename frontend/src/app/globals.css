@@ -212,6 +212,13 @@
   .responsive-list-table td {
     overflow-wrap: anywhere;
   }
+  /* Sus cabeceras son botones de una palabra: cada columna necesita al menos ese ancho. */
+  .responsive-list-table.responsive-list-ordenable {
+    table-layout: auto;
+  }
+  .responsive-list-table.responsive-list-ordenable td {
+    overflow-wrap: break-word;
+  }
   @media (max-width: 1279px) {
     .responsive-list-table, .responsive-list-table tbody {
       display: block;
@@ -248,6 +255,23 @@
     }
     .responsive-list-table td[data-wide] {
       grid-column: 1 / -1;
+    }
+    /* La celda que da nombre a la fila ocupa todo el ancho de la tarjeta. */
+    .responsive-list-table tbody > tr > th {
+      grid-column: 1 / -1;
+      padding: 0;
+    }
+    /* Tablas que se ordenan desde la cabecera: los botones siguen disponibles. */
+    .responsive-list-table.responsive-list-ordenable thead {
+      position: static;
+      display: block;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+    .responsive-list-ordenable thead tr {
+      display: flex;
+      flex-wrap: wrap;
     }
   }
 

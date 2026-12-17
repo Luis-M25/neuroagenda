@@ -10,11 +10,22 @@ import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
 import { ListaExamenFisico } from '@/components/hce/ListaExamenFisico';
 import type { ConsultaHCE } from './consulta-hce';
 
-export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
+export function DetalleConsulta({ consulta: c, conPdf = false }: { consulta: ConsultaHCE; conPdf?: boolean }) {
   return (
     <div className="space-y-5">
-    <div className="flex justify-end"><BotonRegistro entidad="ConsultaHCE" id={c.id} titulo={'consulta completa'} datos={c} /></div>
-      {(c.motivoConsulta || c.enfermedadActual) && (
+    <div className="flex justify-end gap-2">
+      {conPdf && c.firmada && (
+        <button
+          type="button"
+          onClick={() => hceApi.descargarConsultaPdf(c.id).catch((e: any) => toast.error(e.message))}
+          className="inline-flex items-center gap-1 rounded-lg bg-success-100 px-2.5 py-1.5 text-xs text-success-700 hover:bg-success-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-700"
+        >
+          <Download size={12} aria-hidden="true" /> HC PDF
+        </button>
+      )}
+      <BotonRegistro entidad="ConsultaHCE" id={c.id} titulo={'consulta completa'} datos={c} />
+    </div>
+      {(c.motivoConsulta || c.enfermedadActual || c.evaluacionClinica) && (
         <Seccion titulo="Consulta" icono={<Stethoscope size={15} className="text-primary-600" />}>
           <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             {c.motivoConsulta && (
@@ -22,6 +33,9 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
             )}
             {c.enfermedadActual && (
               <Campo etiqueta="Enfermedad actual" valor={c.enfermedadActual} />
+            )}
+            {c.evaluacionClinica && (
+              <Campo etiqueta="Evaluación" valor={c.evaluacionClinica} />
             )}
           </div>
         </Seccion>
@@ -169,7 +183,7 @@ function Campo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div>
       <span className="block text-neutral-500">{etiqueta}</span>
-      <span className="text-neutral-900">{valor}</span>
+      <span className="whitespace-pre-wrap text-neutral-900">{valor}</span>
     </div>
   );
 }

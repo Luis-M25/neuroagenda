@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { useCarga } from '@/hooks/useCarga';
 import { pacientesApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor, fechaCivil } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
 import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
@@ -81,7 +81,7 @@ export default function PacientesPage() {
 
   const calcEdad = (fechaNac?: string) => {
     if (!fechaNac) return '-';
-    const nac = new Date(fechaNac);
+    const nac = fechaCivil(fechaNac);
     const hoy = new Date();
     let edad = hoy.getFullYear() - nac.getFullYear();
     const m = hoy.getMonth() - nac.getMonth();

@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { apiClient } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
-import { cantidadConUnidad } from '@/lib/utils';
+import { cantidadConUnidad, fechaCivil } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Search, User, ArrowLeft, CalendarDays } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
@@ -14,7 +14,7 @@ import { nombreVisible } from '@/lib/nombres-persona';
 
 function calcEdad(fecha: string) {
   const hoy = new Date();
-  const nac = new Date(fecha);
+  const nac = fechaCivil(fecha);
   let edad = hoy.getFullYear() - nac.getFullYear();
   const m = hoy.getMonth() - nac.getMonth();
   if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;

@@ -212,7 +212,7 @@ describe('DetalleConsultaPage', () => {
       .toBe('/admin/hce/especialistas/esp-1/pacientes/paciente-1');
     expect(await screen.findByRole('heading', { name: 'Detalle de la HCE' })).toBeInTheDocument();
     expect(screen.getByText('Enfermedad actual')).toBeInTheDocument();
-    expect(mockGetConsulta).toHaveBeenCalledWith('hce-antigua');
+    expect(mockGetConsulta).toHaveBeenCalledWith('hce-antigua', 'admin');
   });
 
   it('muestra un error recuperable cuando no se puede cargar la HCE', async () => {

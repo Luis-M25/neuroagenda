@@ -170,8 +170,8 @@ export interface HistorialClinico {
 export const hceApi = {
   getPacientes: (especialistaId: string) =>
     apiClient<PacienteConConteo[]>(`/hce/admin/especialista/${especialistaId}/pacientes`),
-  getConsulta: (id: string) =>
-    apiClient<Consulta>(`/hce/admin/consulta/${id}`),
+  getConsulta: (id: string, ambito: 'admin' | 'propia' = 'admin') =>
+    apiClient<Consulta>(`/hce/${ambito === 'admin' ? 'admin/' : ''}consulta/${id}`),
   getHistorialPaciente: (pacienteId: string, especialistaId?: string) =>
     apiClient<Consulta[]>(`/hce/paciente/${pacienteId}/historial${especialistaId ? `?especialistaId=${especialistaId}` : ''}`),
   getModulos: (especialistaId: string) =>

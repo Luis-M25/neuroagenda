@@ -112,7 +112,7 @@ export function AsistenciasPacienteTab() {
               <label className="mb-1 block text-xs font-medium text-neutral-600">Hasta</label>
               <input type="date" value={filters.fechaFin || ''} onChange={(event) => setFilters({ ...filters, fechaFin: event.target.value })} className={fieldClass} />
             </div>
-            <div className="flex items-end gap-2">
+            <div className="flex flex-wrap items-end gap-2">
               <Button type="submit" loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
               <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
             </div>
@@ -121,33 +121,33 @@ export function AsistenciasPacienteTab() {
       </form>
 
       <Card padding="none">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
+        <div>
+          <table role="table" className="responsive-list-table w-full text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Paciente</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Identificación</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Total citas</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Atendidas</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">No asistió</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Última cita</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
+                <th className="px-4 py-3 text-right xl:w-48 text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {loading ? (
-                <tr><td colSpan={7} className="p-10 text-center"><div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={7} className="p-10 text-center"><div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" /></td></tr>
               ) : items.length === 0 ? (
-                <tr><td colSpan={7} className="p-12"><EmptyState icon={<CalendarCheck size={22} />} title="Sin registros de asistencia" description="No hay citas que coincidan con los filtros." /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={7} className="p-12"><EmptyState icon={<CalendarCheck size={22} />} title="Sin registros de asistencia" description="No hay citas que coincidan con los filtros." /></td></tr>
               ) : items.map((item) => (
-                <tr key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                  <td className="px-4 py-3 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
-                  <td className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
-                  <td className="px-4 py-3 font-medium text-neutral-700">{item.totalCitas}</td>
-                  <td className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
-                  <td className="px-4 py-3"><Badge variant={item.noAsistieron > 0 ? 'warning' : 'neutral'}>{item.noAsistieron}</Badge></td>
-                  <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaCita)}</td>
-                  <td className="px-4 py-3 text-right">
+                <tr role="row" key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
+                  <td role="cell" data-label="Paciente" data-wide="" className="px-4 py-3 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
+                  <td role="cell" data-label="Identificación" className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
+                  <td role="cell" data-label="Total citas" className="px-4 py-3 font-medium text-neutral-700">{item.totalCitas}</td>
+                  <td role="cell" data-label="Atendidas" className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
+                  <td role="cell" data-label="No asistió" className="px-4 py-3"><Badge variant={item.noAsistieron > 0 ? 'warning' : 'neutral'}>{item.noAsistieron}</Badge></td>
+                  <td role="cell" data-label="Última cita" className="px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaCita)}</td>
+                  <td role="cell" data-wide="" className="px-4 py-3 text-right">
                     <Button
                       type="button"
                       size="sm"

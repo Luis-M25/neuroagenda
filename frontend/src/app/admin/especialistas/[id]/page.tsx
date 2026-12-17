@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState } from 'react'; import { fechaCivil } from '@/lib/utils';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { especialistasApi } from '@/lib/api-client';
@@ -129,7 +129,7 @@ export default function EspecialistaDetallePage() {
             <Row k="Nombre" v={nombreCompleto} />
             <Row k="Identificación" v={`${esp.tipoIdentificacion} ${esp.numeroIdentificacion}`} />
             <Row k="Género" v={esp.genero} />
-            <Row k="Fecha de nacimiento" v={esp.fechaNacimiento ? new Date(esp.fechaNacimiento).toLocaleDateString('es-EC') : '-'} />
+            <Row k="Fecha de nacimiento" v={esp.fechaNacimiento ? fechaCivil(esp.fechaNacimiento).toLocaleDateString('es-EC') : '-'} />
             <Row k="Estado civil" v={esp.estadoCivil || '-'} />
           </Card>
 

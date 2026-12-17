@@ -90,21 +90,21 @@ function MatrizDiagnosticos({ data, filas, dimension, onDimension }: {
         </select>
       </div>
       {visibles.length ? <>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+        <div>
+          <table role="table" className="responsive-list-table w-full border-collapse text-sm">
             <caption className="sr-only">Pacientes de cada diagnóstico por {dimension === 'edad' ? 'grupo etario' : 'género'}</caption>
-            <thead className="bg-neutral-50 text-left dark:bg-neutral-800"><tr>
-              <th scope="col" className="px-3 py-2">Diagnóstico</th>
-              {grupos.map(({ id, nombre }) => <th key={id} scope="col" className="whitespace-nowrap px-3 py-2 text-right">{nombre}</th>)}
+            <thead role="rowgroup" className="bg-neutral-50 text-left dark:bg-neutral-800"><tr>
+              <th scope="col" className="px-3 py-2 xl:w-2/5">Diagnóstico</th>
+              {grupos.map(({ id, nombre }) => <th key={id} scope="col" className="px-3 py-2 text-right">{nombre}</th>)}
             </tr></thead>
-            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-700">
-              {visibles.map((fila) => <tr key={fila.id}>
-                <th scope="row" className="min-w-48 px-3 py-2 text-left font-medium">
+            <tbody role="rowgroup" className="divide-y divide-neutral-100 dark:divide-neutral-700">
+              {visibles.map((fila) => <tr role="row" key={fila.id}>
+                <th scope="row" className="px-3 py-2 text-left font-medium">
                   <span className={`mr-1.5 font-mono text-xs font-semibold ${secundario}`}>{sistemaLabel(fila.sistema)} {fila.codigo}</span>{fila.nombre}
                 </th>
-                {grupos.map(({ id }) => {
+                {grupos.map(({ id, nombre }) => {
                   const pacientes = valores.get(JSON.stringify([fila.id, id])) ?? 0;
-                  return <td key={id} className={`px-3 py-2 text-right tabular-nums ${pacientes ? '' : 'text-neutral-400 dark:text-neutral-500'}`}>{pacientes}</td>;
+                  return <td role="cell" data-label={nombre} key={id} className={`px-3 py-2 text-right tabular-nums ${pacientes ? '' : 'text-neutral-400 dark:text-neutral-500'}`}>{pacientes}</td>;
                 })}
               </tr>)}
             </tbody>
