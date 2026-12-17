@@ -15,7 +15,6 @@ async function withMedicamentosFixture(use) {
   const hoyEcuador = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
   const password = randomUUID();
   const usuarioIds = [];
-  const permisosCreados = [];
   let especialidadId;
   let pacienteId;
   let citaId;
@@ -49,14 +48,8 @@ async function withMedicamentosFixture(use) {
       return user;
     }
     const admision = await crearUsuario('ADMISION');
-    for (const clave of ['ver_especialistas', 'ver_pacientes', 'crear_cita']) {
-      let permiso = await db.permiso.findUnique({ where: { clave } });
-      if (!permiso) {
-        permiso = await db.permiso.create({ data: { clave, nombre: clave } });
-        permisosCreados.push(permiso.id);
-      }
-      await db.usuarioPermiso.create({ data: { usuarioId: admision.id, permisoId: permiso.id } });
-    }
+    const rolAdmision = await db.rol.findUniqueOrThrow({ where: { clave: 'ADMISION' } });
+    await db.usuarioRol.create({ data: { usuarioId: admision.id, rolId: rolAdmision.id } });
     const usuario = await crearUsuario('ESPECIALISTA');
     const otroUsuario = await crearUsuario('ESPECIALISTA', '-otro');
     await db.especialidad.create({ data: { nombre: otraEspecialidad } });
@@ -135,7 +128,6 @@ async function withMedicamentosFixture(use) {
       await db.medicamentoCatalogo.deleteMany({ where: { medicamento: nombreMedicamento } });
       await db.auditoria.deleteMany({ where: { usuarioId: { in: usuarioIds } } });
       await db.usuario.deleteMany({ where: { id: { in: usuarioIds } } });
-      await db.permiso.deleteMany({ where: { id: { in: permisosCreados } } });
       if (especialidadId) {
         await db.especialidadModuloHCE.deleteMany({ where: { especialidad: nombreEspecialidad } });
         await db.especialidad.delete({ where: { id: especialidadId } });
