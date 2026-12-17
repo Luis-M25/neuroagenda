@@ -24,7 +24,6 @@ import {
   CreatePlanTratamientoDto, UpdatePlanTratamientoDto, ExtenderPlanDto, FinalizarPlanDto,
 } from './dto/neuropsicologia.dto';
 import { FirmarConsultaDto } from './dto/firmar-consulta.dto';
-import { CertificadoAsistenciaDto } from './dto/certificado-asistencia.dto';
 import { SaveOptometriaDto } from './dto/optometria.dto';
 import {
   AddAntecedenteDto, GenerarRecetaDto, GenerarCertificadoDto,
@@ -195,29 +194,6 @@ export class HceController {
     const pdfPath = await this.hceService.ensureConsultaPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="Consulta_${id}.pdf"`);
-    const stream = fs.createReadStream(pdfPath);
-    stream.pipe(res);
-  }
-
-  @Post('consulta/:id/certificado-asistencia')
-  @Roles('ESPECIALISTA')
-  @ApiOperation({ summary: 'Generar certificado médico de asistencia', description: 'Genera un certificado de asistencia firmado digitalmente con verificación de contraseña' })
-  generarCertificado(
-    @Param('id') id: string,
-    @Body() dto: CertificadoAsistenciaDto,
-    @CurrentUser('sub') userId?: string,
-    @CurrentUser('rol') userRol?: string,
-  ) {
-    return this.hceService.generarCertificadoAsistencia(id, dto.password, dto.observaciones, userId, userRol);
-  }
-
-  @Get('consulta/:id/certificado-asistencia/pdf')
-  @Roles('ESPECIALISTA', 'ADMISION_PRINCIPAL', 'ADMISION', 'ENFERMERO', 'AUDITOR')
-  async descargarCertificadoPdf(@Param('id') id: string, @Res() res: Response, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
-    await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
-    const pdfPath = await this.hceService.getCertificadoPdfPath(id);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="Certificado_asistencia_${id}.pdf"`);
     const stream = fs.createReadStream(pdfPath);
     stream.pipe(res);
   }

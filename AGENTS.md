@@ -106,8 +106,7 @@ frontend/src/
 
 1. **Cobertura aún baja en el frontend**: hay 32 suites / 184 pruebas de frontend, 46 suites / 242 unitarias y 9 de integración (51 pruebas) en el backend, más 2 E2E. Muchos módulos del frontend siguen sin pruebas.
 2. **Sin formateador ni ESLint en el backend**: no hay `.prettierrc` y el backend solo se valida con `typecheck`.
-3. **Certificados de asistencia antiguos**: `POST/GET consulta/:id/certificado-asistencia` y la bandera `compatibilidad` de `HceCertificadosService.emitir` no tienen llamadores; `descargarAsistencia` recupera PDFs firmados con el flujo antiguo. No los elimines sin decidir qué pasa con esos PDFs.
-4. **Servidor de pruebas, no producción**: URL pública por túnel cloudflared (cambia al reiniciar). Para producción faltan dominio fijo, SMTP/WhatsApp, copia cifrada externa que incluya `shared/uploads` y exámenes, y SSH solo con claves (`ops/README.md`).
+3. **Servidor de pruebas, no producción**: URL pública por túnel cloudflared (cambia al reiniciar). Para producción faltan dominio fijo, SMTP/WhatsApp, copia cifrada externa que incluya `shared/uploads` y exámenes, y SSH solo con claves (`ops/README.md`).
 
 ## opencode.md
 
