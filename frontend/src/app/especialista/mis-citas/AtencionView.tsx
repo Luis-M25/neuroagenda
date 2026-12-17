@@ -5,6 +5,7 @@ import { ConsultaSelects } from './ConsultaSelects';
 import { atencionRemota, esLlamada, requierePresencial, requiereSubsecuente, tipoAtencionVisible } from './consulta-opciones';
 import { ExamenFisico } from './ExamenFisico';
 import { ResumenAtencion } from './ResumenAtencion';
+import { AccionesInicioAtencion } from './AccionesInicioAtencion';
 import { calcularImc, prepararSignosVitales } from './signos-vitales';
 import { AccionGuardadoHce } from '@/components/hce/AccionGuardadoHce';
 import { useGuardadoHce } from '@/components/hce/useGuardadoHce';
@@ -1056,14 +1057,7 @@ export default function AtencionView({ cita, onClose }: Props) {
           {/* Footer */}
           <div className="hce-acciones sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white p-2 shadow-md sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
-              {puedeGestionar && !finalizado && ['PENDIENTE', 'CONFIRMADA', 'REAGENDADA', 'EN_ESPERA'].includes(estado) && (
-                <button
-                  onClick={() => cambiarEstado('EN_ATENCION')}
-                  className="px-4 py-2 bg-success-600 text-white text-sm rounded-lg hover:bg-success-700"
-                >
-                  Atender
-                </button>
-              )}
+              {!finalizado && <AccionesInicioAtencion cita={cita} estado={estado} puedeGestionar={puedeGestionar} onCambiar={cambiarEstado} />}
               <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm"><X size={16} /> Cerrar</button>
               {consultaId && firmada && (
                 <>

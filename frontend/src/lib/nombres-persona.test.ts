@@ -66,6 +66,13 @@ describe('nombres de un registro para editar', () => {
     expect(apellidosDeRegistro({ apellidos: 'Navarrete' })).toEqual({ primerApellido: 'Navarrete', segundoApellido: '', apellidos: 'Navarrete' });
   });
 
+  it('carga el formulario con formato de nombre propio aunque se guardara en mayúsculas', () => {
+    expect(nombresDeRegistro({ primerNombre: 'MARÍA', segundoNombre: 'DEL CARMEN' }))
+      .toEqual({ primerNombre: 'María', segundoNombre: 'del Carmen', nombres: 'María del Carmen' });
+    expect(apellidosDeRegistro({ apellidos: 'zambrano VERA' }))
+      .toEqual({ primerApellido: 'Zambrano', segundoApellido: 'Vera', apellidos: 'Zambrano Vera' });
+  });
+
   it('tolera registros vacíos', () => {
     expect(nombresDeRegistro({})).toEqual({ primerNombre: '', segundoNombre: '', nombres: '' });
     expect(apellidosDeRegistro({ primerApellido: '  ' })).toEqual({ primerApellido: '', segundoApellido: '', apellidos: '' });

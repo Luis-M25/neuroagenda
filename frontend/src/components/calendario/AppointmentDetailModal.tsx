@@ -1,14 +1,13 @@
 'use client';
 
 import React from 'react';
-import { X, Stethoscope, CalendarDays, User, Save, Pencil, FileText } from 'lucide-react';
+import { X, Stethoscope, CalendarDays, User, Pencil, FileText } from 'lucide-react';
 import Link from 'next/link';
 import type { EstadoCita, Cita, CitaFallback, EditFormCita, UsuarioConEspecialista } from '@/types/api';
 import { cn } from '@/lib/utils'; import { apellidosDeRegistro, formatearNombrePropio, nombreVisible, nombresDeRegistro } from '@/lib/nombres-persona';
-import { CitaHorarioFields } from './CitaHorarioFields';
+import { CitaTab } from './CitaTab';
 import { ROUTES } from '@/lib/routes';
 import { STATUS_COLORS, STATUS_LABELS, isCita, formatDateEs, inputDateStr, type TabKey } from './calendar-utils';
-import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 interface AppointmentDetailModalProps {
   detailModal: Cita | CitaFallback | null;
   loadingDetail: boolean;
@@ -140,7 +139,7 @@ export default function AppointmentDetailModal({
                   <div>
                     <p className="text-xs text-neutral-600 uppercase font-semibold mb-3">Cambiar estado</p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {(['CONFIRMADA', 'EN_ESPERA'] as EstadoCita[]).map((est) => (
+                      {(userRole === 'ESPECIALISTA' ? [] : ['CONFIRMADA', 'EN_ESPERA'] as EstadoCita[]).map((est) => (
                         <button
                           key={est}
                           onClick={() => onChangeEstado(detailModal.id, est)}
@@ -171,16 +170,16 @@ export default function AppointmentDetailModal({
                           </button>
                         </>
                       )}
+                      <button
+                        onClick={() => onChangeEstado(detailModal.id, 'NO_ASISTIO')}
+                        disabled={detailModal.estado === 'NO_ASISTIO'}
+                        className="py-2.5 rounded-lg border border-neutral-500 text-xs font-medium text-neutral-900 hover:underline disabled:opacity-50"
+                        style={{ backgroundColor: `${STATUS_COLORS.NO_ASISTIO}26` }}
+                      >
+                        {STATUS_LABELS.NO_ASISTIO}
+                      </button>
                       {userRole !== 'ESPECIALISTA' && (
                         <>
-                          <button
-                            onClick={() => onChangeEstado(detailModal.id, 'NO_ASISTIO')}
-                            disabled={detailModal.estado === 'NO_ASISTIO'}
-                            className="py-2.5 rounded-lg border border-neutral-500 text-xs font-medium text-neutral-900 hover:underline disabled:opacity-50"
-                            style={{ backgroundColor: `${STATUS_COLORS.NO_ASISTIO}26` }}
-                          >
-                            {STATUS_LABELS.NO_ASISTIO}
-                          </button>
                           <button
                             onClick={() => onCancelCita(detailModal.id)}
                             disabled={detailModal.estado === 'CANCELADA'}
@@ -212,101 +211,8 @@ export default function AppointmentDetailModal({
               )}
 
               {activeTab === 'cita' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="cita-detalle-especialista" className="block text-xs font-medium text-neutral-600 mb-1">Especialista</label>
-                      <select
-                        id="cita-detalle-especialista" value={editForm.especialistaId}
-                        onChange={(e) => onEditFormChange({ ...editForm, especialistaId: e.target.value })}
-                        disabled={!canEditCita}
-                        className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
-                      >
-                        <option value="">Seleccione</option>
-                        {especialistas.map((u) => {
-                          const esp = u.especialista;
-                          return <option key={esp.id} value={esp.id}>{nombreVisible(esp)}</option>;
-                        })}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="cita-detalle-especialidad" className="block text-xs font-medium text-neutral-600 mb-1">Especialidad</label>
-                      <select
-                        id="cita-detalle-especialidad" value={editForm.especialidad}
-                        onChange={(e) => onEditFormChange({ ...editForm, especialidad: e.target.value })}
-                        disabled={!canEditCita}
-                        className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
-                      >
-                        <option value="">Seleccione</option>
-                        {especialidades.map((esp) => (
-                          <option key={esp} value={esp}>{esp}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="cita-detalle-fecha" className="block text-xs font-medium text-neutral-600 mb-1">Fecha</label>
-                      <input
-                        id="cita-detalle-fecha" type="date"
-                        value={editForm.fecha}
-                        onChange={(e) => onEditFormChange({ ...editForm, fecha: e.target.value })}
-                        disabled={!canEditCita}
-                        className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
-                      />
-                    </div>
-                     <CitaHorarioFields form={editForm} cambioTurno={cambioTurno} editable={canEditCita} onChange={onEditFormChange} />
-                    <div>
-                      <label htmlFor="cita-detalle-lugar" className="block text-xs font-medium text-neutral-600 mb-1">Lugar</label>
-                      <TextoInput
-                        id="cita-detalle-lugar" type="text"
-                        value={editForm.lugar}
-                        onChange={(e) => onEditFormChange({ ...editForm, lugar: e.target.value })}
-                        disabled={!canEditCita}
-                        className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="cita-detalle-motivo" className="block text-xs font-medium text-neutral-600 mb-1">Motivo</label>
-                      <TextoInput
-                        id="cita-detalle-motivo" type="text"
-                        value={editForm.motivo}
-                        onChange={(e) => onEditFormChange({ ...editForm, motivo: e.target.value })}
-                        disabled={!canEditCita}
-                        className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
-                      />
-                    </div>
-                  </div>
-
-                  {canEditCita && isCita(detailModal) && (
-                    <div>
-                      <label htmlFor="cita-detalle-notas" className="block text-xs font-medium text-neutral-600 mb-1">Notas de modificación</label>
-                      <TextoArea
-                        id="cita-detalle-notas" value={editForm.notasModificacion}
-                        onChange={(e) => onEditFormChange({ ...editForm, notasModificacion: e.target.value })}
-                        rows={3}
-                        className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
-                        placeholder="Indique el motivo de la modificación"
-                      />
-                    </div>
-                  )}
-
-                  {canEditCita && isCita(detailModal) && (
-                    <div className="flex justify-end pt-2">
-                      <button
-                        onClick={onSave}
-                        disabled={saving}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 transition-colors"
-                      >
-                        <Save size={16} />
-                        {saving ? 'Guardando...' : 'Guardar cambios'}
-                      </button>
-                    </div>
-                  )}
-                  {!isCita(detailModal) && (
-                    <div className="bg-warning-50 rounded-xl p-4 text-sm text-warning-700">
-                      No se pudieron cargar los datos completos de la cita. La edición no está disponible en este momento.
-                    </div>
-                  )}
-                </div>
+                <CitaTab cita={detailModal} form={editForm} cambioTurno={cambioTurno} editable={canEditCita} saving={saving}
+                  especialistas={especialistas} especialidades={especialidades} onChange={onEditFormChange} onSave={onSave} />
               )}
 
               {activeTab === 'paciente' && isCita(detailModal) && (
