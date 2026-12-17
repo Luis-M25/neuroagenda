@@ -1037,18 +1037,6 @@ export class HceService {
     });
   }
 
-  async searchCIE10(query: string) {
-    const cieData = this.getDiagnosticosCatalog('CIE10');
-    const q = this.normalizarBusqueda(query);
-    return cieData
-      .filter(
-        (item) =>
-          this.normalizarBusqueda(item.codigo).includes(q) ||
-          this.normalizarBusqueda(item.descripcion).includes(q),
-      )
-      .slice(0, 20);
-  }
-
   async getAlergias(pacienteId: string) {
     return this.prisma.alergia.findMany({
       where: { pacienteId, activa: true },

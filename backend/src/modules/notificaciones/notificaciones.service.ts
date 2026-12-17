@@ -19,7 +19,7 @@ export interface CrearNotificacionParams {
   titulo: string;
   mensaje: string;
   refId?: string;
-  refTipo?: string; // "cita" | "consulta" | "paciente"
+  refTipo?: string; // "cita" | "paciente" | "derivacion"
 }
 
 @Injectable()

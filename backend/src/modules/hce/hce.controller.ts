@@ -563,13 +563,6 @@ export class HceController {
     return this.hceService.getTratamientosPaciente(id);
   }
 
-  // ── CIE-10 Search (compatibilidad) ──
-  @Get('cie10/search')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  searchCIE10(@Query('q') query: string) {
-    return this.hceService.searchCIE10(query);
-  }
-
   // ── Historial clínico organizado ──
   @Get('paciente/:id/historial-clinico')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
