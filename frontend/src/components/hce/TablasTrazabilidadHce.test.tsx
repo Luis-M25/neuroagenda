@@ -24,8 +24,9 @@ it('muestra en la misma fila el contenido, el autor y la última edición de una
   consultar.mockResolvedValue({ clinico: true, alergias: [alergia], antecedentes: [], examenes: [] });
   render(<TablasTrazabilidadHce pacienteId="paciente-prueba" />);
   const tabla = await screen.findByRole('table', { name: 'Alergias' });
-  const fila = within(tabla).getByRole('row', { name: /MODERADA/ });
-  expect(fila).toHaveTextContent('Descripción ficticia');
+  const fila = within(tabla).getByRole('row', { name: /Descripción ficticia/ });
+  // MEDICAMENTO y MODERADA eran valores por defecto: no se muestran.
+  expect(fila).not.toHaveTextContent(/medicamento|moderada/i);
   expect(fila).toHaveTextContent('Autora ficticia');
   expect(fila).toHaveTextContent('Editor ficticio');
   expect(fila.querySelector('time')).toHaveAttribute('datetime', registro.fecha);

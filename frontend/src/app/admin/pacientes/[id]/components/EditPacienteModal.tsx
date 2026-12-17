@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { usePacienteForm, TIPOS_IDENTIFICACION, GENEROS, ESTADOS_CIVIL, TIPOS_SEGURO, GRUPOS_SANGUINEOS, FIELD_SECTION } from '../../hooks/usePacienteForm';
 import { ChipsInput } from '../../components/ChipsInput';
+import { AlergiasFicha } from '../../components/AlergiasFicha';
 import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
 import { X, User, Phone, Stethoscope, AlertTriangle, FileText, AlertCircle } from 'lucide-react';
 import { usePermisos } from '@/lib/use-permisos';
@@ -180,13 +181,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
                 <EditSelect label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
                   onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
               </div>
-              <ChipsInput
-                label="Alergias"
-                placeholder="Escriba una alergia y presione Enter"
-                values={form.alergias ? csvToArray(form.alergias) : []}
-                onChange={(arr) => setAlergias(arr)}
-                helpText="Use Enter o coma para separar"
-              />
+              <AlergiasFicha nombres={form.alergias ? csvToArray(form.alergias) : []} nuevas={form.alergiasNuevas} onChange={setAlergias} />
               <ChipsInput
                 label="Enfermedades preexistentes"
                 placeholder="Escriba una enfermedad y presione Enter"

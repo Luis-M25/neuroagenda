@@ -41,6 +41,7 @@ export function construirPayloadPaciente(current: PacienteForm, editando = false
     tipoSeguro: current.tipoSeguro,
     nombreConvenio: omitIfEmpty(current.nombreConvenio),
     alergias: current.alergias ? csvToArray(current.alergias) : [],
+    ...(current.alergiasNuevas?.length ? { alergiasNuevas: current.alergiasNuevas } : {}),
     enfermedadesPreexistentes: current.enfermedadesPreexistentes ? csvToArray(current.enfermedadesPreexistentes) : [],
     emergenciaNombre: current.emergenciaNombre,
     emergenciaTelefono: normalizePhone(current.emergenciaTelefono),

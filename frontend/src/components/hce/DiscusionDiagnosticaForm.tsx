@@ -1,48 +1,35 @@
 'use client';
 
-import { TextoArea } from '@/components/forms/CampoConContador';
+import { CampoClinico } from './CampoClinico';
 import { AccionGuardadoHce } from './AccionGuardadoHce';
 import { useRegistroConsultaHce } from './useRegistroConsultaHce';
 
 const inicial = { diagnosticoClinico: '', discusionGeneral: '' };
-// Módulo 8 (opción B): diagnóstico clínico libre + discusión general.
 // Los diagnósticos codificados (CIE-10/DSM-5) se gestionan en el historial superior.
 export default function DiscusionDiagnosticaForm({
   consultaId,
   editable,
-  onSaved,
 }: {
   consultaId: string | null;
   editable: boolean;
-  onSaved?: (d: { diagnosticoClinico?: string; discusionGeneral?: string }) => void;
 }) {
   const { form, setForm, accion, puedeEditar, guardar } = useRegistroConsultaHce(
-    consultaId, editable, 'discusion-diagnostica', inicial, 'Diagnóstico y discusión guardados', onSaved);
+    consultaId, editable, 'discusion-diagnostica', inicial, 'Diagnóstico y discusión guardados');
 
   return (
     <div className="space-y-3">
-      <label className="block text-sm font-medium">
-        Diagnóstico clínico
-        <TextoArea
-          value={form.diagnosticoClinico}
-          onChange={(e) => setForm({ ...form, diagnosticoClinico: e.target.value })}
-          rows={2}
-          disabled={accion.deshabilitado}
-          placeholder="Diagnóstico clínico del paciente..."
-          className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
-        />
-      </label>
-      <label className="block text-sm font-medium">
-        Discusión diagnóstica
-        <TextoArea
-          value={form.discusionGeneral}
-          onChange={(e) => setForm({ ...form, discusionGeneral: e.target.value })}
-          rows={4}
-          disabled={accion.deshabilitado}
-          placeholder="Explicación detallada del diagnóstico..."
-          className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
-        />
-      </label>
+      <CampoClinico
+        etiqueta="Diagnóstico clínico · Privado: usted y administración"
+        value={form.diagnosticoClinico}
+        onChange={(diagnosticoClinico) => setForm({ ...form, diagnosticoClinico })}
+        disabled={accion.deshabilitado}
+      />
+      <CampoClinico
+        etiqueta="Discusión diagnóstica · Compartida con los especialistas del paciente"
+        value={form.discusionGeneral}
+        onChange={(discusionGeneral) => setForm({ ...form, discusionGeneral })}
+        disabled={accion.deshabilitado}
+      />
       <AccionGuardadoHce control={accion} editable={puedeEditar} guardar={guardar} etiqueta="diagnóstico y discusión" />
     </div>
   );

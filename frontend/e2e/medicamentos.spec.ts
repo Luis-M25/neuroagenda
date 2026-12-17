@@ -140,21 +140,20 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(ocupacion).toBeVisible();
       await ocupacion.click();
       await historialOcupacional.getByRole('button', { name: 'Agregar registro', exact: true }).click();
-      await historialOcupacional.getByRole('textbox', { name: 'Historial ocupacional', exact: true }).fill('Historial sintético');
-      await historialOcupacional.getByRole('textbox', { name: 'Perfil ocupacional', exact: true }).fill('Perfil sintético');
+      await historialOcupacional.getByRole('textbox', { name: 'Trayectoria', exact: true }).fill('Historial sintético');
+      await historialOcupacional.getByRole('textbox', { name: 'Perfil', exact: true }).fill('Perfil sintético');
       await historialOcupacional.getByRole('button', { name: 'Guardar registro', exact: true }).click();
       const registro = historialOcupacional.locator('details').filter({ has: especialista.getByText(/^Registro 1 ·/) });
       await expect(registro).toBeVisible();
       const actividad = especialista.getByRole('button', { name: /^\d+\. Actividad y funcionalidad$/i });
       await expect(actividad).toHaveCount(1);
       await actividad.click();
-      const texto = especialista.getByRole('textbox', { name: 'Actividad y funcionalidad', exact: true });
+      const texto = especialista.getByRole('textbox', { name: 'Actividades diarias, autonomía y participación', exact: true });
       await texto.fill('Nota funcional sintética');
       const guardada = especialista.waitForResponse((res) => res.request().method() === 'PUT' && res.url().endsWith('/actividad-funcional-unificada'));
       await especialista.getByRole('button', { name: 'Guardar actividad y funcionalidad' }).click();
       expect((await guardada).ok()).toBe(true);
       await expect(especialista.getByRole('button', { name: 'Editar actividad y funcionalidad' })).toBeVisible();
-      await expect(especialista.getByText('Adulto', { exact: true })).toHaveCount(2);
       await especialista.reload();
       await ocupacion.click();
       await registro.locator('summary').click();
@@ -205,21 +204,21 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(enfermedad).toHaveValue('Enfermedad actual de prueba');
       await expect(tipo).toBeDisabled();
     });
-    await test.step('el examen físico se puede reabrir después de guardarlo', async () => {
+    await test.step('el examen físico se puede corregir después de recargar', async () => {
       const examenFisico = especialista.getByRole('button', { name: /^\d+\. Examen Físico$/i });
-      const general = especialista.getByRole('combobox', { name: 'General', exact: true });
-      const nota = especialista.getByRole('textbox', { name: 'Observación: General', exact: true });
+      const region = especialista.getByRole('combobox', { name: 'Región', exact: true });
+      const seccion = especialista.locator('section').filter({ has: region });
+      const corregir = seccion.getByRole('button', { name: 'Corregir Abdomen', exact: true });
       await examenFisico.click();
-      await general.selectOption('NORMAL');
-      await nota.fill('Examen sintético');
-      await especialista.locator('section').filter({ has: nota }).getByRole('button', { name: 'Guardar examen', exact: true }).click();
-      const editar = especialista.getByRole('button', { name: 'Editar examen', exact: true });
+      await region.selectOption('Abdomen');
+      await seccion.getByRole('radio', { name: 'Sin patología', exact: true }).check();
+      await seccion.getByRole('textbox', { name: 'Descripción', exact: true }).fill('Examen sintético');
+      await seccion.getByRole('button', { name: 'Agregar región', exact: true }).click();
+      await expect(corregir).toBeVisible();
       await especialista.reload();
       await examenFisico.click();
-      await expect(nota).toHaveValue('Examen sintético');
-      await expect(nota).not.toBeEditable();
-      await editar.click();
-      await expect(nota).toBeEditable();
+      await corregir.click();
+      await expect(seccion.getByRole('textbox', { name: 'Descripción', exact: true })).toHaveValue('Examen sintético');
     });
     await test.step('el examen y sus resultados reaparecen al recargar', async () => {
       const formulario = especialista.getByRole('form', { name: 'Registrar examen' });

@@ -7,23 +7,10 @@ import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
+import { ListaExamenFisico } from '@/components/hce/ListaExamenFisico';
 import type { ConsultaHCE } from './consulta-hce';
 
 export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
-  const camposExamen: [string, any, any][] = [
-    ['General', c.efEstadoGeneral, c.efObsGeneral],
-    ['Cardiovascular', c.efCardiovascular, c.efObsCardio],
-    ['Respiratorio', c.efRespiratorio, c.efObsResp],
-    ['Abdomen', c.efAbdomen, c.efObsAbdomen],
-    ['Neurológico', c.efNeurologico, c.efObsNeuro],
-    ['Extremidades', c.efExtremidades, c.efObsExtrem],
-    ['Piel', c.efPiel, c.efObsPiel],
-    ['Cabeza/Cuello', c.efCabezaCuello, c.efObsCabeza],
-  ];
-  const hayExamenFisico = camposExamen.some(([, estado, observacion]) =>
-    Boolean(observacion) || Boolean(estado && estado !== 'NO_EVALUADO'),
-  );
-
   return (
     <div className="space-y-5">
     <div className="flex justify-end"><BotonRegistro entidad="ConsultaHCE" id={c.id} titulo={'consulta completa'} datos={c} /></div>
@@ -74,28 +61,9 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
         </Seccion>
       )}
 
-      {hayExamenFisico && (
+      {c.efRegiones?.length > 0 && (
         <Seccion titulo="Examen físico" icono={<Stethoscope size={15} className="text-primary-600" />}>
-          <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-            {camposExamen.filter(([, estado, observacion]) =>
-              Boolean(observacion) || Boolean(estado && estado !== 'NO_EVALUADO'),
-            ).map(([etiqueta, estado, observacion]) => (
-              <div key={etiqueta} className="rounded-lg border bg-white p-2">
-                {estado && estado !== 'NO_EVALUADO' && (
-                  <>
-                    <span className="text-xs font-medium text-neutral-600">{etiqueta}: </span>
-                    <span className={cn(
-                      'text-xs font-semibold',
-                      estado === 'NORMAL' ? 'text-success-600' : estado === 'ALTERADO' ? 'text-danger-600' : 'text-neutral-400',
-                    )}>
-                      {estado}
-                    </span>
-                  </>
-                )}
-                {observacion && <p className="mt-0.5 text-xs text-neutral-500">{observacion}</p>}
-              </div>
-            ))}
-          </div>
+          <ListaExamenFisico regiones={c.efRegiones} />
         </Seccion>
       )}
 

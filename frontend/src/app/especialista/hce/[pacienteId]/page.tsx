@@ -12,6 +12,7 @@ import {
   Stethoscope, ChevronRight, Download, Eye,
 } from 'lucide-react';
 import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
+import { ListaExamenFisico } from '@/components/hce/ListaExamenFisico';
 import { HistorialClinicoResumen } from '@/components/hce/HistorialClinicoResumen';
 import { OcupacionEscolaridadForm } from '@/components/hce/OcupacionEscolaridadForm';
 import { ActividadFuncionalUnificadaForm } from '@/components/hce/ActividadFuncionalUnificadaForm';
@@ -362,17 +363,9 @@ export default function EspecialistaHcePacientePage() {
                     {/* Examen Físico */}
                     <div>
                       <h3 className="text-sm font-semibold text-neutral-700 flex items-center gap-1.5 mb-2"><Stethoscope size={14} className="text-primary-600" />Examen Físico</h3>
-                      {[['General', c.efEstadoGeneral, c.efObsGeneral], ['Cardiovascular', c.efCardiovascular, c.efObsCardio], ['Respiratorio', c.efRespiratorio, c.efObsResp], ['Abdomen', c.efAbdomen, c.efObsAbdomen], ['Neurológico', c.efNeurologico, c.efObsNeuro], ['Extremidades', c.efExtremidades, c.efObsExtrem], ['Piel', c.efPiel, c.efObsPiel], ['Cabeza/Cuello', c.efCabezaCuello, c.efObsCabeza]].filter(([, estado]) => estado && estado !== 'NO_EVALUADO').length > 0 ? (
-                        <div className="grid grid-cols-2 gap-2 text-sm">
-                          {[['General', c.efEstadoGeneral, c.efObsGeneral], ['Cardiovascular', c.efCardiovascular, c.efObsCardio], ['Respiratorio', c.efRespiratorio, c.efObsResp], ['Abdomen', c.efAbdomen, c.efObsAbdomen], ['Neurológico', c.efNeurologico, c.efObsNeuro], ['Extremidades', c.efExtremidades, c.efObsExtrem], ['Piel', c.efPiel, c.efObsPiel], ['Cabeza/Cuello', c.efCabezaCuello, c.efObsCabeza]].map(([label, estado, obs]) => (
-                            <div key={label as string} className="bg-white border rounded-lg p-2">
-                              <span className="text-xs font-medium text-neutral-600">{label}: </span>
-                              <span className={`text-xs font-semibold ${estado === 'NORMAL' ? 'text-success-600' : estado === 'ALTERADO' ? 'text-danger-600' : 'text-neutral-400'}`}>{estado || 'NO_EVALUADO'}</span>
-                              {obs && <p className="text-xs text-neutral-500 mt-0.5">{obs}</p>}
-                            </div>
-                          ))}
-                        </div>
-                      ) : <p className="text-xs text-neutral-400">Sin examen físico registrado</p>}
+                      {c.efRegiones?.length > 0
+                        ? <ListaExamenFisico regiones={c.efRegiones} />
+                        : <p className="text-xs text-neutral-400">Sin examen físico registrado</p>}
                     </div>
                   </div>
                 )}

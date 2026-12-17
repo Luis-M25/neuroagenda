@@ -5,7 +5,7 @@ import { HceTrazabilidadController } from './hce-trazabilidad.controller';
 describe('Trazabilidad por registro clínico', () => {
   const creada = new Date('2026-12-01T14:00:00Z');
   const editada = new Date('2026-12-02T14:00:00Z');
-  const filas = [{ id: 'alergia', createdAt: creada, updatedAt: editada, gravedad: 'MODERADA', tipo: 'MEDICAMENTO', descripcion: 'Dato ficticio' }];
+  const filas = [{ id: 'alergia', createdAt: creada, updatedAt: editada, gravedad: 'GRAVE', tipo: 'MEDICAMENTO', descripcion: 'Dato ficticio' }];
   const consultaAlergias = jest.fn().mockImplementation(({ select }) => filas.map((fila) =>
     Object.fromEntries(Object.entries(fila).filter(([campo]) => select[campo]))));
   const usuario = { nombres: 'Autora', apellidos: 'Prueba', especialista: null, administracion: null };
@@ -34,8 +34,10 @@ describe('Trazabilidad por registro clínico', () => {
 
   it('muestra el dato clínico para Administración y conserva la distinción entre autor desconocido y sin actualizaciones', async () => {
     const resultado = await controller.consultar('paciente', 'ADMIN');
+    // MEDICAMENTO era el valor por defecto: no se muestra.
+    expect(resultado.alergias[0]).not.toHaveProperty('tipo');
     expect(resultado.alergias[0]).toMatchObject({
-      gravedad: 'MODERADA', descripcion: 'Dato ficticio',
+      gravedad: 'GRAVE', descripcion: 'Dato ficticio',
       registro: { fecha: creada, autor: null }, actualizacion: { fecha: editada, autor: 'Autora Prueba' },
     });
     expect(resultado.antecedentes[0]).toMatchObject({ registro: { autor: 'Autora Prueba' }, actualizacion: null });

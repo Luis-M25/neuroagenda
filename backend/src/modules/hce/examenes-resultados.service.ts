@@ -149,7 +149,7 @@ export class ExamenesResultadosService {
     }
   }
 
-  private async validarPdf(archivo: ArchivoResultadoExamen) {
+  async validarPdf(archivo: ArchivoResultadoExamen) {
     if (archivo.mimetype !== 'application/pdf' || !/\.pdf$/i.test(archivo.originalname) ||
       archivo.buffer.length > MAX_PDF_EXAMEN || archivo.buffer.subarray(0, 5).toString() !== '%PDF-') {
       throw new BadRequestException('Adjunta un PDF válido de hasta 950 KB.');
@@ -163,7 +163,7 @@ export class ExamenesResultadosService {
     return this.sha256(archivo.buffer);
   }
 
-  private sha256(buffer: Buffer) {
+  sha256(buffer: Buffer) {
     return createHash('sha256').update(buffer).digest('hex');
   }
 

@@ -30,6 +30,7 @@ const CAMPOS: Record<string, string> = {
   emergenciaParentesco: 'Parentesco del contacto', ultimoAcceso: 'Último acceso',
   dia: 'Día', diaSemana: 'Día de la semana', profesional: 'Profesional', versiones: 'Versiones anteriores',
   reemplazadaEn: 'Reemplazada el', autor: 'Quién', texto: 'Texto', campos: 'Campos enviados',
+  efRegiones: 'Examen físico', region: 'Región', conPatologia: 'Con patología',
   quien: 'Quién', queHizo: 'Qué hizo', sobreQuien: 'Sobre quién', antesDelCambio: 'Antes', despuesDelCambio: 'Después',
   detalleDelCambio: 'Detalle', fechaDelCambio: 'Fecha y hora', motivoDelCambio: 'Motivo del cambio',
 };

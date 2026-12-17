@@ -120,11 +120,14 @@ export interface CertificadoMedico {
 
 export interface ConsentimientoHCE {
   id: string;
-  pacienteId: string;
+  pacienteId?: string;
   consultaId?: string | null;
   tipo: string;
   titulo: string;
   archivoUrl?: string | null;
+  storageKey?: string | null;
+  mimeType?: string | null;
+  adjunto?: boolean;
   firmado: boolean;
   fechaFirma?: string | null;
   createdAt: string;
@@ -201,8 +204,6 @@ export const hceApi = {
       method: 'POST', body: JSON.stringify(data),
     }),
 
-  getDiscusionDiagnostica: (consultaId: string) =>
-    apiClient<{ diagnosticoClinico?: string; discusionGeneral?: string }>(`/hce/consulta/${consultaId}/discusion-diagnostica`),
 
 
 
@@ -318,20 +319,10 @@ export const hceApi = {
   addSignoVital: (pacienteId: string, data: any) =>
     apiClient<any>(`/hce/paciente/${pacienteId}/signo-vital`, { method: 'POST', body: JSON.stringify(data) }),
 
-  addConsentimiento: (
-    consultaId: string,
-    data: { tipo: string; titulo: string; firmado?: boolean },
-  ) =>
-    apiClient<ConsentimientoHCE>(`/hce/consulta/${consultaId}/consentimientos`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
   removeConsentimiento: (id: string) =>
     apiClient<void>(`/hce/consentimiento/${id}`, { method: 'DELETE' }),
 
 
-  addIndicacion: (consultaId: string, data: { tipo: string; descripcion: string }) =>
-    apiClient<unknown>(`/hce/consulta/${consultaId}/indicacion`, { method: 'POST', body: JSON.stringify(data) }),
 
 
 
@@ -345,7 +336,7 @@ export const hceApi = {
   // ── Alergias ──
   getAlergias: (pacienteId: string) =>
     apiClient<unknown[]>(`/hce/paciente/${pacienteId}/alergias`),
-  addAlergia: (pacienteId: string, data: { tipo: string; descripcion: string; gravedad?: string }) =>
+  addAlergia: (pacienteId: string, data: { nombre: string; descripcion: string }) =>
     apiClient<unknown>(`/hce/paciente/${pacienteId}/alergias`, { method: 'POST', body: JSON.stringify(data) }),
   removeAlergia: (id: string) =>
     apiClient<void>(`/hce/alergia/${id}`, { method: 'DELETE' }),

@@ -215,7 +215,7 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
   const alergiaTexto = clean(data.alergias);
   const tieneAlergias = Boolean(
     alergiaTexto &&
-      !/^(no|ninguna|ninguno|sin alergias|no refiere|no refiere alergias)/.test(normalize(alergiaTexto)),
+      !/^(no|ninguna|ninguno|sin alergias|no refiere|no refiere alergias)\b/.test(normalize(alergiaTexto)),
   );
   draw('X', tieneAlergias ? 94 : 131.5, 649.9);
   drawFitted(tieneAlergias ? alergiaTexto : 'No refiere', 203, 649.9, 350);

@@ -18,6 +18,7 @@ import {
   AlertTriangle, CheckCircle, X,
 } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { AlergiasPanel } from '@/components/hce/AlergiasPanel';
 type CitaTriaje = {
   id: string;
   fecha: string;
@@ -201,7 +202,6 @@ function TriajeWizard({
     dolorEVA: '', observaciones: '',
   });
 
-  const [alergiaForm, setAlergiaForm] = useState({ tipo: 'MEDICAMENTO', descripcion: '', gravedad: 'LEVE' });
   const [alergiasList, setAlergiasList] = useState<any[]>([]);
 
   const [antecedenteForm, setAntecedenteForm] = useState({ tipo: '', descripcion: '', categoria: '' });
@@ -262,21 +262,6 @@ function TriajeWizard({
       await enfermeroApi.guardarSignosVitales(cita.id, data);
       toast.success('Signos vitales guardados');
       setTab('alergias');
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleAgregarAlergia = async () => {
-    if (!alergiaForm.descripcion.trim()) { toast.error('Descripción requerida'); return; }
-    setSaving(true);
-    try {
-      await enfermeroApi.guardarAlergia(cita.id, alergiaForm);
-      setAlergiasList([...alergiasList, { ...alergiaForm, id: Date.now().toString() }]);
-      setAlergiaForm({ tipo: 'MEDICAMENTO', descripcion: '', gravedad: 'LEVE' });
-      toast.success('Alergia registrada');
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -478,67 +463,12 @@ function TriajeWizard({
             {tab === 'alergias' && (
               <Card className="p-6">
                  <h2 className="text-lg font-semibold text-neutral-900 mb-4">Registro de alergias</h2>
-                <div className="space-y-3 mb-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-1">Tipo</label>
-                      <select
-                        value={alergiaForm.tipo}
-                        onChange={(e) => setAlergiaForm({ ...alergiaForm, tipo: e.target.value })}
-                        className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm"
-                      >
-                        <option value="MEDICAMENTO">Medicamento</option>
-                        <option value="ALIMENTO">Alimento</option>
-                        <option value="AMBIENTAL">Ambiental</option>
-                        <option value="OTRO">Otro</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-1">Gravedad</label>
-                      <select
-                        value={alergiaForm.gravedad}
-                        onChange={(e) => setAlergiaForm({ ...alergiaForm, gravedad: e.target.value })}
-                        className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm"
-                      >
-                        <option value="LEVE">Leve</option>
-                        <option value="MODERADA">Moderada</option>
-                        <option value="GRAVE">Grave</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
-                    <TextoInput
-                      type="text"
-                      placeholder="ej: Penicilina, Frutos secos..."
-                      value={alergiaForm.descripcion}
-                      onChange={(e) => setAlergiaForm({ ...alergiaForm, descripcion: e.target.value })}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-                  <Button onClick={handleAgregarAlergia} disabled={saving} size="sm">
-                    + Agregar Alergia
-                  </Button>
-                </div>
-
-                {alergiasList.length > 0 && (
-                  <div className="border-t pt-4">
-                     <h3 className="text-sm font-semibold text-neutral-700 mb-2">Alergias registradas</h3>
-                    <div className="space-y-2">
-                      {alergiasList.map((a, i) => (
-                        <div key={i} className="flex items-center justify-between p-2 bg-neutral-50 rounded-lg">
-                          <div>
-                            <span className="text-sm font-medium text-neutral-800">{a.descripcion}</span>
-                            <span className="text-xs text-neutral-500 ml-2">({a.tipo} - {a.gravedad})</span><BotonRegistro entidad="Alergia" id={(a as { id?: string }).id} titulo={`alergia ${a.descripcion}`} datos={a} />
-                          </div>
-                          <Badge variant={a.gravedad === 'GRAVE' ? 'danger' : a.gravedad === 'MODERADA' ? 'warning' : 'info'}>
-                            {a.gravedad}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <AlergiasPanel alergias={alergiasList} editable
+                  onAgregar={async (datos) => {
+                    const creada = await enfermeroApi.guardarAlergia(cita.id, datos);
+                    setAlergiasList((previas) => [...previas, creada]);
+                    toast.success('Alergia registrada');
+                  }} />
               </Card>
             )}
 

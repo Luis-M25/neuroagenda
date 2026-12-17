@@ -1,4 +1,5 @@
 /** Lectura de un registro para anotar su antes y después, sin secretos ni datos internos. */
+import { sinElegir } from '../../common/valores-sin-elegir';
 
 const SECRETO = /pass|contrase|hash|token|secret|cookie|authorization|credential|checksum|storagekey/i;
 // Identificadores internos, marcas de tiempo y rutas de archivos: ruido en «antes/después».
@@ -22,9 +23,9 @@ export async function leerInstantanea(
     (prisma as Record<string, Lector>)[modelo].findFirst({ where: { [campo]: id } })));
   if (filas.every((fila) => !fila)) return null;
   const union: Instantanea = {};
-  for (const fila of filas) {
+  for (const [indice, fila] of filas.entries()) {
     for (const [campo, valor] of Object.entries(fila ?? {})) {
-      if (campo in union || SECRETO.test(campo) || INTERNO.test(campo)) continue;
+      if (campo in union || SECRETO.test(campo) || INTERNO.test(campo) || sinElegir(fuentes[indice][0], campo, valor)) continue;
       union[campo] = valor instanceof Date ? valor.toISOString() : valor;
     }
   }

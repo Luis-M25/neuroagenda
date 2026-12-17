@@ -101,13 +101,15 @@ describe('HceService', () => {
       expect(mockPrisma.consultaHCE.updateMany).not.toHaveBeenCalled();
     });
 
-    it('updateConsulta con efEstadoGeneral no lanza', async () => {
+    it('guarda las regiones del examen físico', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
-      mockPrisma.consultaHCE.update.mockResolvedValue({});
+      const efRegiones = [{ region: 'Boca', conPatologia: false, descripcion: 'Sin lesiones' }];
 
-      await expect(
-        service.updateConsulta('consulta-1', { efEstadoGeneral: 'NORMAL' } as any),
-      ).resolves.not.toThrow();
+      await service.updateConsulta('consulta-1', { efRegiones });
+
+      expect(mockPrisma.consultaHCE.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        data: { efRegiones, updatedAt: expect.any(Date) },
+      }));
     });
 
     it('rechaza una llamada telefónica con forma presencial', async () => {

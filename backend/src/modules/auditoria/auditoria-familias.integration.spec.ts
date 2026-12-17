@@ -149,7 +149,7 @@ describe('Historial por registro y familia (integración — TEST_DATABASE_URL)'
     await crear(especialista, `${consulta}/indicacion`, { tipo: 'GENERAL', descripcion: 'Reposo' }, 'Indicacion');
     await crear(especialista, `${paciente}/signo-vital`, { frecuenciaCardiaca: 70 }, 'SignoVital');
     await crear(especialista, `${paciente}/habitos`, { tipo: 'TABACO', afirmativo: false }, 'Habito');
-    await crear(especialista, `${paciente}/vacunas`, { nombre: 'Influenza', fecha: '2091-01-10' }, 'Vacuna');
+    await crear(especialista, `${paciente}/vacunas`, { nombre: 'Influenza', fecha: '2021-01-10' }, 'Vacuna');
     await crear(especialista, `${paciente}/antecedentes`, { ambito: 'PERSONAL', categoria: 'CLINICO', descripcion: 'Antecedente ficticio' }, 'Antecedente');
     await crear(especialista, `${consulta}/examen-mental`, { conciencia: 'Alerta' }, 'ExamenMental', ids.consulta);
 
