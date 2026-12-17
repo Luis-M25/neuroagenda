@@ -124,7 +124,7 @@ export class PacientesService {
     return listarPacientes(this.prisma, filters, rol);
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, rol?: string) {
     const paciente = await this.prisma.paciente.findUnique({
       where: { id },
       include: {
@@ -140,7 +140,10 @@ export class PacientesService {
       },
     });
     if (!paciente) throw new NotFoundException('Paciente no encontrado');
-    return paciente;
+    if (rol !== 'ESPECIALISTA') return paciente;
+    // Al atender, del historial de citas solo se entrega cuándo fue, de qué especialidad y su estado.
+    const citas = paciente.citas.map(({ id, fecha, horaInicio, especialidad, estado }) => ({ id, fecha, horaInicio, especialidad, estado }));
+    return { ...paciente, citas };
   }
 
   findByIdentificacion(numero: string, rol?: string) {

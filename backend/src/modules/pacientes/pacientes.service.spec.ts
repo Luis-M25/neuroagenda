@@ -54,6 +54,20 @@ describe('PacientesService', () => {
         service.findOne('not-found'),
       ).rejects.toThrow(NotFoundException);
     });
+
+    it('entrega al especialista solo fecha, especialidad y estado de cada cita', async () => {
+      const cita = {
+        id: 'c1', fecha: new Date('2026-12-17'), horaInicio: '10:00', especialidad: 'Neurología', estado: 'CANCELADA',
+        motivo: 'primera cita', motivoCancelacion: 'viaje', notaAdmin: 'interna', especialista: { nombres: 'Otro' },
+      };
+      mockPrisma.paciente.findUnique.mockResolvedValue({ id: 'p1', citas: [cita] });
+
+      const paraEspecialista = await service.findOne('p1', 'ESPECIALISTA');
+      expect(paraEspecialista.citas).toEqual([
+        { id: 'c1', fecha: cita.fecha, horaInicio: '10:00', especialidad: 'Neurología', estado: 'CANCELADA' },
+      ]);
+      expect((await service.findOne('p1', 'ADMIN')).citas).toEqual([cita]);
+    });
   });
 
   it('limita la búsqueda de Portería a la identidad y exige un criterio al listar', async () => {

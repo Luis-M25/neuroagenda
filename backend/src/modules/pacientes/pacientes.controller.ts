@@ -75,12 +75,12 @@ export class PacientesController {
   @ApiOperation({ summary: 'Obtener paciente', description: 'Obtiene un paciente por su ID' })
   @ApiResponse({ status: 200, description: 'Paciente encontrado' })
   @ApiUnauthorizedResponse({ description: 'No autorizado' })
-  findOne(@Param('id') id: string) {
-    return this.svc.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser('rol') rol: string) {
+    return this.svc.findOne(id, rol);
   }
 
   @Get(':id/historial')
-  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL', 'ESPECIALISTA')
+  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
   @ApiOperation({ summary: 'Historial clínico', description: 'Obtiene el historial clínico del paciente' })
   @ApiResponse({ status: 200, description: 'Historial clínico del paciente' })
   getHistorialClinico(@Param('id') id: string) {
