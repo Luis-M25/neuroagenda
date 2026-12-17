@@ -36,7 +36,10 @@ export const citasApi = {
     apiClient<Cita>(`/citas/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   updateEstado: (id: string, data: UpdateEstadoPayload) =>
     apiClient<Cita>(`/citas/${id}/estado`, { method: 'PATCH', body: JSON.stringify(data) }),
-  reagendar: (id: string, data: { fecha: string; horaInicio: string; horaFin: string; notasModificacion?: string }) =>
+  reagendar: (id: string, data: {
+    fecha: string; horaInicio: string; horaFin: string; notasModificacion?: string;
+    especialistaId?: string; porBloqueo?: boolean;
+  }) =>
     apiClient<Cita>(`/citas/${id}/reagendar`, { method: 'POST', body: JSON.stringify(data) }),
   liberarHorario: (id: string) =>
     apiClient<Cita>(`/citas/${id}/liberar-horario`, { method: 'PATCH' }),

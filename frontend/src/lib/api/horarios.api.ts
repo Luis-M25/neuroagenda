@@ -26,9 +26,9 @@ export const horariosApi = {
 
 export const feriadosApi = {
   getAll: () => apiClient<Feriado[]>('/feriados'),
-  create: (data: { fecha: string; nombre: string }) =>
+  create: (data: { fecha: string; nombre: string; cancelarCitas?: boolean; motivo?: string }) =>
     apiClient<Feriado>('/feriados', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Feriado>) =>
+  update: (id: string, data: Partial<Feriado> & { cancelarCitas?: boolean; motivo?: string }) =>
     apiClient<Feriado>(`/feriados/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   remove: (id: string) =>
     apiClient<void>(`/feriados/${id}`, { method: 'DELETE' }),

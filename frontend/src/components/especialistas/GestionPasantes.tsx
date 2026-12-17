@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Pencil, Plus, UserRoundMinus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCarga } from '@/hooks/useCarga';
@@ -81,6 +82,7 @@ export function GestionPasantes({ especialistaId, habilitado }: { especialistaId
                         disabled={desactivando} onClick={() => setEditor({ pasante })}>Editar</Button>
                       <Button size="sm" variant="outline" aria-label={`Desactivar a ${nombre}`} icon={<UserRoundMinus size={14} />}
                         disabled={desactivando} onClick={() => desactivar(pasante)}>Desactivar</Button>
+                        <BotonRegistro entidad="Pasante" id={pasante.id} titulo={`pasante ${nombre}`} datos={pasante} />
                     </div>
                   </li>
                 );

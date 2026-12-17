@@ -1,5 +1,6 @@
 import { buildRecetaPdf, type RecetaPdfData } from './receta-pdf.builder';
 import { registrarCambioHce } from './trazabilidad-registro-hce';
+import { prepararRegistro } from '../auditoria/contexto-auditoria';
 import { emitirRecetaUnica, referenciaReceta, rutaPdfReceta } from './emision-receta';
 import { verificarVersionFirmada } from './documento-firmado.version';
 import type { Prisma } from '../../generated/prisma/client';
@@ -1127,16 +1128,15 @@ export class HceService {
     motivo?: string,
   ) {
     await this.prisma.auditoria.create({
-      data: {
+      data: prepararRegistro({
         usuarioId: usuarioId ?? null,
         accion: 'ACTUALIZAR_MODULO_HCE',
         entidad: 'Paciente',
         entidadId: pacienteId,
-        detalle: JSON.stringify({ modulo }),
-        motivo,
+        detalle: JSON.stringify({ modulo }), motivo,
         antes: antes ? JSON.stringify(antes) : null,
         despues: despues ? JSON.stringify(despues) : null,
-      },
+      }),
     });
   }
 

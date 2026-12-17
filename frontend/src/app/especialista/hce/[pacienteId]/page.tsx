@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { hceApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
-import { cantidadConUnidad, cn } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Calendar, Clock, Activity, FileText,
@@ -126,7 +126,7 @@ export default function EspecialistaHcePacientePage() {
             <h1 className="text-xl font-bold">{nombreVisible(paciente)}</h1>
             <p className="text-sm text-neutral-500 mt-0.5">
               {paciente.numeroIdentificacion} · {paciente.fechaNacimiento ? calcEdad(paciente.fechaNacimiento) : ''}
-              {paciente.grupoSanguineo ? ` · ${paciente.grupoSanguineo.replace(/_/g, ' ')}` : ''}
+              {paciente.grupoSanguineo ? ` · ${etiquetaDatoPaciente(paciente.grupoSanguineo)}` : ''}
               {paciente.telefono ? ` · ${paciente.telefono}` : ''}
             </p>
           </div>
@@ -210,7 +210,7 @@ export default function EspecialistaHcePacientePage() {
                       {c.pedidos?.length > 0 && <span className="text-xs bg-warning-50 text-warning-700 px-1.5 py-0.5 rounded font-medium">{c.pedidos.length} ped.</span>}
                     </div>
                   )}
-                </button>
+                </button><div className="flex justify-end border-t px-2 py-1"><BotonRegistro entidad="ConsultaHCE" id={c.id} titulo={`consulta del ${formatDate(c.createdAt)}`} datos={c} /></div>
 
                 {isExpanded && (
                   <div className="border-t p-4 space-y-4 bg-neutral-50/50">
@@ -271,7 +271,7 @@ export default function EspecialistaHcePacientePage() {
                                 <span className="text-neutral-900">{d.descripcion}</span>
                                 <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${d.estado === 'PRESUNTIVO' ? 'bg-warning-50 text-warning-700' : 'bg-success-50 text-success-700'}`}>
                                   {d.estado === 'PRESUNTIVO' ? 'Presuntivo' : 'Definitivo'}
-                                </span>
+                                </span><BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico ${d.descripcion}`} datos={d} />
                               </div>
                             </div>
                           ))}
@@ -286,7 +286,7 @@ export default function EspecialistaHcePacientePage() {
                         <div className="space-y-2">
                           {c.prescripciones.map((p: any) => (
                             <div key={p.id} className="bg-white border rounded-lg p-3 text-sm">
-                              <p className="font-semibold text-neutral-900">{p.medicamento}</p>
+                              <p className="font-semibold text-neutral-900">{p.medicamento}</p><BotonRegistro entidad="Prescripcion" id={p.id} titulo={`prescripción ${p.medicamento}`} datos={p} />
                               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-neutral-500">
                                 <span>Dosis: {p.dosis}</span>
                                 {p.via && <span>Vía: {p.via}</span>}
@@ -314,7 +314,7 @@ export default function EspecialistaHcePacientePage() {
                             return (
                               <div key={ev.id} className="bg-white border rounded-lg p-3 text-sm space-y-1">
                                 <p className="text-neutral-900 whitespace-pre-wrap">{texto || '—'}</p>
-                                <p className="text-[10px] text-neutral-400">Registrada: {new Date(ev.createdAt).toLocaleString('es-EC')}</p>
+                                <p className="text-[10px] text-neutral-400">Registrada: {new Date(ev.createdAt).toLocaleString('es-EC')}</p><BotonRegistro entidad="Evolucion" id={ev.id} titulo={'evolución'} datos={ev} />
                               </div>
                             );
                           })}
@@ -331,7 +331,7 @@ export default function EspecialistaHcePacientePage() {
                             <div key={p.id} className="bg-white border rounded-lg p-3 text-sm flex items-center gap-2">
                               <span className="text-xs font-medium bg-info-100 text-info-700 px-2 py-0.5 rounded">{p.tipo}</span>
                               <span className="text-neutral-900">{p.descripcion}</span>
-                              {p.urgente && <span className="text-xs font-bold text-danger-600">URGENTE</span>}
+                              {p.urgente && <span className="text-xs font-bold text-danger-600">URGENTE</span>}<BotonRegistro entidad="PedidoExamen" id={p.id} titulo={`pedido ${p.descripcion}`} datos={p} />
                             </div>
                           ))}
                         </div>
@@ -352,7 +352,7 @@ export default function EspecialistaHcePacientePage() {
                               {s.talla && <span className="text-neutral-700">Talla: <strong>{s.talla}cm</strong></span>}
                               {s.imc && <span className="text-neutral-700">IMC: <strong>{s.imc}</strong></span>}
                               {s.dolorEVA != null && <span className="text-neutral-700">Dolor: <strong>{s.dolorEVA}/10</strong></span>}
-                              {s.observaciones && <span className="text-neutral-500 text-xs w-full">{s.observaciones}</span>}
+                              {s.observaciones && <span className="text-neutral-500 text-xs w-full">{s.observaciones}</span>}<BotonRegistro entidad="SignoVital" id={s.id} titulo={'signos vitales'} datos={s} />
                             </div>
                           ))}
                         </div>

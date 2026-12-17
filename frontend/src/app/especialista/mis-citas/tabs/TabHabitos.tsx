@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { TextoInput } from '@/components/forms/CampoConContador';
@@ -97,6 +98,7 @@ function HabitosPaciente({ pacienteId, editable }: { pacienteId: string; editabl
           {habitos.map((habito) => (
             <li key={habito.id} className="wrap-break-word py-1.5 text-sm">
               <p className="font-medium">{Object.hasOwn(nombresAnteriores, habito.tipo) ? nombresAnteriores[habito.tipo] : habito.tipo}</p>
+              <BotonRegistro entidad="Habito" id={habito.id} titulo={`hábito ${habito.tipo}`} datos={habito} />
               {(habito.afirmativo === false || habito.cantidad || habito.desde || habito.observacion) && (
                 <p className="whitespace-pre-wrap text-neutral-700">
                   {[habito.afirmativo === false ? 'No' : '', habito.cantidad, habito.desde && `Desde ${habito.desde}`, habito.observacion]

@@ -1,6 +1,6 @@
 export { ApiError, apiClient, getAccessToken } from './client';
 export { authApi } from './auth.api';
-export { adminsApi, auditoriaApi } from './admins.api';
+export { adminsApi } from './admins.api';
 export { especialistasApi } from './especialistas.api';
 export { pacientesApi } from './pacientes.api';
 export { citasApi, calendarioApi } from './citas.api';

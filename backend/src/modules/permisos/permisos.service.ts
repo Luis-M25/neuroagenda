@@ -11,7 +11,7 @@ const camposPermiso = { id: true, clave: true, nombre: true, descripcion: true, 
 export class PermisosService {
   constructor(private readonly prisma: PrismaService, private readonly auditoria: AuditoriaService) {}
 
-  async efectivos(usuarioId: string) {
+  async efectivos(usuarioId: string, { aunqueEsteInactiva = false } = {}) {
     const usuario = await this.prisma.usuario.findUnique({
       where: { id: usuarioId },
       select: { rol: true, activo: true, roles: { select: { rol: {
@@ -21,7 +21,7 @@ export class PermisosService {
         },
       } } } },
     });
-    if (!usuario?.activo) return { roles: [], permisos: [] };
+    if (!usuario || (!usuario.activo && !aunqueEsteInactiva)) return { roles: [], permisos: [] };
 
     const asignados = usuario.roles.map(({ rol }) => rol);
     const funcionales = asignados.filter((rol) => rol.activo && !rol.sustituyePermisos);

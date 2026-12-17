@@ -12,30 +12,34 @@ interface RegistroConNombres {
   apellidos?: string | null;
 }
 
-function partir(texto?: string | null) {
-  const partes = texto?.trim().split(/\s+/).filter(Boolean) ?? [];
-  return { primero: partes[0] ?? '', resto: partes.slice(1).join(' ') };
-}
+const palabras = (texto?: string | null) => texto?.trim().split(/\s+/).filter(Boolean) ?? [];
 
 /**
- * Nombres para el formulario de edición. Usa las partes guardadas (primer y segundo nombre) y solo parte el
- * texto completo en los registros antiguos que no las tienen, para no perder el segundo nombre al editar.
+ * Separa un nombre en primera parte y resto, ya en formato de nombre propio. Usa las partes guardadas y solo
+ * parte el texto completo en los registros antiguos que no las tienen. El formato se aplica al texto unido,
+ * para que las partículas queden igual que al mostrarlo («María del Carmen»).
  */
+function separar(primeraGuardada?: string | null, segundaGuardada?: string | null, completo?: string | null) {
+  const hayGuardada = !!primeraGuardada?.trim();
+  const origen = hayGuardada
+    ? [...palabras(primeraGuardada), ...palabras(segundaGuardada)]
+    : palabras(completo);
+  const corte = hayGuardada ? palabras(primeraGuardada).length : 1;
+  const unido = formatearNombrePropio(origen.join(' '));
+  const partes = palabras(unido);
+  return { primera: partes.slice(0, corte).join(' '), segunda: partes.slice(corte).join(' '), unido };
+}
+
+/** Nombres para el formulario de edición, sin perder el segundo nombre. */
 export function nombresDeRegistro(registro: RegistroConNombres) {
-  const guardado = registro.primerNombre?.trim();
-  const { primero, resto } = partir(guardado ? undefined : registro.nombres);
-  const primerNombre = guardado || primero;
-  const segundoNombre = guardado ? (registro.segundoNombre?.trim() ?? '') : resto;
-  return { primerNombre, segundoNombre, nombres: joinFirst(primerNombre, segundoNombre) };
+  const { primera, segunda, unido } = separar(registro.primerNombre, registro.segundoNombre, registro.nombres);
+  return { primerNombre: primera, segundoNombre: segunda, nombres: unido };
 }
 
 /** Apellidos para el formulario de edición; misma regla que {@link nombresDeRegistro}. */
 export function apellidosDeRegistro(registro: RegistroConNombres) {
-  const guardado = registro.primerApellido?.trim();
-  const { primero, resto } = partir(guardado ? undefined : registro.apellidos);
-  const primerApellido = guardado || primero;
-  const segundoApellido = guardado ? (registro.segundoApellido?.trim() ?? '') : resto;
-  return { primerApellido, segundoApellido, apellidos: joinFirst(primerApellido, segundoApellido) };
+  const { primera, segunda, unido } = separar(registro.primerApellido, registro.segundoApellido, registro.apellidos);
+  return { primerApellido: primera, segundoApellido: segunda, apellidos: unido };
 }
 
 const PARTICULAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'van', 'von']);
@@ -62,7 +66,7 @@ export function formatearNombrePropio(texto?: string | null): string {
 
 /** Nombre completo para mostrar: ambos nombres y ambos apellidos, en formato de nombre propio. */
 export function nombreVisible(registro: RegistroConNombres) {
-  return joinFirst(formatearNombrePropio(nombresDeRegistro(registro).nombres), formatearNombrePropio(apellidosDeRegistro(registro).apellidos));
+  return joinFirst(nombresDeRegistro(registro).nombres, apellidosDeRegistro(registro).apellidos);
 }
 
 const CAMPOS_NOMBRE = ['primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido', 'nombres', 'apellidos'];

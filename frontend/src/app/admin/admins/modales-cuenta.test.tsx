@@ -8,7 +8,7 @@ import { REQUISITOS_PASSWORD } from '@/components/validacion/reglas-validacion';
 
 jest.mock('@/lib/api-client', () => ({
   adminsApi: {
-    create: jest.fn(), update: jest.fn(),
+    create: jest.fn(), update: jest.fn(), getAcceso: jest.fn(() => new Promise(() => {})),
     createPortero: jest.fn(), createAuditor: jest.fn(), createEnfermero: jest.fn(),
   },
 }));

@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useRouter } from 'next/navigation';
 import { useCarga } from '@/hooks/useCarga';
 import { enfermeroApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
+import { cn, etiquetaDatoPaciente, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -169,7 +169,7 @@ export default function EnfermeroDashboard() {
                   onClick={(e) => { e.stopPropagation(); handleSelectCita(cita); }}
                 >
                   {cita.triajeCompletado ? 'Editar triaje' : 'Iniciar triaje'}
-                </Button>
+                </Button><BotonRegistro entidad="Cita" id={cita.id} titulo={`cita de las ${cita.horaInicio}`} datos={cita} />
               </div>
             </div>
           ))}
@@ -529,7 +529,7 @@ function TriajeWizard({
                         <div key={i} className="flex items-center justify-between p-2 bg-neutral-50 rounded-lg">
                           <div>
                             <span className="text-sm font-medium text-neutral-800">{a.descripcion}</span>
-                            <span className="text-xs text-neutral-500 ml-2">({a.tipo} - {a.gravedad})</span>
+                            <span className="text-xs text-neutral-500 ml-2">({a.tipo} - {a.gravedad})</span><BotonRegistro entidad="Alergia" id={(a as { id?: string }).id} titulo={`alergia ${a.descripcion}`} datos={a} />
                           </div>
                           <Badge variant={a.gravedad === 'GRAVE' ? 'danger' : a.gravedad === 'MODERADA' ? 'warning' : 'info'}>
                             {a.gravedad}
@@ -607,7 +607,7 @@ function TriajeWizard({
                             <span className="text-sm font-medium text-neutral-800">{a.tipo}</span>
                             {a.categoria && <Badge>{a.categoria}</Badge>}
                           </div>
-                          <p className="text-sm text-neutral-600 mt-1">{a.descripcion}</p>
+                          <p className="text-sm text-neutral-600 mt-1">{a.descripcion}</p><BotonRegistro entidad="Antecedente" id={(a as { id?: string }).id} titulo={`antecedente ${a.descripcion}`} datos={a} />
                         </div>
                       ))}
                     </div>
@@ -626,8 +626,8 @@ function TriajeWizard({
                 </p>
                 <p className="text-neutral-500">{cita.paciente.tipoIdentificacion}: {cita.paciente.numeroIdentificacion}</p>
                 <p className="text-neutral-500">Tel: {cita.paciente.telefono}</p>
-                <p className="text-neutral-500">Grupo: {cita.paciente.grupoSanguineo}</p>
-                <p className="text-neutral-500">Seguro: {cita.paciente.tipoSeguro}</p>
+                <p className="text-neutral-500">Grupo: {etiquetaDatoPaciente(cita.paciente.grupoSanguineo)}</p>
+                <p className="text-neutral-500">Seguro: {etiquetaDatoPaciente(cita.paciente.tipoSeguro)}</p>
               </div>
             </Card>
 
@@ -652,7 +652,7 @@ function TriajeWizard({
                     <p key={sv.id}>
                       {sv.presionArterial && `PA: ${sv.presionArterial}`}
                       {sv.frecuenciaCardiaca && ` | FC: ${sv.frecuenciaCardiaca}`}
-                      {sv.temperatura && ` | T: ${sv.temperatura}°C`}
+                      {sv.temperatura && ` | T: ${sv.temperatura}°C`}<BotonRegistro entidad="SignoVital" id={sv.id} titulo={'signos vitales'} datos={sv} />
                     </p>
                   ))}
                 </div>

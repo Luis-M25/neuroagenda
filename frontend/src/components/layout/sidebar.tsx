@@ -139,7 +139,7 @@ export function Sidebar({ campana }: { campana?: React.ReactNode }) {
     if (link.permiso && !hasPermission(link.permiso)) return false;
     // Admisión y Control de portería: solo para el personal de Admisión (misma regla que lib/acceso-rutas.ts).
     if (link.soloOtrosRoles && !(user?.rol === 'ADMISION' || user?.roles?.includes('ADMISION'))) return false;
-    if (isAdmision && !link.permiso && link.href !== ROUTES.admin.dashboard) return false;
+    if (isAdmision && !link.permiso && link.href !== ROUTES.admin.dashboard && link.href !== ROUTES.admin.auditoria) return false;
     return true;
   };
 

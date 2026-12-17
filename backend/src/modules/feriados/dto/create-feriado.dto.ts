@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsBoolean, IsDateString } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsDateString, MaxLength } from 'class-validator';
 
 export class CreateFeriadoDto {
   @IsDateString()
@@ -10,4 +10,14 @@ export class CreateFeriadoDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  /** Cancela las citas pendientes de ese día; exige `motivo`. */
+  @IsOptional()
+  @IsBoolean()
+  cancelarCitas?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  motivo?: string;
 }

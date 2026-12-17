@@ -9,9 +9,11 @@ interface Props {
   selectedOption: Opcion;
   onSelect: (option: Opcion) => void;
   citasCount: number;
+  variosDias?: boolean;
 }
 
-export default function OpcionesIniciales({ selectedOption, onSelect, citasCount }: Props) {
+export default function OpcionesIniciales({ selectedOption, onSelect, citasCount, variosDias }: Props) {
+  const alcance = variosDias ? 'en las fechas afectadas' : 'para este día';
   if (citasCount === 0) {
     return (
       <div className="text-center py-8 text-neutral-500 bg-neutral-50 rounded-xl">
@@ -30,10 +32,10 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
         <CalendarClock size={18} className="text-info-600 shrink-0 mt-0.5" />
         <div>
           <p className="text-sm font-semibold text-info-800">
-            {cantidadConUnidad(citasCount, 'cita activa', 'citas activas')} para este día
+            {cantidadConUnidad(citasCount, 'cita activa', 'citas activas')} {alcance}
           </p>
           <p className="text-xs text-info-600 mt-0.5">
-            Seleccione una opción para gestionar las citas de este día.
+            Seleccione una opción para gestionar estas citas.
           </p>
         </div>
       </div>
@@ -56,7 +58,7 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
               <CalendarClock size={20} className={selectedOption === 'reagendar' ? 'text-primary-600' : 'text-neutral-400'} />
             </div>
             <div>
-              <p className="text-sm font-bold text-neutral-900">Reagendar citas de hoy</p>
+              <p className="text-sm font-bold text-neutral-900">{variosDias ? 'Reagendar citas afectadas' : 'Reagendar citas de hoy'}</p>
               <p className="text-xs text-neutral-500">
                 Filtra por especialidad y especialista y asigna nuevas fechas y horarios en el calendario semanal.
               </p>
@@ -92,9 +94,9 @@ export default function OpcionesIniciales({ selectedOption, onSelect, citasCount
               <Ban size={20} className={selectedOption === 'cancelar' ? 'text-danger-600' : 'text-neutral-400'} />
             </div>
             <div>
-              <p className="text-sm font-bold text-neutral-900">Cancelar todas las citas del día</p>
+              <p className="text-sm font-bold text-neutral-900">{variosDias ? 'Cancelar todas las citas afectadas' : 'Cancelar todas las citas del día'}</p>
               <p className="text-xs text-neutral-500">
-                Cancela todas las citas activas de este día de forma masiva. Esta acción es irreversible.
+                Cancela todas estas citas de forma masiva. Esta acción es irreversible.
               </p>
             </div>
           </div>

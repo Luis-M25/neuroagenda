@@ -1,5 +1,7 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { AdminsService } from './admins.service';
+import { AccesoCuentaService } from './acceso-cuenta.service';
+import type { Actor } from './acceso-cuenta';
 import { CreateAdminDto, UpdateAdminDto } from './dto/create-admin.dto';
 import { CreatePorteroDto } from './dto/create-portero.dto';
 import { CreateAuditorDto } from './dto/create-auditor.dto';
@@ -13,13 +15,16 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 @Controller('admins')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AdminsController {
-  constructor(private adminsService: AdminsService) {}
+  constructor(
+    private adminsService: AdminsService,
+    private accesoCuentaService: AccesoCuentaService,
+  ) {}
 
   @Post()
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
   @RequirePermiso('gestionar_administradores')
-  create(@Body() dto: CreateAdminDto, @CurrentUser('sub') userId: string) {
-    return this.adminsService.create(dto, userId);
+  create(@Body() dto: CreateAdminDto, @CurrentUser() actor: Actor) {
+    return this.adminsService.create(dto, actor);
   }
 
   @Get()
@@ -27,6 +32,13 @@ export class AdminsController {
   @RequirePermiso('gestionar_administradores')
   findAll() {
     return this.adminsService.findAll();
+  }
+
+  @Get('acceso')
+  @Roles('ADMISION_PRINCIPAL', 'ADMISION')
+  @RequirePermiso('gestionar_administradores')
+  acceso(@CurrentUser() actor: Actor, @Query('cuentaId') cuentaId?: string) {
+    return this.accesoCuentaService.consultar(actor, cuentaId);
   }
 
   // Auditores
@@ -83,15 +95,15 @@ export class AdminsController {
   @Patch(':id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
   @RequirePermiso('gestionar_administradores')
-  update(@Param('id') id: string, @Body() dto: UpdateAdminDto) {
-    return this.adminsService.update(id, dto);
+  update(@Param('id') id: string, @Body() dto: UpdateAdminDto, @CurrentUser() actor: Actor) {
+    return this.adminsService.update(id, dto, actor);
   }
 
   @Delete(':id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
   @RequirePermiso('gestionar_administradores')
-  remove(@Param('id') id: string, @CurrentUser('sub') userId: string) {
-    return this.adminsService.remove(id, userId);
+  remove(@Param('id') id: string, @CurrentUser() actor: Actor) {
+    return this.adminsService.remove(id, actor);
   }
 
   @Delete('porteros/:id')

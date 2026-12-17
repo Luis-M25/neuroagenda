@@ -4,11 +4,12 @@ import { Suspense, useState } from 'react';
 import { useCarga } from '@/hooks/useCarga';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { pacientesApi, auditoriaApi, hceApi } from '@/lib/api-client';
+import { pacientesApi, hceApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
 import type { InasistenciaPaciente, Paciente } from '@/types/api';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { HistorialPersona } from '@/components/auditoria/HistorialPersona';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
@@ -43,18 +44,16 @@ function calcEdad(fechaNac?: string) {
 }
 
 async function cargarFicha(id: string) {
-  const [paciente, inasist, hce, aud] = await Promise.all([
+  const [paciente, inasist, hce] = await Promise.all([
     pacientesApi.getById(id),
     pacientesApi.getInasistencias(id).catch(() => []),
     hceApi.getHistorialPaciente(id).catch(() => null),
-    auditoriaApi.listar({ entidad: 'Paciente', accion: '', pagina: 1, limite: 50 }).catch(() => ({ items: [] })),
   ]);
   const respuesta = hce as unknown as HistorialHce | ConsultaHCE[] | null;
   return {
     data: paciente as PacienteDetalle,
     inasistencias: (Array.isArray(inasist) ? inasist : []) as InasistenciaPaciente[],
     historialHce: Array.isArray(respuesta) ? { consultasHCE: respuesta } : respuesta,
-    auditoria: (aud?.items ?? []).filter((it: any) => it.entidadId === id) as any[],
   };
 }
 
@@ -87,7 +86,6 @@ function FichaPacienteDetalle({ id }: { id: string }) {
   const { datos: ficha, cargando: loading, recargar: loadData } = useCarga(id ? `ficha-paciente:${id}` : null,
     () => cargarFicha(id), { alError: (e) => toast.error(e.message) });
   const data = ficha?.data ?? null;
-  const auditoria = ficha?.auditoria ?? [];
   const inasistencias = ficha?.inasistencias ?? [];
   const historialHce = ficha?.historialHce ?? null;
 
@@ -129,7 +127,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
     { clave: 'antecedentes', etiqueta: 'Antecedentes' },
     { clave: 'historial', etiqueta: `Historial (${citas.length})` },
     { clave: 'progreso', etiqueta: 'Progreso' },
-    { clave: 'auditoria', etiqueta: `Auditoría (${auditoria.length})` },
+    { clave: 'auditoria', etiqueta: 'Auditoría' },
     { clave: 'hce', etiqueta: historialHce && !historialHce.datosClinicosOcultos ? `HCE (${consultasHCE.length})` : 'HCE' },
   ];
   const tab = secciones.find(({ clave }) => clave === seccionSolicitada)?.clave ?? 'datos';
@@ -144,6 +142,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
          description={`${p.numeroIdentificacion || ''}${p.tipoSeguro ? ` · ${etiquetaDatoPaciente(p.tipoSeguro)}` : ''}`}
         actions={
           <div className="flex gap-2">
+            <BotonRegistro entidad="Paciente" id={id} titulo={`ficha de ${nombreCompleto}`} datos={{ ...p, citas: undefined, antecedentes: undefined, inasistencias: undefined }} />
             <Button variant="secondary" icon={<Edit size={16} />} onClick={() => setShowEdit(true)}>
               Editar
             </Button>
@@ -270,6 +269,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
                   <th className="p-3 font-medium">Especialidad</th>
                   <th className="p-3 font-medium">Estado</th>
                   <th className="p-3 font-medium">Especialista</th>
+                  <th className="p-3 font-medium">Ver</th>
                 </tr>
               </thead>
               <tbody>
@@ -284,10 +284,11 @@ function FichaPacienteDetalle({ id }: { id: string }) {
                       </span>
                     </td>
                     <td className="p-3">{c.especialista ? nombreVisible(c.especialista) : '-'}</td>
+                    <td className="p-3"><BotonRegistro entidad="Cita" id={c.id} titulo={`cita del ${formatDate(c.fecha)} a las ${c.horaInicio?.slice(0, 5)}`} datos={c} /></td>
                   </tr>
                 ))}
                 {citas.length === 0 && (
-                  <tr><td colSpan={5} className="p-8 text-center text-neutral-500">Sin citas registradas</td></tr>
+                  <tr><td colSpan={6} className="p-8 text-center text-neutral-500">Sin citas registradas</td></tr>
                 )}
               </tbody>
             </table>
@@ -300,37 +301,7 @@ function FichaPacienteDetalle({ id }: { id: string }) {
           onCancelar={({ especialidad, contador }) => setCancelModal({ open: true, especialidad, contador })} />
       )}
 
-      {tab === 'auditoria' && (
-        <Card className="p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-neutral-500 border-b bg-neutral-50">
-                  <th className="p-3 font-medium">Fecha</th>
-                  <th className="p-3 font-medium">Acción</th>
-                  <th className="p-3 font-medium">Usuario</th>
-                  <th className="p-3 font-medium">Motivo</th>
-                  <th className="p-3 font-medium">Entidad</th>
-                </tr>
-              </thead>
-              <tbody>
-                {auditoria.map((it, idx) => (
-                  <tr key={it.id || idx} className="border-b last:border-0 hover:bg-neutral-50">
-                    <td className="p-3 text-neutral-600">{new Date(it.createdAt).toLocaleString('es-EC')}</td>
-                    <td className="p-3 font-medium">{it.accion}</td>
-                    <td className="p-3">{it.usuario?.email || it.usuarioId || '-'}</td>
-                    <td className="p-3 text-neutral-500">{it.motivo || '-'}</td>
-                    <td className="p-3"><Badge variant="info">{it.entidad}</Badge></td>
-                  </tr>
-                ))}
-                {auditoria.length === 0 && (
-                  <tr><td colSpan={5} className="p-8 text-center text-neutral-500">Sin eventos de auditoría</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+      {tab === 'auditoria' && <Card className="overflow-hidden p-0"><HistorialPersona personaId={id} /></Card>}
       {tab === 'hce' && (
         <div className="min-w-0 space-y-3 text-neutral-950">
           {!historialHce ? (

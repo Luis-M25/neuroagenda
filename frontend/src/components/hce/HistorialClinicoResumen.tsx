@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { hceApi } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
 import type { CertificadoMedico, DerivacionHCE, HistorialClinico, HistorialDiagnostico, RecetaMedica } from '@/lib/api/hce.api';
@@ -90,6 +91,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                         <span className="text-[10px] bg-orange-50 text-orange-700 px-1.5 py-0.5 rounded-full font-medium">{a.categoria}</span>
                         <span className="flex-1 text-neutral-800">{a.descripcion}</span>
                         <span className="text-[10px] text-neutral-400">{fmtFecha(a.fecha)}</span>
+                        <BotonRegistro entidad="Antecedente" id={a.id} titulo={`antecedente ${a.descripcion}`} datos={a} />
                       </div>
                       {a.observacion && <p className="text-xs text-neutral-500 mt-1">{a.observacion}</p>}
                     </div>
@@ -109,6 +111,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                         <span className="text-[10px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded-full font-medium">{a.parentesco || a.categoria}</span>
                         <span className="flex-1 text-neutral-800">{a.descripcion}</span>
                         <span className="text-[10px] text-neutral-400">{fmtFecha(a.fecha)}</span>
+                        <BotonRegistro entidad="Antecedente" id={a.id} titulo={`antecedente familiar ${a.descripcion}`} datos={a} />
                       </div>
                       {a.observacion && <p className="text-xs text-neutral-500 mt-1">{a.observacion}</p>}
                     </div>
@@ -131,6 +134,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                   <span className="text-xs font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded">
                     Receta N.° {String(r.numeroReceta).padStart(4, '0')}
                   </span>
+                  <BotonRegistro entidad="Receta" id={r.id} titulo={`receta ${r.numeroReceta}`} datos={r} />
                   <span className="text-xs text-neutral-500">{fmtFecha(r.fecha)}</span>
                   {r.especialista && (
                     <span className="text-xs text-neutral-500">
@@ -210,6 +214,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                   {c.tipo === 'REPOSO' ? 'Reposo médico' : 'Asistencia'}
                 </span>
                 <span className="text-xs text-neutral-600">{fmtFecha(c.createdAt)}</span>
+                <BotonRegistro entidad="CertificadoMedico" id={c.id} titulo={'certificado'} datos={c} />
                 {c.tipo === 'REPOSO' && (
                    <span className="text-xs text-neutral-500">{c.diasReposo == null ? 'Duración no registrada' : cantidadConUnidad(c.diasReposo, 'día', 'días')} · Del {fmtFecha(c.fechaInicio)} al {fmtFecha(c.fechaFin)}</span>
                 )}
@@ -238,6 +243,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                         <span className="text-xs font-medium bg-danger-50 text-danger-700 px-2 py-0.5 rounded">{a.especialidad}</span>
                         <span className="flex-1 text-neutral-800">{a.motivo}</span>
                         <span className="text-[10px] text-neutral-400">{fmtFecha(a.createdAt)}</span>
+                        <BotonRegistro entidad="AltaEspecialidad" id={a.id} titulo={`alta de ${a.especialidad}`} datos={a} />
                       </div>
                       {a.observacion && <p className="text-xs text-neutral-500 mt-1">{a.observacion}</p>}
                       <p className="text-[11px] text-neutral-400 mt-1">Citas canceladas: {a.citasCanceladas ?? 0}</p>
@@ -258,6 +264,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                         <PrioridadBadge prioridad={d.prioridad} />
                         <span className="flex-1 text-neutral-800">{d.motivo}</span>
                         <span className="text-[10px] text-neutral-400">{fmtFecha(d.createdAt)}</span>
+                        <BotonRegistro entidad="Derivacion" id={d.id} titulo={'derivación'} datos={d} />
                       </div>
                       <div className="mt-1.5 space-y-1">
                         {d.destinos.map((dest) => (
@@ -267,6 +274,7 @@ export function HistorialClinicoResumen({ pacienteId }: { pacienteId: string }) 
                               {dest.estado}
                             </span>
                             {dest.cita && <span className="text-neutral-500">Cita: {fmtFecha(dest.cita.fecha)} {dest.cita.horaInicio}</span>}
+                            <BotonRegistro entidad="DerivacionDestino" id={dest.id} titulo={`destino ${dest.especialidad}`} datos={dest} />
                           </div>
                         ))}
                       </div>
@@ -317,7 +325,7 @@ function TablaDiagnosticos({ diagnosticos }: { diagnosticos: HistorialDiagnostic
                   </span>
                 </td>
                 <td className="py-2 pr-3 text-xs text-neutral-500">{d.especialidad || '—'}</td>
-                <td className="py-2 text-xs text-neutral-500">{fmtFecha(d.fecha)}</td>
+                <td className="py-2 text-xs text-neutral-500">{fmtFecha(d.fecha)} <BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico ${d.codigo}`} datos={d} /></td>
               </tr>
             ))}
           </tbody>

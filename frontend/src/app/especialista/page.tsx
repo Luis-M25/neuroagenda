@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { ROUTES } from '@/lib/routes';
 import { getEstadoCitaColor, etiquetaEstadoCita, cn, hoyEcuador, formatDate, formatDateEs } from '@/lib/utils';
 import { useEspecialistaDashboard } from '@/hooks/useEspecialistaDashboard';
@@ -252,6 +253,7 @@ function CitasSection({
                     <Eye size={14} />
                     Ver
                   </Link>
+                  <BotonRegistro entidad="Cita" id={cita.id} titulo={`cita de las ${cita.horaInicio}`} datos={{ ...cita, notaAdmin: undefined }} />
                 </td>
               </tr>
             ))}

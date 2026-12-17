@@ -4,6 +4,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Download, FileText, FlaskConical, Paperclip, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { apiClient, authenticatedFetch } from '@/lib/api/client';
 
 export type ExamenConsulta = {
@@ -133,6 +134,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
                         aria-label={`${etiquetaDescarga}: ${examen.nombre}`} disabled={!!descargando} loading={descargando === examen.id}
                         onClick={() => void descargar(examen.id, !!esPdf, extension)}>{etiquetaDescarga}</Button>
                     )}
+                    <BotonRegistro entidad="ExamenComplementario" id={examen.id} titulo={`examen ${examen.nombre}`} datos={examen} />
                   </div>
                   <div className="mt-2 rounded-md bg-neutral-50 px-3 py-2">
                     <p className="text-xs font-semibold text-neutral-700">Resultados</p>

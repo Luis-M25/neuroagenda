@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PrismaService } from '../../common/prisma.service';
 import type { AuditoriaService } from '../auditoria/auditoria.service';
-import { EspecialistasService } from './especialistas.service';
+import { BloqueosGrupalesService } from './bloqueos-grupales.service';
 
 describe('Bloqueo grupal de especialistas con citas pendientes', () => {
   const cita = { findMany: jest.fn(), updateMany: jest.fn() };
@@ -12,7 +12,7 @@ describe('Bloqueo grupal de especialistas con citas pendientes', () => {
     $transaction: jest.fn(),
   };
   const auditoria = { registrar: jest.fn() };
-  const service = new EspecialistasService(prisma as unknown as PrismaService, auditoria as unknown as AuditoriaService);
+  const service = new BloqueosGrupalesService(prisma as unknown as PrismaService, auditoria as unknown as AuditoriaService);
   const dto = {
     nombre: 'Bloqueo 2099-12-10',
     descripcion: 'Capacitación',
@@ -41,7 +41,7 @@ describe('Bloqueo grupal de especialistas con citas pendientes', () => {
   it('pide confirmación devolviendo las citas activas, incluidas las que ya están en espera', async () => {
     let error: unknown;
     try {
-      await service.createBloqueoGrupal(dto, 'usuario');
+      await service.create(dto, 'usuario');
     } catch (e) {
       error = e;
     }
@@ -58,14 +58,14 @@ describe('Bloqueo grupal de especialistas con citas pendientes', () => {
   });
 
   it('exige el motivo cuando se confirman las citas para cancelar', async () => {
-    await expect(service.createBloqueoGrupal({ ...dto, descripcion: '  ', cancelarCitas: true }, 'usuario'))
+    await expect(service.create({ ...dto, descripcion: '  ', cancelarCitas: true }, 'usuario'))
       .rejects.toBeInstanceOf(BadRequestException);
     expect(cita.updateMany).not.toHaveBeenCalled();
     expect(bloqueoGrupal.create).not.toHaveBeenCalled();
   });
 
   it('cancela las citas con el motivo indicado y crea el bloqueo en la misma transacción', async () => {
-    await service.createBloqueoGrupal({ ...dto, cancelarCitas: true }, 'usuario');
+    await service.create({ ...dto, cancelarCitas: true }, 'usuario');
 
     expect(cita.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['cita-1'] } },
@@ -78,14 +78,19 @@ describe('Bloqueo grupal de especialistas con citas pendientes', () => {
     expect(bloqueoGrupal.create).toHaveBeenCalled();
     expect(auditoria.registrar).toHaveBeenCalledWith(expect.objectContaining({
       detalle: expect.objectContaining({ citasCanceladas: 1 }),
-    }));
+    }), prisma);
   });
 
-  it('con forzar no cancela citas y mantiene el bloqueo directo', async () => {
-    await service.createBloqueoGrupal({ ...dto, forzar: true }, 'usuario');
+  it('sin fecha de fin revisa todas las citas futuras, no solo la del primer día', async () => {
+    await expect(service.create({ ...dto, fechaFin: undefined }, 'usuario')).rejects.toBeInstanceOf(BadRequestException);
 
-    expect(cita.findMany).not.toHaveBeenCalled();
-    expect(cita.updateMany).not.toHaveBeenCalled();
-    expect(bloqueoGrupal.create).toHaveBeenCalled();
+    const { fecha } = cita.findMany.mock.calls[0][0].where;
+    expect(fecha).toEqual({ gte: new Date('2099-12-10T00:00:00.000Z') });
+  });
+
+  it('no cuenta los días pasados como citas por atender', async () => {
+    await expect(service.create({ ...dto, fechaInicio: '2000-01-01' }, 'usuario')).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(cita.findMany.mock.calls[0][0].where.fecha.gte.getTime()).toBeGreaterThan(new Date('2020-01-01').getTime());
   });
 });

@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { especialistasApi, auditoriaApi } from '@/lib/api-client';
+import { especialistasApi } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { HistorialPersona } from '@/components/auditoria/HistorialPersona';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { toast } from 'sonner';
@@ -33,10 +34,6 @@ export default function EspecialistaDetallePage() {
   const [tab, setTab] = useState<Tab>('datos');
   const { datos: data = null, cargando: loading, recargar: loadData } = useCarga<any>(id ? `especialista:${id}` : null,
     () => especialistasApi.getById(id), { alError: (e) => toast.error(e.message) });
-  const { datos: auditoria = [] } = useCarga<any[]>(id ? `auditoria-especialista:${id}` : null,
-    () => auditoriaApi.listar({ entidad: 'Especialista', accion: '', pagina: 1, limite: 50 })
-      .then((r: any) => (r?.items ?? []).filter((it: any) => it.entidadId === id)),
-    { alError: (e) => console.error(e) });
   const [editingApariencia, setEditingApariencia] = useState(false);
   const [colorEdit, setColorEdit] = useState('');
   const [codigoEdit, setCodigoEdit] = useState('');
@@ -93,9 +90,12 @@ export default function EspecialistaDetallePage() {
     title: nombreCompleto || 'Especialista',
     description: `${esp.especialidad ?? ''}${esp.codigoMsp ? ` · MSP: ${esp.codigoMsp}` : ''}`,
     actions: (
-      <Link href="/admin/especialistas">
-        <Button variant="secondary" icon={<ArrowLeft size={16} />}>Volver</Button>
-      </Link>
+      <div className="flex items-center gap-2">
+        <BotonRegistro entidad="Especialista" id={id} titulo={`ficha de ${nombreCompleto}`} datos={esp} />
+        <Link href="/admin/especialistas">
+          <Button variant="secondary" icon={<ArrowLeft size={16} />}>Volver</Button>
+        </Link>
+      </div>
     ),
   } as any;
 
@@ -112,7 +112,7 @@ export default function EspecialistaDetallePage() {
               tab === t ? 'bg-primary-800 text-white shadow-sm' : 'text-neutral-700 hover:bg-neutral-100'
             }`}
           >
-            {t === 'datos' ? 'Datos' : `Auditoría (${auditoria.length})`}
+            {t === 'datos' ? 'Datos' : 'Auditoría'}
           </button>
         ))}
       </div>
@@ -207,41 +207,7 @@ export default function EspecialistaDetallePage() {
         </div>
       )}
 
-      {tab === 'auditoria' && (
-        <Card className="p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-neutral-500 border-b bg-neutral-50">
-                  <th className="p-3 font-medium">Fecha</th>
-                  <th className="p-3 font-medium">Acción</th>
-                  <th className="p-3 font-medium">Usuario</th>
-                  <th className="p-3 font-medium">Motivo</th>
-                  <th className="p-3 font-medium">Entidad</th>
-                </tr>
-              </thead>
-              <tbody>
-                {auditoria.map((it, idx) => (
-                  <tr key={it.id || idx} className="border-b last:border-0 hover:bg-neutral-50">
-                    <td className="p-3 text-neutral-600">{new Date(it.createdAt).toLocaleString('es-EC')}</td>
-                    <td className="p-3 font-medium">{it.accion}</td>
-                    <td className="p-3">{it.usuario?.email || it.usuarioId || '-'}</td>
-                    <td className="p-3 text-neutral-500">{it.motivo || '-'}</td>
-                    <td className="p-3"><Badge variant="info">{it.entidad}</Badge></td>
-                  </tr>
-                ))}
-                {auditoria.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="p-8 text-center text-neutral-500">
-                      Sin eventos de auditoría para este especialista
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+      {tab === 'auditoria' && <Card className="overflow-hidden p-0"><HistorialPersona personaId={id} esCuenta /></Card>}
     </div>
   );
 }

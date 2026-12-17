@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Activity, Calendar, Download, Eye, FileText, Stethoscope } from 'lucide-react';
 import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -25,6 +26,7 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
 
   return (
     <div className="space-y-5">
+    <div className="flex justify-end"><BotonRegistro entidad="ConsultaHCE" id={c.id} titulo={'consulta completa'} datos={c} /></div>
       {(c.motivoConsulta || c.enfermedadActual) && (
         <Seccion titulo="Consulta" icono={<Stethoscope size={15} className="text-primary-600" />}>
           <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -66,6 +68,7 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
               {signo.talla && <span>Talla: <strong>{signo.talla}cm</strong></span>}
               {signo.imc && <span>IMC: <strong>{signo.imc}</strong></span>}
               {signo.dolorEVA != null && <span>Dolor: <strong>{signo.dolorEVA}/10</strong></span>}
+              <BotonRegistro entidad="SignoVital" id={signo.id} titulo={'signos vitales'} datos={signo} />
             </div>
           ))}
         </Seccion>
@@ -113,6 +116,7 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
               )}>
                 {diagnostico.estado === 'PRESUNTIVO' ? 'Presuntivo' : 'Definitivo'}
               </span>
+              <BotonRegistro entidad="Diagnostico" id={diagnostico.id} titulo={`diagnóstico ${diagnostico.descripcion}`} datos={diagnostico} />
             </div>
           </div>
         ))}
@@ -122,6 +126,7 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
         {c.prescripciones?.map((prescripcion: any) => (
           <div key={prescripcion.id} className="rounded-lg border bg-white p-3 text-sm">
             <p className="font-semibold text-neutral-900">{prescripcion.medicamento}</p>
+            <BotonRegistro entidad="Prescripcion" id={prescripcion.id} titulo={`prescripción ${prescripcion.medicamento}`} datos={prescripcion} />
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
               <span>Dosis: {prescripcion.dosis}</span>
               {prescripcion.via && <span>Vía: {prescripcion.via}</span>}
@@ -167,6 +172,7 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
               <p className="text-xs text-neutral-600">
                 Registrada: {new Date(evolucion.createdAt).toLocaleString('es-EC')}
               </p>
+              <BotonRegistro entidad="Evolucion" id={evolucion.id} titulo={'evolución'} datos={evolucion} />
             </div>
           );
         })}
@@ -183,6 +189,7 @@ export function DetalleConsulta({ consulta: c }: { consulta: ConsultaHCE }) {
             </span>
             <span className="min-w-0 flex-1">{pedido.descripcion}</span>
             <span className="text-xs text-neutral-400">{pedido.estado}</span>
+            <BotonRegistro entidad="PedidoExamen" id={pedido.id} titulo={`pedido ${pedido.descripcion}`} datos={pedido} />
           </div>
         ))}
       </Seccion>

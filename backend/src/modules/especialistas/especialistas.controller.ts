@@ -9,7 +9,11 @@ import {
 } from '@nestjs/swagger';
 import { EspecialistasService } from './especialistas.service';
 import { CreateEspecialistaDto, IdentificacionEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
-import { UpdateEspecialistaEstadoDto } from './dto/update-especialista-estado.dto';
+import { CambiarEstadoGrupalDto, UpdateEspecialistaEstadoDto } from './dto/update-especialista-estado.dto';
+import { BloqueosGrupalesService } from './bloqueos-grupales.service';
+import { EstadoEspecialistaService } from './estado-especialista.service';
+import type { ActorCitas } from '../citas/citas-acceso';
+import { exigirPermisoCancelar } from './bloqueo-grupal-citas';
 import { BloqueoGrupalDto } from './dto/bloqueo-grupal.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -22,7 +26,11 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 @Controller('especialistas')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class EspecialistasController {
-  constructor(private svc: EspecialistasService) {}
+  constructor(
+    private svc: EspecialistasService,
+    private bloqueos: BloqueosGrupalesService,
+    private estados: EstadoEspecialistaService,
+  ) {}
 
   @Post()
   @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
@@ -75,7 +83,7 @@ export class EspecialistasController {
   @ApiOperation({ summary: 'Listar bloqueos grupales', description: 'Obtiene todos los bloqueos grupales' })
   @ApiResponse({ status: 200, description: 'Listado de bloqueos grupales' })
   findAllBloqueos() {
-    return this.svc.findAllBloqueos();
+    return this.bloqueos.findAll();
   }
 
   @Post('bloqueo-grupal')
@@ -84,11 +92,9 @@ export class EspecialistasController {
   @ApiOperation({ summary: 'Crear bloqueo grupal', description: 'Crea un bloqueo grupal para múltiples especialistas' })
   @ApiResponse({ status: 201, description: 'Bloqueo grupal creado exitosamente' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
-  createBloqueoGrupal(
-    @Body() dto: BloqueoGrupalDto,
-    @CurrentUser('sub') userId: string,
-  ) {
-    return this.svc.createBloqueoGrupal(dto, userId);
+  createBloqueoGrupal(@Body() dto: BloqueoGrupalDto, @CurrentUser() user: ActorCitas) {
+    exigirPermisoCancelar(dto.cancelarCitas, user);
+    return this.bloqueos.create(dto, user.sub);
   }
 
   @Put('bloqueo-grupal/:id')
@@ -97,11 +103,9 @@ export class EspecialistasController {
   @ApiOperation({ summary: 'Actualizar bloqueo grupal', description: 'Actualiza un bloqueo grupal existente' })
   @ApiResponse({ status: 200, description: 'Bloqueo grupal actualizado exitosamente' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
-  updateBloqueoGrupal(
-    @Param('id') id: string,
-    @Body() dto: BloqueoGrupalDto,
-  ) {
-    return this.svc.updateBloqueoGrupal(id, dto);
+  updateBloqueoGrupal(@Param('id') id: string, @Body() dto: BloqueoGrupalDto, @CurrentUser() user: ActorCitas) {
+    exigirPermisoCancelar(dto.cancelarCitas, user);
+    return this.bloqueos.update(id, dto, user.sub);
   }
 
   @Delete('bloqueo-grupal/:id')
@@ -109,8 +113,18 @@ export class EspecialistasController {
   @RequirePermiso('bloqueo_grupal_especialistas')
   @ApiOperation({ summary: 'Eliminar bloqueo grupal', description: 'Elimina un bloqueo grupal' })
   @ApiResponse({ status: 200, description: 'Bloqueo grupal eliminado exitosamente' })
-  deleteBloqueoGrupal(@Param('id') id: string) {
-    return this.svc.deleteBloqueoGrupal(id);
+  deleteBloqueoGrupal(@Param('id') id: string, @CurrentUser('sub') userId: string) {
+    return this.bloqueos.remove(id, userId);
+  }
+
+  @Patch('estado')
+  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
+  @RequirePermiso('deshabilitar_especialista')
+  @ApiOperation({ summary: 'Cambiar el estado de varios especialistas', description: 'Suspende o habilita a todos o a ninguno' })
+  async cambiarEstadoGrupal(@Body() { ids, ...dto }: CambiarEstadoGrupalDto, @CurrentUser() user: ActorCitas) {
+    exigirPermisoCancelar(dto.cancelarCitas, user);
+    await this.estados.cambiar(ids, dto, user.sub);
+    return { actualizados: ids.length };
   }
 
   @Get(':id')
@@ -141,7 +155,9 @@ export class EspecialistasController {
   @ApiOperation({ summary: 'Actualizar estado de especialista', description: 'Habilita o deshabilita un especialista' })
   @ApiResponse({ status: 200, description: 'Estado actualizado exitosamente' })
   @ApiBadRequestResponse({ description: 'Datos inválidos' })
-  updateEstado(@Param('id') id: string, @Body() dto: UpdateEspecialistaEstadoDto, @CurrentUser('sub') userId: string) {
-    return this.svc.updateEstado(id, dto, userId);
+  async updateEstado(@Param('id') id: string, @Body() dto: UpdateEspecialistaEstadoDto, @CurrentUser() user: ActorCitas) {
+    exigirPermisoCancelar(dto.cancelarCitas, user);
+    await this.estados.cambiar([id], dto, user.sub);
+    return this.svc.findOne(id);
   }
 }

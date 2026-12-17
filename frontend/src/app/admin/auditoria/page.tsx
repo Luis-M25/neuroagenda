@@ -1,197 +1,98 @@
 'use client';
 
 import { useState } from 'react';
-import { auditoriaApi } from '@/lib/api-client';
+import { Search } from 'lucide-react';
 import { useCarga } from '@/hooks/useCarga';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { registrosApi } from '@/lib/api/auditoria.api';
+import { etiquetaCodigo } from '@/lib/etiquetas-auditoria';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
-import { etiquetaCodigo, etiquetaRol, resumenDetalle } from '@/lib/etiquetas-auditoria';
+import { etiquetaAccion } from '@/components/auditoria/formato';
+import { Paginacion } from '@/components/auditoria/Paginacion';
+import { TablaRegistros } from '@/components/auditoria/TablaRegistros';
+
+const LIMITE = 50;
+const SIN_FILTROS = { afectado: '', quien: '', accion: '', entidad: '', desde: '', hasta: '' };
+const ENTIDADES = [
+  'Paciente', 'Cita', 'ConsultaHCE', 'Alergia', 'Antecedente', 'Especialista', 'Usuario', 'Administracion', 'Rol',
+  'HorarioEspecialista', 'BloqueoGrupal', 'DiaBloqueado', 'Feriado', 'Sede', 'Consultorio', 'Especialidad', 'Seguro',
+];
+const CAMPO = 'w-full rounded-lg border px-3 py-2 text-sm';
+const ETIQUETA = 'mb-1 block text-sm font-medium text-neutral-700';
 
 export default function AuditoriaPage() {
+  const [filtros, setFiltros] = useState(SIN_FILTROS);
+  const [aplicados, setAplicados] = useState(SIN_FILTROS);
   const [pagina, setPagina] = useState(1);
-  const [limite] = useState(50);
-  const [filtros, setFiltros] = useState({
-    entidad: '',
-    accion: '',
-    desde: '',
-    hasta: '',
-  });
-  const consulta = {
-    ...filtros,
-    entidad: filtros.entidad || undefined,
-    accion: filtros.accion || undefined,
-    desde: filtros.desde || undefined,
-    hasta: filtros.hasta || undefined,
-    pagina,
-    limite,
-  };
-  const { datos, cargando: loading, recargar: loadData } = useCarga(JSON.stringify(consulta), () => auditoriaApi.listar(consulta), {
+  const consulta = { ...aplicados, pagina, limite: LIMITE };
+  const { datos, error, cargando, recargar } = useCarga(JSON.stringify(consulta), (senal) => registrosApi.listar(consulta, senal), {
     conservarAnteriores: true,
-    alError: (e) => console.error(e),
   });
-  const items: any[] = datos?.items ?? [];
-  const total = datos?.total ?? 0;
+  const { datos: acciones = [] } = useCarga('auditoria-acciones', () => registrosApi.acciones());
 
-  const totalPaginas = Math.ceil(total / limite);
-
-  const handleFilter = (e: React.FormEvent) => {
-    e.preventDefault();
+  const cambiar = (campo: keyof typeof SIN_FILTROS) => (evento: { target: { value: string } }) =>
+    setFiltros((actual) => ({ ...actual, [campo]: evento.target.value }));
+  const aplicar = (nuevos: typeof SIN_FILTROS) => {
+    setFiltros(nuevos);
+    setAplicados(nuevos);
     setPagina(1);
-    loadData();
-  };
-
-  const formatFecha = (f: string) => {
-    return new Date(f).toLocaleString('es-EC', {
-      year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit',
-    });
-  };
-
-  const getAccionColor = (accion: string) => {
-    if (accion.includes('CREAR')) return 'bg-success-100 text-success-800';
-    if (accion.includes('ACTUALIZAR') || accion.includes('EDITAR')) return 'bg-info-100 text-info-800';
-    if (accion.includes('ELIMINAR') || accion.includes('DESACTIVAR')) return 'bg-danger-100 text-danger-800';
-    if (accion.includes('BLOQUEAR') || accion.includes('SUSPENDER')) return 'bg-orange-100 text-orange-800';
-    if (accion.includes('DESBLOQUEAR') || accion.includes('ACTIVAR')) return 'bg-teal-100 text-teal-800';
-    if (accion.includes('CANCELAR') || accion.includes('NO_ASISTIO')) return 'bg-danger-100 text-danger-800';
-    if (accion.includes('INICIO_SESION')) return 'bg-purple-100 text-purple-800';
-    if (accion.includes('REAGENDAR')) return 'bg-indigo-100 text-indigo-800';
-    return 'bg-neutral-100 text-neutral-800';
+    recargar();
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Auditoría" description="Registro de actividades del sistema" />
+      <PageHeader title="Auditoría" description="Quién hizo cada cambio, cuándo y sobre quién" />
 
-      <form onSubmit={handleFilter} className="bg-white rounded-xl border border-neutral-100 p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <form onSubmit={(evento) => { evento.preventDefault(); aplicar(filtros); }} className="rounded-xl border border-neutral-100 bg-white p-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">Entidad</label>
-            <select
-              value={filtros.entidad}
-              onChange={(e) => setFiltros({ ...filtros, entidad: e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 text-sm"
-            >
+            <label htmlFor="aud-afectado" className={ETIQUETA}>Persona afectada</label>
+            <TextoInput id="aud-afectado" maxLength={100} value={filtros.afectado} onChange={cambiar('afectado')} placeholder="Nombre, correo o identificación" className={CAMPO} />
+          </div>
+          <div>
+            <label htmlFor="aud-quien" className={ETIQUETA}>Quién lo hizo</label>
+            <TextoInput id="aud-quien" maxLength={100} value={filtros.quien} onChange={cambiar('quien')} placeholder="Nombre o correo" className={CAMPO} />
+          </div>
+          <div>
+            <label htmlFor="aud-accion" className={ETIQUETA}>Tipo de acción</label>
+            <select id="aud-accion" value={filtros.accion} onChange={cambiar('accion')} className={CAMPO}>
               <option value="">Todas</option>
-              <option value="Cita">Cita</option>
-              <option value="Paciente">Paciente</option>
-              <option value="Especialista">Especialista</option>
-              <option value="Administracion">Administración</option>
-              <option value="HorarioEspecialista">Horario</option>
-              <option value="Usuario">Usuario</option>
-              <option value="BloqueoGrupal">Bloqueo grupal</option>
+              {acciones.map((accion) => <option key={accion} value={accion}>{etiquetaAccion(accion)}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">Acción</label>
-            <TextoInput
-              type="text"
-              value={filtros.accion}
-              onChange={(e) => setFiltros({ ...filtros, accion: e.target.value })}
-              placeholder="Buscar acción..."
-              className="w-full border rounded-lg px-3 py-2 text-sm"
-            />
+            <label htmlFor="aud-entidad" className={ETIQUETA}>Tipo de registro</label>
+            <select id="aud-entidad" value={filtros.entidad} onChange={cambiar('entidad')} className={CAMPO}>
+              <option value="">Todos</option>
+              {ENTIDADES.map((entidad) => <option key={entidad} value={entidad}>{etiquetaCodigo(entidad)}</option>)}
+            </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">Desde</label>
-            <input
-              type="date"
-              value={filtros.desde}
-              onChange={(e) => setFiltros({ ...filtros, desde: e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 text-sm"
-            />
+            <label htmlFor="aud-desde" className={ETIQUETA}>Desde</label>
+            <input id="aud-desde" type="date" value={filtros.desde} onChange={cambiar('desde')} className={CAMPO} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">Hasta</label>
-            <input
-              type="date"
-              value={filtros.hasta}
-              onChange={(e) => setFiltros({ ...filtros, hasta: e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 text-sm"
-            />
+            <label htmlFor="aud-hasta" className={ETIQUETA}>Hasta</label>
+            <input id="aud-hasta" type="date" value={filtros.hasta} onChange={cambiar('hasta')} className={CAMPO} />
           </div>
-          <div className="flex items-end">
-            <Button type="submit" icon={<Search size={16} />}>Filtrar</Button>
-          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button type="submit" icon={<Search size={16} />}>Filtrar</Button>
+          <Button type="button" variant="secondary" onClick={() => aplicar(SIN_FILTROS)}>Limpiar</Button>
         </div>
       </form>
 
-      <div className="bg-white rounded-xl border border-neutral-100 overflow-hidden">
-        {loading ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
-          </div>
-        ) : items.length === 0 ? (
-          <div className="p-12 text-center text-neutral-500">No se encontraron registros de auditoría</div>
+      <div className="overflow-hidden rounded-xl border border-neutral-100 bg-white">
+        {error ? (
+          <p role="alert" className="p-8 text-center">No se pudo cargar el registro. <button type="button" onClick={recargar} className="font-semibold text-primary-800 underline">Reintentar</button></p>
+        ) : !datos ? (
+          <p role="status" className="p-8 text-center text-neutral-600">Cargando el registro…</p>
         ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-neutral-50/50 text-left text-neutral-500 border-b border-neutral-100">
-                    <th className="p-3 font-medium">Fecha</th>
-                    <th className="p-3 font-medium">Usuario</th>
-                    <th className="p-3 font-medium">Rol</th>
-                    <th className="p-3 font-medium">Acción</th>
-                    <th className="p-3 font-medium">Entidad</th>
-                    <th className="p-3 font-medium">Detalle</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr key={item.id} className="border-t hover:bg-neutral-50">
-                      <td className="p-3 text-neutral-500 whitespace-nowrap">{formatFecha(item.createdAt)}</td>
-                      <td className="p-3 font-medium">{item.usuario?.email || 'Sistema'}</td>
-                      <td className="p-3">
-                        <span className="text-xs font-medium px-2 py-0.5 rounded bg-neutral-100">
-                          {etiquetaRol(item.usuario?.rol)}
-                        </span>
-                      </td>
-                      <td className="p-3">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getAccionColor(item.accion)}`}>
-                          {etiquetaCodigo(item.accion)}
-                        </span>
-                      </td>
-                      <td className="p-3 text-neutral-600">{etiquetaCodigo(item.entidad)}</td>
-                      <td className="p-3 text-neutral-500 max-w-xs truncate" title={resumenDetalle(item.detalle)}>
-                        {resumenDetalle(item.detalle)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex items-center justify-between p-4 border-t">
-              <span className="text-sm text-neutral-500">
-                Mostrando {(pagina - 1) * limite + 1}-{Math.min(pagina * limite, total)} de {total}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setPagina(pagina - 1)}
-                  disabled={pagina <= 1}
-                  className="p-2 border rounded-lg hover:bg-neutral-50 disabled:opacity-50"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <span className="text-sm">
-                  Pág. {pagina} de {totalPaginas || 1}
-                </span>
-                <button
-                  onClick={() => setPagina(pagina + 1)}
-                  disabled={pagina >= totalPaginas}
-                  className="p-2 border rounded-lg hover:bg-neutral-50 disabled:opacity-50"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          </>
+          <div aria-busy={cargando}>
+            <TablaRegistros eventos={datos.items} vacio="No se encontraron registros de auditoría" />
+            <Paginacion pagina={pagina} limite={LIMITE} total={datos.total} onCambiar={setPagina} />
+          </div>
         )}
       </div>
     </div>

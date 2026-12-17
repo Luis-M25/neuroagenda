@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useCarga } from '@/hooks/useCarga';
 import { citasApi, hceApi, pacientesApi } from '@/lib/api-client';
 import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
@@ -248,7 +248,7 @@ export default function EspecialistaDerivacionesPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-neutral-900">
                       {nombreVisible(d.paciente ?? {})}
-                    </span>
+                    </span><BotonRegistro entidad="Derivacion" id={d.id} titulo={`derivación de ${nombreVisible(d.paciente ?? {})}`} datos={d} />
                     <span className="text-xs text-neutral-500 font-mono">
                       C.I: {d.paciente?.numeroIdentificacion || '—'}
                     </span>
@@ -293,7 +293,7 @@ export default function EspecialistaDerivacionesPage() {
                       <div>
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-neutral-900">{dest.especialidad}</span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">{dest.estado}</span>
+                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">{dest.estado}</span><BotonRegistro entidad="DerivacionDestino" id={dest.id} titulo={`destino ${dest.especialidad}`} datos={dest} />
                         </div>
                         <p className="text-neutral-600 mt-1">
                           {dest.especialista ? nombreVisible(dest.especialista) : 'Cualquier especialista'}

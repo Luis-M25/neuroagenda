@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate } from '@/lib/utils';
 import { ChevronRight, CalendarClock, Eye, XCircle, Unlock, UserX, RotateCcw } from 'lucide-react';
 import { requirePermission } from '@/lib/use-permission';
@@ -110,6 +111,7 @@ export default function AppointmentRow({
             onOpenCancel={onOpenCancel}
             onReload={onReload}
           />
+          <BotonRegistro entidad="Cita" id={cita.id} titulo={`cita del ${fechaVisible}`} datos={cita} />
         </td>
       </tr>
       {isRecurrente && isExpanded && (
@@ -152,6 +154,7 @@ export default function AppointmentRow({
                       )
                     )}
                     <button onClick={() => onOpenDetail(d)} className="p-1.5 text-neutral-600 hover:bg-neutral-100 rounded" title="Detalle"><Eye size={14} /></button>
+                    <BotonRegistro entidad="Cita" id={d.id} titulo={`cita derivada del ${formatDate(d.fecha)}`} datos={d} />
                   </div>
                 </div>
               ))}

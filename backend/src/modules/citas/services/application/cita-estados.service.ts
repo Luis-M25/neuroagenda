@@ -33,8 +33,8 @@ export class CitaEstadosService {
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');
     if (userRol === 'ESPECIALISTA') {
-      if (cita.especialista.usuarioId !== userId || !['EN_ATENCION', 'ATENDIDA'].includes(dto.estado)) {
-        throw new ForbiddenException('Solo puede atender sus propias citas');
+      if (cita.especialista.usuarioId !== userId || !['EN_ATENCION', 'ATENDIDA', 'NO_ASISTIO'].includes(dto.estado)) {
+        throw new ForbiddenException('Solo puede atender o registrar la inasistencia de sus propias citas');
       }
       if (dto.estado === 'EN_ATENCION' && cita.fecha.toISOString().slice(0, 10) !== fechaHoyEc()) {
         throw new BadRequestException('Solo puede iniciar citas del día actual');

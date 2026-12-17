@@ -53,6 +53,7 @@ describe('Sidebar role navigation', () => {
     expect(screen.getByRole('link', { name: 'Panel principal' })).toHaveAttribute('href', '/admin');
     expect(screen.getByRole('link', { name: 'Citas' })).toHaveAttribute('href', '/admin/citas');
     expect(screen.queryByRole('link', { name: 'Seguros' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Auditoría' })).toHaveAttribute('href', '/admin/auditoria');
     expect(screen.getByRole('link', { name: 'Admisión' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Control de portería' })).toBeInTheDocument();
   });

@@ -1,165 +1,71 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 
-import { useEffect, useState, useMemo } from 'react';
-import { especialistasApi, citasApi, ApiError } from '@/lib/api-client';
-import { getUser } from '@/lib/auth';
-import { cantidadConUnidad, cn, getEstadoEspecialistaColor, formatDate } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
-import { EmptyState } from '@/components/ui/empty-state';
+import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
+import { Ban, CheckCircle, Clock, Search, ToggleLeft, ToggleRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { Search, ToggleLeft, ToggleRight, X, Clock, Ban, CheckCircle, AlertTriangle } from 'lucide-react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
-const TODAY = format(new Date(), 'yyyy-MM-dd');
+import { useCarga } from '@/hooks/useCarga';
+import { especialistasApi } from '@/lib/api-client';
+import { coincidePersona } from '@/lib/busqueda-persona';
+import { nombreVisible } from '@/lib/nombres-persona';
+import { cn, formatDate, getEstadoEspecialistaColor } from '@/lib/utils';
+import { PageHeader } from '@/components/ui/page-header';
+import { confirmar } from '@/components/ui/confirmar';
+import { TextoInput } from '@/components/forms/CampoConContador';
+import { CitasPendientesAlert } from '@/components/calendario/CitasPendientesAlert';
+import { useCitasPendientes } from '@/components/calendario/bloqueo/citas-pendientes';
+import { ModalSuspension, type DatosSuspension } from '../components/ModalSuspension';
+import { solicitudCambioEstado } from '../hooks/cambio-estado';
+
+const ESTADO_LABEL: Record<string, string> = {
+  HABILITADO: 'Habilitado',
+  DESHABILITADO: 'Deshabilitado',
+  SUSPENDIDO_TEMPORAL: 'Suspendido',
+};
+
+const datos = (e: any) => e.especialista || e;
 
 export default function BloquesIndividualesPage() {
-  const [especialistas, setEspecialistas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [showActivos, setShowActivos] = useState(true);
-  const user = getUser();
-
-  const [suspendModal, setSuspendModal] = useState(false);
-  const [suspendTarget, setSuspendTarget] = useState<any>(null);
-  const [suspendMotivo, setSuspendMotivo] = useState('');
-  const [suspendFechaInicio, setSuspendFechaInicio] = useState(TODAY);
-  const [suspendFechaFin, setSuspendFechaFin] = useState('');
-  const [suspendIndefinido, setSuspendIndefinido] = useState(false);
-  const [suspending, setSuspending] = useState(false);
-  const [suspendCitasPendientes, setSuspendCitasPendientes] = useState<any[] | null>(null);
-
-  const [reactivateTarget, setReactivateTarget] = useState<any>(null);
-  const [reactivating, setReactivating] = useState(false);
-
-  useEffect(() => {
-    especialistasApi.getAll({ activo: true })
-      .then(setEspecialistas)
-      .catch((e) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const loadAll = (todos: boolean) => {
-    setLoading(true);
-    const params = todos ? undefined : { activo: true };
-    especialistasApi.getAll(params)
-      .then(setEspecialistas)
-      .catch((e) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  };
-
-  const toggleActivos = () => {
-    const next = !showActivos;
-    setShowActivos(next);
-    loadAll(!next);
-  };
-
-  const filtered = useMemo(
-    () => especialistas.filter((e) => coincidePersona(e.especialista || e, search)),
-    [especialistas, search],
+  const [busqueda, setBusqueda] = useState('');
+  // Se muestran todos: quien se acaba de suspender debe seguir a la vista para poder reactivarlo.
+  const [soloActivos, setSoloActivos] = useState(false);
+  const [objetivo, setObjetivo] = useState<any>(null);
+  const citas = useCitasPendientes();
+  const { datos: especialistas, cargando, recargar } = useCarga<any[]>(
+    `bloques-individuales:${soloActivos}`,
+    () => especialistasApi.getAll(soloActivos ? { activo: true } : undefined),
+    { conservarAnteriores: true, alError: (e) => toast.error(e.message) },
   );
 
-  const openSuspend = (e: any) => {
-    setSuspendTarget(e);
-    setSuspendMotivo('');
-    setSuspendFechaInicio(TODAY);
-    setSuspendFechaFin('');
-    setSuspendIndefinido(false);
-    setSuspendModal(true);
-  };
+  const filtrados = (especialistas ?? []).filter((e) => coincidePersona(datos(e), busqueda));
 
-  const handleSuspend = async (forzar = false) => {
-    if (!suspendFechaInicio) {
-      toast.error('La fecha de inicio es obligatoria');
-      return;
-    }
-    if (!suspendTarget) return;
+  const suspender = ({ desde, hasta, motivo }: DatosSuspension) => citas.intentar(solicitudCambioEstado({
+    especialistas: [objetivo], estado: 'SUSPENDIDO_TEMPORAL', desde, hasta, motivo,
+    mensaje: 'Especialista suspendido temporalmente',
+    onExito: () => { setObjetivo(null); recargar(); },
+  }));
 
-    if (!forzar) {
-      setSuspending(true);
-      try {
-        const params: Record<string, string> = {
-          especialistaId: suspendTarget.id,
-          fechaInicio: suspendFechaInicio,
-          fechaFin: suspendIndefinido ? '' : (suspendFechaFin || suspendFechaInicio),
-          estado: 'PENDIENTE,CONFIRMADA',
-        };
-        const citas = await citasApi.getAll(params);
-        if (citas.length > 0) {
-          setSuspendCitasPendientes(citas);
-          setSuspending(false);
-          return;
-        }
-      } catch { /* continue without check */ }
-    }
-
-    setSuspending(true);
+  const reactivar = async (e: any) => {
+    const confirmado = await confirmar({
+      titulo: 'Reactivar especialista', mensaje: `¿Está seguro de reactivar a ${nombreVisible(datos(e))}?`, confirmar: 'Reactivar',
+    });
+    if (!confirmado) return;
     try {
-      await especialistasApi.updateEstado(suspendTarget.id, {
-        estado: 'SUSPENDIDO_TEMPORAL',
-        fechaInicioSuspension: suspendFechaInicio,
-        fechaFinSuspension: suspendIndefinido ? undefined : (suspendFechaFin || undefined),
-        motivo: suspendMotivo.trim() || undefined,
-      });
-      toast.success('Especialista suspendido temporalmente');
-      setSuspendModal(false);
-      setSuspendTarget(null);
-      setSuspendCitasPendientes(null);
-      loadAll(!showActivos);
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setSuspending(false);
-    }
-  };
-
-  const openReactivate = (e: any) => {
-    setReactivateTarget(e);
-  };
-
-  const confirmReactivate = async () => {
-    if (!reactivateTarget) return;
-    setReactivating(true);
-    try {
-      await especialistasApi.updateEstado(reactivateTarget.id, { estado: 'HABILITADO' });
+      await especialistasApi.updateEstado(e.id, { estado: 'HABILITADO' });
       toast.success('Especialista reactivado');
-      setReactivateTarget(null);
-      loadAll(!showActivos);
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setReactivating(false);
+      recargar();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo reactivar');
     }
   };
 
-  if (loading) {
+  if (cargando && !especialistas) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
       </div>
     );
   }
-
-  const estadoLabel: Record<string, string> = {
-    HABILITADO: 'Habilitado',
-    DESHABILITADO: 'Deshabilitado',
-    SUSPENDIDO_TEMPORAL: 'Suspendido',
-  };
-
-  const getNombre = (e: any) => {
-    const esp = e.especialista || e;
-    return nombreVisible(esp);
-  };
-
-  const getEspecialidad = (e: any) => (e.especialista || e).especialidad || '-';
-  const getSede = (e: any) => (e.especialista || e).sede || '-';
-  const getConsultorio = (e: any) => (e.especialista || e).consultorio || '-';
-  const getEstado = (e: any) => (e.especialista || e).estado || 'HABILITADO';
-  const getIdentificacion = (e: any) => (e.especialista || e).numeroIdentificacion || '-';
 
   return (
     <div className="space-y-6">
@@ -168,25 +74,17 @@ export default function BloquesIndividualesPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-          <TextoInput
-            type="text"
-            placeholder="Buscar por nombre o identificación..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden"
-          />
+          <TextoInput type="text" placeholder="Buscar por nombre o identificación..." value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden" />
         </div>
-        <button
-          onClick={toggleActivos}
-          className={cn(
-            'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors',
-            showActivos
+        <button onClick={() => setSoloActivos((v) => !v)} aria-pressed={soloActivos}
+          className={cn('flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors',
+            soloActivos
               ? 'bg-success-50 text-success-700 border-success-200 hover:bg-success-100'
-              : 'bg-neutral-50 text-neutral-600 border-neutral-300 hover:bg-neutral-100',
-          )}
-        >
-          {showActivos ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
-          {showActivos ? 'Solo activos' : 'Todos'}
+              : 'bg-neutral-50 text-neutral-600 border-neutral-300 hover:bg-neutral-100')}>
+          {soloActivos ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
+          Solo activos
         </button>
       </div>
 
@@ -205,42 +103,44 @@ export default function BloquesIndividualesPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((e) => {
-                const estado = getEstado(e);
-                const isHabilitado = estado === 'HABILITADO';
+              {filtrados.map((e) => {
+                const esp = datos(e);
+                const estado = esp.estado || 'HABILITADO';
                 return (
                   <tr key={e.id} className="border-b last:border-0 hover:bg-neutral-50">
-                    <td className="p-4 font-medium text-neutral-900">{getNombre(e)}</td>
-                    <td className="p-4 text-neutral-600">{getIdentificacion(e)}</td>
-                    <td className="p-4 text-neutral-600">{getEspecialidad(e)}</td>
-                    <td className="p-4 text-neutral-600">{getConsultorio(e)}</td>
-                    <td className="p-4 text-neutral-600">{getSede(e)}</td>
+                    <td className="p-4 font-medium text-neutral-900">{nombreVisible(esp)}</td>
+                    <td className="p-4 text-neutral-600">{esp.numeroIdentificacion || '-'}</td>
+                    <td className="p-4 text-neutral-600">{esp.especialidad || '-'}</td>
+                    <td className="p-4 text-neutral-600">{esp.consultorioPredeterminado || '-'}</td>
+                    <td className="p-4 text-neutral-600">{esp.sede || '-'}</td>
                     <td className="p-4">
                       <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium', getEstadoEspecialistaColor(estado))}>
-                        {estadoLabel[estado] || estado}
+                        {ESTADO_LABEL[estado] || estado}
                       </span>
+                      {estado === 'SUSPENDIDO_TEMPORAL' && esp.fechaInicioSuspension && (
+                        <p className="mt-1 text-xs text-neutral-500">
+                          {formatDate(esp.fechaInicioSuspension)} – {esp.fechaFinSuspension ? formatDate(esp.fechaFinSuspension) : 'sin fecha de fin'}
+                        </p>
+                      )}
                     </td>
                     <td className="p-4">
-                      {isHabilitado ? (
-                        <button
-                          onClick={() => openSuspend(e)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-orange-600 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors"
-                        >
+                      {estado === 'HABILITADO' ? (
+                        <button onClick={() => setObjetivo(e)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-orange-600 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors">
                           <Ban size={14} /> Suspender
                         </button>
                       ) : (
-                        <button
-                          onClick={() => openReactivate(e)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-success-600 bg-success-50 hover:bg-success-100 rounded-lg transition-colors"
-                        >
+                        <button onClick={() => reactivar(e)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-success-600 bg-success-50 hover:bg-success-100 rounded-lg transition-colors">
                           <CheckCircle size={14} /> Reactivar
                         </button>
                       )}
+                      <BotonRegistro entidad="Especialista" id={e.id} titulo={`especialista ${nombreVisible(esp)}`} datos={esp} />
                     </td>
                   </tr>
                 );
               })}
-              {filtered.length === 0 && (
+              {filtrados.length === 0 && (
                 <tr>
                   <td colSpan={7} className="p-12 text-center text-neutral-500">
                     <Clock className="w-10 h-10 text-neutral-300 mx-auto mb-3" />
@@ -253,149 +153,17 @@ export default function BloquesIndividualesPage() {
         </div>
       </div>
 
-      {/* Suspend modal */}
-      {suspendModal && suspendTarget && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-neutral-900">Suspender especialista</h3>
-              <button onClick={() => setSuspendModal(false)} className="p-2 hover:bg-neutral-100 rounded-lg">
-                <X size={20} />
-              </button>
-            </div>
-            <p className="text-sm text-neutral-600 mb-4">
-              <span className="font-medium text-neutral-900">{getNombre(suspendTarget)}</span> será suspendido temporalmente.
-            </p>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo</label>
-                <TextoArea
-                  value={suspendMotivo}
-                  onChange={(e) => setSuspendMotivo(e.target.value)}
-                  rows={3}
-                  placeholder="Motivo de la suspensión (opcional)"
-                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden resize-none"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
-                  Fecha inicio <span className="text-danger-600">*</span>
-                </label>
-                <input
-                  type="date"
-                  value={suspendFechaInicio}
-                  onChange={(e) => setSuspendFechaInicio(e.target.value)}
-                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha fin</label>
-                <input
-                  type="date"
-                  value={suspendIndefinido ? '' : suspendFechaFin}
-                  onChange={(e) => setSuspendFechaFin(e.target.value)}
-                  disabled={suspendIndefinido}
-                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-hidden disabled:bg-neutral-100 disabled:text-neutral-400"
-                />
-              </div>
-              <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
-                <input type="checkbox" checked={suspendIndefinido} onChange={(e) => { setSuspendIndefinido(e.target.checked); if (e.target.checked) setSuspendFechaFin(''); }} className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500" />
-                Indefinido (sin fecha de fin)
-              </label>
-            </div>
-            <div className="flex justify-end gap-2 mt-6">
-              <button
-                onClick={() => setSuspendModal(false)}
-                className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => handleSuspend(false)}
-                disabled={suspending}
-                className="flex items-center gap-1.5 px-4 py-2 bg-orange-600 text-white rounded-lg text-sm hover:bg-orange-700 disabled:opacity-50 transition-colors"
-              >
-                {suspending ? 'Suspendiendo...' : <><Ban size={16} /> Suspender</>}
-              </button>
-            </div>
-          </div>
-        </div>
+      {objetivo && (
+        <ModalSuspension
+          titulo="Suspender especialista"
+          descripcion={<><span className="font-medium text-neutral-900">{nombreVisible(datos(objetivo))}</span> será suspendido temporalmente.</>}
+          textoBoton="Suspender"
+          enviando={citas.procesando}
+          onCerrar={() => setObjetivo(null)}
+          onSuspender={suspender}
+        />
       )}
-
-      {/* Reactivate confirm */}
-      {reactivateTarget && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm mx-4 p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-success-100 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5 text-success-600" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-neutral-900">Reactivar especialista</h3>
-                <p className="text-sm text-neutral-500">
-                  ¿Está seguro de reactivar a <span className="font-medium text-neutral-700">{getNombre(reactivateTarget)}</span>?
-                </p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setReactivateTarget(null)}
-                className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={confirmReactivate}
-                disabled={reactivating}
-                className="flex items-center gap-1.5 px-4 py-2 bg-success-600 text-white rounded-lg text-sm hover:bg-success-700 disabled:opacity-50 transition-colors"
-              >
-                {reactivating ? 'Reactivando...' : <><CheckCircle size={16} /> Reactivar</>}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Citas pendientes warning individual */}
-      {suspendCitasPendientes && suspendCitasPendientes.length > 0 && (
-        <div className="fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 max-h-[70vh] overflow-y-auto">
-            <div className="p-6 border-b flex items-center gap-3 bg-warning-50">
-              <AlertTriangle size={24} className="text-warning-500 shrink-0" />
-              <div>
-                <h3 className="text-lg font-bold text-neutral-900">Citas pendientes</h3>
-                 <p className="text-sm text-warning-700">El especialista tiene {cantidadConUnidad(suspendCitasPendientes.length, 'cita pendiente', 'citas pendientes')} en el intervalo seleccionado.</p>
-              </div>
-            </div>
-            <div className="p-6 space-y-3">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-neutral-500 border-b">
-                    <th className="pb-2 font-medium">Paciente</th>
-                    <th className="pb-2 font-medium">Fecha</th>
-                    <th className="pb-2 font-medium">Hora</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {suspendCitasPendientes.map((c: any, i: number) => (
-                    <tr key={i} className="border-b last:border-0">
-                      <td className="py-2">{nombreVisible(c.paciente ?? {})}</td>
-                      <td className="py-2">{formatDate(c.fecha)}</td>
-                      <td className="py-2">{c.horaInicio}–{c.horaFin}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex items-center justify-end gap-2 p-6 border-t">
-              <button onClick={() => setSuspendCitasPendientes(null)} className="px-4 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50">Cancelar</button>
-              <button onClick={() => { setSuspendCitasPendientes(null); handleSuspend(true); }} className="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm hover:bg-danger-700">
-                Suspender de todas formas
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CitasPendientesAlert control={citas} />
     </div>
   );
 }

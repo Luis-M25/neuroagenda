@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { especialidadesApi } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
@@ -81,6 +82,7 @@ export default function EspecialidadesPage() {
                     <div className="flex items-center gap-1">
                       <button onClick={() => openEdit(c)} className="p-1.5 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg"><Pencil size={14} /></button>
                       <button onClick={() => handleDelete(c)} className="p-1.5 text-neutral-400 hover:text-danger-500 hover:bg-danger-50 rounded-lg"><Trash2 size={14} /></button>
+                      <BotonRegistro entidad="Especialidad" id={c.id} titulo={`especialidad ${c.nombre}`} datos={c} />
                     </div>
                   </td>
                 </tr>

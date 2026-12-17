@@ -17,6 +17,9 @@ const TILDES: Record<string, string> = {
   prescripcion: 'prescripción', anulacion: 'anulación', suspension: 'suspensión', reactivacion: 'reactivación',
   notificacion: 'notificación', diagnostico: 'diagnóstico', clinica: 'clínica',
   medico: 'médico', categoria: 'categoría', auditoria: 'auditoría', administracion: 'administración',
+  password: 'contraseña', codigo: 'código', dia: 'día', modulo: 'módulo', modulos: 'módulos', catalogo: 'catálogo',
+  examenes: 'exámenes', optometria: 'optometría', evaluacion: 'evaluación', discusion: 'discusión', habito: 'hábito',
+  indicacion: 'indicación', neuropsicometrica: 'neuropsicométrica', diagnosticos: 'diagnósticos', odontologia: 'odontología',
 };
 
 /** "INICIO_SESION" → "Inicio sesión"; "HorarioEspecialista" → "Horario especialista". */

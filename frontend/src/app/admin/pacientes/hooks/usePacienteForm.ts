@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import { pacientesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePhoneOptional, validatePastDate, validateEmail } from '@/lib/validators';
-import { apellidosDeRegistro, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
+import { apellidosDeRegistro, formatearNombrePropio, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
 import { arrayToCsv, construirPayloadPaciente, csvToArray } from './payload-paciente';
 import { useDuplicadoPaciente } from './use-duplicado-paciente';
 
@@ -260,7 +260,7 @@ export function usePacienteForm() {
       nombreConvenio: p.nombreConvenio || '',
       alergias: alergiasCsv,
       enfermedadesPreexistentes: enfCsv,
-      emergenciaNombre: p.emergenciaNombre || '',
+      emergenciaNombre: formatearNombrePropio(p.emergenciaNombre),
       emergenciaTelefono: p.emergenciaTelefono || '',
       emergenciaParentesco: p.emergenciaParentesco || '',
       laboralEmpresa: p.laboralEmpresa || '',

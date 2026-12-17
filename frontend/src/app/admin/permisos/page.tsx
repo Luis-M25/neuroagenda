@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { toast } from 'sonner';
 import { permisosApi } from '@/lib/api-client';
 import type { PermisoSummary, RolDetalle, RolResumen } from '@/lib/api/permisos.api';
@@ -147,6 +148,7 @@ export default function PermisosPage() {
                 <div className="border-b border-neutral-100 pb-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold text-neutral-900">{detalle.nombre}</h2>
+                    <BotonRegistro entidad="Rol" id={detalle.id} titulo={`rol ${detalle.nombre}`} datos={detalle} />
                     <Badge variant={detalle.editable ? 'info' : 'purple'}>
                       {detalle.editable ? `${seleccionados.size} permisos` : 'Acceso total'}
                     </Badge>

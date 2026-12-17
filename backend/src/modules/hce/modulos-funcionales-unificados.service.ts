@@ -3,6 +3,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import type { GuardarHistorialOcupacionalDto } from './dto/modulos-funcionales-unificados.dto';
 import { grupoEtarioHce } from './grupo-etario-hce';
+import { prepararRegistro } from '../auditoria/contexto-auditoria';
 
 export type ModuloFuncional = 'ocupacion_escolaridad' | 'actividad_funcional';
 type Actor = { sub: string; rol: string };
@@ -137,11 +138,11 @@ export class ModulosFuncionalesUnificadosService {
         ? await tx.hceModuloFuncional.createMany({ data: { pacienteId, modulo, datos: actualizados }, skipDuplicates: true })
         : await tx.hceModuloFuncional.updateMany({ where: { pacienteId, modulo, version }, data: { datos: actualizados, version: { increment: 1 } } });
       if (!cambio.count) throw new ConflictException('El registro cambió. Vuelva a cargarlo antes de guardar.');
-      await tx.auditoria.create({ data: {
+      await tx.auditoria.create({ data: prepararRegistro({
         usuarioId: actor.sub, accion: 'ACTUALIZAR_MODULO_HCE', entidad: 'Paciente', entidadId: pacienteId,
         detalle: JSON.stringify({ modulo, grupo }), motivo,
         antes: JSON.stringify(anterior), despues: JSON.stringify(entradaActual),
-      } });
+      }) });
       const fila = await tx.hceModuloFuncional.findUniqueOrThrow({ where });
       return {
         grupo, version: fila.version, updatedAt: fila.updatedAt, datos: entradaActual,

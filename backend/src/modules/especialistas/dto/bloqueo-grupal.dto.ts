@@ -3,10 +3,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsNotEmpt
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MENSAJE_FECHA = 'La fecha debe tener el formato AAAA-MM-DD';
 
-/**
- * Datos de un bloqueo grupal. Crear y editar envían los mismos campos; `forzar` solo
- * cuenta al crear, pero se acepta al editar porque el formulario lo envía siempre.
- */
+/** Datos de un bloqueo grupal. Crear y editar envían los mismos campos. */
 export class BloqueoGrupalDto {
   @IsString() @IsNotEmpty() @MaxLength(200)
   nombre: string;
@@ -23,10 +20,7 @@ export class BloqueoGrupalDto {
   @IsOptional() @Matches(FECHA, { message: MENSAJE_FECHA }) @IsDateString({ strict: true }, { message: MENSAJE_FECHA })
   fechaFin?: string;
 
-  @IsOptional() @IsBoolean()
-  forzar?: boolean;
-
-  /** Cancela las citas pendientes del rango al crear el bloqueo; exige un motivo en `descripcion`. */
+  /** Cancela las citas pendientes del rango al guardar el bloqueo; exige un motivo en `descripcion`. */
   @IsOptional() @IsBoolean()
   cancelarCitas?: boolean;
 }

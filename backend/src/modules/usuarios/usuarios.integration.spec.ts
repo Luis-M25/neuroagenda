@@ -94,6 +94,10 @@ describe('Gestión del acceso de usuarios', () => {
     await expect(auth.login({ email: destino.email, password: passwordNueva })).resolves.toHaveProperty('accessToken');
     const eventos = await prisma.auditoria.findMany({ where: { entidadId: destino.id, usuarioId: admin.id } });
     expect(eventos.map(({ accion }) => accion).sort()).toEqual(['ACTIVAR_USUARIO', 'DESACTIVAR_USUARIO', 'RESTABLECER_PASSWORD']);
-    expect(eventos.every(({ detalle }) => detalle === null)).toBe(true);
+    // El detalle solo anota el correo y el rol de quien actuó: ni contraseñas ni datos de la cuenta.
+    expect(eventos.map(({ detalle }) => JSON.parse(detalle!))).toEqual(
+      eventos.map(() => ({ actor: { correo: admin.email, rol: 'ADMIN' } })),
+    );
+    expect(JSON.stringify(eventos)).not.toMatch(new RegExp(`${passwordInicial}|${passwordNueva}|passwordHash`));
   });
 });

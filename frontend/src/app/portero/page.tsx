@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useRouter } from 'next/navigation';
 import { citasApi, pacientesApi } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
@@ -178,6 +179,7 @@ export default function PorteroPage() {
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
                   {selectedPaciente.nombres?.[0]}{selectedPaciente.apellidos?.[0]}
                 </div>
+                <BotonRegistro entidad="Paciente" id={selectedPaciente.id} titulo={'datos del paciente'} datos={selectedPaciente} />
                 <div>
                   <h2 className="font-semibold text-neutral-900">{nombreVisible(selectedPaciente)}</h2>
                   <p className="text-xs text-neutral-500">{selectedPaciente.numeroIdentificacion}</p>
@@ -232,6 +234,7 @@ export default function PorteroPage() {
                     ) : (
                       <Button onClick={() => handleEspera(c)} disabled={updatingId === c.id} size="sm">{updatingId === c.id ? 'Actualizando…' : 'Poner en espera'}</Button>
                     )}
+                    <BotonRegistro entidad="Cita" id={c.id} titulo={`cita de las ${c.horaInicio}`} datos={c} />
                   </div>
                 ))}
               </div>

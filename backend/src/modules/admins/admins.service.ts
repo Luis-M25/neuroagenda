@@ -4,6 +4,9 @@ import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreateAdminDto, UpdateAdminDto } from './dto/create-admin.dto';
 import { asignarRol } from '../permisos/asignar-rol';
+import { accesoDe, exigirAsignarRoles, exigirCuentaModificable, rolesDeCuenta, type Actor } from './acceso-cuenta';
+import { conflictoDeDocumento, validarDocumentoAdmin } from './documento-admin';
+import { datosDeFicha } from './ficha-admin';
 
 @Injectable()
 export class AdminsService {
@@ -12,19 +15,16 @@ export class AdminsService {
     private auditoriaService: AuditoriaService,
   ) {}
 
-  async create(dto: CreateAdminDto, creadoPorId: string) {
+  async create(dto: CreateAdminDto, actor: Actor) {
+    const rolAcceso = dto.rolAcceso ?? 'ADMISION';
+    if (rolAcceso !== 'ADMISION') exigirAsignarRoles(actor);
+
     const existingEmail = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
     if (existingEmail) {
       throw new ConflictException('El email ya esta registrado');
     }
 
-    const existingDoc = await this.prisma.administracion.findUnique({
-      where: { numeroIdentificacion: dto.numeroIdentificacion },
-    });
-    if (existingDoc) {
-      throw new ConflictException('El número de identificación ya está registrado');
-    }
-
+    const numeroIdentificacion = await validarDocumentoAdmin(this.prisma, dto.tipoIdentificacion, dto.numeroIdentificacion);
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
     const user = await this.prisma.usuario.create({
@@ -32,14 +32,14 @@ export class AdminsService {
         email: dto.email,
         passwordHash,
         rol: 'ADMISION',
-        roles: asignarRol('ADMISION'),
-        creadoPorId,
+        roles: asignarRol(rolAcceso),
+        creadoPorId: actor.sub,
         administracion: {
           create: {
             nombres: dto.nombres,
             apellidos: dto.apellidos,
             tipoIdentificacion: dto.tipoIdentificacion,
-            numeroIdentificacion: dto.numeroIdentificacion,
+            numeroIdentificacion,
             telefono: dto.telefono,
             direccion: dto.direccion || '',
             fotoUrl: dto.fotoUrl,
@@ -49,18 +49,18 @@ export class AdminsService {
       include: {
         administracion: true,
       },
-    });
+    }).catch(conflictoDeDocumento);
 
     await this.auditoriaService.registrar({
-      usuarioId: creadoPorId,
+      usuarioId: actor.sub,
       accion: 'CREAR_ADMIN',
       entidad: 'Administracion',
       entidadId: user.id,
-      detalle: { email: dto.email, nombres: dto.nombres, apellidos: dto.apellidos },
+      detalle: { email: dto.email, nombres: dto.nombres, apellidos: dto.apellidos, rolAcceso },
     });
 
     const { passwordHash: _, ...result } = user;
-    return result;
+    return { ...result, acceso: rolAcceso };
   }
 
   async findAll() {
@@ -69,10 +69,11 @@ export class AdminsService {
       include: {
         administracion: true,
         creadoPor: { select: { email: true } },
+        roles: rolesDeCuenta,
       },
     });
 
-    return users.map(({ passwordHash, ...u }) => u);
+    return users.map(({ passwordHash, roles, ...u }) => ({ ...u, acceso: accesoDe({ rol: u.rol, roles }) }));
   }
 
   async findAllAuditores() {
@@ -255,6 +256,7 @@ export class AdminsService {
       where: { id },
       include: {
         administracion: true,
+        roles: rolesDeCuenta,
       },
     });
 
@@ -262,52 +264,69 @@ export class AdminsService {
       throw new NotFoundException('Admin no encontrado');
     }
 
-    const { passwordHash, ...result } = user;
-    return result;
+    const { passwordHash, roles, ...result } = user;
+    return { ...result, acceso: accesoDe({ rol: result.rol, roles }) };
   }
 
-  async update(id: string, dto: UpdateAdminDto) {
+  async update(id: string, dto: UpdateAdminDto, actor: Actor) {
     const cuenta = await this.findOne(id);
+    exigirCuentaModificable(actor, cuenta.acceso);
 
-    const updateData: any = {};
-    if (dto.nombres) updateData.nombres = dto.nombres;
-    if (dto.apellidos) updateData.apellidos = dto.apellidos;
-    if (dto.telefono) updateData.telefono = dto.telefono;
-    if (dto.direccion) updateData.direccion = dto.direccion;
-    if (dto.fotoUrl !== undefined) updateData.fotoUrl = dto.fotoUrl;
+    const rolAcceso = dto.rolAcceso && dto.rolAcceso !== cuenta.acceso ? dto.rolAcceso : undefined;
+    if (rolAcceso) {
+      exigirAsignarRoles(actor);
+      if (cuenta.rol === 'ADMISION_PRINCIPAL') throw new ForbiddenException('El administrador principal conserva acceso total');
+      if (id === actor.sub) throw new ForbiddenException('No puede cambiar el acceso de su propia cuenta');
+    }
 
-    if (dto.email && dto.email !== cuenta.email) {
+    const email = dto.email && dto.email !== cuenta.email ? dto.email : undefined;
+    if (email) {
       if (cuenta.rol === 'ADMISION_PRINCIPAL') {
         throw new ForbiddenException('No puede modificar el correo de acceso del administrador principal');
       }
-      const existing = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
+      const existing = await this.prisma.usuario.findUnique({ where: { email } });
       if (existing && existing.id !== id) {
         throw new ConflictException('El correo electrónico ya está en uso');
       }
-      await this.prisma.usuario.update({ where: { id }, data: { email: dto.email } });
     }
 
-    if (Object.keys(updateData).length > 0) {
-      await this.prisma.administracion.update({
-        where: { usuarioId: id },
-        data: updateData,
-      });
-    }
+    const ficha = await datosDeFicha(this.prisma, id, dto, cuenta.administracion);
+
+    await this.prisma.$transaction(async (tx) => {
+      if (email || rolAcceso) {
+        await tx.usuario.update({
+          where: { id },
+          data: {
+            ...(email && { email }),
+            ...(rolAcceso && { roles: { deleteMany: {}, ...asignarRol(rolAcceso) } }),
+          },
+        });
+      }
+      if (ficha.cambios) await tx.administracion.update({ where: { usuarioId: id }, data: ficha.cambios });
+      if (ficha.nueva) await tx.administracion.create({ data: { usuarioId: id, ...ficha.nueva } });
+      if (rolAcceso) {
+        await this.auditoriaService.registrar({
+          usuarioId: actor.sub, accion: 'CAMBIAR_ACCESO_ADMIN', entidad: 'Usuario', entidadId: id,
+          antes: { acceso: cuenta.acceso }, despues: { acceso: rolAcceso },
+        }, tx);
+      }
+    }).catch(conflictoDeDocumento);
 
     return this.findOne(id);
   }
 
-  async remove(id: string, requesterId: string) {
+  async remove(id: string, actor: Actor) {
     const target = await this.findOne(id);
 
     if (target.rol === 'ADMISION_PRINCIPAL') {
       throw new ForbiddenException('No puede eliminar al administrador principal');
     }
+    exigirCuentaModificable(actor, target.acceso);
 
     await this.prisma.usuario.delete({ where: { id } });
 
     await this.auditoriaService.registrar({
-      usuarioId: requesterId,
+      usuarioId: actor.sub,
       accion: 'ELIMINAR_ADMIN',
       entidad: 'Administracion',
       entidadId: id,

@@ -1,33 +1,34 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { AuditoriaService } from './auditoria.service';
+import { Controller, Get, Header, Param, Query, UseGuards } from '@nestjs/common';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
+import { ConsultaAuditoriaService } from './consulta-auditoria.service';
+import { ConsultarAuditoriaDto } from './dto/consultar-auditoria.dto';
+import type { Actor } from './presentar-auditoria';
 
+/** Solo cuentas administrativas: el especialista y el resto de roles no ven el registro. */
 @Controller('auditoria')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMISION_PRINCIPAL')
+@Roles('ADMIN', 'ADMISION_PRINCIPAL', 'ADMISION')
 export class AuditoriaController {
-  constructor(private auditoriaService: AuditoriaService) {}
+  constructor(private readonly consulta: ConsultaAuditoriaService) {}
 
   @Get()
-  listar(
-    @Query('usuarioId') usuarioId?: string,
-    @Query('entidad') entidad?: string,
-    @Query('accion') accion?: string,
-    @Query('desde') desde?: string,
-    @Query('hasta') hasta?: string,
-    @Query('pagina') pagina?: string,
-    @Query('limite') limite?: string,
-  ) {
-    return this.auditoriaService.listar({
-      usuarioId,
-      entidad,
-      accion,
-      desde,
-      hasta,
-      pagina: pagina ? parseInt(pagina) : 1,
-      limite: limite ? parseInt(limite) : 50,
-    });
+  @Header('Cache-Control', 'private, no-store')
+  listar(@Query() filtros: ConsultarAuditoriaDto, @CurrentUser() lector: Actor) {
+    return this.consulta.listar(filtros, lector);
+  }
+
+  /** Datos completos de un registro y todo lo que le ha pasado, desde su creación. */
+  @Get('registro/:entidad/:id')
+  @Header('Cache-Control', 'private, no-store')
+  registro(@Param('entidad') entidad: string, @Param('id') id: string, @CurrentUser() lector: Actor) {
+    return this.consulta.registro(entidad, id, lector);
+  }
+
+  @Get('acciones')
+  acciones() {
+    return this.consulta.acciones();
   }
 }

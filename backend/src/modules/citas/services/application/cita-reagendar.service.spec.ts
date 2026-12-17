@@ -42,6 +42,7 @@ describe('CitaReagendarService', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      consultaHCE: { findUnique: jest.fn().mockResolvedValue(null) },
       $transaction: jest.fn((fn: any) => fn(mockPrisma)),
     };
     mockAuditoria = { registrar: jest.fn() };

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api/client';
 import { FileDown, FileText, Paperclip, Plus, Trash2 } from 'lucide-react';
@@ -89,6 +90,7 @@ export default function TabPedidos({ consultaId, editable }: { consultaId: strin
                 <span className={`text-xs px-2 py-0.5 rounded ${COLOR_ESTADO[p.estado] || COLOR_ESTADO.PENDIENTE}`}>
                   {ETIQUETA_ESTADO[p.estado] || p.estado}
                 </span>
+                <BotonRegistro entidad="PedidoExamen" id={p.id} titulo={`pedido ${p.descripcion}`} datos={p} />
               </div>
               <div className="flex flex-wrap items-center gap-1">
                 <button

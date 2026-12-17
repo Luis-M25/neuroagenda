@@ -101,6 +101,22 @@ describe('CitaEstadosService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('permite al especialista registrar la inasistencia de su cita, no la de otro', async () => {
+    mockPrisma.cita.findUnique.mockResolvedValue({
+      id: 'cita-1', estado: 'CONFIRMADA', fecha: new Date('2000-01-03T00:00:00Z'), horaFin: '10:00',
+      pacienteId: 'pac-1', especialidad: 'NEUROLOGIA',
+      paciente: { nombres: 'Ana', apellidos: 'Prueba' }, especialista: { usuarioId: 'esp-1' },
+    });
+    mockPrisma.inasistenciaPorEspecialidad.upsert.mockResolvedValue({ id: 'falta', contador: 1 });
+    mockPrisma.cita.update.mockResolvedValue({ estado: 'NO_ASISTIO' });
+
+    await expect(service.updateEstado('cita-1', { estado: 'NO_ASISTIO' }, 'esp-2', 'ESPECIALISTA'))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.updateEstado('cita-1', { estado: 'NO_ASISTIO' }, 'esp-1', 'ESPECIALISTA'))
+      .resolves.toMatchObject({ estado: 'NO_ASISTIO' });
+    expect(mockPrisma.inasistenciaPorEspecialidad.upsert).toHaveBeenCalledTimes(1);
+  });
+
   it('permite a Portería marcar en espera solo citas de hoy pendientes o confirmadas', async () => {
     mockPrisma.cita.findUnique.mockResolvedValue({
       id: 'cita-1', estado: 'CONFIRMADA', fecha: new Date(`${fechaHoyEc()}T05:00:00.000Z`),

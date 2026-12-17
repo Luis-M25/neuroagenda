@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight, Eye, EyeOff } from 'lucide-react';
@@ -149,6 +150,7 @@ export default function TratamientosPublicos({
                     {isHidden ? <Eye size={12} /> : <EyeOff size={12} />}
                     {isHidden ? 'Mostrar' : 'Ocultar'}
                   </button>
+                  <BotonRegistro entidad="ConsultaHCE" id={t.consultaId} titulo={`tratamiento de ${t.especialidad}`} datos={t} />
                   {miEspecialistaId && esMio(t) && (
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 font-semibold">
                       Mío
@@ -164,6 +166,7 @@ export default function TratamientosPublicos({
                         {t.prescripciones.map((p: any) => (
                           <p key={p.id}>
                             <strong>{p.medicamento}</strong> {p.dosis} — {p.frecuencia}
+                            <BotonRegistro entidad="Prescripcion" id={p.id} titulo={`prescripción ${p.medicamento}`} datos={p} />
                           </p>
                         ))}
                       </div>

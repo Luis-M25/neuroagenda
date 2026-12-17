@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { useEspecialistaForm, ESTADO_CIVIL_OPTS, DOMINIO_CORREO_INSTITUCIONAL } from '../hooks/useEspecialistaForm';
-import { useEspecialistaEstado } from '../hooks/useEspecialistaEstado';
+import { ModalEstadoEspecialista } from './components/ModalEstadoEspecialista';
 import { CampoIdentificacionValidada, CampoPasswordValidada } from '@/components/validacion/CamposValidados';
 import { errorPassword } from '@/components/validacion/reglas-validacion';
 import { usePermisos } from '@/lib/use-permisos';
@@ -48,11 +48,7 @@ export default function EspecialistasPage() {
     form.tipoIdentificacion, form.numeroIdentificacion, showForm && !editingId,
   );
 
-  const {
-    showEstadoModal, setShowEstadoModal, estadoTarget, estadoData, setEstadoData,
-    estadoTouched, setEstadoTouched, estadoFieldErrors, setEstadoFieldErrors,
-    openEstado, handleEstadoChange, handleEstadoBlur, handleEstadoSave, validateEstadoField,
-  } = useEspecialistaEstado();
+  const [estadoTarget, openEstado] = useState<any>(null);
 
   const loadList = () => {
     especialistasApi.getAll()
@@ -378,79 +374,7 @@ export default function EspecialistasPage() {
         </div>
       )}
 
-      {/* Modal de estado */}
-      {showEstadoModal && estadoTarget && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
-            <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">
-                Cambiar estado — {nombreVisible(estadoTarget.especialista ?? {})}
-              </h2>
-              <button onClick={() => setShowEstadoModal(false)} className="p-2 hover:bg-neutral-100 rounded-lg">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
-                <select
-                  name="estado"
-                  value={estadoData.estado}
-                  onChange={(e) => handleEstadoChange(e, setEstadoData)}
-                  className="w-full border rounded-lg px-3 py-2"
-                >
-                  <option value="HABILITADO">Habilitado</option>
-                  <option value="DESHABILITADO">Deshabilitado</option>
-                  <option value="SUSPENDIDO_TEMPORAL">Suspendido temporalmente</option>
-                </select>
-              </div>
-              {estadoData.estado === 'SUSPENDIDO_TEMPORAL' && (
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio ? 'text-danger-700' : 'text-neutral-700')}>
-                      Fecha de inicio <span className="text-danger-600">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      name="fechaInicio"
-                      value={estadoData.fechaInicio}
-                      onChange={(e) => handleEstadoChange(e, setEstadoData)}
-                      onBlur={() => handleEstadoBlur('fechaInicio', estadoData.fechaInicio, setEstadoTouched, validateEstadoField)}
-                      className={cn('w-full border rounded-lg px-3 py-2', estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio ? 'border-danger-400' : '')}
-                    />
-                    {estadoTouched.fechaInicio && estadoFieldErrors.fechaInicio && <p className="text-xs text-danger-600 mt-1">{estadoFieldErrors.fechaInicio}</p>}
-                  </div>
-                  <div>
-                    <label className={cn('block text-sm font-medium mb-1', estadoTouched.fechaFin && estadoFieldErrors.fechaFin ? 'text-danger-700' : 'text-neutral-700')}>
-                      Fecha de fin <span className="text-danger-600">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      name="fechaFin"
-                      value={estadoData.fechaFin}
-                      onChange={(e) => handleEstadoChange(e, setEstadoData)}
-                      onBlur={() => handleEstadoBlur('fechaFin', estadoData.fechaFin, setEstadoTouched, validateEstadoField)}
-                      className={cn('w-full border rounded-lg px-3 py-2', estadoTouched.fechaFin && estadoFieldErrors.fechaFin ? 'border-danger-400' : '')}
-                    />
-                    {estadoTouched.fechaFin && estadoFieldErrors.fechaFin && <p className="text-xs text-danger-600 mt-1">{estadoFieldErrors.fechaFin}</p>}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="flex items-center justify-end gap-2 p-6 border-t">
-              <button onClick={() => setShowEstadoModal(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">
-                Cancelar
-              </button>
-              <button
-                onClick={() => handleEstadoSave(estadoTarget, estadoData, setShowEstadoModal, loadList, estadoFieldErrors, estadoTouched)}
-                className="px-6 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-900"
-              >
-                Guardar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {estadoTarget && <ModalEstadoEspecialista objetivo={estadoTarget} onCerrar={() => openEstado(null)} onGuardado={loadList} />}
     </PaginaAdminCompacta>
   );
 }

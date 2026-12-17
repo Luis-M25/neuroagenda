@@ -4,7 +4,6 @@ export {
   getAccessToken,
   authApi,
   adminsApi,
-  auditoriaApi,
   especialistasApi,
   pacientesApi,
   citasApi,

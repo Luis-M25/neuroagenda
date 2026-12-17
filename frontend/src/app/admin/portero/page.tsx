@@ -1,5 +1,6 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 
 import { useState } from 'react';
 import { citasApi } from '@/lib/api-client';
@@ -119,6 +120,7 @@ export default function AdminPorteroPage() {
                       {updatingId === c.id ? 'Guardando…' : 'Marcar en espera'}
                     </Button>
                   ) : null}
+                  <BotonRegistro entidad="Cita" id={c.id} titulo={`cita de las ${c.horaInicio}`} datos={c} />
                 </div>
               </div>
             ))}

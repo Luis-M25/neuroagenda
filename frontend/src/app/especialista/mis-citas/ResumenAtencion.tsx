@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { CalendarDays, Droplet, Eye, FileText, MapPin, Phone, Shield, Stethoscope, UserRound } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
-import { cantidadConUnidad, etiquetaEstadoCita } from '@/lib/utils';
+import { cantidadConUnidad, etiquetaDatoPaciente, etiquetaEstadoCita } from '@/lib/utils';
 import { nombreVisible } from '@/lib/nombres-persona';
 
 const estadoColor: Record<string, string> = {
@@ -57,10 +58,10 @@ export function ResumenAtencion({ paciente, hora, estado }: {
   const datos = [
     { icono: CalendarDays, titulo: 'Edad', valor: edad === null ? undefined : `${cantidadConUnidad(edad, 'año', 'años')} · ${fechaCivil(nacimiento)}` },
     { icono: UserRound, titulo: 'Sexo', valor: paciente?.genero?.toLowerCase() },
-    { icono: Droplet, titulo: 'Tipo de sangre', valor: paciente?.grupoSanguineo?.replace('_POSITIVO', '+').replace('_NEGATIVO', '−') },
+    { icono: Droplet, titulo: 'Tipo de sangre', valor: paciente?.grupoSanguineo && etiquetaDatoPaciente(paciente.grupoSanguineo) },
     { icono: Phone, titulo: 'Teléfono', valor: paciente?.telefono },
     { icono: MapPin, titulo: 'Dirección', valor: paciente?.direccion },
-    { icono: Shield, titulo: 'Seguro', valor: paciente?.tipoSeguro },
+    { icono: Shield, titulo: 'Seguro', valor: paciente?.tipoSeguro && etiquetaDatoPaciente(paciente.tipoSeguro) },
   ];
   const citas = paciente?.citas ?? [];
 
@@ -100,12 +101,13 @@ export function ResumenAtencion({ paciente, hora, estado }: {
         {citas.length ? (
           <div tabIndex={0} role="region" aria-label="Tabla de citas del paciente" className="max-h-48 overflow-auto rounded-lg border border-neutral-100">
             <table className="w-full min-w-160 text-left text-sm">
-              <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Profesional', 'Especialidad', 'Motivo', 'Estado'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
+              <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Profesional', 'Especialidad', 'Motivo', 'Estado', 'Ver'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
               <tbody>{citas.map((cita) => <tr key={cita.id} className="border-t border-neutral-100 even:bg-neutral-50">
                 <td className="whitespace-nowrap px-3 py-2">{fechaCivil(cita.fecha)} {cita.horaInicio?.slice(0, 5)}</td>
                 <td className="px-3 py-2">{cita.especialista ? nombreVisible(cita.especialista) : '—'}</td>
                 <td className="px-3 py-2">{cita.especialidad || '—'}</td><td className="px-3 py-2">{cita.motivo || '—'}</td>
                 <td className="px-3 py-2">{cita.estado ? <EstadoAtencion estado={cita.estado} /> : '—'}</td>
+                <td className="px-3 py-2"><BotonRegistro entidad="Cita" id={cita.id} titulo={`cita del ${fechaCivil(cita.fecha)}`} datos={{ ...cita, notaAdmin: undefined }} /></td>
               </tr>)}</tbody>
             </table>
           </div>

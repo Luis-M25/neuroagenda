@@ -8,7 +8,15 @@ export interface DatosBloqueoGrupal {
   fechaInicio: string;
   fechaFin?: string;
   especialistaIds: string[];
-  forzar?: boolean;
+  cancelarCitas?: boolean;
+}
+
+/** Cambio de estado; `cancelarCitas` cancela con `motivo` las citas que lo impidan. */
+export interface DatosEstado {
+  estado: NonNullable<Especialista['estado']>;
+  fechaInicioSuspension?: string;
+  fechaFinSuspension?: string;
+  motivo?: string;
   cancelarCitas?: boolean;
 }
 
@@ -33,8 +41,10 @@ export const especialistasApi = {
     apiClient<Especialista>('/especialistas', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Especialista>) =>
     apiClient<Especialista>(`/especialistas/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  updateEstado: (id: string, data: Partial<Especialista>) =>
+  updateEstado: (id: string, data: DatosEstado) =>
     apiClient<Especialista>(`/especialistas/${id}/estado`, { method: 'PATCH', body: JSON.stringify(data) }),
+  cambiarEstadoGrupal: (ids: string[], data: DatosEstado) =>
+    apiClient<{ actualizados: number }>('/especialistas/estado', { method: 'PATCH', body: JSON.stringify({ ...data, ids }) }),
   createBloqueoGrupal: (data: Partial<DatosBloqueoGrupal>) =>
     apiClient<BloqueoGrupal>('/especialistas/bloqueo-grupal', { method: 'POST', body: JSON.stringify(data) }),
   updateBloqueoGrupal: (id: string, data: Partial<DatosBloqueoGrupal>) =>

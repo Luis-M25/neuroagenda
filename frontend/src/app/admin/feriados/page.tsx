@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { toast } from 'sonner';
 import { feriadosApi } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
@@ -11,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
 import { confirmar } from '@/components/ui/confirmar';
+import { useFeriadoConCitas } from '../hooks/use-feriado-con-citas';
 
 export default function FeriadosPage() {
   // Las recargas tras guardar no muestran el indicador; un fallo deja la lista vacía.
@@ -20,16 +22,18 @@ export default function FeriadosPage() {
   const [form, setForm] = useState({ fecha: '', nombre: '' });
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { guardarFeriado, dialogoCitas } = useFeriadoConCitas();
 
   const handleSave = async () => {
     if (!form.fecha || !form.nombre.trim()) { toast.error('Fecha y nombre requeridos'); return; }
     setSaving(true);
-    try {
-      if (editId) { await feriadosApi.update(editId, form); }
-      else { await feriadosApi.create(form); }
+    await guardarFeriado(form.fecha, async (resolucion) => {
+      if (editId) { await feriadosApi.update(editId, { ...form, ...resolucion }); }
+      else { await feriadosApi.create({ ...form, ...resolucion }); }
       toast.success(editId ? 'Feriado actualizado' : 'Feriado creado');
       setForm({ fecha: '', nombre: '' }); setEditId(null); fetchFeriados();
-    } catch (e: any) { toast.error(e.message || 'Error al guardar'); } finally { setSaving(false); }
+    });
+    setSaving(false);
   };
 
   const handleEdit = (f: any) => {
@@ -87,6 +91,7 @@ export default function FeriadosPage() {
                     <div className="flex items-center gap-1">
                       <button onClick={() => handleEdit(f)} className="p-1.5 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg"><Pencil size={14} /></button>
                       <button onClick={() => handleDelete(f.id)} className="p-1.5 text-neutral-400 hover:text-danger-500 hover:bg-danger-50 rounded-lg"><Trash2 size={14} /></button>
+                      <BotonRegistro entidad="Feriado" id={f.id} titulo={`feriado ${f.nombre}`} datos={f} />
                     </div>
                   </td>
                 </tr>
@@ -96,6 +101,7 @@ export default function FeriadosPage() {
           </table>
         </div>
       </Card>
+      {dialogoCitas}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { contenidoResumenConsulta, fechaResumen, type ConsultaHCE } from './consulta-hce';
@@ -94,6 +95,7 @@ export function TarjetaConsulta({
           <Link href={href} prefetch={false} aria-label={`Ver HCE completa: ${etiquetaHce}`} className={claseAccion}>
             Ver HCE completa <ChevronRight size={14} aria-hidden="true" />
           </Link>
+          <BotonRegistro entidad="ConsultaHCE" id={consulta.id} titulo={`consulta ${etiquetaHce}`} datos={consulta} />
         </div>
       </div>
 

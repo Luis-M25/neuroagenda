@@ -1,8 +1,11 @@
 import { Pencil, Trash2 } from 'lucide-react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { cn } from '@/lib/utils';
 import type { Admin } from '@/types/admin';
 import { AccionesCuenta } from '../components/AccionesCuenta';
 import { nombreVisible } from '@/lib/nombres-persona';
+
+const ETIQUETAS = { ADMIN: 'Administrador', PERSONALIZADO: 'Admisión (personalizado)' } as const;
 
 export function TablaAdministradores({ admins, onEditar, onEliminar, onCambioCuenta }: {
   admins: Admin[];
@@ -28,14 +31,18 @@ export function TablaAdministradores({ admins, onEditar, onEliminar, onCambioCue
               apellidos: administracion?.apellidos || admin.apellidos,
             });
             const principal = admin.rol === 'ADMISION_PRINCIPAL';
+            // Las cuentas con acceso total no se desactivan ni se les restablece la contraseña desde aquí.
+            const cuenta = admin.acceso === 'ADMIN' ? { ...admin, rol: 'ADMIN' } : admin;
+            const etiqueta = principal ? 'Administrador principal'
+              : ETIQUETAS[admin.acceso as keyof typeof ETIQUETAS] ?? 'Admisión';
             return (
               <tr key={admin.id} role="row" className="border-b last:border-0 hover:bg-neutral-50">
                 <td role="cell" data-label="Nombre" data-wide="" className="p-3 font-medium text-neutral-900">{nombre || 'Sin nombre registrado'}</td>
                 <td role="cell" data-label="Correo" data-wide="" className="break-all p-3">{email}</td>
                 <td role="cell" data-label="Rol" className="p-3">
                   <span className={cn('rounded-full px-2 py-1 text-xs font-medium',
-                    principal ? 'bg-purple-100 text-purple-800' : 'bg-info-100 text-info-800')}>
-                    {principal ? 'Administrador principal' : 'Admisión'}
+                    principal || admin.acceso === 'ADMIN' ? 'bg-purple-100 text-purple-800' : 'bg-info-100 text-info-800')}>
+                    {etiqueta}
                   </span>
                 </td>
                 <td role="cell" data-label="Teléfono" className="p-3">{administracion?.telefono || admin.telefono || '—'}</td>
@@ -49,7 +56,8 @@ export function TablaAdministradores({ admins, onEditar, onEliminar, onCambioCue
                     <button type="button" onClick={() => onEliminar(admin)} disabled={principal}
                       className="rounded-lg p-2 text-danger-700 hover:bg-danger-50 disabled:cursor-not-allowed disabled:opacity-30"
                       aria-label={`Eliminar a ${nombre || email}`}><Trash2 size={16} /></button>
-                    <AccionesCuenta cuenta={admin} nombre={nombre || email} onCambio={onCambioCuenta} />
+                    <AccionesCuenta cuenta={cuenta} nombre={nombre || email} onCambio={onCambioCuenta} />
+                    <BotonRegistro entidad="Administracion" id={admin.id} titulo={`cuenta ${email}`} datos={admin} />
                   </div>
                 </td>
               </tr>

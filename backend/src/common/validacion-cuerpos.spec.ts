@@ -12,12 +12,12 @@ const validar = (metatype: Type<unknown>, cuerpo: unknown) => pipe.transform(cue
 describe('validación de cuerpos con los datos que envía el frontend', () => {
   const bloqueo = {
     nombre: 'Vacaciones', descripcion: 'Cierre', fechaInicio: '2026-12-24', fechaFin: '2026-12-31',
-    especialistaIds: ['esp-1', 'esp-2'], forzar: false,
+    especialistaIds: ['esp-1', 'esp-2'], cancelarCitas: false,
   };
 
-  it('acepta el bloqueo grupal al crear y al editar, que también envía forzar', async () => {
+  it('acepta el bloqueo grupal al crear y al editar, con los mismos campos', async () => {
     await expect(validar(BloqueoGrupalDto, bloqueo)).resolves.toMatchObject(bloqueo);
-    await expect(validar(BloqueoGrupalDto, { ...bloqueo, nombre: 'Bloqueo 2026-12-24', fechaFin: '2026-12-24', forzar: true })).resolves.toBeDefined();
+    await expect(validar(BloqueoGrupalDto, { ...bloqueo, nombre: 'Bloqueo 2026-12-24', fechaFin: '2026-12-24', cancelarCitas: true })).resolves.toBeDefined();
     await expect(validar(BloqueoGrupalDto, { nombre: 'Sin fin', fechaInicio: '2026-12-24', especialistaIds: ['esp-1'] })).resolves.toBeDefined();
   });
 
@@ -27,6 +27,7 @@ describe('validación de cuerpos con los datos que envía el frontend', () => {
       { ...bloqueo, fechaInicio: '24/12/2026' },
       { ...bloqueo, especialistaIds: [] },
       { ...bloqueo, creadoPorId: 'otro' },
+      { ...bloqueo, forzar: true },
     ]) {
       await expect(validar(BloqueoGrupalDto, malo)).rejects.toBeInstanceOf(BadRequestException);
     }

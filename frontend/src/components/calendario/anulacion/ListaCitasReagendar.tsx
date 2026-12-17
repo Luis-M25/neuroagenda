@@ -9,6 +9,7 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 
 export interface CitaItem {
   id: string;
+  fecha: string;
   paciente: string;
   pacienteIdentificacion?: string;
   horaInicio: string;
@@ -16,14 +17,14 @@ export interface CitaItem {
   especialista: string;
   especialistaId: string;
   especialidad: string;
-  estado: string;
+  estado: string; consultaEnBorrador?: boolean;
 }
 
 export type EstadoReagendamiento = 'pendiente' | 'reagendada' | 'cancelada';
 
 export interface CitaConReagendamiento {
   cita: CitaItem;
-  estadoReagendamiento: EstadoReagendamiento;
+  estadoReagendamiento: EstadoReagendamiento; especialistaBase?: string;
   nuevaFecha?: string;
   nuevaHoraInicio?: string;
   nuevaHoraFin?: string;
@@ -37,6 +38,7 @@ interface Props {
   onEditEspecialista: (citaId: string, nuevoEspId: string) => void;
   especialistasDisponibles: Array<{ id: string; nombre: string; especialidad: string }>;
   selectedCitaId: string | null;
+  mismaEspecialidad?: boolean;
 }
 
 function horaLabel(hora: string): string {
@@ -50,7 +52,7 @@ export default function ListaCitasReagendar({
   onSelectCita,
   onEditEspecialista,
   especialistasDisponibles,
-  selectedCitaId,
+  selectedCitaId, mismaEspecialidad,
 }: Props) {
   const [search, setSearch] = useState('');
   const [filtroHora, setFiltroHora] = useState<'todas' | 'manana' | 'tarde'>('todas');
@@ -117,7 +119,7 @@ export default function ListaCitasReagendar({
       <div className="bg-neutral-50 px-3 py-2 border-b shrink-0">
         <div className="flex items-center justify-between mb-1.5">
           <p className="text-xs font-semibold text-neutral-700 flex items-center gap-1.5">
-            <Clock size={14} className="text-neutral-500" />Citas del día ({citas.length})
+            <Clock size={14} className="text-neutral-500" />{new Set(citas.map((c) => c.cita.fecha)).size > 1 ? 'Citas' : 'Citas del día'} ({citas.length})
           </p>
         </div>
         <div className="relative">
@@ -170,7 +172,7 @@ export default function ListaCitasReagendar({
           const visual = visualMap.get(c.cita.especialistaId) || { color: '#6b7280', badge: '?' };
           const isClickable = c.estadoReagendamiento === 'pendiente' && c.cita.id !== selectedCitaId;
           const isEditing = editandoCitaId === c.cita.id;
-          const disponibles = especialistasDisponibles;
+          const disponibles = especialistasDisponibles.filter((e) => !mismaEspecialidad || (!c.cita.consultaEnBorrador && e.especialidad === c.cita.especialidad) || e.id === c.cita.especialistaId);
 
           return (
             <div key={c.cita.id}>
@@ -189,7 +191,7 @@ export default function ListaCitasReagendar({
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-neutral-900 truncate text-[11px]">{c.cita.paciente}</p>
                   <div className="flex items-center gap-1.5 text-[10px] text-neutral-500">
-                    <span>{horaLabel(c.cita.horaInicio)} – {horaLabel(c.cita.horaFin)}</span>
+                    <span>{c.cita.fecha.substring(5)} · {horaLabel(c.cita.horaInicio)} – {horaLabel(c.cita.horaFin)}</span>
                     <span className="text-neutral-300">·</span>
                     <span
                       className="px-1 py-0.5 rounded text-[9px] font-bold text-white shrink-0"

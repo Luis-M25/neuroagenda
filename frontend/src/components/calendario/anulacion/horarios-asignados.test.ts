@@ -3,7 +3,7 @@ import type { CitaConReagendamiento } from './ListaCitasReagendar';
 
 const cita = (id: string, especialistaId: string): CitaConReagendamiento => ({
   estadoReagendamiento: 'reagendada',
-  cita: { id, paciente: 'Ficticio', horaInicio: '08:00', horaFin: '09:00', especialista: especialistaId, especialistaId, especialidad: 'Optometría', estado: 'PENDIENTE' },
+  cita: { id, fecha: '2099-01-12', paciente: 'Ficticio', horaInicio: '08:00', horaFin: '09:00', especialista: especialistaId, especialistaId, especialidad: 'Optometría', estado: 'PENDIENTE' },
 });
 const citas = [cita('cita-1', 'esp-1'), cita('cita-2', 'esp-2')];
 const diez = { fecha: '2099-01-15', horaInicio: '10:00', horaFin: '11:00', duracionMinutos: 60 };
