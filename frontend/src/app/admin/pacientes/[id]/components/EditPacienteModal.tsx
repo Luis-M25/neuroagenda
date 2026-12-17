@@ -10,6 +10,7 @@ import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
 import { X, User, Phone, Stethoscope, AlertTriangle, FileText, AlertCircle } from 'lucide-react';
 import { usePermisos } from '@/lib/use-permisos';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { errorIdentificacion } from '@/components/validacion/reglas-validacion';
 
 interface EditPacienteModalProps {
   paciente: any;
@@ -35,7 +36,6 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
     editingId, form, setForm, saving, touched, setTouched, fieldErrors,
     handleChange, handleBlur, validateField,
     openEdit, handleSave,
-    idChecking, idError,
     saveError, setSaveError,
     setAlergias, setEnfermedades,
     csvToArray,
@@ -62,6 +62,9 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
     const ok = await handleSave(onSaved, (field) => setSection(FIELD_SECTION[field] ?? 0));
     if (ok) onClose();
   };
+
+  // El número no se puede editar aquí, pero cambiar el tipo puede dejarlo inválido.
+  const errorId = errorIdentificacion(form.tipoIdentificacion, form.numeroIdentificacion);
 
   if (!can('editar_paciente')) {
     return (
@@ -126,7 +129,7 @@ export function EditPacienteModal({ paciente, onClose, onSaved }: EditPacienteMo
                 </label>
                 <input name="numeroIdentificacion" value={form.numeroIdentificacion} onChange={handleChange}
                   className="w-full border rounded-lg px-3 py-2 bg-neutral-100" disabled />
-                {idError && <p className="text-xs text-danger-600 mt-1">{idError}</p>}
+                {errorId && <p role="alert" className="text-xs text-danger-600 mt-1">{errorId}</p>}
               </div>
               <EditSelect label="Género" name="genero" value={form.genero}
                 onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />

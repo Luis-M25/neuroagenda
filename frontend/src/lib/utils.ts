@@ -204,10 +204,9 @@ const PASSWORD_SYM = '!@#$%&*?_+-=';
 export function generatePassword(length = 14): string {
   const chars = PASSWORD_ALPHA + PASSWORD_NUM + PASSWORD_SYM;
   const generated = new Array(length);
-  generated[0] = PASSWORD_ALPHA[Math.floor(Math.random() * PASSWORD_ALPHA.length)];
-  generated[1] = PASSWORD_NUM[Math.floor(Math.random() * PASSWORD_NUM.length)];
-  generated[2] = PASSWORD_SYM[Math.floor(Math.random() * PASSWORD_SYM.length)];
-  for (let i = 3; i < length; i++) {
+  const obligatorios = [PASSWORD_ALPHA.replace(/[a-z]/g, ''), PASSWORD_ALPHA.replace(/[A-Z]/g, ''), PASSWORD_NUM, PASSWORD_SYM];
+  obligatorios.forEach((grupo, i) => { generated[i] = grupo[Math.floor(Math.random() * grupo.length)]; });
+  for (let i = obligatorios.length; i < length; i++) {
     generated[i] = chars[Math.floor(Math.random() * chars.length)];
   }
   for (let i = generated.length - 1; i > 0; i--) {

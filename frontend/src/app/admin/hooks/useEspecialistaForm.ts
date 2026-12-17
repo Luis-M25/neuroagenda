@@ -9,10 +9,8 @@ import {
   validatePhoneEcuador,
   validateEmail,
   validateRequired,
-  validatePasswordStrength,
-  meetsBackendPasswordPolicy,
-  BACKEND_PASSWORD_MESSAGE,
 } from '@/lib/validators';
+import { errorPassword } from '@/components/validacion/reglas-validacion';
 import { generatePassword } from '@/lib/utils';
 import { apellidosDeRegistro, conNombresNormalizados, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
 
@@ -118,14 +116,7 @@ export const useEspecialistaForm = () => {
           }
           break;
         case 'password':
-          if (!isEdit) {
-            if (!value) err = 'La contraseña es obligatoria (ISO 27001)';
-            else if (!meetsBackendPasswordPolicy(value)) err = BACKEND_PASSWORD_MESSAGE;
-            else {
-              const s = validatePasswordStrength(value);
-              if (s.score < 3) err = 'Contraseña muy débil: ' + s.issues.join('; ');
-            }
-          }
+          if (!isEdit) err = errorPassword(value);
           break;
         case 'emailInstitucional':
         case 'emailSecundario':
@@ -293,14 +284,7 @@ export const useEspecialistaForm = () => {
           break;
         }
         case 'password': {
-          if (!isEdit) {
-            if (!value) err = 'La contraseña es obligatoria (ISO 27001)';
-            else if (!meetsBackendPasswordPolicy(value)) err = BACKEND_PASSWORD_MESSAGE;
-            else {
-              const s = validatePasswordStrength(value);
-              if (s.score < 3) err = 'Contraseña muy débil';
-            }
-          }
+          if (!isEdit) err = errorPassword(value);
           break;
         }
         case 'emailInstitucional': {

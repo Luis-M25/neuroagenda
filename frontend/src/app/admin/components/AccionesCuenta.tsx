@@ -4,11 +4,11 @@ import { type FormEvent, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { usuariosApi } from '@/lib/api/usuarios.api';
-import { BACKEND_PASSWORD_MESSAGE, meetsBackendPasswordPolicy } from '@/lib/validators';
+import { CampoPasswordValidada, CampoValidado } from '@/components/validacion/CamposValidados';
+import { errorPassword } from '@/components/validacion/reglas-validacion';
 import { confirmar } from '@/components/ui/confirmar';
 import { DialogoModal } from '@/components/ui/dialogo-modal';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { MasAccionesTabla, type OpcionAccion } from './MasAccionesTabla';
 
 export function AccionesCuenta({ cuenta, nombre, onCambio, opciones = [] }: {
@@ -73,23 +73,23 @@ function RestablecerPassword({ cuentaId, nombre, email, onClose }: {
   const [confirmacion, setConfirmacion] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [tocados, setTocados] = useState({ password: false, confirmacion: false });
   const enviando = useRef(false);
+
+  const errorClave = errorPassword(password)
+    || (new TextEncoder().encode(password).length > 72 ? 'La contraseña supera el límite de 72 bytes.' : '');
+  let errorConfirmacion = '';
+  if (!confirmacion) errorConfirmacion = 'Confirme la contraseña.';
+  else if (confirmacion !== password) errorConfirmacion = 'Las contraseñas no coinciden.';
+  // Mientras la confirmación va bien encaminada no se marca como error.
+  const confirmacionDifiere = !!confirmacion && !!errorConfirmacion
+    && (!password.startsWith(confirmacion) || confirmacion.length >= password.length);
 
   async function guardar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (enviando.current) return;
-    if (!meetsBackendPasswordPolicy(password)) {
-      setError(BACKEND_PASSWORD_MESSAGE);
-      return;
-    }
-    if (new TextEncoder().encode(password).length > 72) {
-      setError('La contraseña supera el límite de 72 bytes.');
-      return;
-    }
-    if (password !== confirmacion) {
-      setError('Las contraseñas no coinciden.');
-      return;
-    }
+    setTocados({ password: true, confirmacion: true });
+    if (errorClave || errorConfirmacion) return;
 
     enviando.current = true;
     setGuardando(true);
@@ -113,12 +113,16 @@ function RestablecerPassword({ cuentaId, nombre, email, onClose }: {
         <p className="text-sm text-neutral-700">
           Cuenta de <strong>{nombre}</strong>{email && ` (${email})`}. Se cerrarán sus sesiones actuales.
         </p>
-        <Input id={`${id}-clave`} label="Nueva contraseña" type="password" autoComplete="new-password" autoFocus required
-          value={password} onChange={(e) => setPassword(e.target.value)} disabled={guardando}
-          aria-describedby={`${id}-requisitos`} />
-        <p id={`${id}-requisitos`} className="text-xs text-neutral-600">{BACKEND_PASSWORD_MESSAGE}</p>
-        <Input id={`${id}-confirmacion`} label="Confirmar contraseña" type="password" autoComplete="new-password" required
-          value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} disabled={guardando} />
+        <CampoPasswordValidada label="Nueva contraseña" name="nueva-password" autoFocus disabled={guardando}
+          value={password} error={errorClave} tocado={tocados.password}
+          onChange={(e) => { setPassword(e.target.value); setError(''); }}
+          onBlur={() => setTocados((actual) => ({ ...actual, password: true }))} />
+        <CampoValidado label="Confirmar contraseña" name="confirmar-password" type="password" autoComplete="new-password"
+          disabled={guardando} value={confirmacion} error={errorConfirmacion} tocado={tocados.confirmacion}
+          mostrarError={confirmacionDifiere || (tocados.confirmacion && !!errorConfirmacion)}
+          estado={confirmacion && !errorConfirmacion ? 'Las contraseñas coinciden.' : ''} exito={!!confirmacion && !errorConfirmacion}
+          onChange={(e) => { setConfirmacion(e.target.value); setError(''); }}
+          onBlur={() => setTocados((actual) => ({ ...actual, confirmacion: true }))} />
         {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" disabled={guardando} onClick={onClose}>Cancelar</Button>
