@@ -5,7 +5,7 @@ import { useCarga } from '@/hooks/useCarga';
 import { horariosApi, especialistasApi, feriadosApi, especialidadesApi, sedesApi } from '@/lib/api-client';
 import { cantidadConUnidad, cn, DIAS_SEMANA } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
-import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta'; import { AvisoEstadoEspecialista, sufijoEstado } from '../components/EstadoEspecialista';
 import { campoFiltro, focoFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, X, CalendarX, ChevronDown, ToggleLeft, CircleAlert } from 'lucide-react';
@@ -62,7 +62,7 @@ export default function HorariosPage() {
 
   useEffect(() => {
     Promise.all([
-      especialistasApi.getAll({ activo: true }),
+      especialistasApi.getAll(),
       feriadosApi.getAll(),
       especialidadesApi.getAll(true),
       sedesApi.getAll(true),
@@ -96,7 +96,7 @@ export default function HorariosPage() {
     const idInfo = esp.numeroIdentificacion ? ` · ${esp.tipoIdentificacion === 'PASAPORTE' ? 'Pas: ' : 'Céd: '}${esp.numeroIdentificacion}` : '';
     return {
       value: esp.id || '',
-      label: `${esp.nombres} ${esp.apellidos}${idInfo} · ${esp.especialidad || ''}`,
+      label: `${esp.nombres} ${esp.apellidos}${idInfo} · ${esp.especialidad || ''}${sufijoEstado(esp.estado)}`,
       filterKey: `${esp.numeroIdentificacion || ''} ${e.email || ''} ${e.emailInstitucional || ''} ${e.emailPersonal || ''} ${esp.emailInstitucional || ''} ${esp.emailPersonal || ''}`,
     };
   }), [especialistasFiltered]);
@@ -336,7 +336,7 @@ export default function HorariosPage() {
           </SelectorFiltro>
         </div>
       </PanelFiltrosCompacto>
-
+      <AvisoEstadoEspecialista especialistas={especialistas} especialistaId={especialistaId} />
       {!especialistaId ? (
         <p role="status" className="rounded-xl border border-neutral-200 bg-white p-4 text-center text-sm text-neutral-700 shadow-sm">
           Seleccione un especialista para ver y editar sus horarios
