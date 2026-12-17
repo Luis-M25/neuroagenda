@@ -19,12 +19,14 @@ import { PedidosOrdenesService } from './pedidos-ordenes.service';
 import { EvaluacionEspecializadaController } from './evaluacion-especializada.controller';
 import { HistorialDiscusionController } from './historial-discusion.controller';
 import { ExamenesResultadosService } from './examenes-resultados.service';
+import { ConsentimientosArchivoService } from './consentimientos-archivo.service';
+import { HceConsentimientosController } from './hce-consentimientos.controller';
 import { HceTrazabilidadController } from './hce-trazabilidad.controller';
 
 @Module({
   imports: [MulterModule.register({}), NotificacionesModule],
-  controllers: [HceController, HceExamenesController, HcePdfRetryController, MedicamentosCatalogoController, PlantillaModulosHceController, ModulosFuncionalesUnificadosController, PedidosOrdenesController, EvaluacionEspecializadaController, HistorialDiscusionController, HceTrazabilidadController],
-  providers: [HceService, HceConfigService, HceTemplatesService, HcePatientGuard, MedicamentosCatalogoService, PlantillaModulosHceService, ModulosFuncionalesUnificadosService, PedidosOrdenesService, ExamenesResultadosService],
+  controllers: [HceController, HceExamenesController, HcePdfRetryController, MedicamentosCatalogoController, PlantillaModulosHceController, ModulosFuncionalesUnificadosController, PedidosOrdenesController, EvaluacionEspecializadaController, HistorialDiscusionController, HceTrazabilidadController, HceConsentimientosController],
+  providers: [HceService, HceConfigService, HceTemplatesService, HcePatientGuard, MedicamentosCatalogoService, PlantillaModulosHceService, ModulosFuncionalesUnificadosService, PedidosOrdenesService, ExamenesResultadosService, ConsentimientosArchivoService],
   exports: [HceService, HceConfigService, PlantillaModulosHceService],
 })
 export class HceModule {}

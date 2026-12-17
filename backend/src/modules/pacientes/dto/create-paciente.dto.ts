@@ -1,10 +1,16 @@
-import { IsString, IsOptional, IsDateString, Matches, IsArray, IsEmail, ValidateIf } from 'class-validator';
-import { Transform, TransformFnParams } from 'class-transformer';
+import { IsString, IsOptional, IsDateString, Matches, IsArray, IsEmail, ValidateIf, ValidateNested, MaxLength } from 'class-validator';
+import { Transform, TransformFnParams, Type } from 'class-transformer';
 
 const normalizePhone = ({ value }: TransformFnParams) =>
   typeof value === 'string' ? value.replace(/[\s-]/g, '') : value;
 const normalizeEmail = ({ value }: TransformFnParams) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
+
+/** Alergia escrita en la ficha: se guarda también como registro clínico. */
+export class AlergiaFichaDto {
+  @IsString() @Matches(/\S/) @MaxLength(150) nombre: string;
+  @IsOptional() @IsString() @MaxLength(5000) descripcion?: string;
+}
 
 export class CreatePacienteDto {
   @IsString() primerNombre: string;
@@ -40,6 +46,7 @@ export class CreatePacienteDto {
 
   @IsOptional() @IsArray() @IsString({ each: true }) alergias?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) enfermedadesPreexistentes?: string[];
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => AlergiaFichaDto) alergiasNuevas?: AlergiaFichaDto[];
 
   @IsString() emergenciaNombre: string;
   @IsString() @Transform(normalizePhone) emergenciaTelefono: string;
@@ -81,6 +88,7 @@ export class UpdatePacienteDto {
 
   @IsOptional() @IsArray() @IsString({ each: true }) alergias?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) enfermedadesPreexistentes?: string[];
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => AlergiaFichaDto) alergiasNuevas?: AlergiaFichaDto[];
 
   @IsOptional() @IsString() emergenciaNombre?: string;
   @IsOptional() @IsString() @Transform(normalizePhone) emergenciaTelefono?: string;

@@ -5,7 +5,7 @@ import { NotificacionesService, TIPO_NOTIFICACION } from '../notificaciones/noti
 import { CreateSignosVitalesDto, CreateAlergiaDto, CreateAntecedenteDto } from './dto/signos-vitales.dto';
 import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { bloquearConsultaEditable } from '../hce/hce-access.policy';
-
+import { datosAlergia } from '../hce/registros-clinicos';
 @Injectable()
 export class EnfermeroService {
   constructor(
@@ -124,10 +124,7 @@ export class EnfermeroService {
 
     return this.prisma.$transaction(async (tx) => {
       const alergia = await tx.alergia.create({
-        data: {
-          pacienteId: cita.pacienteId, tipo: dto.tipo, descripcion: dto.descripcion,
-          gravedad: dto.gravedad || 'LEVE', activa: true,
-        },
+        data: { pacienteId: cita.pacienteId, ...datosAlergia(dto), activa: true },
       });
 
       await this.auditoriaService.registrar({

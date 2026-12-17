@@ -4,12 +4,9 @@ import { buscarPacientePorDocumento, listarPacientes } from './pacientes-busqued
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreatePacienteDto, UpdatePacienteDto } from './dto/create-paciente.dto';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
-import { registrarCambioHce } from '../hce/trazabilidad-registro-hce';
+import { sincronizarFichaClinica } from './ficha-clinica';
 import { cancelarProtocoloPorInasistencias } from './protocolo-cancelacion.service';
-import type { Prisma } from '../../generated/prisma/client';
 
-const ALERGIA_CAT = 'ALERGIA';
-const ENFPREV_CAT = 'ENFERMEDAD_PREVIA';
 // Campos que se copian tal cual desde el DTO cuando vienen informados.
 const CAMPOS_ACTUALIZABLES = [
   'primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido', 'nombres', 'apellidos', 'tipoIdentificacion',
@@ -39,40 +36,6 @@ export class PacientesService {
         message: v.message ?? 'La cédula es inválida',
         field: 'numeroIdentificacion',
       });
-    }
-  }
-
-  private async syncAntecedentes(
-    tx: Prisma.TransactionClient,
-    pacienteId: string,
-    alergias: string[] | undefined,
-    enfermedades: string[] | undefined, usuarioId: string,
-  ) {
-    // No se eliminan registros clínicos previos: los que dejan de estar vigentes
-    // se desactivan y los nuevos se agregan como filas independientes.
-    const normalizar = (s: string) => s.trim().toLowerCase();
-    for (const { valores, categoria, tipo } of [
-      { valores: alergias, categoria: ALERGIA_CAT, tipo: 'ALERGIA' },
-      { valores: enfermedades, categoria: ENFPREV_CAT, tipo: 'ENFERMEDAD' },
-    ]) {
-      if (valores === undefined) continue;
-      const existentes = await tx.antecedente.findMany({
-        where: { pacienteId, categoria, activo: true },
-      });
-      for (const descripcion of valores) {
-        if (!existentes.some((e) => normalizar(e.descripcion) === normalizar(descripcion))) {
-          const registro = await tx.antecedente.create({
-            data: { pacienteId, tipo, descripcion, categoria, ambito: 'PERSONAL', activo: true, registradoPorId: usuarioId },
-          });
-          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId);
-        }
-      }
-      for (const anterior of existentes) {
-        if (!valores.some((valor) => normalizar(valor) === normalizar(anterior.descripcion))) {
-          const registro = await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
-          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId, 'ACTUALIZAR');
-        }
-      }
     }
   }
 
@@ -138,7 +101,7 @@ export class PacientesService {
           laboralTelefono: dto.laboralTelefono,
         },
       });
-      await this.syncAntecedentes(tx, p.id, dto.alergias ?? [], dto.enfermedadesPreexistentes ?? [], creadoPorId);
+      await sincronizarFichaClinica(tx, p.id, { ...dto, alergias: dto.alergias ?? [], enfermedadesPreexistentes: dto.enfermedadesPreexistentes ?? [] }, creadoPorId);
       return p;
     });
 
@@ -212,7 +175,7 @@ export class PacientesService {
       if (Object.keys(data).length > 0) {
         await tx.paciente.update({ where: { id }, data });
       }
-      await this.syncAntecedentes(tx, id, dto.alergias, dto.enfermedadesPreexistentes, actualizadoPorId);
+      await sincronizarFichaClinica(tx, id, dto, actualizadoPorId);
     });
 
     await this.auditoriaService.registrar({

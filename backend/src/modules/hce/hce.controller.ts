@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Res } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, UseInterceptors, Res } from '@nestjs/common';
+import { DiagnosticoPrivadoInterceptor } from './diagnostico-privado.interceptor';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
@@ -13,7 +14,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   CreateConsultaDto, UpdateConsultaDto, AddDiagnosticoDto, AddPrescripcionDto,
   AddEvolucionDto, AddPedidoDto, AddIndicacionDto, AddSignoVitalDto, AddVacunaDto, UpdateModulosDto,
-  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto,
+  AddAlergiaDto, AddHabitoDto,
 } from './dto/hce.dto';
 import {
   SaveFormConfigDto, CreateTemplateDto, UpdateTemplateDto,
@@ -40,6 +41,7 @@ import * as fs from 'fs';
 @ApiBearerAuth()
 @Controller('hce')
 @UseGuards(JwtAuthGuard, RolesGuard, HcePatientGuard)
+@UseInterceptors(DiagnosticoPrivadoInterceptor)
 export class HceController {
   constructor(
     private hceService: HceService,
@@ -326,12 +328,6 @@ export class HceController {
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
   getConsentimientos(@Param('id') id: string) {
     return this.hceService.getConsentimientos(id);
-  }
-
-  @Post('consulta/:id/consentimientos')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addConsentimiento(@Param('id') id: string, @Body() dto: AddConsentimientoDto) {
-    return this.hceService.addConsentimiento(id, dto);
   }
 
   @Delete('consentimiento/:id')

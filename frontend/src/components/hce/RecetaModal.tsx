@@ -18,9 +18,8 @@ interface RecetaModalProps {
   isOpen: boolean;
   consultaId: string | null;
   paciente?: any;
-  alergiasClinicas?: { descripcion?: string | null; activa?: boolean }[];
+  alergiasClinicas?: { nombre?: string | null; descripcion?: string | null; activa?: boolean }[];
   diagnosticos?: any[];
-  diagnosticoDiscusion?: string;
   signosVitales?: any;
   prescripciones?: any[];
   onClose: () => void;
@@ -61,24 +60,15 @@ function sistemaDiagnostico(d: any) {
   return d?.sistema === 'DSM5' ? 'DSM-5' : 'CIE-10';
 }
 
-function buildDiagnosticoTexto(diagnosticos: any[], discusion?: string) {
-  const items = (diagnosticos || [])
+function buildDiagnosticoTexto(diagnosticos: any[]) {
+  return (diagnosticos || [])
     .map((d: any) => {
       const detalle = formatDiagnostico(d).trim();
       if (!detalle) return '';
       return `${sistemaDiagnostico(d)}${d?.esPrincipal ? ' (Principal)' : ''}: ${detalle}`;
     })
-    .filter(Boolean);
-
-  const textoDiscusion = (discusion || '').trim();
-  if (textoDiscusion) {
-    const normalizar = (value: string) =>
-      value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const yaIncluido = items.some((item) => normalizar(item).includes(normalizar(textoDiscusion)));
-    if (!yaIncluido) items.push(`Discusión diagnóstica: ${textoDiscusion}`);
-  }
-
-  return items.join('; ');
+    .filter(Boolean)
+    .join('; ');
 }
 
 function DatoReceta({ label, value }: { label: string; value?: string | null }) {
@@ -119,7 +109,6 @@ function FormularioReceta({
   paciente,
   alergiasClinicas,
   diagnosticos = [],
-  diagnosticoDiscusion = '',
   signosVitales,
   prescripciones = [],
   onClose,
@@ -130,7 +119,7 @@ function FormularioReceta({
   const [items, setItems] = useState<Item[]>(() => itemsIniciales(prescripciones));
   const [estadoEnfermedad, setEstadoEnfermedad] = useState<'AGUDO' | 'CRONICO'>('AGUDO');
   // El diagnóstico es editable, pero se vuelve a proponer cuando cambian los de la consulta.
-  const textoDiagnosticos = buildDiagnosticoTexto(diagnosticos, diagnosticoDiscusion);
+  const textoDiagnosticos = buildDiagnosticoTexto(diagnosticos);
   const [diagnosticosBase, setDiagnosticosBase] = useState(textoDiagnosticos);
   const [diagnostico, setDiagnostico] = useState(textoDiagnosticos);
   if (diagnosticosBase !== textoDiagnosticos) {
@@ -156,12 +145,11 @@ function FormularioReceta({
   const bloqueada = citaAtendida || recetasPrevias.length > 0;
   const { catalogo, error: errorCatalogo } = useCatalogoReceta(!bloqueada && estadoHistorial === 'listo');
 
-  const diagDiscusion = (diagnosticoDiscusion || '').trim();
-  const tieneDiagnostico = diagnosticos.length > 0 || !!diagDiscusion;
+  const tieneDiagnostico = diagnosticos.length > 0;
 
   const historiaClinica = paciente?.numeroHistoriaClinica || '';
   const alergias = Array.from(new Set(alergiasClinicas?.filter((alergia) => alergia.activa !== false)
-    .map((alergia) => alergia.descripcion?.trim()).filter(Boolean))).join(', ')
+    .map((alergia) => alergia.nombre?.trim() || alergia.descripcion?.trim()).filter(Boolean))).join(', ')
     || (typeof paciente?.alergias === 'string' ? paciente.alergias.trim() : '');
   const edadPaciente = calcEdad(paciente?.fechaNacimiento);
   const hayIncompletos = items.some((item) => faltantesMedicamento(item).length > 0);
@@ -195,7 +183,7 @@ function FormularioReceta({
     const faltantes: string[] = [];
     const diagFinal = diagnostico.trim();
     if (diagFinal.length < 3) {
-      faltantes.push('diagnóstico válido (mínimo 3 caracteres, CIE-10/DSM-5 o discusión)');
+      faltantes.push('diagnóstico válido (mínimo 3 caracteres, CIE-10/DSM-5)');
     }
     faltantes.push(...items.flatMap((it, index) =>
       faltantesMedicamento(it).map((etiqueta) => `${etiqueta} (medicamento ${index + 1})`)));
@@ -372,7 +360,7 @@ function FormularioReceta({
                <div className="space-y-0.5 border-l-2 border-primary-200 pl-2 text-xs text-neutral-700">
                  <p className="font-semibold">Diagnóstico registrado</p>
                  <ul className="wrap-break-word">
-                   {(diagnostico || `Discusión diagnóstica: ${diagDiscusion}`).split(/;\s*/).filter(Boolean).map((line, index) => (
+                   {diagnostico.split(/;\s*/).filter(Boolean).map((line, index) => (
                      <li key={`${index}-${line}`}>{line}</li>
                    ))}
                  </ul>

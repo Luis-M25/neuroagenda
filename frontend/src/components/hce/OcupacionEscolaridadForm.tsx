@@ -14,7 +14,7 @@ import {
   type EtiquetasModulos,
 } from './modulos-funcionales.helpers';
 import { Chips } from './fields/Chips';
-import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { CampoClinico } from './CampoClinico';
 
 type ResponsableLocal = { nombre: string; contacto: string; parentesco: string };
 
@@ -108,132 +108,77 @@ export function OcupacionEscolaridadForm({
   };
 
   if (loading) {
-    return <p role="status" className="text-sm text-neutral-600">Cargando historial ocupacional…</p>;
+    return <p role="status" className="text-sm text-neutral-600">Cargando.</p>;
   }
   if (!registro) return <p role="alert" className="text-sm">No se pudo cargar el historial ocupacional.</p>;
   const nino = registro.grupo === 'NINO';
+  // Las etiquetas que solo repiten un nivel académico no se ofrecen dos veces.
+  const complementos = etiquetas.escolaridadEtiquetas.filter((e) => !etiquetas.nivelAcademico.includes(e));
+  const editarResponsable = (indice: number, cambio: Partial<ResponsableLocal>) =>
+    setResponsables((prev) => prev.map((r, i) => (i === indice ? { ...r, ...cambio } : r)));
 
   return (
-    <div className="hce-panel-compacto hce-textos-compactos min-w-0 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-full bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-800">{nino ? 'Niño' : 'Adulto'}</span>
-        {editable && !editando && <Button type="button" variant="outline" size="sm" icon={<Plus size={14} />} onClick={() => setEditando(true)}>Agregar registro</Button>}
-      </div>
+    <div className="min-w-0 space-y-3">
       <EntradasOcupacionales entradas={registro.historial ?? []} />
-      {editable && editando && <fieldset disabled={saving} className="min-w-0 space-y-2 border-t border-neutral-200 pt-2">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="text-sm">Historial ocupacional
-          <TextoArea value={historial} onChange={(e) => setHistorial(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border p-2"
-            placeholder={nino ? 'Historia escolar, juego y rutinas' : 'Trayectoria laboral, roles y rutinas'} />
-        </label>
-        <label className="text-sm">Perfil ocupacional
-          <TextoArea value={perfil} onChange={(e) => setPerfil(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border p-2"
-            placeholder={nino ? 'Intereses, participación y apoyos' : 'Intereses, participación y prioridades'} />
-        </label>
-      </div>
+      {editable && !editando && <Button type="button" variant="outline" size="sm" icon={<Plus size={14} />} onClick={() => setEditando(true)}>Agregar registro</Button>}
+      {editable && editando && <fieldset disabled={saving} className="min-w-0 space-y-3 border-t border-neutral-200 pt-3">
+        <CampoClinico etiqueta="Trayectoria" value={historial} onChange={setHistorial}
+          placeholder={nino ? 'Historia escolar, juego y rutinas' : 'Trayectoria laboral, roles y rutinas'} />
+        <CampoClinico etiqueta="Perfil" value={perfil} onChange={setPerfil}
+          placeholder={nino ? 'Intereses, participación y apoyos' : 'Intereses, participación y prioridades'} />
 
-      <div className="space-y-2">
-        <label htmlFor={`ocupacion-${pacienteId}`} className="block text-xs font-medium text-neutral-600">{nino ? 'Ocupación infantil y juego' : 'Ocupación actual o anterior'}</label>
-        <TextoArea
-          id={`ocupacion-${pacienteId}`}
-          value={ocupacionTexto}
-          onChange={(e) => setOcupacionTexto(e.target.value)}
-          rows={2}
-          className="w-full rounded-lg border border-neutral-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
-          placeholder="Describe la ocupación actual o anterior"
-        />
-        <p className="text-xs font-medium text-neutral-600">Etiquetas de ocupación</p>
-        <Chips
-          opciones={etiquetas.ocupacionEtiquetas}
-          seleccionadas={ocupacionEtiquetas}
-          onToggle={(v) => toggle(v, ocupacionEtiquetas, setOcupacionEtiquetas)}
-        />
-      </div>
-
-      <div className="space-y-1.5 border-t border-neutral-200 pt-2">
-        <label className="block text-xs font-medium text-neutral-600">Nivel académico</label>
-        <select
-          value={nivelAcademico}
-          onChange={(e) => setNivelAcademico(e.target.value)}
-          className="w-full rounded-lg border border-neutral-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
-        >
-          <option value="">Seleccione un nivel</option>
-          {etiquetas.nivelAcademico.map((n) => <option key={n} value={n}>{etiquetaOpcionFuncional(n)}</option>)}
-        </select>
-        <label htmlFor={`escolaridad-${pacienteId}`} className="text-xs font-medium text-neutral-600 block pt-1">{nino ? 'Escolaridad y participación en el aula' : 'Escolaridad y formación'}</label>
-        <TextoArea
-          id={`escolaridad-${pacienteId}`}
-          value={escolaridadTexto}
-          onChange={(e) => setEscolaridadTexto(e.target.value)}
-          rows={2}
-          className="w-full rounded-lg border border-neutral-200 p-2 text-sm focus:border-primary-500 focus:ring-primary-500"
-        />
-        <p className="text-xs font-medium text-neutral-600">Etiquetas de escolaridad</p>
-        <Chips
-          opciones={etiquetas.escolaridadEtiquetas}
-          seleccionadas={escolaridadEtiquetas}
-          onToggle={(v) => toggle(v, escolaridadEtiquetas, setEscolaridadEtiquetas)}
-        />
-      </div>
-
-      <div className="space-y-1.5 border-t border-neutral-200 pt-2">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-neutral-600">{nino ? 'Personas responsables del cuidado' : 'Personas de apoyo o cuidado'}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            icon={<Plus size={13} />}
-            onClick={() => setResponsables((prev) => [...prev, { nombre: '', contacto: '', parentesco: '' }])}
-          >
-            Agregar
-          </Button>
+        <div className="space-y-1.5">
+          <CampoClinico etiqueta={nino ? 'Ocupación infantil y juego' : 'Ocupación actual o anterior'} value={ocupacionTexto} onChange={setOcupacionTexto} />
+          <Chips
+            opciones={etiquetas.ocupacionEtiquetas}
+            seleccionadas={ocupacionEtiquetas}
+            onToggle={(v) => toggle(v, ocupacionEtiquetas, setOcupacionEtiquetas)}
+          />
         </div>
-        {responsables.length === 0 && (
-          <p className="text-xs text-neutral-400">Sin responsables registrados.</p>
-        )}
-        {responsables.map((r, i) => (
-          <div key={i} className="grid min-w-0 items-start gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
-            <TextoInput
-              value={r.nombre}
-              onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, nombre: e.target.value } : x))}
-              placeholder="Nombre"
-              className="rounded-lg border border-neutral-200 p-2 text-sm"
-            />
-            <TextoInput
-              value={r.contacto}
-              onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, contacto: e.target.value } : x))}
-              placeholder="Contacto"
-              className="rounded-lg border border-neutral-200 p-2 text-sm"
-            />
-            <TextoInput
-              value={r.parentesco}
-              onChange={(e) => setResponsables((prev) => prev.map((x, j) => j === i ? { ...x, parentesco: e.target.value } : x))}
-              placeholder="Parentesco"
-              className="rounded-lg border border-neutral-200 p-2 text-sm"
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Trash2 size={13} />}
-              onClick={() => setResponsables((prev) => prev.filter((_, j) => j !== i))}
-            />
-          </div>
-        ))}
-      </div>
 
-      <div className="border-t pt-4 space-y-2">
-        <label className="block text-xs font-medium text-neutral-600">Motivo del cambio (auditoría)</label>
-        <TextoInput
-          value={motivo}
-          onChange={(e) => setMotivo(e.target.value)}
-          placeholder="Opcional"
-          className="w-full rounded-lg border border-neutral-200 p-2 text-sm"
-        />
+        <div className="space-y-1.5">
+          <label className="block text-sm font-medium">Escolaridad
+            <select
+              value={nivelAcademico}
+              onChange={(e) => setNivelAcademico(e.target.value)}
+              className="mt-1 block w-full rounded-lg border p-2 text-sm"
+            >
+              <option value="">Seleccione un nivel</option>
+              {etiquetas.nivelAcademico.map((n) => <option key={n} value={n}>{etiquetaOpcionFuncional(n)}</option>)}
+            </select>
+          </label>
+          {complementos.length > 0 && <Chips
+            opciones={complementos}
+            seleccionadas={escolaridadEtiquetas}
+            onToggle={(v) => toggle(v, escolaridadEtiquetas, setEscolaridadEtiquetas)}
+          />}
+          <CampoClinico etiqueta={nino ? 'Participación en el aula' : 'Detalle de formación'} value={escolaridadTexto} onChange={setEscolaridadTexto} />
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">{nino ? 'Personas responsables del cuidado' : 'Personas de apoyo o cuidado'}</p>
+            <Button type="button" variant="outline" size="sm" icon={<Plus size={13} />}
+              onClick={() => setResponsables((prev) => [...prev, { nombre: '', contacto: '', parentesco: '' }])}>
+              Agregar
+            </Button>
+          </div>
+          {responsables.map((r, i) => (
+            <div key={i} className="grid min-w-0 items-end gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+              <CampoClinico linea etiqueta="Nombre" value={r.nombre} onChange={(nombre) => editarResponsable(i, { nombre })} />
+              <CampoClinico linea etiqueta="Contacto" value={r.contacto} onChange={(contacto) => editarResponsable(i, { contacto })} />
+              <CampoClinico linea etiqueta="Parentesco" value={r.parentesco} onChange={(parentesco) => editarResponsable(i, { parentesco })} />
+              <Button type="button" variant="ghost" size="sm" icon={<Trash2 size={13} />} aria-label="Quitar persona"
+                onClick={() => setResponsables((prev) => prev.filter((_, j) => j !== i))} />
+            </div>
+          ))}
+        </div>
+
+        <CampoClinico linea etiqueta="Motivo del cambio (opcional)" value={motivo} onChange={setMotivo} />
         <div className="flex items-center gap-3">
           <Button type="button" onClick={handleGuardar} loading={saving} disabled={!tieneContenido}>Guardar registro</Button>
           <Button type="button" variant="outline" onClick={() => { limpiarEntrada(); setEditando(false); }}>Cancelar</Button>
         </div>
-      </div>
       </fieldset>}
     </div>
   );

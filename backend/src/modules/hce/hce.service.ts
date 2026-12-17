@@ -13,7 +13,7 @@ import { HceCierreService } from './hce-cierre.service';
 import { HceCertificadosService } from './hce-certificados.service';
 import { cargarDocumentoFirmado, CIERRE_HC, DEVOLUCION_RESULTADOS } from './hce-documento-firmado';
 import { HceDiagnosticosService } from './hce-diagnosticos.service';
-import { validarDatosConsulta, validarEnfermedadActual } from './hce-consulta.validation';
+import { validarDatosConsulta, validarEnfermedadActual } from './hce-consulta.validation'; import { validarRegionesExamen } from './examen-fisico';
 import { actualizarConsultaConHistorial, consultarHistorialEnfermedadActual } from './historial-enfermedad-actual';
 import { abrirConsulta } from './hce-crear-consulta';
 import {
@@ -27,7 +27,7 @@ import * as bcrypt from 'bcryptjs';
 import {
   CreateConsultaDto, UpdateConsultaDto, AddDiagnosticoDto, AddPrescripcionDto,
   AddEvolucionDto, AddPedidoDto, AddIndicacionDto, AddSignoVitalDto, AddVacunaDto, UpdateModulosDto,
-  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto,
+  AddAlergiaDto, AddHabitoDto,
 } from './dto/hce.dto';
 import { ExamenMentalDto, HistoriaFamiliarDto } from './dto/hce-forms.dto';
 import {
@@ -55,6 +55,7 @@ import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqu
 import { fechaHoyEc, parseEcDate } from '../../common/utils/date-ec.utils';
 import { rutaPdfConsulta, rutaUploads } from '../../common/utils/deposito-hce';
 
+import { datosAlergia, datosIndicacion, fechaVacuna } from './registros-clinicos';
 @Injectable()
 export class HceService {
   private diagnosticosCache = new Map<string, Array<{ codigo: string; descripcion: string }>>();
@@ -395,10 +396,10 @@ export class HceService {
     }
     await this.assertTitularConsulta(consulta, userId, userRol);
     const camposConsulta = ['tipoConsulta', 'condicionConsulta', 'formaConsulta', 'tipoAtencion', 'motivoConsulta'] as const;
-    const cambiaDatosConsulta = camposConsulta.some((campo) => data[campo] !== undefined);
-    if (cambiaDatosConsulta) validarDatosConsulta({ ...consulta, ...data });
+    if (camposConsulta.some((campo) => data[campo] !== undefined)) validarDatosConsulta({ ...consulta, ...data });
     if (data.enfermedadActual !== undefined) validarEnfermedadActual(data);
     if (typeof data.enfermedadActual === 'string') data = { ...data, enfermedadActual: data.enfermedadActual.trim() };
+    if (data.efRegiones) data = { ...data, efRegiones: validarRegionesExamen(data.efRegiones, consulta.efRegiones) };
     await actualizarConsultaConHistorial(this.prisma, consulta, data, userId);
     return this.getConsulta(id, userId, userRol);
   }
@@ -616,7 +617,7 @@ export class HceService {
   // ── Indicaciones ──
   async addIndicacion(consultaId: string, dto: AddIndicacionDto) {
     return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.indicacion.create({
-      data: { consultaId, tipo: dto.tipo, descripcion: dto.descripcion },
+      data: { consultaId, ...datosIndicacion(dto) },
     }));
   }
 
@@ -666,11 +667,7 @@ export class HceService {
   }
 
   async addVacuna(pacienteId: string, dto: AddVacunaDto) {
-    const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
-    const fecha = new Date(`${dto.fecha}T00:00:00.000Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dto.fecha) || Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== dto.fecha || dto.fecha < hoy) {
-      throw new BadRequestException('Seleccione una fecha válida de vacunación, desde hoy en adelante');
-    }
+    const fecha = fechaVacuna(dto.fecha);
     return this.prisma.vacuna.create({
       data: {
         pacienteId,
@@ -679,6 +676,7 @@ export class HceService {
         dosis: dto.dosis,
         lote: dto.lote,
         aplicadoPor: dto.aplicadoPor,
+        observacion: dto.observacion,
       },
     });
   }
@@ -689,20 +687,6 @@ export class HceService {
       where: { consultaId },
       orderBy: { createdAt: 'desc' },
     });
-  }
-
-  async addConsentimiento(consultaId: string, dto: AddConsentimientoDto) {
-    const consulta = await this.findConsultaOrFail(consultaId);
-    return escribirConsultaEditable(this.prisma, consultaId, (tx) => tx.consentimiento.create({
-      data: {
-        pacienteId: consulta.pacienteId,
-        consultaId,
-        tipo: dto.tipo,
-        titulo: dto.titulo,
-        firmado: dto.firmado ?? false,
-        fechaFirma: dto.firmado ? new Date() : null,
-      },
-    }));
   }
 
   async removeConsentimiento(id: string) {
@@ -1038,7 +1022,7 @@ export class HceService {
 
   async addAlergia(pacienteId: string, dto: AddAlergiaDto, userId: string) {
     return this.prisma.$transaction(async (tx) => {
-      const alergia = await tx.alergia.create({ data: { pacienteId, ...dto } });
+      const alergia = await tx.alergia.create({ data: { pacienteId, ...datosAlergia(dto) } });
       await registrarCambioHce(tx, 'Alergia', alergia, userId);
       return alergia;
     });
@@ -1063,7 +1047,7 @@ export class HceService {
 
   async addHabito(pacienteId: string, dto: AddHabitoDto) {
     return this.prisma.habito.create({
-      data: { pacienteId, ...dto },
+      data: { pacienteId, ...dto, afirmativo: dto.afirmativo ?? true },
     });
   }
 
@@ -1547,7 +1531,6 @@ export class HceService {
         especialista: { include: { usuario: { select: { passwordHash: true } } } },
         signosVitales: { orderBy: { fecha: 'desc' }, take: 1 },
         diagnosticos: { orderBy: { esPrincipal: 'desc' } },
-        discusionDiagnostica: true,
         cita: { select: { estado: true } },
       },
     });
@@ -1579,13 +1562,6 @@ export class HceService {
         return `${sistema}${d.esPrincipal ? ' (Principal)' : ''}: ${detalle}`;
       })
       .filter(Boolean);
-    const diagnosticoDiscusion = String(consulta.discusionDiagnostica?.diagnosticoClinico || '').trim();
-    if (diagnosticoDiscusion) {
-      const discusionNormalizada = this.normalizarBusqueda(diagnosticoDiscusion);
-      const yaIncluido = discusionNormalizada
-        && diagnosticosReceta.some((item) => this.normalizarBusqueda(item).includes(discusionNormalizada));
-      if (!yaIncluido) diagnosticosReceta.push(`Discusión diagnóstica: ${diagnosticoDiscusion}`);
-    }
     const diagCalc = diagnosticosReceta.length > 0
       ? diagnosticosReceta.join('; ')
       : (String(dto.diagnostico || '').trim() || undefined);

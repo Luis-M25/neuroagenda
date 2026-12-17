@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { requirePermission } from '@/lib/use-permission';
 import { usePacienteForm, TIPOS_IDENTIFICACION, GENEROS, ESTADOS_CIVIL, TIPOS_SEGURO, GRUPOS_SANGUINEOS, FIELD_SECTION } from './hooks/usePacienteForm';
 import { ChipsInput } from './components/ChipsInput';
+import { AlergiasFicha } from './components/AlergiasFicha';
 import { FieldInput, FieldSelect } from './components/CamposPaciente';
 import { CampoIdentificacionValidada } from '@/components/validacion/CamposValidados';
 import {
@@ -411,13 +412,7 @@ export default function PacientesPage() {
                     <FieldSelect label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
                       onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
                   </div>
-                  <ChipsInput
-                    label="Alergias"
-                    placeholder="Escriba una alergia y presione Enter"
-                    values={form.alergias ? csvToArray(form.alergias) : []}
-                    onChange={(arr) => setAlergias(arr)}
-                    helpText="Use Enter o coma para separar"
-                  />
+                  <AlergiasFicha nombres={form.alergias ? csvToArray(form.alergias) : []} nuevas={form.alergiasNuevas} onChange={setAlergias} />
                   <ChipsInput
                     label="Enfermedades preexistentes"
                     placeholder="Escriba una enfermedad y presione Enter"

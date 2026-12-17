@@ -33,7 +33,7 @@ export interface PacienteForm {
   grupoSanguineo: string;
   tipoSeguro: string;
   nombreConvenio: string;
-  alergias: string;
+  alergias: string; alergiasNuevas?: import('../components/AlergiasFicha').AlergiaFicha[];
   enfermedadesPreexistentes: string;
 
   emergenciaNombre: string;
@@ -274,7 +274,7 @@ export function usePacienteForm() {
     setShowForm(true);
   };
 
-  const setAlergias = (lista: string[]) => setForm((p) => ({ ...p, alergias: arrayToCsv(lista) }));
+  const setAlergias = (lista: string[], alergiasNuevas?: PacienteForm['alergiasNuevas']) => setForm((p) => ({ ...p, alergias: arrayToCsv(lista), alergiasNuevas }));
   const setEnfermedades = (lista: string[]) => setForm((p) => ({ ...p, enfermedadesPreexistentes: arrayToCsv(lista) }));
 
   const handleSave = async (onSuccess: () => void, onFieldError?: (field: string) => void) => {

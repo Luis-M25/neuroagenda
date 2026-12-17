@@ -5,12 +5,13 @@ import type { ReactNode } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useAuth } from '@/lib/auth-context';
+import { vistaAlergia } from './registros-clinicos';
 
 type Evento = { fecha: string; autor: string | null };
 type Fila = { id: string; registro: Evento; actualizacion: Evento | null };
 type Trazabilidad = {
   clinico: boolean;
-  alergias: Array<Fila & { gravedad?: string; tipo?: string; descripcion?: string }>;
+  alergias: Array<Fila & { nombre?: string | null; gravedad?: string; tipo?: string; descripcion?: string }>;
   antecedentes: Array<Fila & { ambito?: string; categoria?: string | null; tipo?: string; descripcion?: string; activo: boolean }>;
   examenes: Array<Fila & { nombre?: string; resultado?: string | null }>;
   consultas?: Consulta[];
@@ -55,8 +56,8 @@ function TrazabilidadPaciente({ pacienteId }: { pacienteId: string }) {
       </p>
       <TablaConsultas consultas={datos.consultas ?? []} clinico={clinico} />
       <Tabla titulo="Alergias" entidad="Alergia" filas={datos.alergias}
-        columnas={clinico ? ['Severidad', 'Tipo', 'Alergia'] : []}
-        contenido={(fila) => clinico ? [fila.gravedad, fila.tipo, fila.descripcion] : []} />
+        columnas={clinico ? ['Alergia', 'Descripción'] : []}
+        contenido={(fila) => clinico ? [vistaAlergia(fila).titulo, vistaAlergia(fila).detalle] : []} />
       <Tabla titulo="Antecedentes" entidad="Antecedente" filas={datos.antecedentes}
         columnas={clinico ? ['Ámbito', 'Categoría', 'Antecedente', 'Vigencia'] : ['Vigencia']}
         contenido={(fila) => [...(clinico ? [fila.ambito, fila.categoria || fila.tipo, fila.descripcion] : []), fila.activo ? 'Vigente' : 'Inactivo']} />

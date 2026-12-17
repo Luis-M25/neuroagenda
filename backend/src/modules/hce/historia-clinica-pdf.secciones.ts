@@ -1,5 +1,7 @@
 import type { Prisma } from '../../generated/prisma/client';
+import { sinCopiaEnReceta } from './diagnostico-privado.interceptor';
 import { imprimirEvaluacionEspecializada } from './evaluacion-especializada-pdf';
+import { textoConsentimiento } from './registros-clinicos';
 import { flowParagraph, flowSection, formatDate, humanizarEnum, toText, type PdfFlow } from './optometry-pdf.utils';
 
 export const seccionesAdicionalesInclude = {
@@ -40,7 +42,7 @@ function campos(flow: PdfFlow, titulo: string, entradas: Campos) {
 }
 
 export function seccionesAdicionales(flow: PdfFlow, consulta: Partial<Consulta> & {
-  paciente?: { vacunas?: { nombre: string; fecha: Date; dosis: string | null; lote: string | null; aplicadoPor: string | null }[] };
+  paciente?: { vacunas?: { nombre: string; fecha: Date; dosis: string | null; lote: string | null; aplicadoPor: string | null; observacion?: string | null }[] };
   modulosFuncionales?: ModulosFuncionales;
 }) {
   campos(flow, 'Evaluación y observaciones', [
@@ -79,10 +81,9 @@ export function seccionesAdicionales(flow: PdfFlow, consulta: Partial<Consulta> 
     ['Problemas afectivos', enp.problemasAfectivos], ['Otras valoraciones', enp.otrasValoraciones],
   ] : []);
 
+  // El diagnóstico clínico es privado de su autor y este PDF lo descargan otros roles.
   const dd = consulta.discusionDiagnostica;
-  campos(flow, 'Discusión diagnóstica', dd ? [
-    ['Diagnóstico clínico', dd.diagnosticoClinico], ['Discusión general', dd.discusionGeneral],
-  ] : []);
+  campos(flow, 'Discusión diagnóstica', dd ? [['Discusión general', dd.discusionGeneral]] : []);
 
   const plan = consulta.planTratamiento;
   if (plan) {
@@ -112,7 +113,7 @@ export function seccionesAdicionales(flow: PdfFlow, consulta: Partial<Consulta> 
     flowSection(flow, 'Vacunas');
     for (const v of vacunas) {
       flowParagraph(flow, [v.nombre, formatDate(v.fecha), v.dosis && `Dosis: ${v.dosis}`,
-        v.lote && `Lote: ${v.lote}`, v.aplicadoPor && `Aplicada por: ${v.aplicadoPor}`].filter(Boolean).join(' · '));
+        v.lote && `Lote: ${v.lote}`, v.aplicadoPor && `Aplicada por: ${v.aplicadoPor}`, v.observacion].filter(Boolean).join(' · '));
     }
   } else {
     seccionVacia(flow, 'Vacunas');
@@ -121,8 +122,8 @@ export function seccionesAdicionales(flow: PdfFlow, consulta: Partial<Consulta> 
   if (consulta.consentimientos?.length) {
     flowSection(flow, 'Consentimientos');
     for (const c of consulta.consentimientos) {
-      flowParagraph(flow, `${c.titulo} · ${humanizarEnum(c.tipo)} · ${c.firmado ? 'Firmado' : 'Pendiente'}`
-        + `${c.fechaFirma ? ` (${formatDate(c.fechaFirma)})` : ''}${c.archivoUrl ? ' · Archivo adjunto en la HCE' : ''}`);
+      flowParagraph(flow, `${textoConsentimiento(c)}${c.fechaFirma ? ` (${formatDate(c.fechaFirma)})` : ''}`
+        + `${c.storageKey || c.archivoUrl ? ' · Archivo adjunto en la HCE' : ''}`);
     }
   } else {
     seccionVacia(flow, 'Consentimientos');
@@ -132,7 +133,7 @@ export function seccionesAdicionales(flow: PdfFlow, consulta: Partial<Consulta> 
   if (recetas.length) {
     for (const receta of recetas) {
       campos(flow, `Receta N.° ${receta.numeroReceta}`, [
-        ['Fecha', formatDate(receta.fecha)], ['Diagnóstico', receta.diagnostico],
+        ['Fecha', formatDate(receta.fecha)], ['Diagnóstico', sinCopiaEnReceta(receta.diagnostico)],
         ['Indicaciones', receta.indicaciones], ['Signos de alarma', receta.signosAlarma],
         ['Recomendaciones no farmacológicas', receta.recomendacionesNoFarmacologicas],
       ]);
