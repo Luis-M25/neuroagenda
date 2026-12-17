@@ -55,12 +55,10 @@ it('muestra a la cuenta administrativa los datos y el historial en orden, con fe
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-it('muestra al especialista los datos, sin historial ni quién hizo cada cosa', () => {
-  iniciarSesion('ESPECIALISTA');
+it.each(['ESPECIALISTA', 'ENFERMERO', 'PORTERO', 'AUDITOR'])('no muestra el ojo a la cuenta %s', (rol) => {
+  iniciarSesion(rol);
+  render(<BotonRegistro entidad="Cita" id="cita-1" titulo="cita del 5 de marzo" datos={datos} />);
 
-  const dialogo = abrir();
-
-  expect(dialogo).toHaveTextContent('Viaje del paciente');
-  expect(dialogo).not.toHaveTextContent(/Cancelada por|Historial|cita-1/);
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
   expect(consultar).not.toHaveBeenCalled();
 });
