@@ -21,8 +21,6 @@ function getNotificacionHref(n: Notificacion): string | null {
   switch (n.refTipo) {
     case 'paciente':
       return `/admin/pacientes/${n.refId}`;
-    case 'consulta':
-      return `/especialista/hce/${n.refId}/consulta`;
     case 'cita':
       return `/admin?cita=${n.refId}`;
     case 'derivacion':
