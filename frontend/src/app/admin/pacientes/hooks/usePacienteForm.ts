@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePhoneOptional, validatePastDate, validateEmail } from '@/lib/validators';
 import { apellidosDeRegistro, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
 import { arrayToCsv, construirPayloadPaciente, csvToArray } from './payload-paciente';
+import { useDuplicadoPaciente } from './use-duplicado-paciente';
 
 export interface PacienteForm {
   nombres: string;
@@ -145,9 +146,8 @@ export function usePacienteForm() {
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [idChecking, setIdChecking] = useState(false);
-  const [idError, setIdError] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const { error: idError, consultando: idChecking } = useDuplicadoPaciente(form.tipoIdentificacion, form.numeroIdentificacion, showForm && !editingId);
 
   const getFieldError = useCallback((name: string, value: string) => {
     switch (name) {
@@ -207,7 +207,10 @@ export function usePacienteForm() {
     }
     setForm(newForm);
     setSaveError(null);
-    if (touched[name]) {
+    if (name === 'tipoIdentificacion' || name === 'numeroIdentificacion') {
+      // El formato se juzga al mostrar el campo; aquí solo se descarta el error anterior.
+      setFieldErrors(({ numeroIdentificacion: _anterior, ...resto }) => resto);
+    } else if (touched[name]) {
       validateField(name, value);
     }
   };
@@ -217,8 +220,6 @@ export function usePacienteForm() {
     setForm(empty);
     setTouched({});
     setFieldErrors({});
-    setIdError('');
-    setIdChecking(false);
     setSaveError(null);
     setShowForm(true);
   };
@@ -269,7 +270,6 @@ export function usePacienteForm() {
     });
     setTouched({});
     setFieldErrors({});
-    setIdError('');
     setSaveError(null);
     setShowForm(true);
   };
@@ -359,7 +359,7 @@ export function usePacienteForm() {
     saving, touched, setTouched, fieldErrors, setFieldErrors,
     handleChange, handleBlur, validateField,
     openCreate, openEdit, handleSave,
-    idChecking, setIdChecking, idError, setIdError,
+    idChecking, idError,
     saveError, setSaveError,
     setAlergias, setEnfermedades,
     parseList: (s: string) => csvToArray(s),

@@ -14,7 +14,8 @@ import {
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { useEspecialistaForm, ESTADO_CIVIL_OPTS, DOMINIO_CORREO_INSTITUCIONAL } from '../hooks/useEspecialistaForm';
 import { useEspecialistaEstado } from '../hooks/useEspecialistaEstado';
-import { PasswordStrengthBar } from '@/components/shared/FormField';
+import { CampoIdentificacionValidada, CampoPasswordValidada } from '@/components/validacion/CamposValidados';
+import { errorPassword } from '@/components/validacion/reglas-validacion';
 import { usePermisos } from '@/lib/use-permisos';
 import { TextoInput } from '@/components/forms/CampoConContador';
 import { CampoIdentificacionEspecialista } from './components/CampoIdentificacionEspecialista';
@@ -40,7 +41,7 @@ export default function EspecialistasPage() {
 
   const {
     showForm, setShowForm, editingId, form, setForm, saving,
-    touched, setTouched, fieldErrors, handleChange, openCreate, openEdit, handleSave,
+    touched, setTouched, fieldErrors, handleChange, handleBlur, openCreate, openEdit, handleSave,
     generatePassword: regeneratePassword, showPassword, toggleShowPassword,
   } = useEspecialistaForm();
   const { estado: identificacion, reiniciar, reintentar, marcarRechazada } = useValidarIdentificacion(
@@ -147,6 +148,10 @@ export default function EspecialistasPage() {
         sede: 'Sede',
       };
       toast.error(`Campos obligatorios: ${missing.map((f) => labels[f] || f).join(', ')}`);
+      return false;
+    }
+    if (step === 3 && errorPassword(form.password)) {
+      toast.error('La contraseña no cumple los requisitos');
       return false;
     }
     if (step === 1 && identificacion.estado !== 'disponible') {
@@ -268,6 +273,7 @@ export default function EspecialistasPage() {
                   touched={touched}
                   fieldErrors={fieldErrors}
                   handleChange={handleChange}
+                  handleBlur={handleBlur}
                   especialidades={especialidades}
                   sedes={sedes}
                   consultoriosFiltrados={consultoriosFiltrados}
@@ -302,6 +308,7 @@ export default function EspecialistasPage() {
                       touched={touched}
                       fieldErrors={fieldErrors}
                       handleChange={handleChange}
+                      handleBlur={handleBlur}
                       emailSource={emailSource}
                       setEmailSource={setEmailSource}
                       showPassword={showPassword}
@@ -622,6 +629,7 @@ interface Step3Props {
   touched: any;
   fieldErrors: any;
   handleChange: any;
+  handleBlur: (name: string, value: string) => void;
   emailSource: 'institucional' | 'secundario' | 'personal';
   setEmailSource: (v: 'institucional' | 'secundario' | 'personal') => void;
   showPassword: boolean;
@@ -630,24 +638,8 @@ interface Step3Props {
 }
 
 function Step3Credenciales(props: Step3Props) {
-  const { form, touched, fieldErrors, handleChange, emailSource, setEmailSource,
+  const { form, touched, fieldErrors, handleChange, handleBlur, emailSource, setEmailSource,
     showPassword, toggleShowPassword, regeneratePassword } = props;
-
-  const strength = (() => {
-    if (!form.password) return null;
-    const lower = /[a-z]/.test(form.password);
-    const upper = /[A-Z]/.test(form.password);
-    const digit = /\d/.test(form.password);
-    const sym = /[!@#$%^&*(),.?":{}|<>?_=+-]/.test(form.password);
-    const len = form.password.length >= 12;
-    let score = 0;
-    if (lower) score++;
-    if (upper) score++;
-    if (digit) score++;
-    if (sym) score++;
-    if (len) score++;
-    return score;
-  })();
 
   return (
     <>
@@ -676,47 +668,19 @@ function Step3Credenciales(props: Step3Props) {
         </div>
 
         <div className="md:col-span-2">
-          <label className="text-sm font-medium mb-1 block">
-            Contraseña <span className="text-danger-600">*</span>
-          </label>
-          <div className="flex gap-2 items-stretch">
-            <div className="flex-1 relative">
-              <TextoInput
-                type={showPassword ? 'text' : 'password'}
-                name="password"
-                value={form.password}
-                onChange={handleChange}
-                className={cn(
-                  'w-full border rounded-lg px-3 py-2 pr-10 font-mono text-sm',
-                  touched.password && fieldErrors.password ? 'border-danger-400 bg-danger-50' : '',
-                )}
-              />
-              <button
-                type="button"
-                onClick={toggleShowPassword}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-500 hover:text-neutral-700"
-                title={showPassword ? 'Ocultar' : 'Mostrar'}
-              >
+          <CampoPasswordValidada name="password" type={showPassword ? 'text' : 'password'} inputClassName="font-mono text-sm"
+            value={form.password} error={errorPassword(form.password)} tocado={!!touched.password}
+            onChange={handleChange} onBlur={() => handleBlur('password', form.password)}
+            accion={<>
+              <button type="button" onClick={toggleShowPassword} className="px-3 border rounded-lg text-neutral-500 hover:text-neutral-700"
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} title={showPassword ? 'Ocultar' : 'Mostrar'}>
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
-            </div>
-            <button
-              type="button"
-              onClick={regeneratePassword}
-              className="px-3 py-2 border rounded-lg hover:bg-neutral-50 flex items-center gap-1 text-sm"
-              title="Generar nueva contraseña automática"
-            >
-              <RotateCw size={14} /> Regenerar
-            </button>
-          </div>
-          {touched.password && fieldErrors.password && (
-            <p className="text-xs text-danger-600 mt-1">{fieldErrors.password}</p>
-          )}
-          {form.password && strength !== null && (
-            <div className="mt-2">
-              <PasswordStrengthBar score={strength} label={strength >= 4 ? 'Fuerte' : strength >= 3 ? 'Aceptable' : strength >= 1 ? 'Débil' : 'Insuficiente'} />
-            </div>
-          )}
+              <button type="button" onClick={regeneratePassword} title="Generar nueva contraseña automática"
+                className="px-3 py-2 border rounded-lg hover:bg-neutral-50 flex items-center gap-1 text-sm">
+                <RotateCw size={14} /> Regenerar
+              </button>
+            </>} />
           <p className="mt-2 text-xs text-neutral-500">
             La contraseña se genera automáticamente al abrir este formulario. Puedes regenerarla o copiarla después.
           </p>
@@ -837,7 +801,7 @@ function Step4Profesional({ form, touched, fieldErrors, handleChange, sedes, con
 }
 
 function EditModeForm(props: any) {
-  const { form, setForm, touched, fieldErrors, handleChange,
+  const { form, setForm, touched, fieldErrors, handleChange, handleBlur,
     especialidades, sedes, consultoriosFiltrados } = props;
 
   return (
@@ -869,13 +833,9 @@ function EditModeForm(props: any) {
             options={[{ value: 'CEDULA', label: 'Cédula' }, { value: 'PASAPORTE', label: 'Pasaporte' }]}
           />
         </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">
-            Número ID <span className="text-danger-600">*</span>
-          </label>
-          <FieldInput name="numeroIdentificacion" value={form.numeroIdentificacion}
-            onChange={handleChange} error={fieldErrors.numeroIdentificacion} touched={touched.numeroIdentificacion} />
-        </div>
+        <CampoIdentificacionValidada label="Número ID" name="numeroIdentificacion" tipo={form.tipoIdentificacion}
+          value={form.numeroIdentificacion} tocado={!!touched.numeroIdentificacion} onChange={handleChange}
+          onBlur={() => handleBlur('numeroIdentificacion', form.numeroIdentificacion)} />
         <div>
           <label className="text-sm font-medium mb-1 block">Género</label>
           <FieldSelect name="genero" value={form.genero} onChange={handleChange}

@@ -1,7 +1,7 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 
-import { useEffect, useEffectEvent, useState, useCallback, useRef } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useCarga } from '@/hooks/useCarga';
 import { pacientesApi, citasApi } from '@/lib/api-client';
@@ -17,7 +17,8 @@ import { toast } from 'sonner';
 import { requirePermission } from '@/lib/use-permission';
 import { usePacienteForm, TIPOS_IDENTIFICACION, GENEROS, ESTADOS_CIVIL, TIPOS_SEGURO, GRUPOS_SANGUINEOS, FIELD_SECTION } from './hooks/usePacienteForm';
 import { ChipsInput } from './components/ChipsInput';
-import { FieldInput, FieldSelect, FieldErrorIcon } from './components/CamposPaciente';
+import { FieldInput, FieldSelect } from './components/CamposPaciente';
+import { CampoIdentificacionValidada } from '@/components/validacion/CamposValidados';
 import {
   Pencil, X, User, Phone, Stethoscope,
   AlertTriangle, CheckCircle, Eye, FileText, Calendar, AlertCircle,
@@ -64,7 +65,6 @@ export default function PacientesPage() {
   const [bloqueoMotivo, setBloqueoMotivo] = useState('');
   const [bloqueoEspecialidad, setBloqueoEspecialidad] = useState('');
   const [bloqueoSaving, setBloqueoSaving] = useState(false);
-  const idCheckRef = useRef(0);
   const user = getUser();
 
   const {
@@ -72,27 +72,11 @@ export default function PacientesPage() {
     saving, touched, setTouched, fieldErrors,
     handleChange, handleBlur, validateField,
     openCreate: hookOpenCreate, openEdit: hookOpenEdit, handleSave,
-    idChecking, setIdChecking, idError, setIdError,
+    idChecking, idError,
     saveError, setSaveError,
     setAlergias, setEnfermedades,
     csvToArray, arrayToCsv,
   } = usePacienteForm();
-
-  const checkIdentificacionExists = useCallback(async (numero: string) => {
-    if (!numero || editingId) return;
-    const seq = ++idCheckRef.current;
-    setIdError('');
-    setIdChecking(true);
-    try {
-      const result = await pacientesApi.findByIdentificacion(numero);
-      if (seq !== idCheckRef.current) return;
-      if (result) setIdError('Ya existe un paciente registrado con esta cédula');
-    } catch {
-      if (seq === idCheckRef.current) setIdError('');
-    } finally {
-      if (seq === idCheckRef.current) setIdChecking(false);
-    }
-  }, [editingId, setIdError, setIdChecking]);
 
   const calcEdad = (fechaNac?: string) => {
     if (!fechaNac) return '-';
@@ -366,32 +350,13 @@ export default function PacientesPage() {
                     label="Tipo ID" required name="tipoIdentificacion" value={form.tipoIdentificacion}
                      onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
-                  <div>
-                    <label htmlFor="paciente-numero-id" className={cn('block text-sm font-medium text-neutral-700 mb-1', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'text-danger-700' : '')}>
-                      Número ID <span aria-hidden="true" className="text-danger-700">*</span>
-                    </label>
-                    <div className="relative">
-                      <TextoInput
-                        id="paciente-numero-id" name="numeroIdentificacion" maxLength={limiteIdentificacion(form.tipoIdentificacion)}
-                        required aria-invalid={!!((touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError)}
-                        aria-describedby="paciente-numero-id-estado"
-                        value={form.numeroIdentificacion}
-                        onChange={(e) => { handleChange(e); checkIdentificacionExists(e.target.value); }}
-                        onBlur={() => { handleBlur('numeroIdentificacion', form.numeroIdentificacion); checkIdentificacionExists(form.numeroIdentificacion); }}
-                        className={cn('w-full border rounded-lg px-3 py-2 pr-10', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'border-danger-400 bg-danger-50' : '')}
-                      />
-                      {(touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError
-                        ? <FieldErrorIcon />
-                        : idChecking
-                          ? <div className="absolute inset-y-0 right-0 flex items-center pr-3"><svg className="animate-spin h-4 w-4 text-primary-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg></div>
-                          : null}
-                    </div>
-                    <div id="paciente-numero-id-estado" role="status" className="text-xs mt-1">
-                      {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p className="text-danger-700">{fieldErrors.numeroIdentificacion}</p>}
-                      {idError && <p className="text-danger-700">{idError}</p>}
-                      {idChecking && <p className="text-primary-800">Verificando identificación…</p>}
-                    </div>
-                  </div>
+                  <CampoIdentificacionValidada
+                    label="Número ID" name="numeroIdentificacion" tipo={form.tipoIdentificacion}
+                    maxLength={limiteIdentificacion(form.tipoIdentificacion)} value={form.numeroIdentificacion}
+                    tocado={!!touched.numeroIdentificacion} onChange={handleChange}
+                    onBlur={() => handleBlur('numeroIdentificacion', form.numeroIdentificacion)}
+                    errorExterno={idError || fieldErrors.numeroIdentificacion} consultando={idChecking}
+                  />
                   <FieldSelect
                     label="Género" required name="genero" value={form.genero}
                      onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}

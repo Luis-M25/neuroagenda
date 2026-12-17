@@ -5,7 +5,8 @@ import { Pencil, Plus, UserRoundMinus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCarga } from '@/hooks/useCarga';
 import { pasantesApi, type DatosPasante, type Pasante } from '@/lib/api/pasantes.api';
-import { validateCedulaEcuador } from '@/lib/validators';
+import { CampoIdentificacionValidada } from '@/components/validacion/CamposValidados';
+import { evaluarIdentificacion } from '@/components/validacion/reglas-validacion';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -105,26 +106,23 @@ function PasanteDialogo({ especialistaId, pasante, onClose, onSaved }: {
   } : vacio);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const [idTocado, setIdTocado] = useState(false);
   const enviando = useRef(false);
 
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (enviando.current) return;
+    setIdTocado(true);
     const limpio = {
       ...datos, nombres: formatearNombrePropio(datos.nombres), apellidos: formatearNombrePropio(datos.apellidos),
       numeroIdentificacion: datos.numeroIdentificacion.trim(),
     };
-    if (!limpio.nombres || !limpio.apellidos || !limpio.numeroIdentificacion) {
-      setError('Complete los nombres, los apellidos y el número de identificación.');
+    if (!limpio.nombres || !limpio.apellidos) {
+      setError('Complete los nombres y los apellidos.');
       return;
     }
-    if (limpio.tipoIdentificacion === 'CEDULA') {
-      const validacion = validateCedulaEcuador(limpio.numeroIdentificacion);
-      if (!validacion.valid) {
-        setError(validacion.message);
-        return;
-      }
-    }
+    // El motivo ya se muestra bajo el campo.
+    if (evaluarIdentificacion(limpio.tipoIdentificacion, limpio.numeroIdentificacion).estado !== 'valida') return;
     enviando.current = true;
     setGuardando(true);
     setError('');
@@ -159,10 +157,11 @@ function PasanteDialogo({ especialistaId, pasante, onClose, onSaved }: {
               <option value="PASAPORTE">Pasaporte</option>
             </select>
           </label>
-          <Input label="Número de identificación" value={datos.numeroIdentificacion} required
-            inputMode={datos.tipoIdentificacion === 'CEDULA' ? 'numeric' : 'text'}
+          <CampoIdentificacionValidada label="Número de identificación" name="numeroIdentificacion"
+            tipo={datos.tipoIdentificacion} value={datos.numeroIdentificacion} tocado={idTocado}
             maxLength={datos.tipoIdentificacion === 'CEDULA' ? 10 : 20}
-            onChange={(e) => setDatos({ ...datos, numeroIdentificacion: e.target.value })} />
+            onChange={(e) => { setDatos({ ...datos, numeroIdentificacion: e.target.value }); setError(''); }}
+            onBlur={() => setIdTocado(true)} />
         </fieldset>
         {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">

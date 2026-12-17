@@ -192,8 +192,9 @@
   }
 
   /* Una capa fija a pantalla completa (fondo de modal) nunca lleva margen: dentro de un contenedor space-y-*
-     heredaba el margen superior y dejaba una franja sin oscurecer arriba de la pantalla. */
-  .fixed.inset-0 {
+     heredaba el margen superior y dejaba una franja sin oscurecer arriba de la pantalla.
+     Los <dialog> quedan fuera: se centran con margen automático. */
+  .fixed.inset-0:not(dialog) {
     margin: 0 !important;
   }
   /* Las listas conservan sus columnas en escritorio y agrupan cada fila en móvil. */
