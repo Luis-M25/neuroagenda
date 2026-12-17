@@ -1,6 +1,10 @@
 'use client';
 
 import { type FormEvent, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CitasPendientesAlert } from '@/components/calendario/CitasPendientesAlert';
+import { afectacion, useCitasPendientes } from '@/components/calendario/bloqueo/citas-pendientes';
+import { hoy } from '../hooks/cambio-estado';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { usuariosApi } from '@/lib/api/usuarios.api';
@@ -12,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { MasAccionesTabla, type OpcionAccion } from './MasAccionesTabla';
 
 export function AccionesCuenta({ cuenta, nombre, onCambio, opciones = [] }: {
-  cuenta: { id: string; email?: string; activo?: boolean; rol?: string };
+  cuenta: { id: string; email?: string; activo?: boolean; rol?: string; especialista?: object };
   nombre: string;
   onCambio: (id: string, activo: boolean) => void;
   opciones?: OpcionAccion[];
@@ -21,6 +25,7 @@ export function AccionesCuenta({ cuenta, nombre, onCambio, opciones = [] }: {
   const [restablecer, setRestablecer] = useState(false);
   const [cambiando, setCambiando] = useState(false);
   const enCurso = useRef(false);
+  const citas = useCitasPendientes();
   const puedeGestionar = !!user && (
     user.rol === 'ADMIN' || user.rol === 'ADMISION_PRINCIPAL' || user.roles?.includes('ADMIN')
   ) && user.id !== cuenta.id && !['ADMIN', 'ADMISION_PRINCIPAL'].includes(cuenta.rol ?? '');
@@ -38,9 +43,18 @@ export function AccionesCuenta({ cuenta, nombre, onCambio, opciones = [] }: {
         peligro: !activar,
       })) return;
       setCambiando(true);
-      const resultado = await usuariosApi.cambiarEstado(cuenta.id, activar);
-      onCambio(resultado.id, resultado.activo);
-      toast.success(activar ? 'Cuenta activada' : 'Cuenta desactivada');
+      const especialistaId = (cuenta.especialista as { id?: string } | undefined)?.id;
+      // Desactivar a un especialista con citas abre el diálogo para cancelarlas o reagendarlas.
+      await citas.intentar({
+        accion: 'desactivar',
+        motivo: '',
+        afecta: afectacion(especialistaId ? [especialistaId] : null, hoy()),
+        enviar: async (resolucion) => {
+          const resultado = await usuariosApi.cambiarEstado(cuenta.id, activar, resolucion);
+          onCambio(resultado.id, resultado.activo);
+          toast.success(activar ? 'Cuenta activada' : 'Cuenta desactivada');
+        },
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo actualizar la cuenta');
     } finally {
@@ -58,6 +72,7 @@ export function AccionesCuenta({ cuenta, nombre, onCambio, opciones = [] }: {
   return (
     <>
       <MasAccionesTabla opciones={acciones} />
+      {citas.pendiente && createPortal(<CitasPendientesAlert control={citas} />, document.body)}
       {cambiando && <span role="status" className="text-xs text-neutral-600">Actualizando cuenta…</span>}
       {restablecer && <RestablecerPassword cuentaId={cuenta.id} nombre={nombre} email={cuenta.email}
         onClose={() => setRestablecer(false)} />}

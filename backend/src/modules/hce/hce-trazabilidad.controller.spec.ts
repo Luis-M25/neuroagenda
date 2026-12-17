@@ -17,6 +17,14 @@ describe('Trazabilidad por registro clínico', () => {
     ]) },
     examenComplementario: { findMany: jest.fn().mockResolvedValue([{ id: 'examen', createdAt: creada, updatedAt: creada }]) },
     usuario: { findMany: jest.fn().mockResolvedValue([{ ...usuario, id: 'autora' }]) },
+    consultaHCE: { findMany: jest.fn().mockImplementation(({ select }) => [{
+      id: 'consulta', createdAt: creada, especialista: { nombres: 'Profesional', apellidos: 'Ficticio', especialidad: 'Neurología' },
+      ...(select.motivoConsulta && { motivoConsulta: 'Motivo ficticio', enfermedadActual: 'Texto vigente' }),
+    }]) },
+    consultaVersion: { findMany: jest.fn().mockImplementation(({ select }) => [{
+      id: 'version', consultaId: 'consulta', createdAt: editada, usuarioId: 'autora',
+      ...(select.snapshot && { snapshot: JSON.stringify({ enfermedadActual: 'Texto anterior' }) }),
+    }]) },
     auditoria: { findMany: jest.fn().mockResolvedValue([
       { entidad: 'Alergia', entidadId: 'alergia', accion: 'ACTUALIZAR_ALERGIA', createdAt: editada, usuario },
     ]) },
@@ -33,6 +41,10 @@ describe('Trazabilidad por registro clínico', () => {
     expect(resultado.antecedentes[0]).toMatchObject({ registro: { autor: 'Autora Prueba' }, actualizacion: null });
     expect(resultado.antecedentes[0]).not.toHaveProperty('registradoPorId');
     expect(resultado.examenes[0].actualizacion).toBeNull();
+    expect(resultado.consultas[0]).toMatchObject({
+      profesional: 'Profesional Ficticio', motivoConsulta: 'Motivo ficticio',
+      versiones: [{ autor: 'Autora Prueba', texto: 'Texto anterior', reemplazadaEn: editada }],
+    });
   });
 
   it('omite el contenido clínico al consultar como Admisión y rechaza otros roles', async () => {
@@ -41,6 +53,8 @@ describe('Trazabilidad por registro clínico', () => {
     expect(resultado.alergias[0]).not.toHaveProperty('descripcion');
     expect(resultado.alergias[0]).not.toHaveProperty('gravedad');
     expect(resultado.alergias[0].actualizacion?.autor).toBe('Autora Prueba');
+    expect(resultado.consultas[0]).toMatchObject({ profesional: 'Profesional Ficticio', versiones: [{ autor: 'Autora Prueba' }] });
+    expect(JSON.stringify(resultado.consultas)).not.toMatch(/Motivo ficticio|Texto vigente|Texto anterior/);
     await expect(controller.consultar('paciente', 'ESPECIALISTA')).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

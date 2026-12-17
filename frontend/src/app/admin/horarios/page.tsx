@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useEffectEvent, useState, useCallback, useMemo, useRef } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useCarga } from '@/hooks/useCarga';
 import { horariosApi, especialistasApi, feriadosApi, especialidadesApi, sedesApi } from '@/lib/api-client';
 import { cantidadConUnidad, cn, DIAS_SEMANA } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
@@ -13,6 +13,7 @@ import { SearchableSelect } from '@/components/shared/SearchableSelect';
 import { validateRequired, validateTimeOrder } from '@/lib/validators';
 import { DURACION_CITA_MINUTOS, minutosEntreHoras } from '@/lib/duracion-cita';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador'; import { nombreVisible } from '@/lib/nombres-persona';
+import { useFeriadoConCitas } from '../hooks/use-feriado-con-citas';
 const diasHorario = [1, 2, 3, 4, 5, 6, 0];
 const SIN_BLOQUES: any[] = [];
 
@@ -248,23 +249,18 @@ export default function HorariosPage() {
     setShowFeriadoForm(true);
   };
 
+  const { guardarFeriado, dialogoCitas } = useFeriadoConCitas();
+
   const handleSaveFeriado = async () => {
     setSaving(true);
-    try {
-      if (editingFeriadoId) {
-        await feriadosApi.update(editingFeriadoId, feriadoForm);
-        toast.success('Feriado actualizado');
-      } else {
-        await feriadosApi.create(feriadoForm);
-        toast.success('Feriado creado');
-      }
+    await guardarFeriado(feriadoForm.fecha, async (resolucion) => {
+      if (editingFeriadoId) await feriadosApi.update(editingFeriadoId, { ...feriadoForm, ...resolucion });
+      else await feriadosApi.create({ ...feriadoForm, ...resolucion });
+      toast.success(editingFeriadoId ? 'Feriado actualizado' : 'Feriado creado');
       setShowFeriadoForm(false);
       loadFeriados();
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setSaving(false);
-    }
+    });
+    setSaving(false);
   };
 
   const handleDeleteFeriado = async (id: string) => {
@@ -278,15 +274,11 @@ export default function HorariosPage() {
     }
   };
 
-  const toggleFeriado = async (f: any) => {
-    try {
-      await feriadosApi.update(f.id, { activo: !f.activo });
-      toast.success(f.activo ? 'Feriado deshabilitado' : 'Feriado habilitado');
-      loadFeriados();
-    } catch (e: any) {
-      toast.error(e.message);
-    }
-  };
+  const toggleFeriado = (f: any) => guardarFeriado(String(f.fecha).slice(0, 10), async (resolucion) => {
+    await feriadosApi.update(f.id, { ...resolucion, activo: !f.activo });
+    toast.success(f.activo ? 'Feriado deshabilitado' : 'Feriado habilitado');
+    loadFeriados();
+  });
 
   const blockedCells = useMemo(() => {
     const set = new Set<string>();
@@ -399,7 +391,7 @@ export default function HorariosPage() {
                                         <button type="button" aria-label="Eliminar bloque" onClick={() => handleDelete(block.id)}
                                           className="grid size-6 place-items-center rounded text-danger-700 hover:bg-danger-50">
                                           <Trash2 size={12} />
-                                        </button>
+                                        </button><BotonRegistro entidad="HorarioEspecialista" id={block.id} titulo={`bloque de horario de las ${block.horaInicio}`} datos={block} />
                                       </div>
                                     </div>
                                     <div className="text-[11px] text-neutral-700">1 hora por cita · 1 turno</div>
@@ -577,7 +569,7 @@ export default function HorariosPage() {
                             <button type="button" onClick={() => openEditFeriado(f)} aria-label="Editar feriado"
                               className="grid size-8 place-items-center rounded-lg text-primary-800 hover:bg-primary-50"><Pencil size={14} /></button>
                             <button type="button" onClick={() => handleDeleteFeriado(f.id)} aria-label="Eliminar feriado"
-                              className="grid size-8 place-items-center rounded-lg text-danger-700 hover:bg-danger-50"><Trash2 size={14} /></button>
+                              className="grid size-8 place-items-center rounded-lg text-danger-700 hover:bg-danger-50"><Trash2 size={14} /></button><BotonRegistro entidad="Feriado" id={f.id} titulo={`feriado ${f.nombre}`} datos={f} />
                           </div>
                         </td>
                       </tr>
@@ -621,6 +613,7 @@ export default function HorariosPage() {
           </div>
         </div>
       )}
+      {dialogoCitas}
     </PaginaAdminCompacta>
   );
 }

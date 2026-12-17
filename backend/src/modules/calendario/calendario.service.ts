@@ -4,6 +4,7 @@ import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { fechaHoyEc, fechaIsoValida, parseEcDate, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../citas/services/domain/cita-transaction';
+import { citasPendientesDeBloqueo, errorCitasPendientes, impedirCancelarBorradores } from '../especialistas/bloqueo-grupal-citas';
 import type { ActualizarBloqueoDiaDto, BloquearDiaDto } from './dto/bloqueo-dia.dto';
 
 @Injectable()
@@ -98,19 +99,11 @@ export class CalendarioService {
         throw new BadRequestException('No se puede bloquear una fecha pasada');
       }
 
-      const citasDelDia = await tx.cita.findMany({
-        where: {
-          fecha: rango,
-          estado: { notIn: ['CANCELADA', 'ATENDIDA', 'NO_ASISTIO', 'REAGENDADA'] },
-        },
-        include: {
-          paciente: { select: { nombres: true, apellidos: true } },
-          especialista: { select: { nombres: true, apellidos: true } },
-        },
-      });
+      const citasDelDia = await citasPendientesDeBloqueo(tx, undefined, { desde: dto.fecha, hasta: dto.fecha });
 
       if (citasDelDia.length > 0) {
         if (dto.cancelarCitas) {
+          impedirCancelarBorradores(citasDelDia);
           await tx.cita.updateMany({
             where: { id: { in: citasDelDia.map((cita) => cita.id) } },
             data: {
@@ -124,15 +117,7 @@ export class CalendarioService {
         } else {
           return {
             requiereAccion: true,
-            citasAfectadas: citasDelDia.map((c) => ({
-              id: c.id,
-              fecha: dto.fecha,
-              paciente: c.paciente,
-              especialista: c.especialista,
-              horaInicio: c.horaInicio,
-              horaFin: c.horaFin,
-              estado: c.estado,
-            })),
+            citasAfectadas: citasDelDia.map((c) => ({ ...c, fecha: dto.fecha })),
             mensaje: `Hay ${citasDelDia.length} citas activas en esta fecha. Debe cancelarlas o reagendarlas.`,
           };
         }
@@ -154,6 +139,7 @@ export class CalendarioService {
           motivo: dto.motivo,
           citasAfectadas: citasDelDia.length,
           citasCanceladas: dto.cancelarCitas ? citasDelDia.length : 0,
+          ...(dto.cancelarCitas && { citaIds: citasDelDia.map((cita) => cita.id) }),
         },
       }, tx);
       return bloqueo;
@@ -161,12 +147,20 @@ export class CalendarioService {
   }
 
   async actualizarBloqueo(id: string, dto: ActualizarBloqueoDiaDto) {
-    const bloqueo = await this.prisma.diaBloqueado.findUnique({ where: { id } });
-    if (!bloqueo) throw new NotFoundException('Bloqueo no encontrado');
+    return transaccionAgenda(this.prisma, async (tx) => {
+      const bloqueo = await tx.diaBloqueado.findUnique({ where: { id } });
+      if (!bloqueo) throw new NotFoundException('Bloqueo no encontrado');
 
-    return this.prisma.diaBloqueado.update({
-      where: { id },
-      data: { motivo: dto.motivo ?? undefined, activo: dto.activo ?? undefined },
+      // Volver a activar un bloqueo exige lo mismo que crearlo: el día pudo llenarse entretanto.
+      if (dto.activo && !bloqueo.activo) {
+        const dia = bloqueo.fecha.toISOString().slice(0, 10);
+        const citas = await citasPendientesDeBloqueo(tx, undefined, { desde: dia, hasta: dia });
+        if (citas.length > 0) throw errorCitasPendientes(citas);
+      }
+      return tx.diaBloqueado.update({
+        where: { id },
+        data: { motivo: dto.motivo ?? undefined, activo: dto.activo ?? undefined },
+      });
     });
   }
 

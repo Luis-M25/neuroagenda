@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -279,7 +279,7 @@ export default function PacientesPage() {
                         { etiqueta: 'Inasistencias', onClick: () => openInasistencias(p) },
                         p.bloqueado ? { etiqueta: 'Desbloquear', onClick: () => handleDesbloquear(p) }
                           : { etiqueta: 'Bloquear', onClick: () => handleBloquear(p), peligrosa: true },
-                      ]} />
+                      ]} /><BotonRegistro entidad="Paciente" id={p.id} titulo={`paciente ${nombreVisible(p)}`} datos={p} />
                     </div>
                   </td>
                 </tr>

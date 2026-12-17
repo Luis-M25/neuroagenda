@@ -8,6 +8,8 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { DisableUsuarioDto } from './dto/disable-usuario.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UsuariosService } from './usuarios.service';
+import { exigirPermisoCancelar } from '../especialistas/bloqueo-grupal-citas';
+import type { ActorCitas } from '../citas/citas-acceso';
 
 @ApiTags('Usuarios')
 @ApiBearerAuth()
@@ -32,8 +34,9 @@ export class UsuariosController {
   @Patch(':id/disable')
   @RequirePermiso('gestionar_permisos')
   @ApiOperation({ summary: 'Habilitar o deshabilitar el acceso de un usuario' })
-  cambiarEstado(@Param('id') id: string, @Body() dto: DisableUsuarioDto, @CurrentUser('sub') actorId: string) {
-    return this.usuarios.cambiarEstado(id, !dto.disable, actorId);
+  cambiarEstado(@Param('id') id: string, @Body() dto: DisableUsuarioDto, @CurrentUser() actor: ActorCitas) {
+    exigirPermisoCancelar(dto.cancelarCitas, actor);
+    return this.usuarios.cambiarEstado(id, !dto.disable, actor.sub, dto);
   }
 
   @Post(':id/reset-password')

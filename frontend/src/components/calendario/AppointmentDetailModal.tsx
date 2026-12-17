@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { X, Stethoscope, CalendarDays, User, Pencil, FileText } from 'lucide-react';
 import Link from 'next/link';
 import type { EstadoCita, Cita, CitaFallback, EditFormCita, UsuarioConEspecialista } from '@/types/api';
@@ -133,6 +134,7 @@ export default function AppointmentDetailModal({
                     <div className="flex items-center gap-2">
                       <span className="w-3 h-3 rounded-full" style={{ backgroundColor: STATUS_COLORS[detailModal.estado] || '#6b7280' }} />
                       <span className="font-medium text-neutral-900">{STATUS_LABELS[detailModal.estado] || detailModal.estado}</span>
+                      <BotonRegistro entidad="Cita" id={detailModal.id} titulo={'datos e historial de la cita'} datos={detailModal} />
                     </div>
                   </div>
 

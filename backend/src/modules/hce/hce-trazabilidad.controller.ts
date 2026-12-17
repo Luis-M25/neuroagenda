@@ -4,6 +4,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { PrismaService } from '../../common/prisma.service';
+import { consultasConVersiones } from './trazabilidad-consultas';
 import type { EntidadTrazableHce } from './trazabilidad-registro-hce';
 
 type Registro = { id: string; createdAt: Date; updatedAt: Date | null; registradoPorId?: string | null };
@@ -74,7 +75,7 @@ export class HceTrazabilidadController {
         };
       });
       return { clinico, alergias: presentar('Alergia', alergias), antecedentes: presentar('Antecedente', antecedentes),
-        examenes: presentar('ExamenComplementario', examenes) };
+        examenes: presentar('ExamenComplementario', examenes), consultas: await consultasConVersiones(tx, id, clinico) };
     }, { isolationLevel: 'RepeatableRead' });
   }
 }

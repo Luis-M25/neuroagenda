@@ -1,5 +1,6 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 
 import { useMemo, useState } from 'react';
 import { citasApi, hceApi } from '@/lib/api-client';
@@ -194,6 +195,7 @@ export default function DerivacionesPage() {
                     <h3 className="font-semibold text-neutral-900">
                       {nombreVisible(d.paciente ?? {})}
                     </h3>
+                    <BotonRegistro entidad="Derivacion" id={d.id} titulo={`derivación de ${nombreVisible(d.paciente ?? {})}`} datos={d} />
                     <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${prioridadBadge(d.prioridad)}`}>
                       {d.prioridad}
                     </span>
@@ -224,6 +226,7 @@ export default function DerivacionesPage() {
                       <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${dest.estado === 'PROGRAMADA' ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'}`}>
                         {dest.estado}
                       </span>
+                      <BotonRegistro entidad="DerivacionDestino" id={dest.id} titulo={`destino ${dest.especialidad}`} datos={dest} />
                     </div>
                     {dest.especialista?.sede && (
                       <p className="text-[11px] text-neutral-500 mt-1">

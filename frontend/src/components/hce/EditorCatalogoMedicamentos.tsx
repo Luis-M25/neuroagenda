@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -137,6 +138,7 @@ export function EditorCatalogoMedicamentos({ items, puedeCambiarEstado, onGuarda
                 setError('');
                 setEdicion({ id: item.id, datos: datosCatalogo(item) });
               }}>Editar</Button>
+              <BotonRegistro entidad="MedicamentoCatalogo" id={item.id} titulo={`medicamento ${item.medicamento}`} datos={item} />
               {puedeCambiarEstado && (
                 <Button type="button" variant="outline" size="sm" disabled={ocupado}
                   onClick={() => ejecutar(() => medicamentosCatalogoApi.estado(item.id, !item.activo))}>

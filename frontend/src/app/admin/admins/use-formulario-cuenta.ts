@@ -31,6 +31,9 @@ export function useFormularioCuenta<T extends Record<string, string>>(
     onBlur: () => setTocados((actual) => ({ ...actual, [nombre]: true })),
   });
 
+  /** Para controles que no son un campo de texto o una lista, como los botones de opción. */
+  const fijar = (nombre: keyof T & string, value: string) => setDatos((actual) => ({ ...actual, [nombre]: value }));
+
   const enviar = async (guardar: (datos: T) => Promise<void>) => {
     setEnviado(true);
     if (Object.keys(errores).length > 0) {
@@ -47,5 +50,5 @@ export function useFormularioCuenta<T extends Record<string, string>>(
     }
   };
 
-  return { datos, campo, enviar, guardando };
+  return { datos, campo, fijar, enviar, guardando };
 }

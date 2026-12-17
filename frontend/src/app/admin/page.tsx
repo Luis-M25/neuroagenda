@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useCarga } from '@/hooks/useCarga';
 import { reportesApi, citasApi, hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -183,6 +184,7 @@ export default function AdminDashboard() {
                             )}
                             {cita.estado === 'CANCELADA' && !cita.slotLiberado && <button onClick={() => handleLiberar(cita)} className="p-1.5 text-success-500 hover:bg-success-50 rounded-lg" title="Liberar horario"><Unlock size={14} /></button>}
                             <button onClick={() => openDetail(cita)} className="p-1.5 text-neutral-400 hover:bg-neutral-100 rounded-lg" title="Ver"><Eye size={14} /></button>
+                            <BotonRegistro entidad="Cita" id={cita.id} titulo={`cita de las ${cita.horaInicio}`} datos={cita} />
                           </div>
                         </td>
                       </tr>
@@ -254,6 +256,7 @@ export default function AdminDashboard() {
                         <div className="flex items-center justify-between mb-2">
                           <Badge variant={cons.estado === 'EN_CURSO' ? 'info' : 'success'}>{cons.estado || 'Sin estado'}</Badge>
                           <span className="text-xs text-neutral-400">{new Date(cons.createdAt).toLocaleDateString('es-EC')}</span>
+                          <BotonRegistro entidad="ConsultaHCE" id={cons.id} titulo={'consulta'} datos={cons} />
                         </div>
                         {cons.motivoConsulta && <p className="text-sm text-neutral-700"><strong>Motivo:</strong> {cons.motivoConsulta}</p>}
                         {cons.diagnosticos?.length > 0 && (
@@ -264,6 +267,7 @@ export default function AdminDashboard() {
                                 <Badge size="sm" variant="purple">{d.tipo}</Badge>
                                 <span className="font-medium">{d.codigoCIE10}</span>
                                 <span className="text-neutral-500">{d.descripcion}</span>
+                                <BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico ${d.codigoCIE10}`} datos={d} />
                               </div>
                             ))}
                           </div>

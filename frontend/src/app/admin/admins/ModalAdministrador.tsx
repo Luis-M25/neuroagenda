@@ -1,31 +1,34 @@
-import Link from 'next/link';
 import { User } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminsApi } from '@/lib/api-client';
 import { apellidosDeRegistro, formatearNombrePropio, nombresDeRegistro } from '@/lib/nombres-persona';
-import { ROUTES } from '@/lib/routes';
 import { etiquetaDatoPaciente } from '@/lib/utils';
 import { validateNombres, validatePhoneEcuador } from '@/lib/validators';
 import { CampoIdentificacionValidada, CampoPasswordValidada, CampoValidado } from '@/components/validacion/CamposValidados';
 import { ModalCuenta } from './ModalCuenta';
+import { SeccionAcceso } from './SeccionAcceso';
+import type { AccesoCuenta } from '@/types/admin';
 import { errorEmail, errorIdentificacion, errorPassword, soloErrores, type DatosCuenta } from '@/components/validacion/reglas-validacion';
 import { useFormularioCuenta } from './use-formulario-cuenta';
 
 const TIPO_ID_OPTS = ['CEDULA', 'PASAPORTE'];
 
-type DatosAdmin = DatosCuenta & { telefono: string; direccion: string };
+type DatosAdmin = DatosCuenta & { telefono: string; direccion: string; rolAcceso: string };
 
 const VACIO: DatosAdmin = {
   nombres: '', apellidos: '', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '',
-  telefono: '', direccion: '', email: '', password: '',
+  telefono: '', direccion: '', email: '', password: '', rolAcceso: 'ADMISION',
 };
+
+const accesoDe = (a: any): AccesoCuenta => a?.acceso ?? (a?.rol === 'ADMISION_PRINCIPAL' ? 'PRINCIPAL' : 'ADMISION');
 
 function datosDe(a: any): DatosAdmin {
   const adm = a.administracion || a;
   return {
     ...VACIO,
-    nombres: nombresDeRegistro(adm).nombres || a.nombres || '',
-    apellidos: apellidosDeRegistro(adm).apellidos || a.apellidos || '',
+    rolAcceso: accesoDe(a),
+    nombres: nombresDeRegistro(adm).nombres || nombresDeRegistro(a).nombres,
+    apellidos: apellidosDeRegistro(adm).apellidos || apellidosDeRegistro(a).apellidos,
     tipoIdentificacion: adm.tipoIdentificacion || a.tipoIdentificacion || 'CEDULA',
     numeroIdentificacion: adm.numeroIdentificacion || a.numeroIdentificacion || '',
     telefono: adm.telefono || a.telefono || '',
@@ -53,16 +56,18 @@ interface Props {
 
 export function ModalAdministrador({ admin, onClose, onGuardado }: Props) {
   const esAlta = !admin;
-  const { datos, campo, enviar, guardando } = useFormularioCuenta<DatosAdmin>(
+  const { datos, campo, fijar, enviar, guardando } = useFormularioCuenta<DatosAdmin>(
     () => (admin ? datosDe(admin) : VACIO),
     (actuales) => validar(actuales, esAlta),
   );
   const tipo = campo('tipoIdentificacion');
 
   const guardar = () => enviar(async (actuales) => {
-    const { email, password, ...resto } = actuales;
+    const { email, password, rolAcceso, ...resto } = actuales;
     const perfil = {
       ...resto,
+      // Solo se envía si se cambió: elegir el acceso exige su propio permiso.
+      ...(rolAcceso !== accesoDe(admin) && { rolAcceso: rolAcceso as AccesoCuenta }),
       nombres: formatearNombrePropio(resto.nombres),
       apellidos: formatearNombrePropio(resto.apellidos),
       numeroIdentificacion: resto.numeroIdentificacion.trim(),
@@ -78,7 +83,7 @@ export function ModalAdministrador({ admin, onClose, onGuardado }: Props) {
   });
 
   return (
-    <ModalCuenta titulo={esAlta ? 'Nuevo administrador' : 'Editar administrador'} accion={esAlta ? 'Crear' : 'Actualizar'}
+    <ModalCuenta titulo={esAlta ? 'Nuevo administrador o admisión' : 'Editar administrador'} accion={esAlta ? 'Crear' : 'Actualizar'}
       guardando={guardando} onGuardar={guardar} onClose={onClose} ancho="max-w-2xl">
       <h3 className="font-semibold text-neutral-900 flex items-center gap-2"><User size={16} /> Datos Básicos</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -101,10 +106,8 @@ export function ModalAdministrador({ admin, onClose, onGuardado }: Props) {
         )}
       </div>
 
-      <p className="border-t pt-4 text-sm text-neutral-500">
-        Los permisos se configuran por rol en{' '}
-        <Link href={ROUTES.admin.permisos} className="font-medium text-primary-700 hover:underline">Permisos</Link>.
-      </p>
+      <SeccionAcceso cuentaId={admin?.id} actual={accesoDe(admin)} valor={datos.rolAcceso as AccesoCuenta}
+        onCambio={(valor) => fijar('rolAcceso', valor)} />
     </ModalCuenta>
   );
 }

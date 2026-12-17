@@ -1,10 +1,8 @@
 'use client';
 
-import { minutosEntreHoras } from '@/lib/duracion-cita';
 import { useState, useMemo, useCallback } from 'react';
 import { useCarga } from '@/hooks/useCarga';
 import { cn, getEstadoCitaColor, ESTADOS_CITA } from '@/lib/utils';
-import { horariosApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import {
   ArrowLeft, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Clock, Search, User, Stethoscope,
@@ -16,21 +14,24 @@ import DialogoResumen from './DialogoResumen';
 import { aplicarReagendamiento } from './aplicar-reagendamiento';
 import { citaAsignadaEn, horariosDelEspecialista } from './horarios-asignados';
 import { nombreVisible } from '@/lib/nombres-persona';
+import { cargarSemana, conCitaSeleccionada, fmtDate, type Afecta } from './turnos-semana';
 
 interface CitaDia extends CitaItem {
   duracionMinutos: number;
 }
 
 interface Props {
-  fecha: string;
   allCitas: CitaDia[];
   especialistas: any[];
+  /** Empieza con los especialistas de las citas ya elegidos. */
+  preseleccionar?: boolean;
+  afecta?: Afecta;
+  motivo?: string;
+  onAplicadas?: (ids: Set<string>) => void;
+  /** Al suspender o bloquear, el cambio de especialista lo guarda el diálogo. */
+  onReasignar?: (citaId: string, especialistaId: string) => void;
   onBack: () => void;
   onComplete: () => void;
-}
-
-function fmtDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function horaLabel(hora: string): string {
@@ -44,46 +45,9 @@ function getEsp(item: any): any {
 const DIAS_HABILES = [1, 2, 3, 4, 5];
 const SIN_SLOTS: Record<string, SlotCell[]> = {};
 
-async function cargarSemana(espId: string, dias: Date[], nombreEsp: string): Promise<Record<string, SlotCell[]>> {
-  const porFecha: Record<string, SlotCell[]> = {};
-  for (const d of dias) {
-    const dk = fmtDate(d);
-    try {
-      const slots = await horariosApi.getDisponibles(espId, dk);
-      porFecha[dk] = slots.map((s) => ({
-        fecha: dk,
-        horaInicio: s.horaInicio,
-        horaFin: s.horaFin,
-        duracionMinutos: s.duracionMinutos,
-        estado: s.estado === 'DISPONIBLE' ? 'disponible' as const : 'ocupado' as const,
-        ocupadoPor: s.estado !== 'DISPONIBLE' ? nombreEsp : undefined,
-      })).sort((a: SlotCell, b: SlotCell) => a.horaInicio.localeCompare(b.horaInicio));
-    } catch {
-      porFecha[dk] = [];
-    }
-  }
-  return porFecha;
-}
-
-/** La cita elegida que sigue pendiente se muestra en su horario original como referencia. */
-function conCitaSeleccionada(slots: Record<string, SlotCell[]>, elegida: CitaConReagendamiento | undefined, fecha: string) {
-  if (elegida?.estadoReagendamiento !== 'pendiente') return slots;
-  const { cita } = elegida;
-  const delDia = (slots[fecha] ?? []).filter((s) => s.horaInicio !== cita.horaInicio);
-  delDia.push({
-    fecha,
-    horaInicio: cita.horaInicio,
-    horaFin: cita.horaFin,
-    duracionMinutos: minutosEntreHoras(cita.horaInicio, cita.horaFin),
-    estado: 'seleccionado',
-    ocupadoPor: `${cita.paciente} · ${cita.especialista}`,
-  });
-  return { ...slots, [fecha]: delDia.sort((a, b) => a.horaInicio.localeCompare(b.horaInicio)) };
-}
-
-export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBack, onComplete }: Props) {
+export default function ReagendarCitasHoy({ allCitas, especialistas, preseleccionar, afecta, motivo, onAplicadas, onReasignar, onBack, onComplete }: Props) {
   const [selectedEspecialidades, setSelectedEspecialidades] = useState<Set<string>>(new Set());
-  const [selectedEspIds, setSelectedEspIds] = useState<Set<string>>(new Set());
+  const [selectedEspIds, setSelectedEspIds] = useState<Set<string>>(() => new Set(preseleccionar ? allCitas.map((c) => c.especialistaId) : []));
   const [selectedSlots, setSelectedSlots] = useState<Record<string, SelectedSlot>>({});
   const [weekOffset, setWeekOffset] = useState(0);
   const [step, setStep] = useState<'reagendar' | 'resumen'>('reagendar');
@@ -133,18 +97,21 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
   }, [especialistasConCitas]);
 
   const citasFiltradas = useMemo(() => {
-    if (selectedEspIds.size === 0) return allCitas;
+    // Al suspender o bloquear hay que resolver todas: no se filtra.
+    if (preseleccionar || selectedEspIds.size === 0) return allCitas;
     return allCitas.filter((c) => selectedEspIds.has(c.especialistaId));
-  }, [allCitas, selectedEspIds]);
+  }, [allCitas, selectedEspIds, preseleccionar]);
 
   // Al cambiar el filtro se conservan las citas ya trabajadas, las nuevas entran como pendientes
   // y las ocultas se descartan junto con el horario que tenían asignado.
-  const idsFiltrados = citasFiltradas.map((c) => c.id).join(',');
+  const idsFiltrados = citasFiltradas.map((c) => `${c.id}@${c.especialistaId}`).join(',');
   if (idsReconciliados !== idsFiltrados) {
     setIdsReconciliados(idsFiltrados);
-    setCitasConEstado((previas) => citasFiltradas.map((c) =>
-      previas.find((ce) => ce.cita.id === c.id) ?? { cita: c, estadoReagendamiento: 'pendiente' as EstadoReagendamiento }));
-    setSelectedSlots((previos) => Object.fromEntries(citasFiltradas.filter((c) => previos[c.id]).map((c) => [c.id, previos[c.id]])));
+    // Quien cambia de especialista vuelve a quedar pendiente: su horario era del anterior.
+    const sigue = (c: CitaDia) => citasConEstado.find((ce) => ce.cita.id === c.id && ce.especialistaBase === c.especialistaId);
+    setCitasConEstado(citasFiltradas.map((c) =>
+      sigue(c) ?? { cita: c, especialistaBase: c.especialistaId, estadoReagendamiento: 'pendiente' as EstadoReagendamiento }));
+    setSelectedSlots((previos) => Object.fromEntries(citasFiltradas.filter((c) => previos[c.id] && sigue(c)).map((c) => [c.id, previos[c.id]])));
   }
 
   // Los turnos de la semana visible son del especialista de la cita elegida (o del primero filtrado).
@@ -154,16 +121,17 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
   const workingDays: number[] = diasLaborales.length ? diasLaborales : DIAS_HABILES;
   const nombreEsp = especialistasConCitas.find((e) => e.id === targetEspId)?.nombre || '';
   const { datos: slotsSemana = SIN_SLOTS } = useCarga(selectedEspIdsKey && targetEspId ? `${targetEspId}|${fmtDate(dates[0])}` : null,
-    () => cargarSemana(targetEspId!, dates, nombreEsp), { conservarAnteriores: true });
-  const slotsPorFecha = conCitaSeleccionada(slotsSemana, citaSeleccionada, fecha);
+    () => cargarSemana(targetEspId!, dates, nombreEsp, afecta), { conservarAnteriores: true });
+  const slotsPorFecha = conCitaSeleccionada(slotsSemana, citaSeleccionada);
 
   // Al elegir una cita, el calendario vuelve a la semana del día que se reagenda.
   const seleccionarCita = (citaId: string) => {
     setSelectedCitaId(citaId);
-    if (!citasConEstado.some((c) => c.cita.id === citaId)) return;
+    const elegida = citasConEstado.find((c) => c.cita.id === citaId);
+    if (!elegida) return;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const diffDays = Math.round((new Date(fecha + 'T00:00:00').getTime() - today.getTime()) / 86400000);
+    const diffDays = Math.round((new Date(elegida.cita.fecha + 'T00:00:00').getTime() - today.getTime()) / 86400000);
     setWeekOffset(Math.floor(diffDays / 7));
   };
 
@@ -335,7 +303,8 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
   const handleAplicarCambios = async () => {
     setProcesando(true);
     try {
-      const resultado = await aplicarReagendamiento(citasConEstado, fecha);
+      const resultado = await aplicarReagendamiento(citasConEstado, motivo);
+      onAplicadas?.(resultado.aplicadas);
       if (resultado.completo) onComplete();
       else setCitasConEstado((previas) => previas.filter(({ cita }) => !resultado.aplicadas.has(cita.id)));
     } finally {
@@ -362,16 +331,18 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
     <div className="space-y-4">
       {step === 'reagendar' && (
         <>
-          <FiltrosEspecialidadEspecialista
-            especialidades={especialidades}
-            especialistas={especialistasConCitas}
-            selectedEspecialidades={selectedEspecialidades}
-            selectedEspIds={selectedEspIds}
-            onToggleEspecialidad={handleToggleEspecialidad}
-            onToggleEsp={handleToggleEsp}
-            onMarcarTodos={handleMarcarTodos}
-            onDesmarcarTodos={handleDesmarcarTodos}
-          />
+          {!preseleccionar && (
+            <FiltrosEspecialidadEspecialista
+              especialidades={especialidades}
+              especialistas={especialistasConCitas}
+              selectedEspecialidades={selectedEspecialidades}
+              selectedEspIds={selectedEspIds}
+              onToggleEspecialidad={handleToggleEspecialidad}
+              onToggleEsp={handleToggleEsp}
+              onMarcarTodos={handleMarcarTodos}
+              onDesmarcarTodos={handleDesmarcarTodos}
+            />
+          )}
 
           {selectedEspIds.size > 0 && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
@@ -381,7 +352,8 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
                   onToggleCancelar={handleToggleCancelar}
                   onRemoverSlot={handleRemoverSlot}
                   onSelectCita={seleccionarCita}
-                  onEditEspecialista={handleEditEspecialista}
+                  onEditEspecialista={onReasignar ?? handleEditEspecialista}
+                  mismaEspecialidad={!!onReasignar}
                   especialistasDisponibles={especialistasConCitas}
                   selectedCitaId={selectedCitaId}
                 />
@@ -436,7 +408,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
                     onSlotClick={handleSlotClick}
                     onSlotRemove={(slot) => handleSlotClick(slot)}
                     workingDays={workingDays}
-                    highlightSlots={highlightedHour && highlightedHour.length > 0 ? [{ fecha, horaInicio: highlightedHour }] : []}
+                    highlightSlots={citaSeleccionada && highlightedHour ? [{ fecha: citaSeleccionada.cita.fecha, horaInicio: highlightedHour }] : []}
                   />
                 ) : (
                   <div className="text-center py-16 text-neutral-400 text-sm border rounded-xl bg-neutral-50">

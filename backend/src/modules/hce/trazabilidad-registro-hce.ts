@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client';
+import { prepararRegistro } from '../auditoria/contexto-auditoria';
 
 export type EntidadTrazableHce = 'Alergia' | 'Antecedente' | 'ExamenComplementario';
 
@@ -10,10 +11,10 @@ export function registrarCambioHce(
   cambio: 'REGISTRAR' | 'ACTUALIZAR' | 'ELIMINAR' = 'REGISTRAR',
 ) {
   return tx.auditoria.create({
-    data: {
+    data: prepararRegistro({
       usuarioId, entidad, entidadId: registro.id,
       accion: `${cambio}_${entidad === 'ExamenComplementario' ? 'EXAMEN' : entidad.toUpperCase()}`,
       detalle: JSON.stringify({ pacienteId: registro.pacienteId }),
-    },
+    }),
   });
 }

@@ -336,9 +336,9 @@ export default function WeeklyCalendar() {
         <BloquearDiaModal
           fecha={bloquearDia}
           especialistas={especialistas}
-          onClose={() => setBloquearDia(null)}
+          // Al cerrar también se recarga: pudo reagendar o cancelar citas sin llegar a bloquear.
+          onClose={() => { setBloquearDia(null); loadEvents(); }}
           onComplete={() => { setBloquearDia(null); loadEvents(); }}
-          onReagendar={() => { setBloquearDia(null); setReagendarDia({ fecha: bloquearDia, especialistaId: selectedIds.size === 1 ? Array.from(selectedIds)[0] : '' }); }}
         />
       )}
     </div>

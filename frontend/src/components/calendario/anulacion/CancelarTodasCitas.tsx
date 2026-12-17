@@ -9,17 +9,20 @@ import { getSpecialistVisuals } from './specialistColors';
 
 interface CitaDia {
   id: string;
+  fecha: string;
   paciente: string;
   horaInicio: string;
   horaFin: string;
   especialidad: string;
   estado: string;
+  consultaEnBorrador?: boolean;
   especialistaId: string;
   especialista: string;
 }
 
 interface Props {
-  fecha: string;
+  fecha?: string;
+  motivo?: string;
   allCitas: CitaDia[];
   onBack: () => void;
   onComplete: () => void;
@@ -33,9 +36,11 @@ function fechaLabel(fecha: string): string {
   return new Date(`${fecha}T12:00:00`).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete }: Props) {
+export default function CancelarTodasCitas({ fecha, motivo, allCitas, onBack, onComplete }: Props) {
   const [step, setStep] = useState<'confirmar' | 'procesando'>('confirmar');
   const [progreso, setProgreso] = useState({ actual: 0, total: 0 });
+  // Al suspender o bloquear, las consultas a medias no se cancelan.
+  const cancelables = fecha ? allCitas : allCitas.filter((c) => !c.consultaEnBorrador);
 
   const visualMap = useMemo(() => {
     const list: Array<{ id: string; nombre: string }> = [];
@@ -62,31 +67,31 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
         espId,
         especialista: citas[0].especialista,
         especialidad: citas[0].especialidad,
-        citas: citas.sort((a, b) => a.horaInicio.localeCompare(b.horaInicio)),
+        citas: citas.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.horaInicio.localeCompare(b.horaInicio)),
       }));
   }, [allCitas]);
 
   const handleCancelar = async () => {
     setStep('procesando');
-    setProgreso({ actual: 0, total: allCitas.length });
+    setProgreso({ actual: 0, total: cancelables.length });
 
     let ok = 0;
-    for (let i = 0; i < allCitas.length; i++) {
+    for (let i = 0; i < cancelables.length; i++) {
       try {
-        await citasApi.updateEstado(allCitas[i].id, {
+        await citasApi.updateEstado(cancelables[i].id, {
           estado: 'CANCELADA',
-          motivoCancelacion: 'Día no laborable',
+          motivoCancelacion: motivo?.trim() || 'Día no laborable',
           canceladaPor: 'ADMIN',
         });
         ok++;
       } catch {}
-      setProgreso({ actual: i + 1, total: allCitas.length });
+      setProgreso({ actual: i + 1, total: cancelables.length });
     }
 
-    if (ok === allCitas.length) {
+    if (ok === cancelables.length) {
       toast.success(`${ok} citas canceladas correctamente`);
     } else {
-      toast.warning(`${ok} de ${allCitas.length} citas canceladas`);
+      toast.warning(`${ok} de ${cancelables.length} citas canceladas`);
     }
     onComplete();
   };
@@ -96,9 +101,11 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
       <div className="aviso aviso-error p-4 flex items-start gap-3">
         <AlertTriangle size={20} className="text-danger-600 shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-bold text-danger-800">Cancelar todas las citas del día</p>
+          <p className="text-sm font-bold text-danger-800">{fecha ? 'Cancelar todas las citas del día' : 'Cancelar todas las citas afectadas'}</p>
           <p className="text-xs text-danger-600 mt-0.5">
-            Se cancelarán todas las {allCitas.length} citas activas del {fechaLabel(fecha)}. Esta acción no se puede deshacer.
+            Se cancelarán todas las {cancelables.length} citas activas {fecha ? `del ${fechaLabel(fecha)}` : 'de las fechas afectadas'}. Esta acción no se puede deshacer.
+            {!fecha && !motivo?.trim() && ' Para cancelarlas, indique el motivo arriba.'}
+            {cancelables.length < allCitas.length && ' Las citas con consulta en borrador no se cancelan.'}
           </p>
         </div>
       </div>
@@ -142,7 +149,7 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
                 {grupo.citas.map((c) => (
                   <div key={c.id} className="px-3 py-2 flex items-center gap-2 text-xs">
                     <Clock size={12} className="text-neutral-400 shrink-0" />
-                    <span className="font-medium min-w-[50px]">{horaLabel(c.horaInicio)}</span>
+                    <span className="font-medium min-w-[50px]">{!fecha && `${c.fecha} · `}{horaLabel(c.horaInicio)}</span>
                     <span className="text-neutral-700">{c.paciente}</span>
                   </div>
                 ))}
@@ -167,11 +174,11 @@ export default function CancelarTodasCitas({ fecha, allCitas, onBack, onComplete
         </button>
         <button
           onClick={handleCancelar}
-          disabled={allCitas.length === 0 || step === 'procesando'}
+          disabled={cancelables.length === 0 || step === 'procesando' || (!fecha && !motivo?.trim())}
           className="px-5 py-2.5 bg-danger-600 text-white text-sm font-medium rounded-lg hover:bg-danger-700 disabled:opacity-50 inline-flex items-center gap-1.5"
         >
           <Ban size={16} />
-          {step === 'procesando' ? 'Cancelando...' : `Cancelar ${allCitas.length} citas`}
+          {step === 'procesando' ? 'Cancelando...' : `Cancelar ${cancelables.length} citas`}
         </button>
       </div>
     </div>

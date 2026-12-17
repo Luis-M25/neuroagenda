@@ -1,5 +1,5 @@
 'use client';
-import { Field, FieldArea } from './CamposAtencion';
+import { Field, FieldArea } from './CamposAtencion'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { HistorialEnfermedadActual, type VersionEnfermedadActual } from '@/components/hce/HistorialEnfermedadActual';
 import { ConsultaSelects } from './ConsultaSelects';
 import { atencionRemota, esLlamada, requierePresencial, requiereSubsecuente, tipoAtencionVisible } from './consulta-opciones';
@@ -612,7 +612,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                           </span>
                           <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cerrado ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'}`}>
                             {cerrado ? 'Definitivo · cerrado' : 'Temporal · presuntivo'}
-                          </span>
+                          </span><BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico ${codigo}`} datos={d} />
                           <span className="rounded-full bg-info-50 px-2 py-0.5 text-[10px] font-medium text-info-700">
                             {sistema}
                           </span>
@@ -682,7 +682,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                 </span>
                 <span className="ml-auto text-neutral-500">
                   {formatFechaHora(d.fecha)}{d.especialidad ? ` · ${d.especialidad}` : ''}
-                </span>
+                </span><BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico previo ${d.codigo}`} datos={d} />
               </div>
             ))}
           </div>
@@ -935,7 +935,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                   <p className="text-neutral-900 whitespace-pre-wrap">
                     {ev.nota || [ev.subjetivo, ev.objetivo, ev.analisis, ev.plan].filter(Boolean).join('\n')}
                   </p>
-                  <p className="text-[10px] text-neutral-400">{new Date(ev.createdAt).toLocaleString('es-EC')}</p>
+                  <p className="text-[10px] text-neutral-400">{new Date(ev.createdAt).toLocaleString('es-EC')}</p><BotonRegistro entidad="Evolucion" id={ev.id} titulo={'evolución'} datos={ev} />
                 </div>
               ))}
             </Section>
@@ -955,7 +955,7 @@ export default function AtencionView({ cita, onClose }: Props) {
               {indicaciones.map((ind: any) => (
                 <div key={ind.id} className="flex items-center justify-between bg-neutral-50 rounded-lg p-2 mt-1 text-sm">
                   <span className="text-xs bg-success-100 text-success-700 px-2 py-0.5 rounded">{ind.tipo}</span>
-                  <span className="flex-1 ml-2">{ind.descripcion}</span>
+                  <span className="flex-1 ml-2">{ind.descripcion}</span><BotonRegistro entidad="Indicacion" id={ind.id} titulo={`indicación ${ind.tipo}`} datos={ind} />
                   {editable && <button onClick={async () => { await apiClient(`/hce/indicacion/${ind.id}`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); }}><Trash2 size={14} className="text-danger-600" /></button>}
                 </div>
               ))}
@@ -981,7 +981,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                       <span className="font-medium">{v.nombre}</span>
                       <span className="text-xs text-neutral-500">
                         {v.fecha ? formatDate(String(v.fecha).slice(0, 10) + 'T00:00:00.000Z') : ''}{v.dosis ? ` · ${v.dosis}` : ''}{v.lote ? ` · Lote ${v.lote}` : ''}
-                      </span>
+                      </span><BotonRegistro entidad="Vacuna" id={v.id} titulo={`vacuna ${v.nombre}`} datos={v} />
                     </div>
                   ))}
                 </div>
@@ -1260,7 +1260,7 @@ function AlergiasPanel({
                 {a.gravedad || 'MODERADA'}
               </span>
               <span className="text-[10px] text-neutral-500">{a.tipo || 'OTRA'}</span>
-              <span className="flex-1">{a.descripcion}</span>
+              <span className="flex-1">{a.descripcion}</span><BotonRegistro entidad="Alergia" id={a.id} titulo={`alergia ${a.descripcion}`} datos={a} />
               {editable && a.id && (
                 <button type="button" onClick={() => eliminar(a.id)} title="Eliminar alergia">
                   <Trash2 size={14} className="text-danger-600" />
@@ -1378,7 +1378,7 @@ function ConsentimientosPanel({
                 {consentimiento.firmado ? 'Firmado' : 'Pendiente'}
               </span>
               <span className="text-[10px] text-neutral-500">{consentimiento.tipo}</span>
-              <span className="flex-1">{consentimiento.titulo}</span>
+              <span className="flex-1">{consentimiento.titulo}</span><BotonRegistro entidad="Consentimiento" id={consentimiento.id} titulo={`consentimiento ${consentimiento.titulo}`} datos={consentimiento} />
               {consentimiento.fechaFirma && (
                 <span className="text-[10px] text-neutral-400">
                   {new Date(consentimiento.fechaFirma).toLocaleDateString('es-EC')}

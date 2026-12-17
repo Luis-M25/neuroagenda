@@ -111,7 +111,7 @@ export default function DialogoResumen({
                               <span className="text-neutral-600 truncate">{c.cita.especialista}</span>
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-xs text-neutral-600">{horaLabel(c.cita.horaInicio)}</td>
+                          <td className="px-3 py-2 text-xs text-neutral-600">{fechaLabel(c.cita.fecha)} {horaLabel(c.cita.horaInicio)}</td>
                           <td className="px-3 py-2">
                             <span className={cn(
                               'px-1.5 py-0.5 rounded text-[10px] font-medium',
@@ -194,7 +194,7 @@ export default function DialogoResumen({
                                   <span className="text-neutral-600 truncate">{c.cita.especialista}</span>
                                 </div>
                               </td>
-                              <td className="px-3 py-2 text-xs text-neutral-600">{horaLabel(c.cita.horaInicio)}</td>
+                              <td className="px-3 py-2 text-xs text-neutral-600">{fechaLabel(c.cita.fecha)} {horaLabel(c.cita.horaInicio)}</td>
                               <td className="px-3 py-2 text-xs font-medium text-purple-700">{c.nuevaFecha ? fechaLabel(c.nuevaFecha) : '-'}</td>
                               <td className="px-3 py-2 text-xs font-medium text-purple-700">{c.nuevaHoraInicio ? horaLabel(c.nuevaHoraInicio) : '-'}</td>
                             </tr>
@@ -226,7 +226,7 @@ export default function DialogoResumen({
                           <tr key={c.cita.id} className="border-t bg-danger-50/30">
                             <td className="px-3 py-2 font-medium text-neutral-900 text-xs">{c.cita.paciente}</td>
                             <td className="px-3 py-2 text-xs text-neutral-600">{c.cita.especialista}</td>
-                            <td className="px-3 py-2 text-xs text-neutral-600">{horaLabel(c.cita.horaInicio)}</td>
+                            <td className="px-3 py-2 text-xs text-neutral-600">{fechaLabel(c.cita.fecha)} {horaLabel(c.cita.horaInicio)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -255,7 +255,7 @@ export default function DialogoResumen({
                           <tr key={c.cita.id} className="border-t bg-neutral-100/30">
                             <td className="px-3 py-2 font-medium text-neutral-900 text-xs">{c.cita.paciente}</td>
                             <td className="px-3 py-2 text-xs text-neutral-600">{c.cita.especialista}</td>
-                            <td className="px-3 py-2 text-xs text-neutral-600">{horaLabel(c.cita.horaInicio)}</td>
+                            <td className="px-3 py-2 text-xs text-neutral-600">{fechaLabel(c.cita.fecha)} {horaLabel(c.cita.horaInicio)}</td>
                           </tr>
                         ))}
                       </tbody>

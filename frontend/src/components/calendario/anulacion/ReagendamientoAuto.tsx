@@ -14,10 +14,13 @@ import DialogoResumen from './DialogoResumen';
 import { aplicarReagendamiento } from './aplicar-reagendamiento';
 import { WeeklySlotPicker, getWeekDates, type SlotCell } from '@/components/calendario/WeeklySlotPicker';
 import type { CitaItem, CitaConReagendamiento, EstadoReagendamiento } from './ListaCitasReagendar';
+import { cargarSemana, fmtDate, type Afecta } from './turnos-semana';
 
 interface CitaDia {
   id: string;
+  fecha: string;
   paciente: string;
+  consultaEnBorrador?: boolean;
   horaInicio: string;
   horaFin: string;
   duracionMinutos: number;
@@ -28,8 +31,10 @@ interface CitaDia {
 }
 
 interface Props {
-  fecha: string;
   allCitas: CitaDia[];
+  afecta?: Afecta;
+  motivo?: string;
+  onAplicadas?: (ids: Set<string>) => void;
   onBack: () => void;
   onComplete: () => void;
 }
@@ -41,10 +46,6 @@ function addDays(fecha: string, dias: number): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function fmtDateStr(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function horaLabel(hora: string): string {
   return hora?.substring(0, 5) || hora;
 }
@@ -53,7 +54,7 @@ function fechaLabel(fecha: string): string {
   return new Date(`${fecha}T12:00:00`).toLocaleDateString('es-EC', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete }: Props) {
+export default function ReagendamientoAuto({ allCitas, afecta, motivo, onAplicadas, onBack, onComplete }: Props) {
   const [step, setStep] = useState<'config' | 'procesando' | 'resultados' | 'resumen'>('config');
   const [mismoDia, setMismoDia] = useState(true);
   const [mismaHora, setMismaHora] = useState(true);
@@ -73,21 +74,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
   const loadSlotsForEdicion = async (citaId: string, espId: string, weekOff: number) => {
     setLoadingEdicion(true);
     const dates = getWeekDates(weekOff);
-    const newSlots: Record<string, SlotCell[]> = {};
-    for (const d of dates) {
-      const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      try {
-        const slots = await horariosApi.getDisponibles(espId, dk);
-        newSlots[dk] = slots.map((s) => ({
-          fecha: dk,
-          horaInicio: s.horaInicio,
-          horaFin: s.horaFin,
-          duracionMinutos: s.duracionMinutos,
-          estado: s.estado === 'DISPONIBLE' ? 'disponible' as const : 'ocupado' as const,
-        }));
-      } catch { newSlots[dk] = []; }
-    }
-    setSlotsEdicion(newSlots);
+    setSlotsEdicion(await cargarSemana(espId, dates, '', afecta));
     setLoadingEdicion(false);
   };
 
@@ -98,7 +85,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
       return;
     }
     setCitaEditandoId(c.cita.id);
-    const fechaRef = c.nuevaFecha || fecha;
+    const fechaRef = c.nuevaFecha || c.cita.fecha;
     const refDate = new Date(fechaRef + 'T00:00:00');
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -132,17 +119,21 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
     setSlotsEdicion({});
   };
 
-  const findSlot = async (espId: string, horaOriginal: string, fechaOriginal: string): Promise<{ fecha: string; horaInicio: string; horaFin: string } | null> => {
+  const findSlot = async ({ especialistaId: espId, horaInicio: horaOriginal, fecha }: CitaDia, asignadas: CitaConReagendamiento[]) => {
     const paso = mismoDia ? 7 : 1;
     const limite = mismoDia ? 13 * paso : 90;
-    const inicio = mismoDia ? fechaOriginal : fecha;
+    const hoy = fmtDate(new Date());
+    const inicio = fecha;
     for (let offset = paso; offset <= limite; offset += paso) {
       const candidata = addDays(inicio, offset);
       const dia = new Date(`${candidata}T12:00:00`).getDay();
       if (!mismoDia && (dia === 0 || dia === 6)) continue;
+      if (candidata < hoy || afecta?.(espId, candidata)) continue;
       const turnos = await horariosApi.getDisponibles(espId, candidata).catch(() => []);
       const turno = turnos.find((slot) =>
-        slot.estado === 'DISPONIBLE' && (!mismaHora || slot.horaInicio === horaOriginal));
+        slot.estado === 'DISPONIBLE' && (!mismaHora || slot.horaInicio === horaOriginal)
+        // Un turno ya propuesto a otra cita del mismo especialista no se repite.
+        && !asignadas.some((a) => a.cita.especialistaId === espId && a.nuevaFecha === candidata && a.nuevaHoraInicio === slot.horaInicio));
       if (turno) return { fecha: candidata, horaInicio: turno.horaInicio, horaFin: turno.horaFin };
     }
     return null;
@@ -160,10 +151,12 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
 
     for (let i = 0; i < citasOrdenadas.length; i++) {
       const cita = citasOrdenadas[i];
-      const slot = await findSlot(cita.especialistaId, cita.horaInicio, fecha);
+      const slot = await findSlot(cita, resultados);
 
       const citaItem: CitaItem = {
         id: cita.id,
+        fecha: cita.fecha,
+        consultaEnBorrador: cita.consultaEnBorrador,
         paciente: cita.paciente,
         horaInicio: cita.horaInicio,
         horaFin: cita.horaFin,
@@ -231,7 +224,8 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
   const handleAplicar = async () => {
     setProcesando(true);
     try {
-      const resultado = await aplicarReagendamiento(citasResultado, fecha);
+      const resultado = await aplicarReagendamiento(citasResultado, motivo);
+      onAplicadas?.(resultado.aplicadas);
       if (resultado.completo) onComplete();
       else setCitasResultado((previas) => previas.filter(({ cita }) => !resultado.aplicadas.has(cita.id)));
     } finally {
@@ -355,6 +349,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
             <AlertTriangle size={16} className="text-info-600 shrink-0 mt-0.5" />
             <p className="text-xs text-info-700">
               Citas con un horario disponible: {reagendadasFinal.length} de {citasResultado.length}.
+              {afecta && pendientesFinal.length > 0 && ' Para las que no tienen horario, elija arriba otro especialista.'}
             </p>
           </div>
 
@@ -369,7 +364,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                     citaEditandoId === c.cita.id && 'border-b-0 bg-info-50/50',
                   )}>
                     <span className="font-medium text-neutral-800 min-w-[100px] truncate">{c.cita.paciente}</span>
-                    <span className="text-neutral-400">{fechaLabel(fecha)}</span>
+                    <span className="text-neutral-400">{fechaLabel(c.cita.fecha)}</span>
                     <span className="text-neutral-400">{c.cita.horaInicio}</span>
                     {c.estadoReagendamiento === 'reagendada' && c.nuevaFecha ? (
                       <>
@@ -416,7 +411,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                       <div className="flex items-center justify-between text-xs">
                         <div className="text-neutral-500">
                           <span className="text-neutral-400">Antes: </span>
-                          <span className="font-medium text-neutral-700">{fechaLabel(fecha)} {c.cita.horaInicio}</span>
+                          <span className="font-medium text-neutral-700">{fechaLabel(c.cita.fecha)} {c.cita.horaInicio}</span>
                           {c.nuevaFecha && (
                             <>
                               <ArrowRight size={12} className="inline mx-1 text-info-400" />

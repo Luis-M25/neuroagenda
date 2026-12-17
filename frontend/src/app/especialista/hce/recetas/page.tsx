@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useRouter } from 'next/navigation';
 import { useCarga } from '@/hooks/useCarga';
 import { hceApi } from '@/lib/api-client';
@@ -183,6 +184,7 @@ export default function RecetasHcePage() {
                   PDF
                 </button>
               </div>
+              <BotonRegistro entidad="Receta" id={r.id} titulo={`receta ${r.numeroReceta}`} datos={r} />
 
               {(r.items?.length || 0) > 0 && (
                 <div className="mt-3 grid gap-1.5 sm:grid-cols-2">

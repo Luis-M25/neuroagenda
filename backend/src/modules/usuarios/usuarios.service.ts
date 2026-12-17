@@ -4,6 +4,9 @@ import type { Prisma } from '../../generated/prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { actualizarCredenciales, bloquearCuenta, hashearNuevaClave } from '../auth/sesiones-cuenta';
 import { NotificacionesGateway } from '../notificaciones/websocket/notificaciones.gateway';
+import { transaccionAgenda } from '../citas/services/domain/cita-transaction';
+import { exigirSinCitasPendientes } from '../especialistas/bloqueo-grupal-citas';
+import { fechaHoyEc } from '../../common/utils/date-ec.utils';
 
 const camposCuenta = {
   id: true, email: true, rol: true, activo: true, ultimoAcceso: true, createdAt: true, updatedAt: true,
@@ -29,16 +32,19 @@ export class UsuariosService {
     return cuenta;
   }
 
-  async cambiarEstado(id: string, activo: boolean, actorId: string) {
-    const { versionSesion, ...cuenta } = await this.prisma.$transaction(async (tx) => {
+  async cambiarEstado(
+    id: string, activo: boolean, actorId: string, resolucion: { cancelarCitas?: boolean; motivo?: string } = {},
+  ) {
+    const { versionSesion, ...cuenta } = await transaccionAgenda(this.prisma, async (tx) => {
       const destino = await this.exigirCuentaGestionable(tx, id, actorId);
       if (destino.activo === activo) return { id, email: destino.email, activo, versionSesion: undefined };
 
+      const citaIds = activo ? [] : await this.exigirSinCitas(tx, id, resolucion);
       const actualizada = await actualizarCredenciales(tx, id, { activo });
       await this.auditoria.registrar({
         usuarioId: actorId, entidad: 'Usuario', entidadId: id,
         accion: activo ? 'ACTIVAR_USUARIO' : 'DESACTIVAR_USUARIO',
-        antes: { activo: destino.activo }, despues: { activo },
+        antes: { activo: destino.activo }, despues: { activo, ...(citaIds.length && { citasCanceladas: citaIds }) },
       }, tx);
       return actualizada;
     });
@@ -58,6 +64,17 @@ export class UsuariosService {
     });
     await this.desconectar(id, versionSesion);
     return { ok: true, message: 'Contraseña restablecida' };
+  }
+
+  /** Un especialista no puede quedarse sin acceso con citas por atender. */
+  private async exigirSinCitas(
+    tx: Prisma.TransactionClient, usuarioId: string, { cancelarCitas, motivo }: { cancelarCitas?: boolean; motivo?: string },
+  ) {
+    const especialista = await tx.especialista.findUnique({ where: { usuarioId }, select: { id: true } });
+    if (!especialista) return [];
+    return exigirSinCitasPendientes(tx, [especialista.id], { desde: fechaHoyEc() }, {
+      cancelarCitas, motivo, campoMotivo: 'motivo', origen: 'Cuenta desactivada',
+    });
   }
 
   private async exigirCuentaGestionable(tx: Prisma.TransactionClient, id: string, actorId: string) {

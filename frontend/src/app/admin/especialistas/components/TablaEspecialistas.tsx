@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import Link from 'next/link';
 import { Eye, Pencil, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -96,6 +97,7 @@ export function TablaEspecialistas({ items, onEditar, onCambiarEstado, onCambioC
                       onClick={() => onEditar(item)}>Editar</Button>
                     <AccionesCuenta cuenta={item} nombre={nombre || item.email || 'especialista'} onCambio={onCambioCuenta}
                       opciones={[{ etiqueta: 'Cambiar estado de agenda', onClick: () => onCambiarEstado(item) }]} />
+                      <BotonRegistro entidad="Especialista" id={item.id} titulo={`especialista ${nombre}`} datos={esp} />
                   </div>
                 </td>
               </tr>

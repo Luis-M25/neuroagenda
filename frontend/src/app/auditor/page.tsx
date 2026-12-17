@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback, useReducer } from 'react';
+import { useEffect, useState, useCallback, useReducer } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { auditorApi } from '@/lib/api-client';
-import { cn, formatDate } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
+import { cn, etiquetaDatoPaciente, formatDate } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -196,7 +196,7 @@ export default function AuditorDashboard() {
                     <div key={d.id} className="flex items-center gap-2 p-2 bg-neutral-50 rounded-lg">
                       <Badge variant="info">{d.codigoCIE10}</Badge>
                       <span className="text-sm text-neutral-800">{d.descripcion}</span>
-                      {d.esPrincipal && <Badge variant="success">Principal</Badge>}
+                      {d.esPrincipal && <Badge variant="success">Principal</Badge>}<BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico ${d.codigoCIE10}`} datos={d} />
                     </div>
                   ))}
                 </div>
@@ -209,7 +209,7 @@ export default function AuditorDashboard() {
                 <div className="space-y-2">
                   {consultaActual.prescripciones.map((p: any) => (
                     <div key={p.id} className="p-3 bg-neutral-50 rounded-lg">
-                      <p className="font-medium text-neutral-900">{p.medicamento}</p>
+                      <p className="font-medium text-neutral-900">{p.medicamento}</p><BotonRegistro entidad="Prescripcion" id={p.id} titulo={`prescripción ${p.medicamento}`} datos={p} />
                       <p className="text-sm text-neutral-600">{p.dosis} — {p.frecuencia}{p.duracion ? ` por ${p.duracion}` : ''}</p>
                     </div>
                   ))}
@@ -242,7 +242,7 @@ export default function AuditorDashboard() {
                           <td className="px-3 py-2">{sv.temperatura ? `${sv.temperatura}°C` : '-'}</td>
                           <td className="px-3 py-2">{sv.peso ? `${sv.peso}kg` : '-'}</td>
                           <td className="px-3 py-2">{sv.talla ? `${sv.talla}cm` : '-'}</td>
-                          <td className="px-3 py-2">{sv.imc || '-'}</td>
+                          <td className="px-3 py-2">{sv.imc || '-'} <BotonRegistro entidad="SignoVital" id={sv.id} titulo={'signos vitales'} datos={sv} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -259,7 +259,7 @@ export default function AuditorDashboard() {
                     {e.subjetivo && <p className="text-sm"><strong>Subjetivo:</strong> {e.subjetivo}</p>}
                     {e.objetivo && <p className="text-sm"><strong>Objetivo:</strong> {e.objetivo}</p>}
                     {e.analisis && <p className="text-sm"><strong>Análisis:</strong> {e.analisis}</p>}
-                    {e.plan && <p className="text-sm"><strong>Plan:</strong> {e.plan}</p>}
+                    {e.plan && <p className="text-sm"><strong>Plan:</strong> {e.plan}</p>}<BotonRegistro entidad="Evolucion" id={e.id} titulo={'evolución'} datos={e} />
                   </div>
                 ))}
               </Card>
@@ -271,7 +271,7 @@ export default function AuditorDashboard() {
                 <div className="space-y-2">
                   {consultaActual.examenes.map((ex: any) => (
                     <div key={ex.id} className="p-3 bg-neutral-50 rounded-lg">
-                      <p className="font-medium text-neutral-900">{ex.nombre}</p>
+                      <p className="font-medium text-neutral-900">{ex.nombre}</p><BotonRegistro entidad="ExamenComplementario" id={ex.id} titulo={`examen ${ex.nombre}`} datos={ex} />
                       <p className="text-sm text-neutral-600">Tipo: {ex.tipo} | Fase: {ex.fase || '-'}</p>
                       {ex.resultado && <p className="text-sm text-neutral-700 mt-1">{ex.resultado}</p>}
                     </div>
@@ -302,8 +302,8 @@ export default function AuditorDashboard() {
                 </p>
                 <p className="text-neutral-500">ID: {consultaActual.paciente?.numeroIdentificacion}</p>
                 <p className="text-neutral-500">Género: {consultaActual.paciente?.genero}</p>
-                <p className="text-neutral-500">Grupo: {consultaActual.paciente?.grupoSanguineo}</p>
-                <p className="text-neutral-500">Seguro: {consultaActual.paciente?.tipoSeguro}</p>
+                <p className="text-neutral-500">Grupo: {etiquetaDatoPaciente(consultaActual.paciente?.grupoSanguineo)}</p>
+                <p className="text-neutral-500">Seguro: {etiquetaDatoPaciente(consultaActual.paciente?.tipoSeguro)}</p>
               </div>
             </Card>
 
@@ -333,7 +333,7 @@ export default function AuditorDashboard() {
                         <Badge variant={r.estado === 'REVISADO' ? 'success' : 'warning'}>
                           {r.estado === 'REVISADO' ? 'Aprobado' : 'Con observaciones'}
                         </Badge>
-                        <span className="text-xs text-neutral-400">{formatDate(r.createdAt)}</span>
+                        <span className="text-xs text-neutral-400">{formatDate(r.createdAt)}</span><BotonRegistro entidad="AuditoriaHCRevision" id={r.id} titulo={'revisión'} datos={r} />
                       </div>
                       {r.observacion && (
                         <p className="text-neutral-600 mt-1">{r.observacion}</p>
@@ -559,7 +559,7 @@ export default function AuditorDashboard() {
                         <span>{item.paciente?.numeroIdentificacion}</span>
                         <span className="text-neutral-300">|</span>
                         <Calendar size={14} className="text-neutral-400 inline mr-1" />
-                        {formatDate(item.createdAt)}
+                        {formatDate(item.createdAt)}<BotonRegistro entidad="ConsultaHCE" id={item.id} titulo={'consulta'} datos={item} />
                       </div>
                       {item.diagnosticos?.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">

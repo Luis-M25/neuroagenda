@@ -1,6 +1,7 @@
-import { IsString, IsEmail, IsOptional } from 'class-validator';
+import { IsString, IsEmail, IsOptional, IsIn } from 'class-validator';
 import { IsStrongPassword } from '../../../common/validators/password-strength.validator';
 import { OmitType, PartialType } from '@nestjs/swagger';
+import { ROLES_DE_ACCESO, type RolDeAcceso } from '../acceso-cuenta';
 
 export class CreateAdminDto {
   @IsEmail()
@@ -32,6 +33,11 @@ export class CreateAdminDto {
   @IsOptional()
   @IsString()
   fotoUrl?: string;
+
+  /** Qué podrá hacer la cuenta. Elegirlo exige `gestionar_permisos`; por defecto, Admisión. */
+  @IsOptional()
+  @IsIn(ROLES_DE_ACCESO)
+  rolAcceso?: RolDeAcceso;
 }
 
 export class UpdateAdminDto extends PartialType(OmitType(CreateAdminDto, ['password'])) {}

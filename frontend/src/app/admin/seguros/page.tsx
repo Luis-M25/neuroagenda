@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
 import { useCarga } from '@/hooks/useCarga';
@@ -85,6 +86,7 @@ export default function SegurosPage() {
                     <div className="flex items-center gap-1">
                       <button onClick={() => handleEdit(s)} className="p-1.5 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg"><Pencil size={14} /></button>
                       <button onClick={() => handleDelete(s.id)} className="p-1.5 text-neutral-400 hover:text-danger-500 hover:bg-danger-50 rounded-lg"><Trash2 size={14} /></button>
+                      <BotonRegistro entidad="Seguro" id={s.id} titulo={`seguro ${s.nombre}`} datos={s} />
                     </div>
                   </td>
                 </tr>

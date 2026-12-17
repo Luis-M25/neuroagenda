@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { adminsApi } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { confirmar } from '@/components/ui/confirmar';
@@ -200,6 +201,7 @@ export default function AdminsPage() {
                         <button onClick={() => handleDeleteAuditor(a)} className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg" title="Eliminar">
                           <Trash2 size={16} />
                         </button>
+                        <BotonRegistro entidad="Usuario" id={a.id} titulo={`cuenta ${a.email}`} datos={a} />
                       </td>
                     </tr>
                   ))}
@@ -245,6 +247,7 @@ export default function AdminsPage() {
                         <button onClick={() => handleDeleteEnfermero(e)} className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg" title="Eliminar">
                           <Trash2 size={16} />
                         </button>
+                        <BotonRegistro entidad="Usuario" id={e.id} titulo={`cuenta ${e.email}`} datos={e} />
                       </td>
                     </tr>
                   ))}
@@ -290,6 +293,7 @@ export default function AdminsPage() {
                         <button onClick={() => handleDeletePortero(p)} className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg" title="Eliminar">
                           <Trash2 size={16} />
                         </button>
+                        <BotonRegistro entidad="Usuario" id={p.id} titulo={`cuenta ${p.email}`} datos={p} />
                       </td>
                     </tr>
                   ))}

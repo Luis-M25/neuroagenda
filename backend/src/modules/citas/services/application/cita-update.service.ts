@@ -7,6 +7,7 @@ import { normalizeTime } from '../../../../common/utils/time.utils';
 import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { fechaHoyEc, fechaIsoValida, parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
+import { trasladarConsulta } from '../domain/consulta-en-borrador';
 
 @Injectable()
 export class CitaUpdateService {
@@ -103,6 +104,8 @@ export class CitaUpdateService {
           cambioEspecialista ? undefined : cita.atendidaPorId ?? undefined,
         );
       }
+
+      if (cambioEspecialista) await trasladarConsulta(tx, id, id, { id: especialistaIdUsar, cambia: true });
 
       const updated = await tx.cita.update({
         where: { id },
