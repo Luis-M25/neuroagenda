@@ -30,9 +30,11 @@ type Props = {
   consultas: ConsultaHCE[];
   especialistaId?: string;
   pacienteId: string;
+  /** Dirección de las consultas cuando el historial se muestra fuera de administración. */
+  base?: string;
 };
 
-export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Props) {
+export function HistorialConsultas({ consultas, especialistaId, pacienteId, base }: Props) {
   const [busqueda, setBusqueda] = useState('');
   const [estado, setEstado] = useState<EstadoFiltro>('todos');
   const [periodo, setPeriodo] = useState<PeriodoFiltro>('todos');
@@ -40,9 +42,9 @@ export function HistorialConsultas({ consultas, especialistaId, pacienteId }: Pr
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [resumenAbierto, setResumenAbierto] = useState<string | null>(null);
   const opcionesActivas = Number(estado !== 'todos') + Number(periodo !== 'todos') + Number(orden !== 'desc');
-  const consultasHref = especialistaId
+  const consultasHref = base ?? (especialistaId
     ? `${ROUTES.admin.hceEspecialistas}/${encodeURIComponent(especialistaId)}/pacientes/${encodeURIComponent(pacienteId)}/consultas`
-    : `${ROUTES.admin.pacientes}/${encodeURIComponent(pacienteId)}/hce`;
+    : `${ROUTES.admin.pacientes}/${encodeURIComponent(pacienteId)}/hce`);
 
   const cronologicas = [...consultas]
     .sort((a, b) => fechaConsulta(a.createdAt) - fechaConsulta(b.createdAt) || a.id.localeCompare(b.id))

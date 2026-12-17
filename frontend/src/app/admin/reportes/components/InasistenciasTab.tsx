@@ -73,7 +73,7 @@ export function InasistenciasTab() {
             <label className="mb-1 block text-xs font-medium text-neutral-600">Hasta</label>
             <input type="date" value={fechaFin} onChange={(event) => setFechaFin(event.target.value)} className={fieldClass} />
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             <Button onClick={filtrar} loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
             <Button onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
           </div>
@@ -81,10 +81,10 @@ export function InasistenciasTab() {
       </Card>
 
       <Card padding="none">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
+        <div>
+          <table role="table" className="responsive-list-table w-full text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                 <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Paciente</th>
                 <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Identificación</th>
                 <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Especialidad</th>
@@ -93,23 +93,23 @@ export function InasistenciasTab() {
                 <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Última</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {loading ? (
-                <tr><td colSpan={6} className="p-8 text-center"><div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={6} className="p-8 text-center"><div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" /></td></tr>
               ) : items.length === 0 ? (
-                <tr><td colSpan={6} className="p-12"><EmptyState icon={<AlertTriangle size={20} />} title="Sin inasistencias" /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={6} className="p-12"><EmptyState icon={<AlertTriangle size={20} />} title="Sin inasistencias" /></td></tr>
               ) : items.map((item) => {
                 const count = item.total;
                 const severity = count <= 1 ? 'Baja' : count <= 3 ? 'Media' : count <= 5 ? 'Alta' : 'Crítica';
                 const variant = count <= 1 ? 'info' : count <= 3 ? 'warning' : 'danger';
                 return (
-                  <tr key={`${item.paciente.id}-${item.especialidad}`} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                    <td className="px-5 py-4 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
-                    <td className="px-5 py-4 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
-                    <td className="px-5 py-4 text-neutral-600">{item.especialidad}</td>
-                    <td className="px-5 py-4"><Badge variant={variant}>{count}</Badge></td>
-                    <td className="px-5 py-4"><Badge variant={variant}>{severity}</Badge></td>
-                    <td className="px-5 py-4 text-xs text-neutral-500">{formatFechaEc(item.ultimaInasistencia)}</td>
+                  <tr role="row" key={`${item.paciente.id}-${item.especialidad}`} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
+                    <td role="cell" data-label="Paciente" data-wide="" className="px-5 py-4 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
+                    <td role="cell" data-label="Identificación" className="px-5 py-4 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
+                    <td role="cell" data-label="Especialidad" className="px-5 py-4 text-neutral-600">{item.especialidad}</td>
+                    <td role="cell" data-label="Total" className="px-5 py-4"><Badge variant={variant}>{count}</Badge></td>
+                    <td role="cell" data-label="Severidad" className="px-5 py-4"><Badge variant={variant}>{severity}</Badge></td>
+                    <td role="cell" data-label="Última" className="px-5 py-4 text-xs text-neutral-500">{formatFechaEc(item.ultimaInasistencia)}</td>
                   </tr>
                 );
               })}

@@ -55,15 +55,15 @@ export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle }:
         </div>
       </div>
       {ordenados.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div>
+          <table role="table" className="responsive-list-table responsive-list-ordenable w-full text-sm">
             <caption className="sr-only">Diagnósticos agrupados por sistema y código</caption>
-            <thead className={cabecera}>
-              <tr>
+            <thead role="rowgroup" className={cabecera}>
+              <tr role="row">
                 {columnas.map(({ campo, texto }, index) => {
                   const activo = orden.campo === campo;
                   const Icono = activo ? (orden.ascendente ? ArrowUp : ArrowDown) : ArrowUpDown;
-                  return <th key={campo} scope="col" className={`whitespace-nowrap px-3 py-2 ${index >= numericas ? 'text-right' : ''}`}
+                  return <th key={campo} scope="col" className={`px-1 py-2 text-xs ${campo === 'nombre' ? 'xl:w-[30%]' : ''} ${index >= numericas ? 'text-right' : ''}`}
                     aria-sort={activo ? (orden.ascendente ? 'ascending' : 'descending') : undefined}>
                     <button type="button" className="inline-flex items-center gap-1 rounded hover:underline focus-visible:ring-2 focus-visible:ring-primary-500"
                       onClick={() => { setOrden({ campo, ascendente: activo ? !orden.ascendente : index < numericas }); setPage(1); }}>
@@ -73,21 +73,21 @@ export function TablaAgrupadaDiagnosticos({ data, buscar, onBuscar, onDetalle }:
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-700">
+            <tbody role="rowgroup" className="divide-y divide-neutral-100 dark:divide-neutral-700">
               {ordenados.slice((paginaValida - 1) * limit, paginaValida * limit).map((fila) => (
-                <tr key={fila.id} className={filaHover}>
-                  <td className="whitespace-nowrap px-3 py-2 font-mono">
-                    <span className={`mr-1.5 text-xs font-semibold ${fila.sistema === 'DSM5' ? 'text-violet-700 dark:text-violet-300' : 'text-primary-800 dark:text-primary-200'}`}>{sistemaLabel(fila.sistema)}</span>
+                <tr role="row" key={fila.id} className={filaHover}>
+                  <td role="cell" data-label="Código" className="px-2 py-2 font-mono">
+                    <span className={`block text-xs font-semibold ${fila.sistema === 'DSM5' ? 'text-violet-700 dark:text-violet-300' : 'text-primary-800 dark:text-primary-200'}`}>{sistemaLabel(fila.sistema)}</span>
                     {fila.codigo}
                   </td>
-                  <th scope="row" className="min-w-48 px-3 py-2 text-left font-medium">
+                  <th scope="row" className="px-2 py-2 text-left font-medium">
                     <button type="button" className="rounded text-left hover:text-primary-800 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-primary-200"
                       aria-label={`Ver detalle: ${sistemaLabel(fila.sistema)} ${fila.codigo} ${fila.nombre}`} onClick={() => onDetalle(fila)}>{fila.nombre}</button>
                   </th>
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums">{numero.format(fila.pacientes)}</td>
-                  <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${secundario}`}>{porCiento(fila.pacientes, data.basePacientes)}</td>
+                  <td role="cell" data-label="Pacientes" className="px-3 py-2 text-right font-semibold tabular-nums">{numero.format(fila.pacientes)}</td>
+                  <td role="cell" data-label="%" className={`px-2 py-2 xl:whitespace-nowrap text-right tabular-nums ${secundario}`}>{porCiento(fila.pacientes, data.basePacientes)}</td>
                   {[fila.registros, fila.confirmados, fila.presuntivos].map((valor, index) => (
-                    <td key={index} className="px-3 py-2 text-right tabular-nums">{numero.format(valor)}</td>
+                    <td role="cell" data-label={['Registros', 'Definitivos', 'Presuntivos'][index]} key={index} className="px-3 py-2 text-right tabular-nums">{numero.format(valor)}</td>
                   ))}
                 </tr>
               ))}
@@ -138,28 +138,28 @@ export function TablaRegistrosDiagnosticos({ filtros }: { filtros: FiltrosAnalit
         <button type="button" className="underline" onClick={() => setReintento((valor) => valor + 1)}>Reintentar</button></p>}
       {datos && (datos.items.length ? (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div>
+            <table role="table" className="responsive-list-table w-full text-sm">
               <caption className="sr-only">Registros diagnósticos individuales</caption>
-              <thead className={cabecera}><tr>
+              <thead role="rowgroup" className={cabecera}><tr role="row">
                 {['Fecha', 'Paciente', 'Diagnóstico', 'Especialista', 'Estado', 'Firma HC'].map((label) =>
-                  <th key={label} scope="col" className="whitespace-nowrap px-3 py-2">{label}</th>)}
+                  <th key={label} scope="col" className={`px-3 py-2 ${label === 'Diagnóstico' ? 'xl:w-[30%]' : ''}`}>{label}</th>)}
               </tr></thead>
-              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-700">
-                {datos.items.map((fila) => <tr key={fila.id} className={`align-top ${filaHover}`}>
-                  <td className="whitespace-nowrap px-3 py-2 tabular-nums">{formatFechaEc(fila.fecha)}</td>
-                  <td className="px-3 py-2"><span className="block">{fila.paciente}</span>
+              <tbody role="rowgroup" className="divide-y divide-neutral-100 dark:divide-neutral-700">
+                {datos.items.map((fila) => <tr role="row" key={fila.id} className={`align-top ${filaHover}`}>
+                  <td role="cell" data-label="Fecha" className="px-3 py-2 tabular-nums">{formatFechaEc(fila.fecha)}</td>
+                  <td role="cell" data-label="Paciente" className="px-3 py-2"><span className="block">{fila.paciente}</span>
                     <span className={`text-xs ${secundario}`}>{fila.identificacion}</span></td>
-                  <td className="min-w-48 px-3 py-2"><span className={`mr-1.5 font-mono text-xs font-semibold ${secundario}`}>{sistemaLabel(fila.sistema)} {fila.codigo}</span>
+                  <td role="cell" data-label="Diagnóstico" data-wide="" className="px-3 py-2"><span className={`mr-1.5 font-mono text-xs font-semibold ${secundario}`}>{sistemaLabel(fila.sistema)} {fila.codigo}</span>
                     {fila.descripcion}</td>
-                  <td className="px-3 py-2"><span className="block">{fila.especialista}</span>
+                  <td role="cell" data-label="Especialista" className="px-3 py-2"><span className="block">{fila.especialista}</span>
                     <span className={`text-xs ${secundario}`}>{fila.especialidad}</span></td>
-                  <td className="whitespace-nowrap px-3 py-2">
+                  <td role="cell" data-label="Estado" className="px-3 py-2">
                     <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${fila.estado === 'DEFINITIVO' ? 'bg-success-50 text-success-800 dark:bg-neutral-800 dark:text-success-300' : 'bg-warning-50 text-warning-800 dark:bg-neutral-800 dark:text-warning-300'}`}>
                       {estadoDiagnosticoLabel(fila.estado)}
                     </span>
                   </td>
-                  <td className={`whitespace-nowrap px-3 py-2 text-xs ${secundario}`}>{fila.firmada ? 'Firmada' : 'Sin firmar'}</td>
+                  <td role="cell" data-label="Firma HC" className={`px-3 py-2 text-xs ${secundario}`}>{fila.firmada ? 'Firmada' : 'Sin firmar'}</td>
                 </tr>)}
               </tbody>
             </table>

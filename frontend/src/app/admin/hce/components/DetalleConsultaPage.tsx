@@ -14,6 +14,8 @@ type Props = {
   especialistaId?: string;
   pacienteId: string;
   consultaId: string;
+  /** Regreso y descarga del PDF cuando el detalle se abre desde el especialista. */
+  volverA?: string;
 };
 
 type EstadoConsulta = {
@@ -23,7 +25,7 @@ type EstadoConsulta = {
   cargando: boolean;
 };
 
-export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: Props) {
+export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId, volverA }: Props) {
   const clave = `${especialistaId}:${pacienteId}:${consultaId}`;
   const [estado, setEstado] = useState<EstadoConsulta>({
     clave,
@@ -32,9 +34,9 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
     cargando: true,
   });
   const [intento, setIntento] = useState(0);
-  const volverHref = especialistaId
+  const volverHref = volverA ?? (especialistaId
     ? `${ROUTES.admin.hceEspecialistas}/${encodeURIComponent(especialistaId)}/pacientes/${encodeURIComponent(pacienteId)}`
-    : `${ROUTES.admin.pacientes}/${encodeURIComponent(pacienteId)}?tab=hce`;
+    : `${ROUTES.admin.pacientes}/${encodeURIComponent(pacienteId)}?tab=hce`);
   const cargando = estado.clave !== clave || estado.cargando;
   const consulta = estado.clave === clave ? estado.consulta : null;
   const error = estado.clave === clave ? estado.error : '';
@@ -43,7 +45,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
   useEffect(() => {
     let vigente = true;
 
-    hceApi.getConsulta(consultaId)
+    hceApi.getConsulta(consultaId, volverA ? 'propia' : 'admin')
       .then((respuesta) => {
         if (!vigente) return;
         const datos = respuesta as unknown as ConsultaHCE;
@@ -69,7 +71,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
     return () => {
       vigente = false;
     };
-  }, [clave, consultaId, pacienteId, especialistaId, intento]);
+  }, [clave, consultaId, pacienteId, especialistaId, volverA, intento]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -150,7 +152,7 @@ export function DetalleConsultaPage({ especialistaId, pacienteId, consultaId }: 
                 <p className="mt-1 text-sm leading-6 text-primary-900">{resumen}</p>
               </div>
             )}
-            <DetalleConsulta consulta={consulta} />
+            <DetalleConsulta consulta={consulta} conPdf={Boolean(volverA)} />
           </div>
         </article>
       )}

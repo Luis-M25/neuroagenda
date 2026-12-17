@@ -5,7 +5,7 @@ import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { X, Stethoscope, CalendarDays, User, Pencil, FileText } from 'lucide-react';
 import Link from 'next/link';
 import type { EstadoCita, Cita, CitaFallback, EditFormCita, UsuarioConEspecialista } from '@/types/api';
-import { cn } from '@/lib/utils'; import { apellidosDeRegistro, formatearNombrePropio, nombreVisible, nombresDeRegistro } from '@/lib/nombres-persona';
+import { cn, fechaCivil } from '@/lib/utils'; import { apellidosDeRegistro, formatearNombrePropio, nombreVisible, nombresDeRegistro } from '@/lib/nombres-persona';
 import { CitaTab } from './CitaTab';
 import { ROUTES } from '@/lib/routes';
 import { STATUS_COLORS, STATUS_LABELS, isCita, formatDateEs, inputDateStr, type TabKey } from './calendar-utils';
@@ -244,7 +244,7 @@ export default function AppointmentDetailModal({
                       </div>
                       <div>
                         <span className="block text-xs text-neutral-400">Fecha de nacimiento</span>
-                        <span className="font-medium text-neutral-900">{detailModal.paciente.fechaNacimiento ? formatDateEs(detailModal.paciente.fechaNacimiento) : '-'}</span>
+                        <span className="font-medium text-neutral-900">{detailModal.paciente.fechaNacimiento ? formatDateEs(fechaCivil(detailModal.paciente.fechaNacimiento)) : '-'}</span>
                       </div>
                     </div>
                   </div>

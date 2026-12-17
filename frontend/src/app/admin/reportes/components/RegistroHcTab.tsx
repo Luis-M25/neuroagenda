@@ -134,7 +134,7 @@ export function RegistroHcTab() {
               <label className="mb-1 block text-xs font-medium text-neutral-600">Hasta</label>
               <input type="date" value={filters.fechaFin || ''} onChange={(event) => setFilters({ ...filters, fechaFin: event.target.value })} className={fieldClass} />
             </div>
-            <div className="flex items-end gap-2">
+            <div className="flex flex-wrap items-end gap-2">
               <Button type="submit" icon={<Filter size={14} />}>Filtrar</Button>
               <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
             </div>
@@ -146,31 +146,31 @@ export function RegistroHcTab() {
         {buscando && <><span aria-hidden="true" className="size-4 rounded-full border-2 border-primary-500 border-t-transparent motion-safe:animate-spin" />Buscando registros…</>}
       </p>
       <Card padding="none">
-        <div className="overflow-x-auto">
-          <table aria-busy={buscando} className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
+        <div>
+          <table aria-busy={buscando} role="table" className="responsive-list-table w-full text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Paciente</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Identificación</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Total HC</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Firmadas</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Pendientes</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Última atención</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
+                <th className="px-4 py-3 text-right xl:w-48 text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {!buscando && items.length === 0 ? (
-                <tr><td colSpan={7} className="p-12"><EmptyState icon={<ClipboardList size={22} />} title="Sin historias clínicas" description="No hay registros que coincidan con los filtros." /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={7} className="p-12"><EmptyState icon={<ClipboardList size={22} />} title="Sin historias clínicas" description="No hay registros que coincidan con los filtros." /></td></tr>
               ) : items.map((item) => (
-                <tr key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                  <td className="px-4 py-3 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
-                  <td className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
-                  <td className="px-4 py-3 font-medium text-neutral-700">{item.totalHc}</td>
-                  <td className="px-4 py-3"><Badge variant="success">{item.firmadas}</Badge></td>
-                  <td className="px-4 py-3"><Badge variant={item.pendientes > 0 ? 'warning' : 'neutral'}>{item.pendientes}</Badge></td>
-                  <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaFecha)}</td>
-                  <td className="px-4 py-3 text-right">
+                <tr role="row" key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
+                  <td role="cell" data-label="Paciente" data-wide="" className="px-4 py-3 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
+                  <td role="cell" data-label="Identificación" className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
+                  <td role="cell" data-label="Total HC" className="px-4 py-3 font-medium text-neutral-700">{item.totalHc}</td>
+                  <td role="cell" data-label="Firmadas" className="px-4 py-3"><Badge variant="success">{item.firmadas}</Badge></td>
+                  <td role="cell" data-label="Pendientes" className="px-4 py-3"><Badge variant={item.pendientes > 0 ? 'warning' : 'neutral'}>{item.pendientes}</Badge></td>
+                  <td role="cell" data-label="Última atención" className="px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaFecha)}</td>
+                  <td role="cell" data-wide="" className="px-4 py-3 text-right">
                     <Button
                       type="button"
                       size="sm"

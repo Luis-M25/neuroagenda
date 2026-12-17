@@ -55,7 +55,7 @@ export function CitasEspecialistaTab() {
             <label className="mb-1 block text-xs font-medium text-neutral-600">Hasta</label>
             <input type="date" value={fechaFin} onChange={(event) => setFechaFin(event.target.value)} className={fieldClass} />
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             <Button onClick={filtrar} loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
             <Button onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
           </div>
@@ -83,10 +83,10 @@ export function CitasEspecialistaTab() {
                 </div>
               ))}
             </div>
-            <div className="mt-6 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
+            <div className="mt-6">
+              <table role="table" className="responsive-list-table w-full text-sm">
+                <thead role="rowgroup">
+                  <tr role="row" className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Especialista</th>
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Especialidad</th>
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Total</th>
@@ -96,16 +96,16 @@ export function CitasEspecialistaTab() {
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">No asistió</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {items.map((item) => (
-                    <tr key={item.especialistaId} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                      <td className="px-4 py-3 font-medium text-neutral-900">{item.especialista}</td>
-                      <td className="px-4 py-3 text-neutral-600">{item.especialidad}</td>
-                      <td className="px-4 py-3 font-bold text-primary-600">{item.total}</td>
-                      <td className="px-4 py-3"><Badge variant="warning">{item.pendientes}</Badge></td>
-                      <td className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
-                      <td className="px-4 py-3"><Badge variant="danger">{item.canceladas}</Badge></td>
-                      <td className="px-4 py-3"><Badge variant="danger">{item.noAsistieron}</Badge></td>
+                    <tr role="row" key={item.especialistaId} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
+                      <td role="cell" data-label="Especialista" data-wide="" className="px-4 py-3 font-medium text-neutral-900">{item.especialista}</td>
+                      <td role="cell" data-label="Especialidad" data-wide="" className="px-4 py-3 text-neutral-600">{item.especialidad}</td>
+                      <td role="cell" data-label="Total" className="px-4 py-3 font-bold text-primary-600">{item.total}</td>
+                      <td role="cell" data-label="Pendientes" className="px-4 py-3"><Badge variant="warning">{item.pendientes}</Badge></td>
+                      <td role="cell" data-label="Atendidas" className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
+                      <td role="cell" data-label="Canceladas" className="px-4 py-3"><Badge variant="danger">{item.canceladas}</Badge></td>
+                      <td role="cell" data-label="No asistió" className="px-4 py-3"><Badge variant="danger">{item.noAsistieron}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

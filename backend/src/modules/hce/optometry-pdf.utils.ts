@@ -1,6 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import PDFDocument from 'pdfkit';
+import { formatDate } from './fechas-pdf';
+
+export { calcularEdad, formatDate } from './fechas-pdf';
 
 /**
  * Utilidades compartidas por los PDF de Optometría (Historia Clínica y
@@ -116,17 +119,6 @@ export function valueOrDash(value: unknown): string {
   return toText(value) || '—';
 }
 
-export function formatDate(value?: Date | string | null): string {
-  if (!value) return '—';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('es-EC', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
 export function formatLongDate(value?: Date | string | null): string {
   if (!value) return '—';
   const date = value instanceof Date ? value : new Date(value);
@@ -152,21 +144,6 @@ export function formatDateTime(value?: Date | string | null): string {
   const day = formatDate(date);
   const time = formatTime(date);
   return time ? `${day} ${time}` : day;
-}
-
-export function calcularEdad(
-  fechaNacimiento?: Date | string | null,
-  referencia?: Date | string | null,
-): string {
-  if (!fechaNacimiento) return '—';
-  const nac = fechaNacimiento instanceof Date ? fechaNacimiento : new Date(fechaNacimiento);
-  const ref = referencia ? (referencia instanceof Date ? referencia : new Date(referencia)) : new Date();
-  if (Number.isNaN(nac.getTime()) || Number.isNaN(ref.getTime())) return '—';
-
-  let edad = ref.getFullYear() - nac.getFullYear();
-  const mes = ref.getMonth() - nac.getMonth();
-  if (mes < 0 || (mes === 0 && ref.getDate() < nac.getDate())) edad -= 1;
-  return edad >= 0 ? `${edad} años` : '—';
 }
 
 export function nombrePaciente(paciente: any): string {

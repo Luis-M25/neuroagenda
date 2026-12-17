@@ -230,11 +230,11 @@ export function PacientesPorDiagnosticoTab({ onVolverReportes }: { onVolverRepor
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
       <PanelDiagnosticos opciones={opcionesPanel ?? []} seleccion={marcados} onChange={cambiarSeleccion} cargando={opcionesPanel === undefined} />
       <div className="min-w-0 space-y-3 lg:order-1">
-      <div role="tablist" aria-label="Vistas del reporte de diagnósticos" className="flex gap-2 overflow-x-auto border-b border-neutral-200 dark:border-neutral-700 sm:gap-5">
+      <div role="tablist" aria-label="Vistas del reporte de diagnósticos" className="flex flex-wrap gap-2 border-b border-neutral-200 dark:border-neutral-700 sm:gap-5">
         {tabs.map(({ id, nombre }, index) => <button key={id} id={`diagnostico-tab-${id}`} role="tab" type="button"
           aria-selected={tab === id} aria-controls="diagnostico-vista" tabIndex={tab === id ? 0 : -1}
           onClick={() => setTab(id)} onKeyDown={(event) => navegar(event, index)}
-          className={`shrink-0 whitespace-nowrap border-b-[3px] px-2 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 sm:px-1.5 ${tab === id ? 'border-primary-600 text-primary-800 dark:border-primary-400 dark:text-primary-200' : `border-transparent ${secundario}`}`}>
+          className={`border-b-[3px] px-2 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 sm:px-1.5 ${tab === id ? 'border-primary-600 text-primary-800 dark:border-primary-400 dark:text-primary-200' : `border-transparent ${secundario}`}`}>
           {nombre}
         </button>)}
       </div>

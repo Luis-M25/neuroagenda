@@ -158,23 +158,23 @@ function Resultados({ datos, filtro, cambiarPagina }: { datos: Resultado; filtro
         <strong>{datos.total}</strong> diagnósticos · {formatFechaEc(`${filtro.fechaInicio}T12:00:00Z`)} al {formatFechaEc(`${filtro.fechaFin}T12:00:00Z`)}
       </p>
       {datos.items.length ? (
-        <div className="overflow-x-auto">
-          <table aria-label="Diagnósticos del paciente en el período" className="w-full text-left text-sm">
-            <thead className="border-b border-neutral-200 bg-neutral-50">
-              <tr>
+        <div>
+          <table aria-label="Diagnósticos del paciente en el período" role="table" className="responsive-list-table w-full text-left text-sm">
+            <thead role="rowgroup" className="border-b border-neutral-200 bg-neutral-50">
+              <tr role="row">
                 {['Fecha', 'Código y sistema', 'Diagnóstico', 'Especialidad y especialista', 'Estado'].map((campo) => (
-                  <th key={campo} scope="col" className="px-3 py-2 font-semibold">{campo}</th>
+                  <th key={campo} scope="col" className={`px-3 py-2 font-semibold ${campo === 'Diagnóstico' ? 'xl:w-2/5' : ''}`}>{campo}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody role="rowgroup" className="divide-y divide-neutral-100">
               {datos.items.map((item) => (
-                <tr key={item.id} className="align-top">
-                  <td className="whitespace-nowrap px-3 py-2">{formatFechaEc(item.fecha)}</td>
-                  <td className="px-3 py-2"><strong>{item.codigo}</strong><div className="text-xs text-neutral-600">{item.sistema}</div></td>
-                  <td className="min-w-48 whitespace-pre-wrap wrap-break-word px-3 py-2">{item.descripcion}</td>
-                  <td className="px-3 py-2">{item.especialidad}<div className="text-xs text-neutral-600">{item.especialista}</div></td>
-                  <td className="space-y-1 px-3 py-2">
+                <tr role="row" key={item.id} className="align-top">
+                  <td role="cell" data-label="Fecha" className="px-3 py-2">{formatFechaEc(item.fecha)}</td>
+                  <td role="cell" data-label="Código y sistema" className="px-3 py-2"><strong>{item.codigo}</strong><div className="text-xs text-neutral-600">{item.sistema}</div></td>
+                  <td role="cell" data-label="Diagnóstico" data-wide="" className="whitespace-pre-wrap wrap-break-word px-3 py-2">{item.descripcion}</td>
+                  <td role="cell" data-label="Especialidad y especialista" data-wide="" className="px-3 py-2">{item.especialidad}<div className="text-xs text-neutral-600">{item.especialista}</div></td>
+                  <td role="cell" data-label="Estado" data-wide="" className="space-y-1 px-3 py-2">
                     <Badge variant="neutral">{estadoLabel(item.estado)}</Badge>
                     <div className="text-xs text-neutral-600">{estadoLabel(item.tipo)} · {item.firmada ? 'HC firmada' : 'HC sin firmar'}</div>
                   </td>

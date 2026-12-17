@@ -12,7 +12,7 @@ import { HistorialPersona } from '@/components/auditoria/HistorialPersona';
 import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, formatDate, getEstadoCitaColor } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, formatDate, getEstadoCitaColor, fechaCivil } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Phone, Stethoscope, Calendar, FileText,
@@ -35,7 +35,7 @@ type HistorialHce = { consultasHCE?: ConsultaHCE[]; datosClinicosOcultos?: boole
 
 function calcEdad(fechaNac?: string) {
   if (!fechaNac) return '-';
-  const nac = new Date(fechaNac);
+  const nac = fechaCivil(fechaNac);
   const hoy = new Date();
   let edad = hoy.getFullYear() - nac.getFullYear();
   const m = hoy.getMonth() - nac.getMonth();

@@ -54,8 +54,7 @@ export default function ReportesPage() {
         description="Estadísticas, registros cronológicos y documentos clínicos"
       />
 
-      <div className="overflow-x-auto pb-1">
-        <div className="flex w-max gap-1 rounded-xl bg-neutral-100 p-1">
+      <div className="flex flex-wrap gap-1 rounded-xl bg-neutral-100 p-1">
           {tabs.filter((item) => !item.requiereAccesoDiagnosticos || puedeVerDiagnosticos).map((item) => {
             const Icon = item.icon;
             return (
@@ -76,7 +75,6 @@ export default function ReportesPage() {
               </button>
             );
           })}
-        </div>
       </div>
 
       {tab === 'inasistencias' && <InasistenciasTab />}
