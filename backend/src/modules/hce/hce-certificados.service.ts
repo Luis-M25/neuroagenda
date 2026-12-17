@@ -6,9 +6,8 @@ import { fechaHoyEc, fechaIsoValida } from '../../common/utils/date-ec.utils';
 import { rutaUploads } from '../../common/utils/deposito-hce';
 import type { GenerarCertificadoDto } from './dto/hce-clinico.dto';
 import { buildCertificadoPdf, type CertificadoPdfDatos } from './certificado-pdf.builder';
-import { faltaPdfOriginal, guardarVersionFirmada, hashDocumento, verificarVersionFirmada } from './documento-firmado.version';
+import { guardarVersionFirmada, hashDocumento, verificarVersionFirmada } from './documento-firmado.version';
 
-const tipoAsistencia = 'CERTIFICADO_ASISTENCIA';
 const diaMs = 86_400_000;
 const rutaCertificado = (id: string) => rutaUploads('hce', `certificado-${id}.pdf`);
 const referencia = (id: string) => `CERTIFICADO_MEDICO:${id}`;
@@ -56,26 +55,12 @@ export class HceCertificadosService {
     return consulta;
   }
 
-  async emitir(consultaId: string, dto: GenerarCertificadoDto, usuarioId: string, rol: string, compatibilidad = false) {
+  async emitir(consultaId: string, dto: GenerarCertificadoDto, usuarioId: string, rol: string) {
     const consulta = await this.autenticar(consultaId, dto.password, usuarioId, rol);
-    if (compatibilidad) {
-      try {
-        const pdfUrl = await this.descargarAsistencia(consultaId);
-        return { ok: true, pdfUrl };
-      } catch (error) {
-        if (!(error instanceof NotFoundException)) throw error;
-      }
-    }
     const ahora = new Date();
     const reposo = calcularReposo(dto, ahora);
     const certificado = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "ConsultaHCE" WHERE id = ${consultaId} FOR UPDATE`;
-      if (compatibilidad) {
-        const anterior = await tx.certificadoMedico.findFirst({
-          where: { consultaId, tipo: 'ASISTENCIA' }, orderBy: { createdAt: 'desc' },
-        });
-        if (anterior) return anterior;
-      }
       const creado = await tx.certificadoMedico.create({
         data: {
           consultaId, pacienteId: consulta.pacienteId, especialistaId: consulta.especialistaId,
@@ -112,8 +97,7 @@ export class HceCertificadosService {
     } catch {
       this.logger.warn('Certificado firmado con PDF pendiente');
     }
-    return compatibilidad ? { ok: true, pdfUrl, pdfPendiente: !pdfUrl }
-      : { ...certificado, archivoPdfUrl: pdfUrl, pdfPendiente: !pdfUrl };
+    return { ...certificado, archivoPdfUrl: pdfUrl, pdfPendiente: !pdfUrl };
   }
 
   async descargar(id: string): Promise<string> {
@@ -129,23 +113,5 @@ export class HceCertificadosService {
     }
     await this.prisma.certificadoMedico.update({ where: { id }, data: { archivoPdfUrl: ruta } });
     return ruta;
-  }
-
-  async descargarAsistencia(consultaId: string): Promise<string> {
-    const firmas = await this.prisma.firma.findMany({
-      where: { consultaId, tipo: tipoAsistencia }, select: { hashDocumento: true },
-    });
-    const anterior = rutaCertificado(consultaId);
-    if (firmas.length && existsSync(anterior)) return anterior;
-    const certificados = await this.prisma.certificadoMedico.findMany({
-      where: { consultaId, tipo: 'ASISTENCIA' },
-      select: { id: true, hashDocumento: true }, orderBy: { createdAt: 'desc' },
-    });
-    if (firmas.some((firma) => !certificados.some((certificado) => certificado.hashDocumento === firma.hashDocumento))) {
-      throw faltaPdfOriginal();
-    }
-    const emitido = certificados.find(({ hashDocumento }) => hashDocumento && firmas.some((firma) => firma.hashDocumento === hashDocumento));
-    if (!emitido) throw new NotFoundException('El certificado no ha sido generado para esta consulta');
-    return this.descargar(emitido.id);
   }
 }

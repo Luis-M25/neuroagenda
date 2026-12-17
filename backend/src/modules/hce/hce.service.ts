@@ -456,15 +456,6 @@ export class HceService {
     };
   }
 
-  // ── Certificado médico de asistencia ──
-  generarCertificadoAsistencia(id: string, password: string, observaciones?: string, userId = '', userRol = '') {
-    return this.certificados.emitir(id, { tipo: 'ASISTENCIA', password, observaciones }, userId, userRol, true);
-  }
-
-  getCertificadoPdfPath(consultaId: string) {
-    return this.certificados.descargarAsistencia(consultaId);
-  }
-
   // ── Optometría: Devolución de resultados ──
   private async generateDevolucionPdf(consultaId: string, hashDocumento: string): Promise<string> {
     const consulta = await cargarDocumentoFirmado(this.prisma, consultaId, DEVOLUCION_RESULTADOS);
