@@ -26,7 +26,7 @@ import * as bcrypt from 'bcryptjs';
 import {
   CreateConsultaDto, UpdateConsultaDto, AddDiagnosticoDto, AddPrescripcionDto,
   AddEvolucionDto, AddPedidoDto, AddIndicacionDto, AddSignoVitalDto, AddVacunaDto, UpdateModulosDto,
-  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto, AddProblemaActivoDto,
+  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto,
 } from './dto/hce.dto';
 import { ExamenMentalDto, HistoriaFamiliarDto } from './dto/hce-forms.dto';
 import {
@@ -1089,27 +1089,6 @@ export class HceService {
 
   async removeHabito(id: string) {
     await this.prisma.habito.delete({ where: { id } });
-  }
-
-  // ── Problemas Activos ──
-  async getProblemasActivos(pacienteId: string) {
-    return this.prisma.problemaActivo.findMany({
-      where: { pacienteId },
-      orderBy: { createdAt: 'desc' },
-    });
-  }
-
-  async addProblemaActivo(pacienteId: string, dto: AddProblemaActivoDto) {
-    return this.prisma.problemaActivo.create({
-      data: { pacienteId, ...dto },
-    });
-  }
-
-  async resolverProblemaActivo(id: string) {
-    return this.prisma.problemaActivo.update({
-      where: { id },
-      data: { estado: 'RESUELTO' },
-    });
   }
 
   // ── Privacidad de evolución clínica ──

@@ -59,7 +59,6 @@ export class EnfermeroService {
         signosVitales: { orderBy: { fecha: 'desc' }, take: 5 },
         historialAlergias: { where: { activa: true } },
         antecedentes: { orderBy: { createdAt: 'desc' }, take: 10 },
-        problemasActivos: { where: { estado: 'ACTIVO' } },
       },
     });
 
@@ -177,7 +176,7 @@ export class EnfermeroService {
 
     if (!cita) throw new NotFoundException('Cita no encontrada');
 
-    const [alergias, antecedentes, problemasActivos] = await Promise.all([
+    const [alergias, antecedentes] = await Promise.all([
       this.prisma.alergia.findMany({
         where: { pacienteId: cita.pacienteId, activa: true },
       }),
@@ -186,9 +185,6 @@ export class EnfermeroService {
         orderBy: { createdAt: 'desc' },
         take: 20,
       }),
-      this.prisma.problemaActivo.findMany({
-        where: { pacienteId: cita.pacienteId, estado: 'ACTIVO' },
-      }),
     ]);
 
     return {
@@ -196,7 +192,6 @@ export class EnfermeroService {
       signosVitales: cita.consultaHCE?.signosVitales || [],
       alergias,
       antecedentes,
-      problemasActivos,
     };
   }
 

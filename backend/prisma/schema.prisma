@@ -284,7 +284,6 @@ model Paciente {
   consultasHCE      ConsultaHCE[]
   historialAlergias Alergia[]
   habitos           Habito[]
-  problemasActivos  ProblemaActivo[]
   alertasManuales   AlertaManual[]
   evoluciones       Evolucion[]
   vacunas           Vacuna[]
@@ -1245,18 +1244,6 @@ model Habito {
   updatedAt   DateTime @updatedAt
 
   @@index([pacienteId])
-}
-
-model ProblemaActivo {
-  id          String   @id @default(cuid())
-  pacienteId  String
-  paciente    Paciente @relation(fields: [pacienteId], references: [id], onDelete: Restrict)
-  descripcion String
-  estado      String   @default("ACTIVO")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([pacienteId, estado])
 }
 
 model AlertaManual {

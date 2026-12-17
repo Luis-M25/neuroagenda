@@ -53,7 +53,6 @@ async function main() {
   await prisma.inasistenciaPorEspecialidad.deleteMany();
   await prisma.alergia.deleteMany();
   await prisma.habito.deleteMany();
-  await prisma.problemaActivo.deleteMany();
   await prisma.alertaManual.deleteMany();
   await prisma.diagnosticoFrecuente.deleteMany();
   await prisma.inasistenciaPorEspecialidad.deleteMany();

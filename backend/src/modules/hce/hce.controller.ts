@@ -13,7 +13,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   CreateConsultaDto, UpdateConsultaDto, AddDiagnosticoDto, AddPrescripcionDto,
   AddEvolucionDto, AddPedidoDto, AddIndicacionDto, AddSignoVitalDto, AddVacunaDto, UpdateModulosDto,
-  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto, AddProblemaActivoDto,
+  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto,
 } from './dto/hce.dto';
 import {
   SaveFormConfigDto, CreateTemplateDto, UpdateTemplateDto,
@@ -868,24 +868,5 @@ export class HceController {
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
   removeHabito(@Param('id') id: string) {
     return this.hceService.removeHabito(id);
-  }
-
-  // ── Problemas Activos ──
-  @Get('paciente/:id/problemas-activos')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  getProblemasActivos(@Param('id') id: string) {
-    return this.hceService.getProblemasActivos(id);
-  }
-
-  @Post('paciente/:id/problemas-activos')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addProblemaActivo(@Param('id') id: string, @Body() dto: AddProblemaActivoDto) {
-    return this.hceService.addProblemaActivo(id, dto);
-  }
-
-  @Patch('problema-activo/:id/resolver')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  resolverProblemaActivo(@Param('id') id: string) {
-    return this.hceService.resolverProblemaActivo(id);
   }
 }
