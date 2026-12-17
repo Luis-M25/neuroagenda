@@ -70,10 +70,7 @@ export class AuthService {
   private async buildAuthPayload({ id: userId, email, rol, versionSesion }: {
     id: string; email: string; rol: string; versionSesion: number;
   }) {
-    const [roles, permisos] = await Promise.all([
-      this.permisosService.rolesEfectivos(userId),
-      this.permisosService.permisosEfectivos(userId),
-    ]);
+    const { roles, permisos } = await this.permisosService.efectivos(userId);
     return { sub: userId, email, rol, roles, permisos, versionSesion };
   }
 
@@ -127,7 +124,6 @@ export class AuthService {
     try {
       const user = await this.prisma.usuario.findUnique({
         where: { email: dto.email },
-        include: { administracion: { include: { permisos: true } } },
       });
       if (!user || !user.activo) {
         await bcrypt.compare(dto.password, HASH_FICTICIO);
@@ -150,9 +146,6 @@ export class AuthService {
           rol: user.rol,
           roles: tokens.payload.roles,
           permisos: tokens.payload.permisos,
-          administracion: user.administracion
-            ? { permisos: user.administracion.permisos }
-            : undefined,
         },
       };
     } finally {
@@ -230,7 +223,6 @@ export class AuthService {
 
     const user = await this.prisma.usuario.findUnique({
       where: { id: matchedRecord.usuarioId },
-      include: { administracion: { include: { permisos: true } } },
     });
     if (!user || !user.activo) throw new UnauthorizedException('Usuario invalido');
 
@@ -277,7 +269,6 @@ export class AuthService {
         rol: user.rol,
         roles: payload.roles,
         permisos: payload.permisos,
-        administracion: user.administracion ? { permisos: user.administracion.permisos } : undefined,
       },
     };
   }
@@ -316,13 +307,10 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.prisma.usuario.findUnique({
       where: { id: userId },
-      include: { administracion: { include: { permisos: true } }, especialista: true },
+      include: { administracion: true, especialista: true },
     });
     if (!user) throw new UnauthorizedException('Usuario no encontrado');
-    const [roles, permisos] = await Promise.all([
-      this.permisosService.rolesEfectivos(userId),
-      this.permisosService.permisosEfectivos(userId),
-    ]);
+    const { roles, permisos } = await this.permisosService.efectivos(userId);
     const { passwordHash, versionSesion, ...safe } = user;
     return { ...safe, roles, permisos };
   }

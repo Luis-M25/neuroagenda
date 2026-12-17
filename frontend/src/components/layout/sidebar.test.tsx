@@ -46,7 +46,7 @@ describe('Sidebar role navigation', () => {
 
   it('filters Admisión navigation by explicit permissions', () => {
     mockGetUser.mockReturnValue({ email: 'admision@clinica.com', rol: 'ADMISION' });
-    mockHasPermission.mockImplementation((permission: string) => permission === 'verTodasCitas');
+    mockHasPermission.mockImplementation((permission: string) => permission === 'ver_todas_las_citas');
 
     render(<Sidebar />);
 

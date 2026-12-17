@@ -15,7 +15,6 @@ model Usuario {
   passwordHash     String
   rol              String
   roles            UsuarioRol[]
-  permisosOverride UsuarioPermiso[]
   activo           Boolean          @default(true)
   versionSesion    Int              @default(0)
   ultimoAcceso     DateTime?
@@ -62,6 +61,7 @@ model Rol {
   permisos    RolPermiso[]
   usuarios    UsuarioRol[]
   activo      Boolean      @default(true)
+  sustituyePermisos Boolean @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -73,7 +73,6 @@ model Permiso {
   descripcion String?
   categoria   String?
   roles       RolPermiso[]
-  overrides   UsuarioPermiso[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 }
@@ -94,16 +93,6 @@ model UsuarioRol {
   rol       Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
 
   @@id([usuarioId, rolId])
-}
-
-model UsuarioPermiso {
-  usuarioId String
-  permisoId String
-  granted   Boolean @default(true)
-  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  permiso   Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
-
-  @@id([usuarioId, permisoId])
 }
 
 model Sesion {
@@ -138,46 +127,8 @@ model Administracion {
   direccion            String
   fotoUrl              String?
 
-  permisos PermisosAdmin?
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
-
-model PermisosAdmin {
-  id               String         @id @default(cuid())
-  administracionId String         @unique
-  administracion   Administracion @relation(fields: [administracionId], references: [id], onDelete: Cascade)
-
-  verEspecialistas           Boolean @default(true)
-  crearEspecialista          Boolean @default(true)
-  editarEspecialista         Boolean @default(true)
-  deshabilitarEspecialista   Boolean @default(true)
-  bloquearEspecialistaGrupal Boolean @default(false)
-
-  verPacientes             Boolean @default(true)
-  crearPaciente            Boolean @default(true)
-  editarPaciente           Boolean @default(true)
-  verInasistenciasPaciente Boolean @default(true)
-  bloquearPaciente         Boolean @default(true)
-
-  verTodasCitas   Boolean @default(true)
-  crearCita       Boolean @default(true)
-  editarCita      Boolean @default(true)
-  cancelarCita    Boolean @default(true)
-  reagendarCita   Boolean @default(true)
-  marcarNoAsistio Boolean @default(true)
-
-  verCalendario Boolean @default(true)
-  verReportes   Boolean @default(false)
-
-  gestionarAdmins           Boolean @default(false)
-  gestionarPermisos         Boolean @default(false)
-  eliminarAdmisionPrincipal Boolean @default(false)
-
-  verHistoriaClinica    Boolean @default(false)
-  editarHistoriaClinica Boolean @default(false)
-  gestionarModulosHCE   Boolean @default(false)
 }
 
 model Especialista {

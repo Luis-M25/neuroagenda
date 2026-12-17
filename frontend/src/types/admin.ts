@@ -11,7 +11,6 @@ export interface Admin {
   numeroIdentificacion?: string;
   telefono?: string;
   direccion?: string;
-  permisos?: string[];
 }
 
 export interface Portero {

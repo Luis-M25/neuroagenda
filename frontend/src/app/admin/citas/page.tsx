@@ -108,7 +108,7 @@ export default function CitasPage() {
   }, []);
 
   const openWizard = () => {
-    if (!requirePermission('crearCita')) return;
+    if (!requirePermission('crear_cita')) return;
     setWizard({ ...INITIAL_WIZARD });
     pacienteSearch.setBusquedaPaciente('');
     setWizardErrors({});

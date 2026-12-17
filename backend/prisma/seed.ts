@@ -1,6 +1,7 @@
 import { crearPrisma } from '../src/common/prisma-adaptador';
 import * as bcrypt from 'bcryptjs';
 import { DURACION_CITA_MINUTOS } from '../src/common/utils/duracion-cita';
+import { asignarRol } from '../src/modules/permisos/asignar-rol';
 const prisma = crearPrisma();
 
 const MODULOS_HCE = [
@@ -60,7 +61,6 @@ async function main() {
   await prisma.feriado.deleteMany();
   await prisma.seguro.deleteMany();
   await prisma.especialidadModuloHCE.deleteMany();
-  await prisma.permisosAdmin.deleteMany();
   await prisma.administracion.deleteMany();
   await prisma.usuario.deleteMany();
   await prisma.consultorio.deleteMany();
@@ -131,7 +131,7 @@ async function main() {
   // Admin Principal
   console.log('\n--- Administradores ---');
   const adminP = await prisma.usuario.create({
-    data: { email: 'admin@clinica.com', passwordHash: await hash('admin123'), rol: 'ADMISION_PRINCIPAL' },
+    data: { email: 'admin@clinica.com', passwordHash: await hash('admin123'), rol: 'ADMISION_PRINCIPAL', roles: asignarRol('ADMIN') },
   });
   console.log('  admin@clinica.com / admin123');
 
@@ -139,20 +139,11 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'subadmin@clinica.com', passwordHash: await hash('admin456'), rol: 'ADMISION', creadoPorId: adminP.id,
+      roles: asignarRol('ADMISION'),
       administracion: {
         create: {
           nombres: 'Andrea', apellidos: 'Mendoza', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1712345679',
           telefono: '0998765432', direccion: 'Av. Colon 456, Quito',
-          permisos: {
-            create: {
-              verEspecialistas: true, crearEspecialista: true, editarEspecialista: true, deshabilitarEspecialista: true,
-              bloquearEspecialistaGrupal: true, verPacientes: true, crearPaciente: true, editarPaciente: true,
-              verInasistenciasPaciente: true, bloquearPaciente: true, verTodasCitas: true, crearCita: true,
-              editarCita: true, cancelarCita: true, reagendarCita: true, marcarNoAsistio: true,
-              verCalendario: true, verReportes: true, gestionarAdmins: true, gestionarPermisos: true,
-              verHistoriaClinica: true, editarHistoriaClinica: true, gestionarModulosHCE: true,
-            },
-          },
         },
       },
     },
@@ -161,7 +152,7 @@ async function main() {
 
   // Portero
   await prisma.usuario.create({
-    data: { email: 'portero@clinica.com', passwordHash: await hash('portero123'), rol: 'PORTERO', creadoPorId: adminP.id },
+    data: { email: 'portero@clinica.com', passwordHash: await hash('portero123'), rol: 'PORTERO', creadoPorId: adminP.id, roles: asignarRol('PORTERO') },
   });
   console.log('  portero@clinica.com / portero123');
 
@@ -170,6 +161,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'dr.paredes@clinica.com', passwordHash: await hash('especialista123'), rol: 'ESPECIALISTA', creadoPorId: adminP.id,
+      roles: asignarRol('ESPECIALISTA'),
       especialista: { create: { nombres: 'Carlos', apellidos: 'Paredes', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1701234567', genero: 'MASCULINO', fechaNacimiento: new Date('1975-03-15'), codigoMsp: 'MSP-001', especialidad: 'Medicina General', tituloProfesional: 'Medico General', emailInstitucional: 'carlos.paredes@clinica.com', telefono: '0991234567', direccion: 'Av. Principal 123, Quito', sede: 'Clinica Central', consultorioPredeterminado: 'Consultorio 301', tienePasantes: true } },
     },
   });
@@ -178,6 +170,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'dra.martinez@clinica.com', passwordHash: await hash('especialista123'), rol: 'ESPECIALISTA', creadoPorId: adminP.id,
+      roles: asignarRol('ESPECIALISTA'),
       especialista: { create: { nombres: 'Maria', apellidos: 'Martinez', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1702345678', genero: 'FEMENINO', fechaNacimiento: new Date('1982-07-22'), codigoMsp: 'MSP-002', especialidad: 'Cardiologia', tituloProfesional: 'Cardiologa', emailInstitucional: 'maria.martinez@clinica.com', telefono: '0992345678', direccion: 'Calle 10 456, Guayaquil', sede: 'Clinica Central', consultorioPredeterminado: 'Consultorio 301' } },
     },
   });
@@ -186,6 +179,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'dr.vega@clinica.com', passwordHash: await hash('especialista123'), rol: 'ESPECIALISTA', creadoPorId: adminP.id,
+      roles: asignarRol('ESPECIALISTA'),
       especialista: { create: { nombres: 'Luis', apellidos: 'Vega', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1703456789', genero: 'MASCULINO', fechaNacimiento: new Date('1980-11-05'), codigoMsp: 'MSP-003', especialidad: 'Pediatria', tituloProfesional: 'Pediatra', emailInstitucional: 'luis.vega@clinica.com', telefono: '0993456789', direccion: 'Av. Amazonas 789, Quito', sede: 'Clinica Central', consultorioPredeterminado: 'Consultorio 205' } },
     },
   });
@@ -194,6 +188,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'dr.diaz@clinica.com', passwordHash: await hash('especialista123'), rol: 'ESPECIALISTA', creadoPorId: adminP.id,
+      roles: asignarRol('ESPECIALISTA'),
       especialista: { create: { nombres: 'Jorge', apellidos: 'Diaz', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1704567890', genero: 'MASCULINO', fechaNacimiento: new Date('1978-01-30'), codigoMsp: 'MSP-004', especialidad: 'Neurologia', tituloProfesional: 'Neurologo', emailInstitucional: 'jorge.diaz@clinica.com', telefono: '0994567890', direccion: 'Calle B 234, Cuenca', sede: 'Sucursal Norte', consultorioPredeterminado: 'Consultorio 101' } },
     },
   });
@@ -202,6 +197,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'dra.ruiz@clinica.com', passwordHash: await hash('especialista123'), rol: 'ESPECIALISTA', creadoPorId: adminP.id,
+      roles: asignarRol('ESPECIALISTA'),
       especialista: { create: { nombres: 'Ana', apellidos: 'Ruiz', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1705678901', genero: 'FEMENINO', fechaNacimiento: new Date('1985-09-12'), codigoMsp: 'MSP-005', especialidad: 'Dermatologia', tituloProfesional: 'Dermatologa', emailInstitucional: 'ana.ruiz@clinica.com', telefono: '0995678901', direccion: 'Av. Sol 567, Manta', sede: 'Sucursal Norte', consultorioPredeterminado: 'Consultorio 102' } },
     },
   });
@@ -210,6 +206,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'dr.mora@clinica.com', passwordHash: await hash('especialista123'), rol: 'ESPECIALISTA', creadoPorId: adminP.id,
+      roles: asignarRol('ESPECIALISTA'),
       especialista: { create: { nombres: 'Pedro', apellidos: 'Mora', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1706789012', genero: 'MASCULINO', fechaNacimiento: new Date('1972-05-18'), codigoMsp: 'MSP-006', especialidad: 'Traumatologia', tituloProfesional: 'Traumatologo', emailInstitucional: 'pedro.mora@clinica.com', telefono: '0996789012', direccion: 'Calle 5 890, Ambato', sede: 'Sucursal Sur', consultorioPredeterminado: 'Consultorio 201', tienePasantes: true } },
     },
   });
@@ -218,6 +215,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       email: 'optometra.demo@clinica.com', passwordHash: await hash('optometria123'), rol: 'ESPECIALISTA', creadoPorId: adminP.id,
+      roles: asignarRol('ESPECIALISTA'),
       especialista: { create: { nombres: 'Paola', apellidos: 'Cevallos', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '1707890123', genero: 'FEMENINO', fechaNacimiento: new Date('1988-02-14'), codigoMsp: 'MSP-007', especialidad: 'Optometría', tituloProfesional: 'Optometrista', emailInstitucional: 'paola.cevallos@clinica.com', telefono: '0997890123', direccion: 'Av. 6 de Diciembre 123, Quito', sede: 'Clinica Central', consultorioPredeterminado: 'Consultorio 205' } },
     },
   });

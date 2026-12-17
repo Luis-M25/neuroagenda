@@ -38,7 +38,7 @@ export default function AppointmentActions({
   }
 
   async function cancelarSerie() {
-    if (!requirePermission('cancelarCita')) return;
+    if (!requirePermission('cancelar_cita')) return;
     const total = derivadas.length;
     if (!await confirmar({ titulo: total === 1 ? '¿Cancelar la cita de esta serie?' : `¿Cancelar las ${total} citas de esta serie?`, confirmar: total === 1 ? 'Cancelar cita' : 'Cancelar citas', cancelar: 'Volver', peligro: true })) return;
 
@@ -57,7 +57,7 @@ export default function AppointmentActions({
   ] : cancelada ? (cita.slotLiberado ? [] : [
     { etiqueta: 'Liberar horario', onClick: liberarHorario },
   ]) : [
-    { etiqueta: 'Cancelar cita', peligrosa: true, onClick: () => { if (requirePermission('cancelarCita')) onOpenCancel(cita); } },
+    { etiqueta: 'Cancelar cita', peligrosa: true, onClick: () => { if (requirePermission('cancelar_cita')) onOpenCancel(cita); } },
   ];
 
   return (
@@ -66,7 +66,7 @@ export default function AppointmentActions({
         onClick={() => onOpenDetail(cita)}>Ver</Button>
       {!isRecurrente && !cancelada && (
         <Button type="button" variant="outline" size="sm" icon={<Pencil size={13} aria-hidden="true" />} className={accionTabla}
-          onClick={() => { if (requirePermission('editarCita')) onOpenModify(cita); }}>Editar</Button>
+          onClick={() => { if (requirePermission('editar_cita')) onOpenModify(cita); }}>Editar</Button>
       )}
       <MasAccionesTabla opciones={opciones} />
     </div>
