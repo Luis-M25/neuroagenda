@@ -25,10 +25,12 @@ export interface PropsRegistro {
   datos?: object | null;
 }
 
-/** Botón del ojo: abre todos los datos del registro y, a las cuentas administrativas, su historial. */
+/** Botón del ojo, solo para cuentas administrativas: abre todos los datos del registro y su historial. */
 export function BotonRegistro({ className, ...registro }: PropsRegistro & { className?: string }) {
+  const { user } = useSyncExternalStore(subscribeToSession, getSession, getServerSession);
   const [abierto, setAbierto] = useState(false);
   const tituloId = useId();
+  if (![user?.rol, ...(user?.roles ?? [])].some((rol) => ADMINISTRATIVOS.includes(rol ?? ''))) return null;
 
   return (
     // El botón puede ir dentro de filas o tarjetas que reaccionan al clic.
@@ -55,9 +57,7 @@ export function BotonRegistro({ className, ...registro }: PropsRegistro & { clas
 }
 
 function Contenido({ entidad, id, datos }: PropsRegistro) {
-  const { user } = useSyncExternalStore(subscribeToSession, getSession, getServerSession);
-  const administrativo = [user?.rol, ...(user?.roles ?? [])].some((rol) => ADMINISTRATIVOS.includes(rol ?? ''));
-  const conHistorial = administrativo && !!entidad && !!id;
+  const conHistorial = !!entidad && !!id;
   const { datos: historial, error, cargando, recargar } = useCarga(conHistorial ? `registro:${entidad}:${id}` : null,
     (senal) => registrosApi.registro(entidad!, id!, senal));
   const completos = { ...(datos as DatosRegistro | null), ...historial?.datos };
@@ -67,7 +67,7 @@ function Contenido({ entidad, id, datos }: PropsRegistro) {
       <section aria-label="Datos del registro">
         <h3 className="mb-1 font-semibold">Datos</h3>
         {Object.keys(completos).length
-          ? <ListaDatos datos={completos} conAutoria={administrativo} />
+          ? <ListaDatos datos={completos} />
           : <p className="text-neutral-600">{cargando && conHistorial ? 'Consultando…' : 'No hay datos vigentes que mostrar.'}</p>}
       </section>
       {conHistorial && (

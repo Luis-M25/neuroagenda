@@ -17,9 +17,9 @@ export function EventoRegistro({ evento }: { evento: EventoAuditoria }) {
       <Dato etiqueta="Qué hizo">{etiquetaAccion(evento.accion)}</Dato>
       {!!evento.sobre.length && <Dato etiqueta="Sobre quién">{evento.sobre.map((sujeto) => nombreDeSujeto(sujeto.nombre)).join('\n')}</Dato>}
       {evento.motivo && <Dato etiqueta="Motivo">{evento.motivo}</Dato>}
-      {evento.antes && <Dato etiqueta="Antes"><ListaDatos datos={evento.antes} conAutoria /></Dato>}
-      {evento.despues && <Dato etiqueta="Después"><ListaDatos datos={evento.despues} conAutoria /></Dato>}
-      {evento.detalle && <Dato etiqueta="Detalle"><ListaDatos datos={evento.detalle} conAutoria /></Dato>}
+      {evento.antes && <Dato etiqueta="Antes"><ListaDatos datos={evento.antes} /></Dato>}
+      {evento.despues && <Dato etiqueta="Después"><ListaDatos datos={evento.despues} /></Dato>}
+      {evento.detalle && <Dato etiqueta="Detalle"><ListaDatos datos={evento.detalle} /></Dato>}
       {evento.restringido && <Dato etiqueta="Contenido">El contenido clínico está restringido para su perfil.</Dato>}
     </dl>
   );

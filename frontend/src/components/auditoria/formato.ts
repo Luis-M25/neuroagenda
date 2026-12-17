@@ -39,16 +39,14 @@ export function etiquetaCampo(campo: string) {
 
 /** Identificadores internos, secretos y rutas de archivos: no se muestran. */
 const OCULTOS = /^id$|Ids?$|PorId$|password|passwordHash|token|hash|checksum|storageKey|Url$|^actor$|^clinico$|^whatsapp|^notificacionEnviada|^slotLiberado$|^esRecurrente$|^versionSesion$/i;
-/** Quién hizo cada cosa: solo para cuentas administrativas. */
-const AUTORIA = /^(canceladaPor|modificadaPor|registradoPor|confirmadoPor|creadoPor|bloqueadoPor|autor|registro|actualizacion)$/;
 
 export const esVacio = (valor: unknown): boolean => valor === null || valor === undefined || valor === ''
   || (Array.isArray(valor) && !valor.length)
   || (typeof valor === 'object' && valor !== null && !Array.isArray(valor) && !Object.keys(valor).length);
 
-export function camposVisibles(datos: Record<string, unknown>, conAutoria: boolean) {
+export function camposVisibles(datos: Record<string, unknown>) {
   return Object.entries(datos).filter(([campo, valor]) =>
-    !OCULTOS.test(campo) && (conAutoria || !AUTORIA.test(campo)) && !esVacio(valor));
+    !OCULTOS.test(campo) && !esVacio(valor));
 }
 
 const CAMPOS_DE_NOMBRE = /^(nombres|apellidos|primerNombre|segundoNombre|primerApellido|segundoApellido|emergenciaNombre)$/;
