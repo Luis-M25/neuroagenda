@@ -89,19 +89,19 @@ export function ConsentimientosPanel({ consultaId, consentimientos, editable, on
   return (
     <div className="space-y-3">
       {editable && (
-        <form onSubmit={subir} className="space-y-3">
+        <form onSubmit={subir} className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <CampoClinico etiqueta="Nombre del consentimiento" value={titulo} onChange={setTitulo} disabled={ocupado} linea />
           <div>
             <label htmlFor={archivoId} className="block text-sm font-medium mb-1">Archivo</label>
             <input id={archivoId} ref={inputArchivo} type="file" accept=".pdf,.jpg,.jpeg,.png" disabled={ocupado}
               aria-describedby={`${archivoId}-ayuda`} aria-invalid={!!error}
               onChange={(e) => setArchivo(e.target.files?.[0])}
-              className="block w-full min-w-0 border rounded-lg px-3 py-2 text-sm outline-hidden file:mr-2 file:rounded-md file:border-0 file:bg-primary-50 file:px-2 file:py-1 file:font-semibold file:text-primary-900 focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
+              className="block h-9 w-full min-w-0 border-b border-neutral-400 px-1 py-1 text-sm outline-hidden file:mr-2 file:rounded-md file:border-0 file:bg-primary-50 file:px-2 file:py-0.5 file:font-semibold file:text-primary-900 focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
             <p id={`${archivoId}-ayuda`} role={error ? 'alert' : undefined} className={`mt-1 text-xs ${error ? 'text-danger-600' : 'text-neutral-600'}`}>
               {error || 'PDF, JPG o PNG, hasta 10 MB.'}
             </p>
           </div>
-          <Button type="submit" icon={<Upload size={14} aria-hidden="true" />} loading={ocupado} disabled={!titulo.trim() || !archivo || !!error}>
+          <Button type="submit" className="sm:mt-6" icon={<Upload size={14} aria-hidden="true" />} loading={ocupado} disabled={!titulo.trim() || !archivo || !!error}>
             Subir consentimiento
           </Button>
         </form>

@@ -111,6 +111,14 @@
     @apply outline-solid outline-2 outline-primary-700;
   }
 
+  /* En las secciones de la historia clínica cada campo es una línea para escribir, no un recuadro. */
+  .hce-contenido :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select):not(:where(.hce-receta *)) {
+    @apply rounded-none border-0 border-b border-neutral-400 bg-transparent px-1;
+  }
+  .hce-contenido input:is(.pl-8, .pl-9, .pl-10) {
+    padding-left: 2rem;
+  }
+
   .hce-modal {
     @apply fixed inset-0 z-50 grid place-items-center bg-black/50 p-3 sm:p-4;
   }

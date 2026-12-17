@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { CampoClinico } from '@/components/hce/CampoClinico';
@@ -48,21 +48,12 @@ export function ExamenFisico({ consultaId, regiones, editable, onGuardado }: {
     if (await guardar(nuevas, corrigiendo ? 'Región corregida' : 'Región agregada')) limpiar();
   }
 
-  async function quitar(region: string) {
-    const guardado = await guardar(regiones.filter((fila) => fila.region !== region), 'Región quitada');
-    if (guardado && borrador.region === region) limpiar();
-  }
-
   return (
     <div className="space-y-3">
       {regiones.length === 0 && <p className="text-sm text-neutral-600">Aún no hay regiones registradas.</p>}
       <ListaExamenFisico regiones={regiones} acciones={editable ? (fila) => (
-        <>
-          <Button type="button" variant="outline" size="sm" icon={<Pencil size={14} />} disabled={guardando}
-            aria-label={`Corregir ${fila.region}`} onClick={() => { setBorrador(fila); setCorrigiendo(true); }}>Corregir</Button>
-          <Button type="button" variant="outline" size="sm" icon={<Trash2 size={14} />} disabled={guardando}
-            aria-label={`Quitar ${fila.region}`} onClick={() => quitar(fila.region)}>Quitar</Button>
-        </>
+        <Button type="button" variant="outline" size="sm" icon={<Pencil size={14} />} disabled={guardando}
+          aria-label={`Corregir ${fila.region}`} onClick={() => { setBorrador(fila); setCorrigiendo(true); }}>Corregir</Button>
       ) : undefined} />
       {editable && (
         <div className="space-y-3 border-t pt-3">

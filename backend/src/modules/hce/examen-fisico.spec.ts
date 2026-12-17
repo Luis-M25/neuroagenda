@@ -38,6 +38,7 @@ describe('examen físico por regiones', () => {
     expect(validarRegionesExamen([...trasladadas, fila], trasladadas)).toEqual([...trasladadas, fila]);
     expect(() => validarRegionesExamen(trasladadas, [])).toThrow('ya no se puede agregar');
     expect(() => validarRegionesExamen([{ ...fila, conPatologia: null }], [fila])).toThrow('con patología o sin patología');
+    expect(() => validarRegionesExamen([], [fila])).toThrow('no se pueden eliminar');
   });
 
   it('imprime las regiones registradas en el PDF', () => {

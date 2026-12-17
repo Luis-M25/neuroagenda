@@ -15,6 +15,9 @@ export type RegionExamen = { region: string; conPatologia: boolean | null; descr
 /** Comprueba la lista que reemplaza a la guardada y la devuelve como objetos planos. */
 export function validarRegionesExamen(nuevas: RegionExamen[], guardadas: unknown): RegionExamen[] {
   const previas = (Array.isArray(guardadas) ? guardadas : []) as RegionExamen[];
+  if (previas.some((previa) => !nuevas.some((fila) => fila.region === previa.region))) {
+    throw new BadRequestException('Las regiones registradas no se pueden eliminar; puede corregirlas');
+  }
   return nuevas.map(({ region, conPatologia, descripcion }) => {
     const previa = previas.find((fila) => fila.region === region);
     if (!previa && !REGIONES_EXAMEN.includes(region)) {

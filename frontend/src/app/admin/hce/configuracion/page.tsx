@@ -7,7 +7,6 @@ import { plantillaModulosHceApi, type ModuloPlantillaHce } from '@/lib/api/plant
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { EtiquetasModal } from '@/components/hce/EtiquetasModal';
 import { ConfiguracionMedicamentos } from '@/components/hce/ConfiguracionMedicamentos';
 import { useAuth } from '@/lib/auth-context';
 import { hashColor } from '@/lib/hash-color';
@@ -38,8 +37,6 @@ function colorEspecialidad(nombre: string): string {
   return COLORES_ESPECIALIDADES.get(clave) ?? hashColor(clave);
 }
 
-const MODULOS_CON_ETIQUETAS = new Set(['ocupacion_escolaridad']);
-
 const reasignar = (lista: ModuloCfg[], offset: number): ModuloCfg[] =>
   lista.map((m, i) => ({ ...m, orden: offset + i }));
 
@@ -53,7 +50,6 @@ export default function HceConfiguracionPage() {
   const [selectedEsp, setSelectedEsp] = useState<any>(null);
   const [modulos, setModulos] = useState<ModuloCfg[]>([]);
   const [dragging, setDragging] = useState<string | null>(null);
-  const [modalFormName, setModalFormName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [privacidad, setPrivacidad] = useState<Array<{ especialidad: string; compartirDiagnosticos: boolean }>>([]);
   const [savingPrivacidad, setSavingPrivacidad] = useState<string | null>(null);
@@ -177,15 +173,6 @@ export default function HceConfiguracionPage() {
               className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500 shrink-0"
             />
             <span className="text-sm text-neutral-700 flex-1">{m.label}{m.obligatorio && ' · Obligatorio'}{m.momento === 'PRIMERA_VEZ' && ' · Primera vez'}{m.momento === 'SUBSECUENTE' && ' · Subsecuente'}</span>
-            {vista !== 'plantilla' && MODULOS_CON_ETIQUETAS.has(m.modulo) && (
-              <button
-                type="button"
-                onClick={() => setModalFormName(m.modulo)}
-                className="text-xs px-2 py-1 rounded border border-primary-200 text-primary-700 hover:bg-primary-50 shrink-0"
-              >
-                Editar etiquetas
-              </button>
-            )}
             <button type="button" onClick={() => moverFlecha(m.modulo, grupo, -1)} title="Subir" className="p-1 text-neutral-400 hover:text-primary-600 disabled:opacity-30" disabled={idx === 0 || m.obligatorio || lista[idx - 1]?.obligatorio}>
               <ArrowUp size={14} />
             </button>
@@ -316,13 +303,6 @@ export default function HceConfiguracionPage() {
           </div>
         </>
       )}
-
-      <EtiquetasModal
-        isOpen={modalFormName !== null}
-        especialidad={selectedEsp?.especialidad ?? ''}
-        formName={modalFormName ?? ''}
-        onClose={() => setModalFormName(null)}
-      />
       </section>
     </div>
   );

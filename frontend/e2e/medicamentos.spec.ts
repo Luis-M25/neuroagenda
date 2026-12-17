@@ -135,15 +135,17 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(atencion.getByRole('option', { name: 'A domicilio' })).toBeEnabled();
     });
     await test.step('los módulos funcionales aparecen una sola vez y conservan el registro', async () => {
-      const ocupacion = especialista.getByRole('button', { name: /^\d+\. Historial ocupacional$/i });
-      const historialOcupacional = especialista.locator('section').filter({ has: ocupacion });
+      const ocupacion = especialista.getByRole('button', { name: /^\d+\. Historial ocupacional — Escritura$/i });
+      const escritura = especialista.locator('section').filter({ has: ocupacion });
+      const publicado = especialista.getByRole('button', { name: /^\d+\. Historial ocupacional — Visualización$/i });
+      const visualizacion = especialista.locator('section').filter({ has: publicado });
       await expect(ocupacion).toBeVisible();
       await ocupacion.click();
-      await historialOcupacional.getByRole('button', { name: 'Agregar registro', exact: true }).click();
-      await historialOcupacional.getByRole('textbox', { name: 'Trayectoria', exact: true }).fill('Historial sintético');
-      await historialOcupacional.getByRole('textbox', { name: 'Perfil', exact: true }).fill('Perfil sintético');
-      await historialOcupacional.getByRole('button', { name: 'Guardar registro', exact: true }).click();
-      const registro = historialOcupacional.locator('details').filter({ has: especialista.getByText(/^Registro 1 ·/) });
+      await escritura.getByRole('textbox', { name: '1. Historial ocupacional', exact: true }).fill('Historial sintético');
+      await escritura.getByRole('textbox', { name: '2. Perfil ocupacional', exact: true }).fill('Perfil sintético');
+      await escritura.getByRole('button', { name: 'Guardar registro', exact: true }).click();
+      await publicado.click();
+      const registro = visualizacion.getByRole('listitem').filter({ has: especialista.getByText(/^Registro 1 ·/) });
       await expect(registro).toBeVisible();
       const actividad = especialista.getByRole('button', { name: /^\d+\. Actividad y funcionalidad$/i });
       await expect(actividad).toHaveCount(1);
@@ -155,8 +157,7 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       expect((await guardada).ok()).toBe(true);
       await expect(especialista.getByRole('button', { name: 'Editar actividad y funcionalidad' })).toBeVisible();
       await especialista.reload();
-      await ocupacion.click();
-      await registro.locator('summary').click();
+      await publicado.click();
       await expect(registro.getByText('Historial sintético', { exact: true })).toBeVisible();
       await expect(registro.getByText('Perfil sintético', { exact: true })).toBeVisible();
       await actividad.click();

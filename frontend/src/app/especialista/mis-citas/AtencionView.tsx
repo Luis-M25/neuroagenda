@@ -925,9 +925,8 @@ export default function AtencionView({ cita, onClose }: Props) {
             </Section>
             {paciente?.id && (
               <>
-                <Section titulo={tituloModulo('ocupacion_escolaridad', 'Historial ocupacional')} defaultCollapsed orden={ord('ocupacion_escolaridad')} hidden={!modOn('ocupacion_escolaridad')}>
-                  <OcupacionEscolaridadForm pacienteId={paciente.id} especialidad={especialidad} editable={editable} />
-                </Section>
+                <OcupacionEscolaridadForm pacienteId={paciente.id} editable={editable} defaultCollapsed
+                  titulo={tituloModulo('ocupacion_escolaridad', 'Historial ocupacional')} orden={ord('ocupacion_escolaridad')} hidden={!modOn('ocupacion_escolaridad')} />
                 <Section titulo={tituloModulo('actividad_funcional', 'Actividad y funcionalidad')} defaultCollapsed orden={ord('actividad_funcional')} hidden={!modOn('actividad_funcional')}>
                   <ActividadFuncionalUnificadaForm pacienteId={paciente.id} editable={editable} />
                 </Section>

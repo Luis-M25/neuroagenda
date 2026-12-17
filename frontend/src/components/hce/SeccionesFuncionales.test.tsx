@@ -23,19 +23,18 @@ describe('secciones funcionales y diagnóstico', () => {
         nivelAcademico: 'Superior', escolaridadEtiquetas: ['Superior'], escolaridadTexto: 'Licenciatura',
       } }],
     });
-    render(<OcupacionEscolaridadForm pacienteId="p1" />);
+    render(<OcupacionEscolaridadForm pacienteId="p1" titulo="Historial ocupacional" />);
 
-    expect(await screen.findByText('Superior · Licenciatura')).toBeInTheDocument();
+    // Visualización: lo publicado; lo que antes era etiqueta se une sin repetir el nivel.
+    expect(await screen.findByText('Licenciatura')).toBeInTheDocument();
     expect(screen.getByText('Docente')).toBeInTheDocument();
-    expect(screen.getByText('Trabajó en comercio')).toBeInTheDocument();
     expect(screen.queryByText(/Etiquetas de/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar registro' }));
-    expect(screen.getByRole('textbox', { name: 'Trayectoria' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Escolaridad' })).toBeInTheDocument();
-    // «Superior» ya es un nivel: no vuelve a ofrecerse como etiqueta.
-    expect(screen.queryByRole('button', { name: 'Superior' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Primaria incompleta' })).toBeInTheDocument();
+    // Escritura: los campos de siempre, sin etiquetas que marcar.
+    for (const campo of [/^1\. Historial ocupacional/, /^2\. Perfil ocupacional/, /^3\. Ocupación actual/, /^5\. Escolaridad y formación/]) {
+      expect(screen.getByRole('textbox', { name: campo })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('combobox', { name: '4. Nivel académico' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Primaria incompleta' })).not.toBeInTheDocument();
   });
 
   it('no repite el título de la sección en el campo de actividad', async () => {
