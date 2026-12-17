@@ -153,7 +153,7 @@ INSERT INTO "UsuarioRol" ("usuarioId", "rolId")
 SELECT usuario_id, 'rol_migrado_' || grupo FROM permisos_migrados;
 
 -- Los permisos individuales ya están representados en roles MIGRADO_*.
-DROP TABLE "UsuarioPermiso";
-DROP TABLE "PermisosAdmin";
+-- Las tablas antiguas se conservan hasta desplegar esta versión y se retiran después,
+-- para no romper el código anterior durante la ventana de despliegue.
 
 COMMIT;
