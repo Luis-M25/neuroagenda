@@ -62,7 +62,7 @@ export function VacunasPanel({ pacienteId, vacunas, editable, onChange }: {
     <div className="space-y-3">
       {editable && (
         <form onSubmit={agregar} noValidate className="space-y-3">
-          <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
+          <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_11rem] xl:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_auto]">
             <CampoClinico etiqueta="Vacuna" value={form.nombre} onChange={(nombre) => setForm((prev) => ({ ...prev, nombre }))} disabled={guardando} linea />
             <div className="w-full max-w-44">
               <label htmlFor={fechaId} className="block text-sm font-medium mb-1">Fecha de aplicación</label>
@@ -70,11 +70,11 @@ export function VacunasPanel({ pacienteId, vacunas, editable, onChange }: {
                 onChange={(e) => setForm((prev) => ({ ...prev, fecha: e.target.value }))}
                 className="block w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50" />
             </div>
+            <CampoClinico etiqueta="Observación" value={form.observacion} onChange={(observacion) => setForm((prev) => ({ ...prev, observacion }))} disabled={guardando} linea />
+            <Button type="submit" icon={<Plus size={14} aria-hidden="true" />} loading={guardando} disabled={!form.nombre.trim() || !form.fecha}>
+              Agregar vacuna
+            </Button>
           </div>
-          <CampoClinico etiqueta="Observación" value={form.observacion} onChange={(observacion) => setForm((prev) => ({ ...prev, observacion }))} disabled={guardando} />
-          <Button type="submit" icon={<Plus size={14} aria-hidden="true" />} loading={guardando} disabled={!form.nombre.trim() || !form.fecha}>
-            Agregar vacuna
-          </Button>
         </form>
       )}
       {vacunas.length === 0 ? <p className="text-sm text-neutral-600">Sin vacunas registradas.</p> : (

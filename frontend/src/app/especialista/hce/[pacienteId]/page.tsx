@@ -144,16 +144,9 @@ export default function EspecialistaHcePacientePage() {
       {modulos !== null && modulos.some((m: any) => m.habilitado) && (
       <div ref={modulesRef} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <h2 className="font-bold text-neutral-900">Módulos funcionales</h2>
-        <ModuleCard
+        <OcupacionEscolaridadForm pacienteId={pacienteId as string}
           titulo={`${numModulo('ocupacion_escolaridad')}Historial ocupacional`}
-          hidden={!moduloHabilitado('ocupacion_escolaridad')}
-          orden={ordenModulo('ocupacion_escolaridad')}
-        >
-          <OcupacionEscolaridadForm
-            pacienteId={pacienteId as string}
-            especialidad={consultas.find((c: any) => c.especialista?.especialidad)?.especialista?.especialidad}
-          />
-        </ModuleCard>
+          hidden={!moduloHabilitado('ocupacion_escolaridad')} orden={ordenModulo('ocupacion_escolaridad')} />
         <ModuleCard
           titulo={`${numModulo('actividad_funcional')}Actividad y funcionalidad`}
           hidden={!moduloHabilitado('actividad_funcional')}

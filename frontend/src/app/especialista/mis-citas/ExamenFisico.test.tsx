@@ -22,7 +22,7 @@ beforeEach(() => {
   api.mockReset().mockImplementation((_url, { body }) => Promise.resolve(JSON.parse(body)));
 });
 
-it('agrega una región, no permite repetirla, la corrige y la quita', async () => {
+it('agrega una región, no permite repetirla, la corrige y no deja eliminarla', async () => {
   render(<Atencion />);
   const agregar = screen.getByRole('button', { name: 'Agregar región' });
   expect(opciones()).toHaveLength(22);
@@ -45,10 +45,7 @@ it('agrega una región, no permite repetirla, la corrige y la quita', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Guardar corrección' }));
   await waitFor(() => expect(enviado()).toEqual([{ region: 'Abdomen', conPatologia: false, descripcion: 'Dolor' }]));
 
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Quitar Abdomen' })).toBeEnabled());
-  fireEvent.click(screen.getByRole('button', { name: 'Quitar Abdomen' }));
-  await screen.findByText('Aún no hay regiones registradas.');
-  expect(enviado()).toEqual([]);
+  expect(screen.queryByRole('button', { name: /Quitar|Eliminar/ })).not.toBeInTheDocument();
 });
 
 it('conserva lo escrito si no se pudo guardar', async () => {

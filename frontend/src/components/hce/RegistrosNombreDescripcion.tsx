@@ -61,9 +61,9 @@ export function RegistrosNombreDescripcion({ singular, etiquetaNombre, entidad, 
   return (
     <div className="space-y-3">
       {editable && (
-        <form onSubmit={agregar} className="space-y-3">
+        <form onSubmit={agregar} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
           <CampoClinico etiqueta={etiquetaNombre} value={nombre} onChange={setNombre} disabled={guardando} linea />
-          <CampoClinico etiqueta="Descripción" value={descripcion} onChange={setDescripcion} disabled={guardando} />
+          <CampoClinico etiqueta="Descripción" value={descripcion} onChange={setDescripcion} disabled={guardando} linea />
           <Button type="submit" icon={<Plus size={14} aria-hidden="true" />} loading={guardando} disabled={!nombre.trim()}>
             Agregar {singular}
           </Button>
