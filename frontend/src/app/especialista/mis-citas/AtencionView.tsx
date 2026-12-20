@@ -195,10 +195,13 @@ export default function AtencionView({ cita, onClose }: Props) {
     if (momento === 'SUBSECUENTE') return consultaData.condicionConsulta === 'Subsecuente';
     return modulosOn!.has(key);
   };
+  // Neuropsicología registra el diagnóstico dentro del módulo "Discusión diagnóstica";
+  // el buscador CIE-10/DSM-5 debe estar disponible también en ese flujo.
   const ord = (key: string) => ordenes.get(key) ?? 999;
-  const numModulo = (key: string) => ordenes.has(key) ? `${ord(key) + 1}. ` : '';
+  // Numeración dinámica: sigue el orden guardado en la configuración de admin.
+  const numModulo = (key: string) => (ordenes.has(key) ? `${ordenes.get(key)! + 1}. ` : '');
   const tituloModulo = (key: string, label: string) => `${numModulo(key)}${label}`;
-  const diagModuleOn = modOn('diagnosticos') || modOn('diagnostico_discusion');
+  const diagModuleOn = modOn('diagnosticos') || (esNeuropsi && modOn('diagnostico_discusion'));
   const diagnosticoOrdenKey = modOn('diagnosticos') ? 'diagnosticos' : 'diagnostico_discusion';
   const diagnosticosPreviosVisibles = filtrarDiagnosticosPrevios(diagnosticosPrevios, consultaId);
   const informeOptometriaVisible = (modulosConfigurados || esOptometria) && modOn('optometria');
@@ -327,6 +330,29 @@ export default function AtencionView({ cita, onClose }: Props) {
       .sort((a, b) => Number(a.dataset.orden ?? 999) - Number(b.dataset.orden ?? 999))
       .forEach((hijo) => contenedor.appendChild(hijo));
   }, [ordenes, loading, modulosOn, consultaData.condicionConsulta]);
+
+  // ── Búsqueda de diagnósticos CIE-10 / DSM-5 ──
+  useEffect(() => {
+    const q = cieSearch.trim();
+    if (!q) {
+      setCieResults([]);
+      setCieLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setCieLoading(true);
+    const t = setTimeout(async () => {
+      const res = await apiClient<any[]>(`/hce/diagnosticos/search?q=${encodeURIComponent(q)}&sistema=${diagSistema}`).catch(() => []);
+      if (!cancelled) {
+        setCieResults(Array.isArray(res) ? res : []);
+        setCieLoading(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [cieSearch, diagSistema]);
 
   const refreshAlergias = async () => {
     if (!paciente?.id) return;
@@ -715,6 +741,18 @@ export default function AtencionView({ cita, onClose }: Props) {
             </Section>
             {seccionesNotasClinicas}
             {seccionAntecedentes}
+            <Section orden={ord('datos_generales')} titulo={tituloModulo('datos_generales', 'Datos Generales')} defaultCollapsed hidden={!modOn('datos_generales')}>
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div><span className="text-xs text-gray-500">Nombres</span><p className="font-medium">{paciente?.nombres} {paciente?.apellidos}</p></div>
+                <div><span className="text-xs text-gray-500">Identificación</span><p className="font-medium">{paciente?.numeroIdentificacion || '-'}</p></div>
+                <div><span className="text-xs text-gray-500">Fecha de nacimiento</span><p className="font-medium">{paciente?.fechaNacimiento ? formatDate(paciente.fechaNacimiento) : '-'}</p></div>
+                <div><span className="text-xs text-gray-500">Género</span><p className="font-medium">{paciente?.genero || '-'}</p></div>
+                <div><span className="text-xs text-gray-500">Teléfono</span><p className="font-medium">{paciente?.telefono || '-'}</p></div>
+                <div><span className="text-xs text-gray-500">Dirección</span><p className="font-medium">{paciente?.direccion || '-'}</p></div>
+                <div><span className="text-xs text-gray-500">Grupo sanguíneo</span><p className="font-medium">{paciente?.grupoSanguineo || '-'}</p></div>
+                <div><span className="text-xs text-gray-500">Tipo de seguro</span><p className="font-medium">{paciente?.tipoSeguro || '-'}</p></div>
+              </div>
+            </Section>
 
             {/* ── ALERGIAS ── */}
             <Section orden={ord('alergias')} titulo={tituloModulo('alergias', 'Alergias')} defaultCollapsed hidden={!modOn('alergias')} keepMounted deferMount>
