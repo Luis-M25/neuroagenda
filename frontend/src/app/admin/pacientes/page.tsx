@@ -232,8 +232,9 @@ export default function PacientesPage() {
         </div>
       </PanelFiltrosCompacto>
 
-      <section aria-label="Resultados de pacientes" className="rounded-xl border border-neutral-200 bg-white shadow-sm">
-          <table className="responsive-list-table w-full text-sm" role="table" aria-label="Pacientes">
+      <section aria-label="Resultados de pacientes" className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="responsive-list-table w-full text-sm table-fixed" role="table" aria-label="Pacientes">
             <colgroup>
               <col className="w-[29%]" />
               <col className="w-[16%]" />
@@ -290,6 +291,7 @@ export default function PacientesPage() {
               )}
             </tbody>
           </table>
+        </div>
       </section>
 
       {/* Form Modal */}

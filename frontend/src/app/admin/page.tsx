@@ -20,7 +20,7 @@ import { PageSkeleton } from '@/components/ui/skeleton';
 import { FiltroFechasDashboard, type RangoDashboard } from '@/components/shared/FiltroFechasDashboard';
 import { ReagendarModal } from './components/ReagendarModal';
 import {
-  CalendarDays, Users, Activity, Clock,
+  CalendarDays, Users, Activity, Clock, ChevronLeft, ChevronRight,
   Eye, X, CalendarClock, XCircle, UserX, Unlock, FileText, Stethoscope,
   ArrowRight, RotateCcw,
 } from 'lucide-react';
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
                 <span className="text-xs text-neutral-500">({items.length})</span>
               </div>
               <div className="overflow-x-auto">
-                <table className="responsive-list-table w-full text-sm" role="table" aria-label={`Citas: ${etiquetaEstadoCita(est)}`}>
+                <table className="responsive-list-table w-full text-sm table-fixed" role="table" aria-label={`Citas: ${etiquetaEstadoCita(est)}`}>
                   <colgroup>
                     <col className="w-[9%]" />
                     <col className="w-[21%]" />
