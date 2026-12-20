@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import { descargarPdfAutenticado } from './pdf-download';
+import { hcePacienteModulosApi } from './hce-paciente-modulos.api';
 import type { Paciente, Consulta, FormConfig } from '@/types/api';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
@@ -182,11 +183,6 @@ export const hceApi = {
   saveFormConfig: (data: Partial<FormConfig>) =>
     apiClient<FormConfig>('/hce/config', { method: 'POST', body: JSON.stringify(data) }),
 
-
-
-
-
-
   // ── Optometría ──
   getOptometria: (consultaId: string) =>
     apiClient<Record<string, unknown> | null>(`/hce/consulta/${consultaId}/optometria`),
@@ -214,6 +210,7 @@ export const hceApi = {
     apiClient<HistorialDiagnostico[]>(`/hce/paciente/${pacienteId}/diagnosticos`),
   getHistorialClinico: (pacienteId: string) =>
     apiClient<HistorialClinico>(`/hce/paciente/${pacienteId}/historial-clinico`),
+  ...hcePacienteModulosApi,
 
 
 

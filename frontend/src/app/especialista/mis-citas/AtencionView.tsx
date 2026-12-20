@@ -331,29 +331,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       .forEach((hijo) => contenedor.appendChild(hijo));
   }, [ordenes, loading, modulosOn, consultaData.condicionConsulta]);
 
-  // ── Búsqueda de diagnósticos CIE-10 / DSM-5 ──
-  useEffect(() => {
-    const q = cieSearch.trim();
-    if (!q) {
-      setCieResults([]);
-      setCieLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setCieLoading(true);
-    const t = setTimeout(async () => {
-      const res = await apiClient<any[]>(`/hce/diagnosticos/search?q=${encodeURIComponent(q)}&sistema=${diagSistema}`).catch(() => []);
-      if (!cancelled) {
-        setCieResults(Array.isArray(res) ? res : []);
-        setCieLoading(false);
-      }
-    }, 250);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [cieSearch, diagSistema]);
-
   const refreshAlergias = async () => {
     if (!paciente?.id) return;
     const list = await hceApi.getAlergias(paciente.id).catch(() => []);
