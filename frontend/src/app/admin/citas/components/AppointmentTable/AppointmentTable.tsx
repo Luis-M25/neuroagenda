@@ -47,36 +47,38 @@ export default function AppointmentTable({
   }
 
   return (
-    <table className="responsive-list-table w-full text-sm" role="table" aria-label="Citas">
-      <colgroup>
-        {columnas.map(({ titulo, ancho }) => <col key={titulo} className={ancho} />)}
-      </colgroup>
-      <thead role="rowgroup">
-        <tr role="row" className="border-b border-neutral-200 bg-neutral-50 text-left text-neutral-900">
-          {columnas.map(({ titulo }) => (
-            <th key={titulo} scope="col" className="px-3 py-2 text-xs font-semibold first:rounded-tl-xl last:rounded-tr-xl last:text-right">{titulo}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody role="rowgroup">
-        {ordenadas.map((cita) => {
-          const fecha = toDateInputValue(cita.fecha);
-          const fechaVisible = fecha === hoy ? 'Hoy' : fecha === ayer ? 'Ayer' : fecha.split('-').reverse().join('/');
-          return (
-            <AppointmentRow
-              key={cita.id}
-              cita={cita}
-              fechaVisible={fechaVisible}
-              isExpanded={expandedRecurrente.has(cita.id)}
-              onToggleExpand={() => onToggleExpand(cita.id)}
-              onOpenDetail={onOpenDetail}
-              onOpenModify={onOpenModify}
-              onOpenCancel={onOpenCancel}
-              onReload={onReload}
-            />
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="overflow-x-auto">
+      <table className="responsive-list-table w-full text-sm table-fixed" role="table" aria-label="Citas">
+        <colgroup>
+          {columnas.map(({ titulo, ancho }) => <col key={titulo} className={ancho} />)}
+        </colgroup>
+        <thead role="rowgroup">
+          <tr role="row" className="border-b border-neutral-200 bg-neutral-50 text-left text-neutral-900">
+            {columnas.map(({ titulo }) => (
+              <th key={titulo} scope="col" className="px-3 py-2 text-xs font-semibold first:rounded-tl-xl last:rounded-tr-xl last:text-right">{titulo}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {ordenadas.map((cita) => {
+            const fecha = toDateInputValue(cita.fecha);
+            const fechaVisible = fecha === hoy ? 'Hoy' : fecha === ayer ? 'Ayer' : fecha.split('-').reverse().join('/');
+            return (
+              <AppointmentRow
+                key={cita.id}
+                cita={cita}
+                fechaVisible={fechaVisible}
+                isExpanded={expandedRecurrente.has(cita.id)}
+                onToggleExpand={() => onToggleExpand(cita.id)}
+                onOpenDetail={onOpenDetail}
+                onOpenModify={onOpenModify}
+                onOpenCancel={onOpenCancel}
+                onReload={onReload}
+              />
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
