@@ -17,7 +17,7 @@ import { ActividadFuncionalUnificadaForm } from '@/components/hce/ActividadFunci
 import { SeccionHce } from '@/components/hce/SeccionHce';
 
 type Historial = PacienteFicha & { consultasHCE?: ConsultaHCE[] };
-type Modulo = { modulo: string; habilitado?: boolean };
+type Modulo = { modulo: string; habilitado?: boolean; orden?: number };
 
 /** Historia clínica del paciente en modo lectura: se escribe únicamente al atender la cita. */
 export default function EspecialistaHcePacientePage() {
@@ -34,7 +34,7 @@ export default function EspecialistaHcePacientePage() {
       setHistorial(datos);
       setModulos(lista);
     },
-    alError: (e) => toast.error(e.message || 'No se pudo cargar la historia clínica'),
+    alError: (error) => toast.error(error.message || 'No se pudo cargar la historia clínica'),
   });
 
   if (cargando) {
@@ -49,8 +49,21 @@ export default function EspecialistaHcePacientePage() {
   if (!historial) return <p className="py-12 text-center text-neutral-500">Paciente no encontrado</p>;
 
   const consultas = historial.consultasHCE ?? [];
-  const habilitado = (clave: string) => modulos.some((m) => m.modulo === clave && m.habilitado);
-
+  const habilitado = (clave: string) => modulos.some((modulo) => modulo.modulo === clave && modulo.habilitado);
+  const ordenModulo = (clave: string) => {
+    const habilitados = modulos.filter((modulo) => modulo.habilitado).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+    const indice = habilitados.findIndex((modulo) => modulo.modulo === clave);
+    return indice < 0 ? 999 : indice;
+  };
+  const claveOcupacion = habilitado('ocupacion_escolaridad')
+    ? 'ocupacion_escolaridad'
+    : habilitado('ocupacion_escolaridad_nino') ? 'ocupacion_escolaridad_nino' : null;
+  const tituloOcupacion = claveOcupacion === 'ocupacion_escolaridad_nino'
+    ? 'Ocupación, escolaridad y responsables del cuidado'
+    : 'Historial ocupacional';
+  const claveActividad = habilitado('actividad_funcional')
+    ? 'actividad_funcional'
+    : habilitado('actividad_funcional_nino') ? 'actividad_funcional_nino' : null;
   return (
     <div className="min-w-0 space-y-4">
       <Link href={ROUTES.especialista.hce} className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700">
@@ -63,11 +76,17 @@ export default function EspecialistaHcePacientePage() {
         base={`${ROUTES.especialista.hce}/${encodeURIComponent(pacienteId)}/consultas`} />
       <HistorialClinicoResumen pacienteId={pacienteId} />
 
-      {habilitado('ocupacion_escolaridad') && (
-        <OcupacionEscolaridadForm pacienteId={pacienteId} titulo="Historial ocupacional" defaultCollapsed />
+      {claveOcupacion && (
+        <OcupacionEscolaridadForm
+          pacienteId={pacienteId}
+          titulo={tituloOcupacion}
+          editable={false}
+          orden={ordenModulo(claveOcupacion)}
+          defaultCollapsed
+        />
       )}
-      {habilitado('actividad_funcional') && (
-        <SeccionHce titulo="Actividad y funcionalidad" defaultCollapsed>
+      {claveActividad && (
+        <SeccionHce titulo="Actividad y funcionalidad" orden={ordenModulo(claveActividad)} defaultCollapsed>
           <ActividadFuncionalUnificadaForm pacienteId={pacienteId} editable={false} />
         </SeccionHce>
       )}
