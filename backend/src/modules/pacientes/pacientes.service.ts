@@ -1,8 +1,11 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
+import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreatePacienteDto, UpdatePacienteDto } from './dto/create-paciente.dto';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
+import { registrarCambioHce } from '../hce/trazabilidad-registro-hce';
+import type { Prisma } from '@prisma/client';
 
 const ALERGIA_CAT = 'ALERGIA';
 const ENFPREV_CAT = 'ENFERMEDAD_PREVIA';
@@ -40,60 +43,34 @@ export class PacientesService {
   }
 
   private async syncAntecedentes(
-    tx: any,
+    tx: Prisma.TransactionClient,
     pacienteId: string,
     alergias: string[] | undefined,
-    enfermedades: string[] | undefined,
+    enfermedades: string[] | undefined, usuarioId: string,
   ) {
     // No se eliminan registros clínicos previos: los que dejan de estar vigentes
     // se desactivan y los nuevos se agregan como filas independientes.
-    if (alergias !== undefined) {
+    const normalizar = (s: string) => s.trim().toLowerCase();
+    for (const { valores, categoria, tipo } of [
+      { valores: alergias, categoria: ALERGIA_CAT, tipo: 'ALERGIA' },
+      { valores: enfermedades, categoria: ENFPREV_CAT, tipo: 'ENFERMEDAD' },
+    ]) {
+      if (valores === undefined) continue;
       const existentes = await tx.antecedente.findMany({
-        where: { pacienteId, categoria: ALERGIA_CAT, activo: true },
+        where: { pacienteId, categoria, activo: true },
       });
-      const normalizar = (s: string) => s.trim().toLowerCase();
-      for (const descripcion of alergias) {
-        if (!existentes.some((e: any) => normalizar(e.descripcion) === normalizar(descripcion))) {
-          await tx.antecedente.create({
-            data: {
-              pacienteId,
-              tipo: 'ALERGIA',
-              descripcion,
-              categoria: ALERGIA_CAT,
-              ambito: 'PERSONAL',
-              activo: true,
-            },
+      for (const descripcion of valores) {
+        if (!existentes.some((e) => normalizar(e.descripcion) === normalizar(descripcion))) {
+          const registro = await tx.antecedente.create({
+            data: { pacienteId, tipo, descripcion, categoria, ambito: 'PERSONAL', activo: true, registradoPorId: usuarioId },
           });
+          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId);
         }
       }
       for (const anterior of existentes) {
-        if (!alergias.some((a) => normalizar(a) === normalizar(anterior.descripcion))) {
-          await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
-        }
-      }
-    }
-    if (enfermedades !== undefined) {
-      const existentes = await tx.antecedente.findMany({
-        where: { pacienteId, categoria: ENFPREV_CAT, activo: true },
-      });
-      const normalizar = (s: string) => s.trim().toLowerCase();
-      for (const descripcion of enfermedades) {
-        if (!existentes.some((e: any) => normalizar(e.descripcion) === normalizar(descripcion))) {
-          await tx.antecedente.create({
-            data: {
-              pacienteId,
-              tipo: 'ENFERMEDAD',
-              descripcion,
-              categoria: ENFPREV_CAT,
-              ambito: 'PERSONAL',
-              activo: true,
-            },
-          });
-        }
-      }
-      for (const anterior of existentes) {
-        if (!enfermedades.some((e) => normalizar(e) === normalizar(anterior.descripcion))) {
-          await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
+        if (!valores.some((valor) => normalizar(valor) === normalizar(anterior.descripcion))) {
+          const registro = await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
+          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId, 'ACTUALIZAR');
         }
       }
     }
@@ -160,7 +137,7 @@ export class PacientesService {
           laboralTelefono: dto.laboralTelefono,
         },
       });
-      await this.syncAntecedentes(tx, p.id, dto.alergias ?? [], dto.enfermedadesPreexistentes ?? []);
+      await this.syncAntecedentes(tx, p.id, dto.alergias ?? [], dto.enfermedadesPreexistentes ?? [], creadoPorId);
       return p;
     });
 
@@ -179,24 +156,16 @@ export class PacientesService {
     return this.findOne(paciente.id);
   }
 
-  async findAll(filters?: { nombre?: string; identificacion?: string; bloqueado?: boolean }) {
-    const where: any = {};
-
-    if (filters?.nombre) {
-      where.OR = [
-        { nombres: { contains: filters.nombre } },
-        { apellidos: { contains: filters.nombre } },
-      ];
-    }
-    if (filters?.identificacion) {
-      where.numeroIdentificacion = { contains: filters.identificacion };
-    }
-    if (filters?.bloqueado !== undefined) {
-      where.bloqueado = filters.bloqueado;
-    }
+  async findAll(filters?: { nombre?: string; identificacion?: string; bloqueado?: boolean; q?: string }) {
+    const identificacion = typeof filters?.identificacion === 'string' ? filters.identificacion.trim() : '';
 
     return this.prisma.paciente.findMany({
-      where,
+      where: {
+        AND: [filtroNombrePaciente(filters?.nombre), filtroNombrePaciente(filters?.q, true)]
+          .filter((filtro) => filtro !== undefined),
+        numeroIdentificacion: identificacion ? contieneBusqueda(identificacion) : undefined,
+        bloqueado: filters?.bloqueado,
+      },
       orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
     });
   }
@@ -221,10 +190,13 @@ export class PacientesService {
   }
 
   async findByIdentificacion(numero: string) {
-    return this.prisma.paciente.findUnique({
-      where: { numeroIdentificacion: numero },
+    const documento = numero.trim();
+    const coincidencias = await this.prisma.paciente.findMany({
+      where: { numeroIdentificacion: { equals: documento, mode: 'insensitive' } },
       include: { inasistencias: true, antecedentes: true },
     });
+    return coincidencias.find((p) => p.numeroIdentificacion === documento)
+      ?? (coincidencias.length === 1 ? coincidencias[0] : null);
   }
 
   async update(id: string, dto: UpdatePacienteDto, actualizadoPorId: string) {
@@ -279,7 +251,7 @@ export class PacientesService {
       if (Object.keys(data).length > 0) {
         await tx.paciente.update({ where: { id }, data });
       }
-      await this.syncAntecedentes(tx, id, dto.alergias, dto.enfermedadesPreexistentes);
+      await this.syncAntecedentes(tx, id, dto.alergias, dto.enfermedadesPreexistentes, actualizadoPorId);
     });
 
     await this.auditoriaService.registrar({

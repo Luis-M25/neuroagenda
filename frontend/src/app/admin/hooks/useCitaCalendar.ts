@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { citasApi, feriadosApi, especialistasApi } from '@/lib/api-client';
-import { toast } from 'sonner';
-import type { ESTADOS_CITA } from '@/lib/utils';
+import { toDateInputValue } from '@/lib/utils';
+import { permiteTurnoCompleto } from '@/lib/duracion-cita';
 
 export interface DayStatus {
   label: string;
@@ -75,31 +75,35 @@ export function useCitaCalendar({
     if (dateObj < today) return { label: 'Pasado', color: 'bg-gray-100 text-gray-300 line-through', clickable: false, title: 'Fecha ya pasada' };
 
     const diaSemana = dateObj.getDay();
-    const trabaja = horarioSemanal.some((h: any) => h.diaSemana === diaSemana && h.activo === true);
+    const trabaja = horarioSemanal.some((horario) => permiteTurnoCompleto(horario, diaSemana));
     if (!trabaja) return { label: 'No laboral', color: 'bg-gray-50 text-gray-300 line-through', clickable: false, title: 'El especialista no trabaja este día' };
 
-    const esFeriado = feriadosState.find((f: any) => {
-      const fd = new Date(f.fecha);
-      return fd.getFullYear() === calYear && fd.getMonth() === calMonth && fd.getDate() === day && f.activo;
-    });
+    const esFeriado = feriadosState.find((f: any) =>
+      toDateInputValue(f.fecha) === dateStr && f.activo !== false,
+    );
     if (esFeriado) return { label: 'Feriado', color: 'bg-orange-100 text-orange-700 border border-orange-300', clickable: false, title: `Feriado: ${esFeriado.nombre}` };
 
     const espId = wizardEspecialistaId;
     const diaBloqueado = espId ? bloqueosState.filter((b: any) => {
-      const inicio = new Date(b.fechaInicio);
-      const fin = b.fechaFin ? new Date(b.fechaFin) : new Date(8640000000000000);
-      return dateObj >= inicio && dateObj <= fin && b.especialistas?.some((e: any) => e.especialistaId === espId || e.especialista?.id === espId);
+      const inicio = toDateInputValue(b.fechaInicio);
+      const fin = b.fechaFin ? toDateInputValue(b.fechaFin) : '9999-12-31';
+      return dateStr >= inicio && dateStr <= fin && b.especialistas?.some((e: any) => e.especialistaId === espId || e.especialista?.id === espId);
     }) : [];
     if (diaBloqueado.length > 0) return { label: 'Bloqueado', color: 'bg-purple-100 text-purple-700 border border-purple-300', clickable: false, title: `Bloqueado: ${diaBloqueado[0].nombre}` };
 
     const citasDia = citasDelMesState.filter((c: any) => {
-      const fechaStr = typeof c.fecha === 'string' ? c.fecha.slice(0, 10) : c.fecha.toISOString().slice(0, 10);
-      const [fy, fm, fd] = fechaStr.split('-').map(Number);
-      return fm === calMonth + 1 && fd === day && !['CANCELADA'].includes(c.estado);
+      return toDateInputValue(c.fecha) === dateStr && !['CANCELADA', 'REAGENDADA'].includes(c.estado);
     });
+
     const numCitas = citasDia.length;
+
     if (numCitas > 0) {
-      return { label: `${numCitas} cita${numCitas > 1 ? 's' : ''}`, color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: `${numCitas} cita(s) agendada(s). Click para ver horarios disponibles` };
+      return {
+        label: `${numCitas} cita${numCitas > 1 ? 's' : ''}`,
+        color: 'bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer',
+        clickable: true,
+        title: `${numCitas} cita(s) agendada(s). Selecciona el día para consultar la disponibilidad.`,
+      };
     }
 
     return { label: 'Disponible', color: 'bg-green-100 text-green-700 border border-green-300 hover:bg-green-200 cursor-pointer', clickable: true, title: 'Horarios disponibles' };

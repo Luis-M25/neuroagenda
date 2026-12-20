@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 const TIPOS_INDICACION = ['REPOSO', 'DIETA', 'CONTROL', 'RETORNO', 'RECOMENDACION', 'FISIOTERAPIA', 'OTRO'];
 
@@ -22,7 +23,7 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
     if (!consultaId) return;
     setSaving(true);
     try {
-      const d = await apiClient(`/hce/consulta/${consultaId}/pedido`, { method: 'POST', body: JSON.stringify(form) });
+      const d = await apiClient(`/hce/consulta/${consultaId}/indicacion`, { method: 'POST', body: JSON.stringify(form) });
       setIndicaciones([...indicaciones, d]);
       setForm({ tipo: 'RECOMENDACION', descripcion: '' });
     } catch (e: any) { toast.error(e.message); }
@@ -39,7 +40,7 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
                 <span className="text-xs font-medium bg-green-100 text-green-700 px-2 py-0.5 rounded">{ind.tipo}</span>
                 <span className="text-sm">{ind.descripcion}</span>
               </div>
-              {editable && <button onClick={async () => { try { await apiClient(`/hce/consulta/${consultaId}/pedido`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={14} /></button>}
+              {editable && <button onClick={async () => { try { await apiClient(`/hce/indicacion/${ind.id}`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); } catch (e: any) { toast.error(e.message); } }} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={14} /></button>}
             </div>
           ))}
         </div>
@@ -55,7 +56,7 @@ export default function TabIndicaciones({ consultaId, editable }: { consultaId: 
             </div>
             <div className="flex-1">
               <label className="block text-xs font-medium text-gray-600 mb-1">Descripción</label>
-              <input type="text" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Indicación..." />
+              <TextoInput type="text" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Indicación..." />
             </div>
           </div>
           <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar Indicación</button>

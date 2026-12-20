@@ -128,25 +128,20 @@ export class EnfermeroService {
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');
 
-    const alergia = await this.prisma.alergia.create({
-      data: {
-        pacienteId: cita.pacienteId,
-        tipo: dto.tipo,
-        descripcion: dto.descripcion,
-        gravedad: dto.gravedad || 'LEVE',
-        activa: true,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const alergia = await tx.alergia.create({
+        data: {
+          pacienteId: cita.pacienteId, tipo: dto.tipo, descripcion: dto.descripcion,
+          gravedad: dto.gravedad || 'LEVE', activa: true,
+        },
+      });
 
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'REGISTRAR_ALERGIA',
-      entidad: 'Alergia',
-      entidadId: alergia.id,
-      detalle: { citaId, pacienteId: cita.pacienteId },
+      await this.auditoriaService.registrar({
+        usuarioId: userId, accion: 'REGISTRAR_ALERGIA', entidad: 'Alergia',
+        entidadId: alergia.id, detalle: { citaId, pacienteId: cita.pacienteId },
+      }, tx);
+      return alergia;
     });
-
-    return alergia;
   }
 
   async guardarAntecedentes(citaId: string, dto: CreateAntecedenteDto, userId: string) {
@@ -155,25 +150,20 @@ export class EnfermeroService {
     });
     if (!cita) throw new NotFoundException('Cita no encontrada');
 
-    const antecedente = await this.prisma.antecedente.create({
-      data: {
-        pacienteId: cita.pacienteId,
-        tipo: dto.tipo,
-        descripcion: dto.descripcion,
-        categoria: dto.categoria,
-        fechaDiagnostico: dto.fechaDiagnostico ? new Date(dto.fechaDiagnostico) : null,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const antecedente = await tx.antecedente.create({
+        data: {
+          pacienteId: cita.pacienteId, tipo: dto.tipo, descripcion: dto.descripcion, categoria: dto.categoria,
+          fechaDiagnostico: dto.fechaDiagnostico ? new Date(dto.fechaDiagnostico) : null, registradoPorId: userId,
+        },
+      });
 
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'REGISTRAR_ANTECEDENTE',
-      entidad: 'Antecedente',
-      entidadId: antecedente.id,
-      detalle: { citaId, pacienteId: cita.pacienteId },
+      await this.auditoriaService.registrar({
+        usuarioId: userId, accion: 'REGISTRAR_ANTECEDENTE', entidad: 'Antecedente',
+        entidadId: antecedente.id, detalle: { citaId, pacienteId: cita.pacienteId },
+      }, tx);
+      return antecedente;
     });
-
-    return antecedente;
   }
 
   async getHceParcial(citaId: string) {

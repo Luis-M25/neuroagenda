@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { AlertCircle } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -20,13 +21,20 @@ export function Input({
   ...props
 }: InputProps) {
   const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
+  const errorId = error ? `${inputId}-error` : undefined;
+  const describedBy = [props['aria-describedby'], errorId].filter(Boolean).join(' ') || undefined;
 
   return (
     <div className={cn('space-y-1.5', wrapperClassName)}>
       {label && (
         <label htmlFor={inputId} className="block text-sm font-medium text-neutral-700">
           {label}
-          {props.required && <span className="text-danger-500 ml-0.5">*</span>}
+          {props.required && (
+            <>
+              <span aria-hidden="true" className="text-danger-500 ml-0.5">*</span>
+              <span className="sr-only"> (obligatorio)</span>
+            </>
+          )}
         </label>
       )}
       <div className="relative">
@@ -35,7 +43,7 @@ export function Input({
             {icon}
           </div>
         )}
-        <input
+        <TextoInput
           id={inputId}
           className={cn(
             'w-full rounded-lg border bg-white px-3 py-2.5 text-sm outline-none transition-all duration-150',
@@ -50,6 +58,8 @@ export function Input({
             className,
           )}
           {...props}
+          aria-invalid={error ? true : props['aria-invalid']}
+          aria-describedby={describedBy}
         />
         {trailing && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
@@ -63,12 +73,12 @@ export function Input({
               trailing ? 'right-10' : 'right-3',
             )}
           >
-            <AlertCircle size={16} />
+            <AlertCircle size={16} aria-hidden="true" focusable="false" />
           </div>
         )}
       </div>
       {error && (
-        <p className="text-xs text-danger-500 flex items-center gap-1">{error}</p>
+        <p id={errorId} className="text-xs text-danger-500 flex items-center gap-1">{error}</p>
       )}
     </div>
   );

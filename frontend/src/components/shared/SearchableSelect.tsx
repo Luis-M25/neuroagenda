@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Search, X, ChevronDown } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface Option {
   value: string;
@@ -18,6 +19,8 @@ interface SearchableSelectProps {
   emptyMessage?: string;
   className?: string;
   disabled?: boolean;
+  ariaLabel?: string;
+  selectedLabel?: string;
 }
 
 export function SearchableSelect({
@@ -28,6 +31,8 @@ export function SearchableSelect({
   emptyMessage = 'Sin resultados',
   className,
   disabled,
+  ariaLabel,
+  selectedLabel,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -75,19 +80,21 @@ export function SearchableSelect({
           disabled ? 'bg-neutral-50 border-neutral-200' : 'bg-white focus-within:ring-2 focus-within:ring-primary-500/40 focus-within:border-primary-500 border-neutral-200',
         )}>
           <Search size={16} className="text-neutral-400 shrink-0 mr-2" />
-          <input
+          <TextoInput
             ref={inputRef}
             type="text"
+            maxLength={120}
+            aria-label={ariaLabel}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setOpen(true)}
-            placeholder={selected ? selected.label : placeholder}
+            placeholder={selectedLabel ?? selected?.label ?? placeholder}
             className="flex-1 text-sm bg-transparent outline-none min-w-0"
             autoComplete="off"
             disabled={disabled}
           />
           {query && (
-            <button onClick={() => setQuery('')} className="p-0.5 hover:bg-neutral-100 rounded shrink-0">
+            <button type="button" aria-label="Limpiar búsqueda" onClick={() => setQuery('')} className="p-0.5 hover:bg-neutral-100 rounded shrink-0">
               <X size={14} className="text-neutral-400" />
             </button>
           )}
@@ -95,6 +102,7 @@ export function SearchableSelect({
       ) : (
         <div
           role="button"
+          aria-label={ariaLabel}
           tabIndex={disabled ? -1 : 0}
           aria-disabled={disabled}
           onClick={() => {
@@ -119,10 +127,10 @@ export function SearchableSelect({
         >
           <Search size={16} className="text-neutral-400 shrink-0" />
           <span className={cn('flex-1 text-sm', selected ? (disabled ? 'text-neutral-400' : 'text-neutral-800') : 'text-neutral-400')}>
-            {selected ? selected.label : placeholder}
+            {selectedLabel ?? selected?.label ?? placeholder}
           </span>
           {value && !disabled && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleClear(); }} className="p-0.5 hover:bg-neutral-100 rounded shrink-0">
+            <button type="button" aria-label="Quitar selección" onClick={(e) => { e.stopPropagation(); handleClear(); }} className="p-0.5 hover:bg-neutral-100 rounded shrink-0">
               <X size={14} className="text-neutral-400" />
             </button>
           )}

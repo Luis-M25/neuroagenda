@@ -16,7 +16,7 @@ import {
   ClipboardList, Thermometer, Weight, Ruler, Droplets,
   AlertTriangle, CheckCircle, X,
 } from 'lucide-react';
-
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 type CitaTriaje = {
   id: string;
   fecha: string;
@@ -334,7 +334,7 @@ function TriajeWizard({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="hce-textos-compactos space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={onBack}>
@@ -388,7 +388,7 @@ function TriajeWizard({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Presión Arterial</label>
-                    <input
+                    <TextoInput
                       type="text"
                       placeholder="ej: 120/80"
                       value={signosForm.presionArterial}
@@ -472,7 +472,7 @@ function TriajeWizard({
                 </div>
                 <div className="mt-4">
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Observaciones</label>
-                  <textarea
+                  <TextoArea
                     value={signosForm.observaciones}
                     onChange={(e) => handleSignosChange('observaciones', e.target.value)}
                     rows={3}
@@ -520,7 +520,7 @@ function TriajeWizard({
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
-                    <input
+                    <TextoInput
                       type="text"
                       placeholder="ej: Penicilina, Frutos secos..."
                       value={alergiaForm.descripcion}
@@ -596,7 +596,7 @@ function TriajeWizard({
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
-                    <textarea
+                    <TextoArea
                       placeholder="Describa el antecedente..."
                       value={antecedenteForm.descripcion}
                       onChange={(e) => setAntecedenteForm({ ...antecedenteForm, descripcion: e.target.value })}

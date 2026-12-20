@@ -1,0 +1,7 @@
+[Unit]
+Description=Desplegar el último commit de NeuroAgenda aprobado por CI
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash %h/.local/share/neuroagenda/deploy-production.sh
+TimeoutStartSec=10min

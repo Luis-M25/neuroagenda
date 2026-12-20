@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Pencil, Trash2, Plus } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function FeriadosPage() {
   const [feriados, setFeriados] = useState<any[]>([]);
@@ -59,7 +60,7 @@ export default function FeriadosPage() {
           </div>
           <div>
             <label className="block text-xs font-medium text-neutral-600 mb-1">Nombre del feriado</label>
-            <input type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Ano Nuevo"
+            <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Ano Nuevo"
               className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
           </div>
           <div className="flex items-end gap-2">

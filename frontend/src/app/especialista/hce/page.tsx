@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,6 +10,7 @@ import { ArrowLeft, Search, User, Calendar, FileText, LayoutGrid, List, Pill } f
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { getModuloIcon, getModuloColor } from '@/lib/medical-icons';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function EspecialistaHcePage() {
   const router = useRouter();
@@ -45,14 +47,7 @@ export default function EspecialistaHcePage() {
     })();
   }, []);
 
-  const filtered = useMemo(() => {
-    if (!search.trim()) return pacientes;
-    const q = search.toLowerCase();
-    return pacientes.filter((p: any) => {
-      const name = `${p.paciente?.nombres || ''} ${p.paciente?.apellidos || ''} ${p.paciente?.numeroIdentificacion || ''}`.toLowerCase();
-      return name.includes(q);
-    });
-  }, [pacientes, search]);
+  const filtered = useMemo(() => pacientes.filter((p) => coincidePersona(p.paciente, search)), [pacientes, search]);
 
   const pacientesOrdenados = useMemo(() => {
     return [...filtered].sort((a, b) => {
@@ -110,8 +105,8 @@ export default function EspecialistaHcePage() {
         <>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar paciente por nombre o cédula..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+            <TextoInput type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+              placeholder="Nombre, cédula o pasaporte..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500" />
           </div>
 
           {pacientes.length === 0 ? (

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { Plus, Trash2, Upload } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 const TIPOS_DOCUMENTO = ['PDF', 'RX', 'MRI', 'LAB', 'CONSENTIMIENTO', 'FOTO', 'OTRO'];
 
@@ -57,17 +58,17 @@ export default function TabDocumentos({ consultaId, editable }: { consultaId: st
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Nombre</label>
-              <input type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Nombre del documento..." />
+              <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Nombre del documento..." />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Resultado</label>
-              <input type="text" value={form.resultado} onChange={(e) => setForm({ ...form, resultado: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Resultado (opcional)" />
+              <TextoInput type="text" value={form.resultado} onChange={(e) => setForm({ ...form, resultado: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Resultado (opcional)" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">URL Archivo</label>
-              <input type="text" value={form.archivoUrl} onChange={(e) => setForm({ ...form, archivoUrl: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="URL (opcional)" />
+              <TextoInput type="text" value={form.archivoUrl} onChange={(e) => setForm({ ...form, archivoUrl: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="URL (opcional)" />
             </div>
           </div>
           <button onClick={add} disabled={saving} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar Documento</button>

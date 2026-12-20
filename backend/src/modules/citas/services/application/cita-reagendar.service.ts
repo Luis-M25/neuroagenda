@@ -4,7 +4,9 @@ import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { ReagendarCitaDto } from '../../dto/actions.dto';
 import { normalizeTime } from '../../../../common/utils/time.utils';
+import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';
+import { transaccionAgenda } from '../domain/cita-transaction';
 
 @Injectable()
 export class CitaReagendarService {
@@ -15,44 +17,15 @@ export class CitaReagendarService {
   ) {}
 
   async reagendar(id: string, dto: ReagendarCitaDto, userId: string) {
-    const citaOriginal = await this.prisma.cita.findUnique({
-      where: { id },
-      include: {
-        paciente: true,
-        especialista: { include: { usuario: true } },
-        citaOriginal: true,
-        citaReagendada: true,
-        modificadaPor: { select: { email: true } },
-        modificaciones: {
-          orderBy: { createdAt: 'desc' },
-          include: { modificadaPor: { select: { email: true } } },
-        },
-        citasDerivadas: {
-          orderBy: { fecha: 'asc' },
-          include: {
-            paciente: { select: { id: true, nombres: true, apellidos: true } },
-          },
-        },
-      },
-    });
-    if (!citaOriginal) throw new NotFoundException('Cita no encontrada');
-
-    if (!['PENDIENTE', 'CONFIRMADA'].includes(citaOriginal.estado)) {
-      throw new BadRequestException('No se puede reagendar esta cita');
-    }
-
     dto.horaInicio = normalizeTime(dto.horaInicio);
     dto.horaFin = normalizeTime(dto.horaFin);
+    const duracionMinutos = validarIntervaloCita(dto.horaInicio, dto.horaFin);
 
-    await this.domain.conflicts.validarConflictos(
-      citaOriginal.especialistaId,
-      citaOriginal.pacienteId,
-      dto.fecha,
-      dto.horaInicio,
-      dto.horaFin,
-    );
-
-    const nuevaCita = await this.prisma.$transaction(async (tx) => {
+    const nuevaCita = await transaccionAgenda(this.prisma, async (tx) => {
+      const citaOriginal = await tx.cita.findUnique({ where: { id } });
+      if (!citaOriginal) throw new NotFoundException('Cita no encontrada');
+      if (!['PENDIENTE', 'CONFIRMADA'].includes(citaOriginal.estado)) throw new BadRequestException('No se puede reagendar esta cita');
+      await this.domain.conflicts.validarConflictos(citaOriginal.especialistaId, citaOriginal.pacienteId, dto.fecha, dto.horaInicio, dto.horaFin, id, tx, citaOriginal.atendidaPorId ?? undefined);
       const nc = await tx.cita.create({
         data: {
           especialistaId: citaOriginal.especialistaId,
@@ -60,7 +33,10 @@ export class CitaReagendarService {
           fecha: parseEcDate(dto.fecha),
           horaInicio: dto.horaInicio,
           horaFin: dto.horaFin,
-          duracionMinutos: citaOriginal.duracionMinutos,
+          duracionMinutos,
+          atendidaPorId: citaOriginal.atendidaPorId,
+          tipo: citaOriginal.tipo,
+          protocoloId: citaOriginal.protocoloId,
           especialidad: citaOriginal.especialidad,
           lugar: citaOriginal.lugar,
           motivo: citaOriginal.motivo,

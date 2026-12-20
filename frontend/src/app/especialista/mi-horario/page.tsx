@@ -71,7 +71,7 @@ export default function MiHorarioPage() {
                         className={`p-3 rounded-lg text-sm ${h.esFeriado ? 'bg-red-50 text-red-600' : h.activo ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-500'}`}>
                         <div className="flex items-center justify-between">
                           <span className="font-medium">{h.horaInicio} - {h.horaFin}</span>
-                          <span className="text-xs">{h.duracionMinutos} min</span>
+                           <span className="text-xs">1 hora por cita</span>
                         </div>
                         {h.observaciones && <p className="text-xs mt-1 opacity-75">{h.observaciones}</p>}
                         {h.esFeriado && <p className="text-xs mt-1 font-medium">🚫 Feriado</p>}

@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useCallback } from 'react';
 import { citasApi, pacientesApi } from '@/lib/api-client';
@@ -13,6 +14,7 @@ import {
   Search, User, Clock, CalendarDays, Filter, CheckCircle2,
   AlertTriangle, Users, Stethoscope, X,
 } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function AdmisionPage() {
   const [citas, setCitas] = useState<any[]>([]);
@@ -60,12 +62,7 @@ export default function AdmisionPage() {
   };
 
   const filtered = citas.filter((c: any) => {
-    const s = search.toLowerCase();
-    const matchSearch = !s
-      || (c.paciente?.nombres || '').toLowerCase().includes(s)
-      || (c.paciente?.apellidos || '').toLowerCase().includes(s)
-      || (c.paciente?.numeroIdentificacion || '').includes(s)
-      || (c.especialista?.nombres || '').toLowerCase().includes(s);
+    const matchSearch = coincidePersona(c.paciente, search) || coincidePersona(c.especialista, search);
     const matchEsp = !filterEspecialidad || c.especialidad === filterEspecialidad;
     const matchEst = !filterEstado || c.estado === filterEstado;
     return matchSearch && matchEsp && matchEst;
@@ -104,7 +101,7 @@ export default function AdmisionPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
-            <input type="text" placeholder="Buscar paciente o especialista..." value={search}
+            <TextoInput type="text" placeholder="Buscar paciente o especialista..." value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-sm border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500" />
           </div>

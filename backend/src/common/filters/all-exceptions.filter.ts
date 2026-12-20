@@ -40,17 +40,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message = 'Error interno del servidor';
     }
 
-    this.logger.error(
-      `${request.method} ${request.url} -> ${status}: ${message}`,
-      exception instanceof Error ? exception.stack : undefined,
-    );
+    this.logger.error(`${request.method} ${request.route?.path ?? '<sin ruta>'} -> ${status}`);
 
     response.status(status).json({
       statusCode: status,
       message,
       ...details,
       timestamp: new Date().toISOString(),
-      path: request.url,
+      path: request.path,
     });
   }
 }

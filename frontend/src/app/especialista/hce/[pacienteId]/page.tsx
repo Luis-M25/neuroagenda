@@ -14,27 +14,14 @@ import {
 import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
 import { HistorialClinicoResumen } from '@/components/hce/HistorialClinicoResumen';
 import { OcupacionEscolaridadForm } from '@/components/hce/OcupacionEscolaridadForm';
-import { ActividadFuncionalForm } from '@/components/hce/ActividadFuncionalForm';
 import { OcupacionEscolaridadNinoForm } from '@/components/hce/OcupacionEscolaridadNinoForm';
-import { ActividadFuncionalNinoForm } from '@/components/hce/ActividadFuncionalNinoForm';
-
-function ModuleCard({ titulo, children, hidden, orden }: { titulo: string; children: React.ReactNode; hidden?: boolean; orden?: number }) {
-  const [collapsed, setCollapsed] = useState(false);
-  if (hidden) return null;
-  return (
-    <div data-orden={orden ?? 999} className="border rounded-xl p-4 bg-white" style={{ order: orden ?? 0 }}>
-      <button type="button" onClick={() => setCollapsed(!collapsed)} className="w-full flex items-center justify-between gap-2 text-left">
-        <h3 className="text-sm font-semibold text-gray-700">{titulo}</h3>
-        <span className="text-xs text-gray-400 shrink-0">{collapsed ? '▲' : '▼'}</span>
-      </button>
-      {!collapsed && <div className="mt-3">{children}</div>}
-    </div>
-  );
-}
+import { ActividadFuncionalUnificadaForm } from '@/components/hce/ActividadFuncionalUnificadaForm';
+import { SeccionHce as ModuleCard } from '@/components/hce/SeccionHce';
 
 function calcEdad(fecha: string) {
-  const hoy = new Date();
   const nac = new Date(fecha);
+  if (Number.isNaN(nac.getTime())) return 'Edad no disponible';
+  const hoy = new Date();
   let edad = hoy.getFullYear() - nac.getFullYear();
   const m = hoy.getMonth() - nac.getMonth();
   if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
@@ -42,7 +29,9 @@ function calcEdad(fecha: string) {
 }
 
 function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('es-EC', {
+  const fecha = new Date(d);
+  if (Number.isNaN(fecha.getTime())) return 'Fecha no disponible';
+  return fecha.toLocaleDateString('es-EC', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
 }
@@ -52,14 +41,17 @@ export default function EspecialistaHcePacientePage() {
   const [paciente, setPaciente] = useState<any>(null);
   const [consultas, setConsultas] = useState<any[]>([]);
   const [modulos, setModulos] = useState<any[] | null>(null);
-  const [version, setVersion] = useState<'ADULTO' | 'NIÑO'>('ADULTO');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const modulesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     hceApi.getHistorialPaciente(pacienteId as string)
       .then((data: any) => {
+        if (!data) { setError('No se encontró el paciente'); return; }
+        setError(null);
+        const historial = Array.isArray(data.consultasHCE) ? data.consultasHCE : [];
         setPaciente({
           nombres: data.nombres,
           apellidos: data.apellidos,
@@ -70,23 +62,27 @@ export default function EspecialistaHcePacientePage() {
           alergias: data.alergias,
           antecedentes: data.antecedentes,
         });
-        setConsultas(data.consultasHCE || []);
-        const espId = (data.consultasHCE || [])[0]?.especialista?.id;
+        setConsultas(historial);
+        const espId = historial[0]?.especialista?.id;
         if (espId) {
           hceApi.getModulos(espId)
             .then((m: any) => setModulos(Array.isArray(m) ? m : []))
-            .catch(() => setModulos(null));
+            .catch(() => setModulos([]));
+        } else {
+          // Sin consultas → sin espId → no hay módulos que mostrar
+          setModulos([]);
         }
       })
-      .catch((e: any) => toast.error(e.message))
+      .catch((e: any) => {
+        const msg = e?.message || 'No se pudo cargar la historia clínica'; setError(msg); toast.error(msg);
+      })
       .finally(() => setLoading(false));
   }, [pacienteId]);
 
+  // modulos === null → todavía cargando o error; [] → especialista sin módulos configurados
+  // Solo mostrar el módulo si está explícitamente habilitado en la lista
   const moduloHabilitado = (key: string) =>
-    !modulos || modulos.some((m: any) => m.modulo === key && m.habilitado);
-
-  const numModulo = (key: string) =>
-    moduloHabilitado(key) ? `${ordenModulo(key) + 1}. ` : '';
+    modulos !== null && modulos.some((m: any) => m.modulo === key && m.habilitado);
 
   const ordenModulo = (key: string) => {
     if (!modulos) return 999;
@@ -96,6 +92,14 @@ export default function EspecialistaHcePacientePage() {
     const i = lista.findIndex((m: any) => m.modulo === key);
     return i >= 0 ? i : 999;
   };
+
+  const numModulo = (key: string) =>
+    moduloHabilitado(key) ? `${ordenModulo(key) + 1}. ` : '';
+
+  const ordenActividad = Math.min(
+    moduloHabilitado('actividad_funcional') ? ordenModulo('actividad_funcional') : Infinity,
+    moduloHabilitado('actividad_funcional_nino') ? ordenModulo('actividad_funcional_nino') : Infinity,
+  );
 
   useEffect(() => {
     const contenedor = modulesRef.current;
@@ -117,9 +121,14 @@ export default function EspecialistaHcePacientePage() {
     <div className="flex justify-center py-12"><div className="animate-spin h-8 w-8 border-2 border-primary-500 border-t-transparent rounded-full" /></div>
   );
 
-  if (!paciente) return (
-    <div className="text-center py-12 text-gray-500">Paciente no encontrado</div>
+  if (error) return (
+    <div className="text-center py-12 space-y-2">
+      <p className="text-gray-700">No se pudo cargar la historia clínica: {error}</p>
+      <Link href={ROUTES.especialista.hce} className="text-sm text-primary-600 hover:text-primary-700">Volver a pacientes</Link>
+    </div>
   );
+
+  if (!paciente) return <div className="text-center py-12 text-gray-500">Paciente no encontrado</div>;
 
   return (
     <div className="space-y-6">
@@ -150,24 +159,15 @@ export default function EspecialistaHcePacientePage() {
 
       <HistorialClinicoResumen pacienteId={pacienteId as string} />
 
+      {modulos !== null && modulos.some((m: any) => m.habilitado) && (
       <div ref={modulesRef} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <h2 className="font-bold text-gray-900">Módulos funcionales</h2>
         <ModuleCard
-          titulo={`${numModulo('ocupacion_escolaridad')}Ocupación, escolaridad y responsables del cuidado`}
+          titulo={`${numModulo('ocupacion_escolaridad')}Historial ocupacional`}
           hidden={!moduloHabilitado('ocupacion_escolaridad')}
           orden={ordenModulo('ocupacion_escolaridad')}
         >
           <OcupacionEscolaridadForm
-            pacienteId={pacienteId as string}
-            especialidad={consultas.find((c: any) => c.especialista?.especialidad)?.especialista?.especialidad}
-          />
-        </ModuleCard>
-        <ModuleCard
-          titulo={`${numModulo('actividad_funcional')}Actividad y funcionalidad`}
-          hidden={!moduloHabilitado('actividad_funcional')}
-          orden={ordenModulo('actividad_funcional')}
-        >
-          <ActividadFuncionalForm
             pacienteId={pacienteId as string}
             especialidad={consultas.find((c: any) => c.especialista?.especialidad)?.especialista?.especialidad}
           />
@@ -183,16 +183,14 @@ export default function EspecialistaHcePacientePage() {
           />
         </ModuleCard>
         <ModuleCard
-          titulo={`${numModulo('actividad_funcional_nino')}Actividad y funcionalidad (Niño)`}
-          hidden={!moduloHabilitado('actividad_funcional_nino')}
-          orden={ordenModulo('actividad_funcional_nino')}
+          titulo={`${numModulo('actividad_funcional')}Actividad y funcionalidad`}
+          hidden={!moduloHabilitado('actividad_funcional') && !moduloHabilitado('actividad_funcional_nino')}
+          orden={ordenActividad}
         >
-          <ActividadFuncionalNinoForm
-            pacienteId={pacienteId as string}
-            especialidad={consultas.find((c: any) => c.especialista?.especialidad)?.especialista?.especialidad}
-          />
+          <ActividadFuncionalUnificadaForm pacienteId={pacienteId as string} />
         </ModuleCard>
       </div>
+      )}
 
       <div className="flex items-center justify-between">
         <h2 className="font-bold text-lg text-gray-900 flex items-center gap-2">
@@ -266,12 +264,12 @@ export default function EspecialistaHcePacientePage() {
                     {/* Consulta */}
                     <div>
                       <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-1.5 mb-2"><Stethoscope size={14} className="text-primary-600" />Consulta</h3>
-                      {(c.motivoConsulta || c.enfermedadActual) ? (
+                      {(c.motivoConsulta || c.enfermedadActual || c.evaluacionClinica) ? (
                         <div className="grid grid-cols-2 gap-3 text-sm">
                           {c.motivoConsulta && <div><span className="block text-gray-500">Motivo</span><span className="text-gray-900">{c.motivoConsulta}</span></div>}
                           {c.enfermedadActual && <div><span className="block text-gray-500">Enfermedad actual</span><span className="text-gray-900">{c.enfermedadActual}</span></div>}
-
-                        </div>
+                          {c.evaluacionClinica && <div><span className="block text-gray-500">Evaluación</span><span className="whitespace-pre-wrap text-gray-900">{c.evaluacionClinica}</span></div>}
+                         </div>
                       ) : <p className="text-xs text-gray-400">Sin datos de consulta</p>}
                     </div>
 

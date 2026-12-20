@@ -32,9 +32,17 @@ describe('HceService', () => {
 
   beforeEach(async () => {
     mockPrisma = {
-      consultaHCE: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), aggregate: jest.fn() },
-      firma: { create: jest.fn() },
+      consultaHCE: {
+        findUnique: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        aggregate: jest.fn(),
+      },
+      firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
       diagnostico: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
+      $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -62,11 +70,27 @@ describe('HceService', () => {
       expect(mockPrisma.consultaHCE.findUnique).toHaveBeenCalledWith(
         expect.objectContaining({ where: { citaId: 'cita-1' } }),
       );
-      expect(result).toEqual({ id: 'consulta-1' });
+      expect(result).toEqual({ id: 'consulta-1', tieneConsultaPrevia: false });
     });
   });
 
   describe('updateConsulta', () => {
+    it('guarda el motivo sin exigir que ya se haya registrado Enfermedad actual', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue({ ...consultaMock, enfermedadActual: null });
+
+      await expect(service.updateConsulta('consulta-1', { motivoConsulta: 'Motivo registrado' })).resolves.not.toThrow();
+      expect(mockPrisma.consultaHCE.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        data: { motivoConsulta: 'Motivo registrado' },
+      }));
+    });
+
+    it('rechaza guardar Enfermedad actual si el texto está vacío', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
+
+      await expect(service.updateConsulta('consulta-1', { enfermedadActual: ' ' })).rejects.toThrow(/Enfermedad actual/);
+      expect(mockPrisma.consultaHCE.updateMany).not.toHaveBeenCalled();
+    });
+
     it('updateConsulta con efEstadoGeneral no lanza', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
       mockPrisma.consultaHCE.update.mockResolvedValue({});

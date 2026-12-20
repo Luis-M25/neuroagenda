@@ -1,13 +1,14 @@
 'use client';
 
 import React from 'react';
-import { X, Stethoscope, CalendarDays, User, Clock, MapPin, Phone, CreditCard, Save, Pencil, FileText } from 'lucide-react';
+import { X, Stethoscope, CalendarDays, User, Save, Pencil, FileText } from 'lucide-react';
 import Link from 'next/link';
 import type { EstadoCita, Cita, CitaFallback, EditFormCita, UsuarioConEspecialista } from '@/types/api';
 import { cn } from '@/lib/utils';
+import { CitaHorarioFields } from './CitaHorarioFields';
 import { ROUTES } from '@/lib/routes';
-import { STATUS_COLORS, STATUS_LABELS, isCita, formatDateEs, type TabKey } from './calendar-utils';
-
+import { STATUS_COLORS, STATUS_LABELS, isCita, formatDateEs, inputDateStr, type TabKey } from './calendar-utils';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 interface AppointmentDetailModalProps {
   detailModal: Cita | CitaFallback | null;
   loadingDetail: boolean;
@@ -46,6 +47,11 @@ export default function AppointmentDetailModal({
   onCancelCita,
 }: AppointmentDetailModalProps) {
   if (!detailModal) return null;
+  const cambioTurno = isCita(detailModal) && (
+    editForm.fecha !== inputDateStr(detailModal.fecha) ||
+    editForm.especialistaId !== detailModal.especialistaId ||
+    editForm.horaInicio !== detailModal.horaInicio || editForm.horaFin !== detailModal.horaFin
+  );
 
   const tabs = [
     { key: 'estado', label: 'Estado', icon: Stethoscope },
@@ -247,31 +253,10 @@ export default function AppointmentDetailModal({
                         className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-xs font-medium text-neutral-600 mb-1">Hora inicio</label>
-                        <input
-                          type="time"
-                          value={editForm.horaInicio}
-                          onChange={(e) => onEditFormChange({ ...editForm, horaInicio: e.target.value })}
-                          disabled={!canEditCita}
-                          className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-neutral-600 mb-1">Hora fin</label>
-                        <input
-                          type="time"
-                          value={editForm.horaFin}
-                          onChange={(e) => onEditFormChange({ ...editForm, horaFin: e.target.value })}
-                          disabled={!canEditCita}
-                          className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm disabled:bg-neutral-50 disabled:text-neutral-500"
-                        />
-                      </div>
-                    </div>
+                     <CitaHorarioFields form={editForm} cambioTurno={cambioTurno} editable={canEditCita} onChange={onEditFormChange} />
                     <div>
                       <label className="block text-xs font-medium text-neutral-600 mb-1">Lugar</label>
-                      <input
+                      <TextoInput
                         type="text"
                         value={editForm.lugar}
                         onChange={(e) => onEditFormChange({ ...editForm, lugar: e.target.value })}
@@ -281,7 +266,7 @@ export default function AppointmentDetailModal({
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-600 mb-1">Motivo</label>
-                      <input
+                      <TextoInput
                         type="text"
                         value={editForm.motivo}
                         onChange={(e) => onEditFormChange({ ...editForm, motivo: e.target.value })}
@@ -294,7 +279,7 @@ export default function AppointmentDetailModal({
                   {canEditCita && isCita(detailModal) && (
                     <div>
                       <label className="block text-xs font-medium text-neutral-600 mb-1">Notas de modificación</label>
-                      <textarea
+                      <TextoArea
                         value={editForm.notasModificacion}
                         onChange={(e) => onEditFormChange({ ...editForm, notasModificacion: e.target.value })}
                         rows={3}

@@ -7,17 +7,14 @@ import { RolesGuard } from '../../../common/guards/roles.guard';
 import { Roles } from '../../../common/decorators/roles.decorator';
 
 function verifyMetaSignature(
-  rawBody: string | Buffer,
-  signatureHeader: string | undefined,
+  rawBody: Buffer,
+  signatureHeader: string | string[] | undefined,
   appSecret: string,
 ): boolean {
-  if (!signatureHeader) return false;
-  const expected = 'sha256=' + createHmac('sha256', appSecret).update(rawBody).digest('hex');
-  try {
-    return timingSafeEqual(Buffer.from(expected), Buffer.from(signatureHeader));
-  } catch {
-    return false;
-  }
+  if (typeof signatureHeader !== 'string' || signatureHeader.length !== 71 ||
+      !/^sha256=[a-f0-9]{64}$/.test(signatureHeader)) return false;
+  const expected = createHmac('sha256', appSecret).update(rawBody).digest();
+  return timingSafeEqual(expected, Buffer.from(signatureHeader.slice(7), 'hex'));
 }
 
 @Controller('whatsapp')
@@ -32,7 +29,8 @@ export class WhatsappController {
     @Query('hub.verify_token') token: string,
     @Query('hub.challenge') challenge: string,
   ) {
-    if (mode === 'subscribe' && token === process.env.WHATSAPP_VERIFY_TOKEN) {
+    const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN;
+    if (mode === 'subscribe' && verifyToken && token === verifyToken) {
       return challenge;
     }
     return 'Verification failed';
@@ -41,35 +39,16 @@ export class WhatsappController {
   @Post('webhook')
   @HttpCode(200)
   receiveMessage(@Req() req: Request) {
-    const signature = req.headers['x-hub-signature-256'] as string | undefined;
-
-    if (process.env.NODE_ENV === 'production') {
-      if (!signature) {
-        this.logger.error('WhatsApp webhook recibido sin firma x-hub-signature-256');
-        throw new ForbiddenException('Firma ausente');
-      }
-      const appSecret = process.env.WHATSAPP_APP_SECRET;
-      if (appSecret) {
-        const rawBody = (req as any).rawBody || JSON.stringify(req.body);
-        const valid = verifyMetaSignature(rawBody, signature, appSecret);
-        if (!valid) {
-          this.logger.error('Firma de webhook WhatsApp invalida');
-          throw new ForbiddenException('Firma invalida');
-        }
+    const appSecret = process.env.WHATSAPP_APP_SECRET;
+    if (appSecret || process.env.NODE_ENV === 'production') {
+      // El parser raw de main.ts conserva los bytes firmados por Meta.
+      if (!appSecret || !Buffer.isBuffer(req.body) ||
+          !verifyMetaSignature(req.body, req.headers['x-hub-signature-256'], appSecret)) {
+        throw new ForbiddenException('Firma invalida');
       }
     }
 
-    const safeLog = {
-      object: (req.body as any)?.object,
-      entryCount: (req.body as any)?.entry?.length || 0,
-      hasMessages: !!(req.body as any)?.entry?.[0]?.changes?.[0]?.value?.messages,
-    };
-    this.logger.log('WhatsApp webhook received', safeLog);
-
-    if (process.env.NODE_ENV === 'development') {
-      this.logger.debug('WhatsApp webhook full body', req.body);
-    }
-
+    this.logger.log('WhatsApp webhook recibido');
     return { status: 'ok' };
   }
 

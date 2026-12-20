@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
-
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 // Escala en vertical (filas), columnas horizontales: Escala | Objetivo | Observación.
 // La observación es por cada nivel de escala, no general.
 const ESCALA = [2, 1, 0, -1, -2];
@@ -271,7 +271,7 @@ export default function PlanTratamientoForm({
         {(plan.objetivos || []).map((o: any) => {
           const d = planToDraft(o, 0);
           return (
-            <div key={o.numero} className="border rounded-lg p-3">
+            <div key={o.numero} className="hce-grupo">
               <p className="text-sm font-semibold">Objetivo {o.numero}: {o.descripcion}</p>
               <TablaEscala draft={d} readOnly resultado={o.resultadoFinal} />
               <p className="text-xs mt-1.5">
@@ -309,7 +309,7 @@ export default function PlanTratamientoForm({
         <label className="block text-sm font-medium mb-1">2. Objetivos generales (máx. 3, obligatorios con su escala completa)</label>
         <div className="space-y-3">
           {objetivos.map((o, idx) => (
-            <div key={idx} className="border rounded-lg p-3 space-y-2">
+            <div key={idx} className="hce-grupo space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-gray-500">Objetivo {idx + 1}</span>
                 {editable && objetivos.length > 1 && (
@@ -318,7 +318,7 @@ export default function PlanTratamientoForm({
                   </button>
                 )}
               </div>
-              <input
+              <TextoInput
                 value={o.descripcion}
                 onChange={(e) => setDesc(idx, e.target.value)}
                 disabled={!editable}
@@ -402,7 +402,7 @@ export default function PlanTratamientoForm({
             </div>
             <div className="flex-1 min-w-[200px]">
               <label className="block text-[11px] font-medium text-gray-500 mb-0.5">¿Por qué se extiende el plazo?</label>
-              <input
+              <TextoInput
                 value={motivoExtension}
                 onChange={(e) => setMotivoExtension(e.target.value)}
                 placeholder="Motivo de la extensión..."
@@ -468,7 +468,7 @@ export function TablaEscala({
                   {readOnly ? (
                     <p className="px-1 py-1">{niv.objetivo || '—'}</p>
                   ) : (
-                    <textarea
+                    <TextoArea
                       value={niv.objetivo}
                       onChange={(e) => onChange?.(v, 'objetivo', e.target.value)}
                       rows={2}
@@ -481,7 +481,7 @@ export function TablaEscala({
                   {readOnly ? (
                     <p className="px-1 py-1">{niv.observacion || '—'}</p>
                   ) : (
-                    <textarea
+                    <TextoArea
                       value={niv.observacion}
                       onChange={(e) => onChange?.(v, 'observacion', e.target.value)}
                       rows={2}

@@ -42,7 +42,182 @@ body {
   color: var(--color-neutral-800);
 }
 
+@layer components {
+  .campo-texto {
+    @apply inline-grid min-w-0 max-w-full align-top;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campo-texto-contador {
+    @apply pointer-events-none block min-w-0 break-words text-right text-xs leading-4 tabular-nums;
+  }
+  .relative:has(> .campo-texto > .campo-texto-contador) > .absolute.top-1\/2 {
+    top: calc(50% - .5rem);
+  }
+  .relative:has(> .campo-texto > .campo-texto-contador) > .absolute.inset-y-0 {
+    bottom: 1rem;
+  }
+  .hce-seccion {
+    @apply min-w-0 rounded-xl border border-neutral-200 bg-white;
+  }
+  .hce-contenido {
+    @apply min-w-0 space-y-2 border-t border-neutral-200 p-2.5 sm:px-4 sm:py-3;
+  }
+  .hce-grupo {
+    @apply min-w-0 border-t border-neutral-200 pt-2;
+  }
+  .hce-subtitulo {
+    @apply text-sm font-semibold text-neutral-900;
+  }
+  .hce-etiqueta {
+    @apply block min-w-0 text-sm font-medium text-neutral-700;
+  }
+  .hce-etiqueta > :where(input, select, textarea, .campo-texto) {
+    @apply mt-1 block w-full;
+  }
+  .hce-linea-texto {
+    @apply flex min-w-0 flex-wrap items-baseline gap-x-2 py-1 text-sm text-neutral-800;
+  }
+  .hce-linea-texto > .campo-texto {
+    @apply w-full sm:min-w-[min(100%,16rem)] sm:flex-1;
+  }
+}
+
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-formulario, .hce-dialogo)
+  :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select) {
+  @apply h-9 min-w-0 max-w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-0 text-sm text-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-600;
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-formulario, .hce-dialogo)
+  :where(input, select):focus-visible {
+  @apply outline outline-2 outline-primary-700;
+}
+
+.hce-modal {
+  @apply fixed inset-0 z-50 grid place-items-center bg-black/50 p-3 sm:p-4;
+}
+.hce-dialogo {
+  @apply w-full min-w-0 max-w-2xl overflow-y-auto rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-xl;
+  max-height: calc(100dvh - 2rem);
+  overscroll-behavior: contain;
+}
+.hce-dialogo-cabecera,
+.hce-dialogo-pie,
+.hce-dialogo-cuerpo {
+  @apply px-3 py-3 sm:px-4;
+}
+.hce-dialogo-cabecera {
+  @apply flex items-center justify-between gap-2 border-b border-neutral-200;
+}
+.hce-dialogo-cabecera h2 {
+  @apply text-base font-semibold text-neutral-900;
+}
+.hce-dialogo-pie {
+  @apply flex flex-wrap items-center justify-end gap-2 border-t border-neutral-200;
+}
+
+/* Acciones clínicas existentes; pestañas, chips y controles con iconos conservan su función visual. */
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button.rounded-lg:where(:not([aria-expanded], [aria-pressed], [aria-haspopup], [role="tab"])):is(.px-2\.5, .px-3, .px-4, .px-5, .px-6) {
+  @apply min-h-9 text-sm font-medium leading-5 disabled:opacity-50;
+  padding: .375rem .75rem;
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button.rounded-lg:where(:not([aria-pressed], [role="tab"])):is(.bg-primary-500, .bg-primary-600, .bg-primary-700, .bg-primary-800, .bg-green-600, .bg-green-700) {
+  @apply border-primary-800 text-white enabled:hover:bg-primary-900;
+  background-color: var(--color-primary-800);
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button.rounded-lg:is(.bg-danger-500, .bg-red-600, .bg-red-700) {
+  @apply border-red-700 text-white enabled:hover:bg-red-800;
+  background-color: theme('colors.red.700');
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-acciones, .hce-dialogo)
+  button:focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-primary-700;
+}
+.hce-lista-texto .campo-texto > input {
+  @apply h-8 rounded-none border-0 border-b border-neutral-400 bg-transparent px-1 py-0 text-sm;
+}
+:is(.hce-contenido, .hce-panel-compacto, .hce-receta, .hce-dialogo)
+  :is(input, select, textarea):is([aria-invalid="true"], .border-red-400) {
+  border-color: theme('colors.red.600');
+  background-color: theme('colors.red.50');
+}
+
+/* Las notas parten de una línea y crecen con el contenido en navegadores compatibles. */
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea {
+  @apply min-w-0 max-w-full resize-y rounded-none border-0 border-b border-neutral-400 bg-transparent px-1 py-0.5 text-sm font-normal text-neutral-900;
+  box-shadow: none;
+  block-size: 1.625rem;
+  min-block-size: 1.625rem;
+  overflow: auto;
+}
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:focus-visible {
+  @apply outline outline-2 outline-primary-700;
+  box-shadow: none;
+}
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:disabled {
+  @apply text-neutral-700;
+}
+:is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:is(:disabled, :read-only) {
+  block-size: auto;
+}
+@supports (field-sizing: content) {
+  :is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea {
+    field-sizing: content;
+    block-size: auto;
+  }
+  :is(.hce-contenido, .hce-receta, .hce-textos-compactos) textarea:read-write {
+    max-block-size: min(12rem, 35dvh);
+  }
+}
+
 @layer utilities {
+  /* Las listas conservan sus columnas en escritorio y agrupan cada fila en móvil. */
+  .responsive-list-table {
+    table-layout: fixed;
+  }
+  .responsive-list-table td {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 1279px) {
+    .responsive-list-table, .responsive-list-table tbody {
+      display: block;
+    }
+    .responsive-list-table colgroup {
+      display: none;
+    }
+    .responsive-list-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .responsive-list-table tbody > tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .625rem 1rem;
+      padding: .875rem;
+    }
+    .responsive-list-table tbody > tr > td {
+      min-width: 0;
+      max-width: none;
+      padding: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .responsive-list-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: .125rem;
+      color: var(--color-neutral-600);
+      font: 500 .6875rem/1.3 'Inter', system-ui, sans-serif;
+    }
+    .responsive-list-table td[data-wide] {
+      grid-column: 1 / -1;
+    }
+  }
+
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--color-neutral-200) transparent;

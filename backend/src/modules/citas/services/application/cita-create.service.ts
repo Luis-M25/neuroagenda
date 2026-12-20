@@ -4,7 +4,9 @@ import { AuditoriaService } from '../../../auditoria/auditoria.service';
 import { CitaDomainService } from '../domain/cita-domain.service';
 import { CreateCitaDto } from '../../dto/create-cita.dto';
 import { normalizeTime, timeToMinutes } from '../../../../common/utils/time.utils';
+import { exigirDuracionCita, validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate, ecStartOfDay } from '../../../../common/utils/date-ec.utils';
+import { transaccionAgenda } from '../domain/cita-transaction';
 
 @Injectable()
 export class CitaCreateService {
@@ -17,6 +19,8 @@ export class CitaCreateService {
   async create(dto: CreateCitaDto, creadoPorId: string) {
     dto.horaInicio = normalizeTime(dto.horaInicio);
     dto.horaFin = normalizeTime(dto.horaFin);
+    const duracionMinutos = validarIntervaloCita(dto.horaInicio, dto.horaFin);
+    exigirDuracionCita(dto.duracionMinutos);
 
     const fechaConsulta = parseEcDate(dto.fecha);
 
@@ -40,7 +44,7 @@ export class CitaCreateService {
       ? dto.recurrenciaDiasSemana
       : dto.recurrenciaDiaSemana !== undefined ? [dto.recurrenciaDiaSemana] : undefined;
 
-    const cita = await this.prisma.$transaction(async (tx) => {
+    const cita = await transaccionAgenda(this.prisma, async (tx) => {
       const especialista = await tx.especialista.findUnique({
         where: { id: dto.especialistaId },
       });
@@ -70,7 +74,7 @@ export class CitaCreateService {
         }
       }
 
-      const diaSemana = fechaConsulta.getDay();
+      const diaSemana = fechaConsulta.getUTCDay();
       const horariosDia = await tx.horarioEspecialista.findMany({
         where: { especialistaId: dto.especialistaId, diaSemana, activo: true },
       });
@@ -121,14 +125,14 @@ export class CitaCreateService {
         atendidaId || undefined,
       );
 
-      return tx.cita.create({
+      const origen = await tx.cita.create({
         data: {
           especialistaId: dto.especialistaId,
           pacienteId: dto.pacienteId,
           fecha: fechaConsulta,
           horaInicio: dto.horaInicio,
           horaFin: dto.horaFin,
-          duracionMinutos: dto.duracionMinutos,
+          duracionMinutos,
           especialidad: dto.especialidad,
           lugar: dto.lugar,
           motivo: dto.motivo || '',
@@ -144,6 +148,10 @@ export class CitaCreateService {
         },
         include: { paciente: true, especialista: true },
       });
+      if (dto.esRecurrente && (dto.recurrenciaDetalle?.length || dto.recurrenciaCantidad || dto.recurrenciaFechaFin)) {
+        await this.domain.recurrence.generarCitasRecurrentes(origen, dto, diasSemana ?? [], tx);
+      }
+      return origen;
     });
 
     await this.auditoriaService.registrar({
@@ -153,14 +161,6 @@ export class CitaCreateService {
       entidadId: cita.id,
       detalle: { pacienteId: dto.pacienteId, especialistaId: dto.especialistaId, fecha: dto.fecha, horaInicio: dto.horaInicio },
     });
-
-    if (dto.esRecurrente) {
-      if (dto.recurrenciaDetalle && dto.recurrenciaDetalle.length > 0) {
-        await this.domain.recurrence.generarCitasRecurrentes(cita, dto, []);
-      } else if (diasSemana && diasSemana.length > 0 && (dto.recurrenciaCantidad || dto.recurrenciaFechaFin)) {
-        await this.domain.recurrence.generarCitasRecurrentes(cita, dto, diasSemana);
-      }
-    }
 
     return cita;
   }

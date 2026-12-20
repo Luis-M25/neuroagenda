@@ -11,7 +11,7 @@ import { PermisosModule } from '../permisos/permisos.module';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: process.env.JWT_SECRET!,
-      signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN as any) || '60m' },
+      signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN as any) || '15m' },
     }),
     PermisosModule,
   ],

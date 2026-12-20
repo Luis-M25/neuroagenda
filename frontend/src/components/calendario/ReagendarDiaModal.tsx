@@ -11,6 +11,7 @@ import ReagendamientoAuto from './anulacion/ReagendamientoAuto';
 interface CitaDia {
   id: string;
   paciente: string;
+  pacienteIdentificacion?: string;
   horaInicio: string;
   horaFin: string;
   duracionMinutos: number;
@@ -65,6 +66,7 @@ export default function ReagendarDiaModal({
         .map((c: any) => ({
           id: c.id,
           paciente: `${c.paciente?.nombres || ''} ${c.paciente?.apellidos || ''}`,
+          pacienteIdentificacion: c.paciente?.numeroIdentificacion,
           horaInicio: c.horaInicio,
           horaFin: c.horaFin,
           duracionMinutos: c.duracionMinutos,

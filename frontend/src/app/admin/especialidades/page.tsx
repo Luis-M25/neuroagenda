@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 
 interface FormData { nombre: string; descripcion: string; }
 const emptyForm: FormData = { nombre: '', descripcion: '' };
@@ -105,14 +106,15 @@ export default function EspecialidadesPage() {
                 <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={18} className="text-neutral-500" /></button>
               </div>
               <div className="space-y-4">
+                {!editingId && <p className="text-sm text-neutral-600">Se aplicarán los módulos definidos en HC por defecto. Podrás ajustarlos después para esta especialidad.</p>}
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
-                  <input name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej: Cardiologia"
+                  <TextoInput name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej: Cardiologia"
                     className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">Descripcion</label>
-                  <textarea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3}
+                  <TextoArea name="descripcion" value={form.descripcion} onChange={handleChange} rows={3}
                     className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 resize-none" placeholder="Descripcion opcional" />
                 </div>
               </div>

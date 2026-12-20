@@ -2,10 +2,12 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { RevisarHcDto } from './dto/revision.dto';
+import { filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 
 interface ListarHcFilters {
   especialistaId?: string;
   pacienteId?: string;
+  q?: string;
   especialidad?: string;
   estadoRevision?: string;
   desde?: string;
@@ -26,6 +28,7 @@ export class AuditorService {
 
     if (filters.especialistaId) where.especialistaId = filters.especialistaId;
     if (filters.pacienteId) where.pacienteId = filters.pacienteId;
+    where.paciente = filtroNombrePaciente(filters.q, true);
     if (filters.especialidad) {
       where.especialista = { especialidad: { contains: filters.especialidad } };
     }

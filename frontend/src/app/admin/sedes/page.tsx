@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface SedeForm { nombre: string; }
 const emptyForm: SedeForm = { nombre: '' };
@@ -95,7 +96,7 @@ export default function SedesPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
-                <input name="nombre" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} placeholder="Ej: Clinica Central"
+                <TextoInput name="nombre" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} placeholder="Ej: Clinica Central"
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
               </div>
               <div className="flex justify-end gap-2 mt-6">

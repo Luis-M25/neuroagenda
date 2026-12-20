@@ -14,7 +14,7 @@ export class CitaSlotsService {
     const citas = await this.prisma.cita.findMany({
       where: {
         fecha: { gte: startOfDay, lt: endOfDay },
-        NOT: { estado: 'CANCELADA', slotLiberado: true },
+        AND: [{ estado: { not: 'REAGENDADA' } }, { NOT: { estado: 'CANCELADA', slotLiberado: true } }],
       },
       include: {
         paciente: { select: { nombres: true, apellidos: true, telefono: true } },

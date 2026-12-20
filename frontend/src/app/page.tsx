@@ -2,20 +2,21 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { isAuthenticated, getUser } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { ROUTES } from '@/lib/routes';
 
 export default function HomePage() {
   const router = useRouter();
+  const { loading, user } = useAuth();
 
   useEffect(() => {
-    if (!isAuthenticated()) {
+    if (loading) return;
+    if (!user) {
       router.replace(ROUTES.login);
       return;
     }
 
-    const user = getUser();
-    if (user?.rol === 'ESPECIALISTA') {
+    if (user.rol === 'ESPECIALISTA') {
       router.replace(ROUTES.especialista.dashboard);
     } else if (user?.rol === 'PORTERO') {
       router.replace(ROUTES.portero.root);
@@ -26,7 +27,7 @@ export default function HomePage() {
     } else {
       router.replace(ROUTES.admin.dashboard);
     }
-  }, [router]);
+  }, [router, loading, user]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">

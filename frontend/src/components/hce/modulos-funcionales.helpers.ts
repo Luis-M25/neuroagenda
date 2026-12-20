@@ -16,39 +16,31 @@ export const ETIQUETAS_DEFAULT: EtiquetasModulos = {
   actividadesInstrumentales: ['Compras', 'Cocina', 'Manejo de dinero', 'Transporte', 'Medicamentos', 'Limpieza', 'Teléfono'],
 };
 
-async function cargarEtiquetasDe(
-  especialidad: string | undefined,
-  forms: { ocupacion: string; actividad: string },
+export async function cargarEtiquetas(
+  especialidad?: string,
+  nino = false,
 ): Promise<EtiquetasModulos> {
   if (!especialidad) return ETIQUETAS_DEFAULT;
   try {
     const cfg: any = await hceApi.getFormsConfig(especialidad);
+    const formOcupacion = nino ? 'ocupacion_escolaridad_nino' : 'ocupacion_escolaridad';
+    const formActividad = nino ? 'actividad_funcional_nino' : 'actividad_funcional';
     const opciones = (form: string, field: string): string[] | null => {
       const f = cfg?.[form]?.fields?.find((x: any) => x.name === field);
       return Array.isArray(f?.options) && f.options.length ? f.options.map(String) : null;
     };
     return {
-      ocupacionEtiquetas: opciones(forms.ocupacion, 'ocupacion_etiquetas') ?? ETIQUETAS_DEFAULT.ocupacionEtiquetas,
-      escolaridadEtiquetas: opciones(forms.ocupacion, 'escolaridad_etiquetas') ?? ETIQUETAS_DEFAULT.escolaridadEtiquetas,
-      nivelAcademico: opciones(forms.ocupacion, 'nivel_academico') ?? ETIQUETAS_DEFAULT.nivelAcademico,
-      actividadesVidaDiaria: opciones(forms.actividad, 'actividades_vida_diaria') ?? ETIQUETAS_DEFAULT.actividadesVidaDiaria,
-      actividadesInstrumentales: opciones(forms.actividad, 'actividades_instrumentales') ?? ETIQUETAS_DEFAULT.actividadesInstrumentales,
+      ocupacionEtiquetas: opciones(formOcupacion, 'ocupacion_etiquetas') ?? ETIQUETAS_DEFAULT.ocupacionEtiquetas,
+      escolaridadEtiquetas: opciones(formOcupacion, 'escolaridad_etiquetas') ?? ETIQUETAS_DEFAULT.escolaridadEtiquetas,
+      nivelAcademico: opciones(formOcupacion, 'nivel_academico') ?? ETIQUETAS_DEFAULT.nivelAcademico,
+      actividadesVidaDiaria: opciones(formActividad, 'actividades_vida_diaria') ?? ETIQUETAS_DEFAULT.actividadesVidaDiaria,
+      actividadesInstrumentales: opciones(formActividad, 'actividades_instrumentales') ?? ETIQUETAS_DEFAULT.actividadesInstrumentales,
     };
   } catch {
     return ETIQUETAS_DEFAULT;
   }
 }
 
-export function cargarEtiquetas(especialidad?: string): Promise<EtiquetasModulos> {
-  return cargarEtiquetasDe(especialidad, {
-    ocupacion: 'ocupacion_escolaridad',
-    actividad: 'actividad_funcional',
-  });
-}
-
 export function cargarEtiquetasNino(especialidad?: string): Promise<EtiquetasModulos> {
-  return cargarEtiquetasDe(especialidad, {
-    ocupacion: 'ocupacion_escolaridad_nino',
-    actividad: 'actividad_funcional_nino',
-  });
+  return cargarEtiquetas(especialidad, true);
 }

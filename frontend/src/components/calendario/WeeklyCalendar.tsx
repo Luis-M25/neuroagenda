@@ -4,22 +4,14 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { calendarioApi, especialistasApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import {
-  X, ChevronLeft, ChevronRight, CalendarDays, Clock, User, Stethoscope, MapPin,
-  Save, Pencil, Phone, CreditCard, FileText, CalendarClock, ShieldAlert,
-} from 'lucide-react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { ROUTES } from '@/lib/routes';
 import type {
   EstadoCita, EventoCalendario, Cita, CitaFallback, EditFormCita,
-  UpdateCitaPayload, UpdateEstadoPayload, UsuarioConEspecialista,
+  UpdateEstadoPayload, UsuarioConEspecialista,
 } from '@/types/api';
 import {
-  HOURS, DAY_NAMES, STATUS_COLORS, STATUS_LABELS,
-  hashColor, initials, fmtDate, getClampInfo, extractHour,
-  formatDateEs, inputDateStr, isCita,
+  HOURS, STATUS_LABELS, fmtDate, getClampInfo, extractHour,
+  inputDateStr, isCita, prepararCambiosCita,
   type TabKey,
 } from './calendar-utils';
 
@@ -238,15 +230,7 @@ export default function WeeklyCalendar() {
     }
     try {
       setSaving(true);
-      const payload: UpdateCitaPayload = {};
-      if (editForm.especialistaId !== detailModal.especialistaId && editForm.especialistaId) payload.especialistaId = editForm.especialistaId;
-      if (editForm.especialidad !== detailModal.especialidad) payload.especialidad = editForm.especialidad;
-      if (editForm.fecha !== inputDateStr(detailModal.fecha)) payload.fecha = editForm.fecha;
-      if (editForm.horaInicio !== detailModal.horaInicio) payload.horaInicio = editForm.horaInicio;
-      if (editForm.horaFin !== detailModal.horaFin) payload.horaFin = editForm.horaFin;
-      if (editForm.lugar !== detailModal.lugar) payload.lugar = editForm.lugar;
-      if (editForm.motivo !== detailModal.motivo) payload.motivo = editForm.motivo;
-      if (editForm.notasModificacion?.trim()) payload.notasModificacion = editForm.notasModificacion.trim();
+      const payload = prepararCambiosCita(detailModal, editForm);
 
       if (Object.keys(payload).length === 0) {
         toast.info('No hay cambios para guardar');
@@ -287,7 +271,6 @@ export default function WeeklyCalendar() {
     return new Set(especialistas.map((u) => u.especialista.id));
   });
 
-  const maxVisible = 2;
 
   const canEditCita = userRole === 'ADMISION_PRINCIPAL' || userRole === 'ADMISION';
 

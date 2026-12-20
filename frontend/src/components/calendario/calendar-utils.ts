@@ -1,10 +1,11 @@
-import type { EstadoCita, Cita, CitaFallback } from '@/types/api';
+import type { EstadoCita, Cita, CitaFallback, EditFormCita, UpdateCitaPayload } from '@/types/api';
+import { horaFinCita } from '@/lib/duracion-cita';
 
-export const HOURS = Array.from({ length: 21 }, (_, i) => {
-  const h = 8 + Math.floor(i / 2);
-  const m = (i % 2) * 30;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-});
+export { hashColor } from '@/lib/hash-color';
+
+export const HOURS = Array.from({ length: 11 }, (_, i) =>
+  `${String(8 + i).padStart(2, '0')}:00`,
+);
 
 export const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
@@ -22,17 +23,6 @@ export const STATUS_LABELS: Record<EstadoCita, string> = {
   ATENDIDA: 'Atendida', NO_ASISTIO: 'No asistió', CANCELADA: 'Cancelada', REAGENDADA: 'Reagendada', RESERVADO: 'Reservado',
 };
 
-const SPECIALIST_COLORS = [
-  '#4f46e5', '#db2777', '#0891b2', '#ea580c', '#7c3aed',
-  '#059669', '#ca8a04', '#dc2626', '#2563eb', '#9333ea',
-];
-
-export function hashColor(id: string): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash) + id.charCodeAt(i);
-  return SPECIALIST_COLORS[Math.abs(hash) % SPECIALIST_COLORS.length];
-}
-
 export function initials(nombres: string, apellidos: string): string {
   return `${nombres.charAt(0)}${apellidos.charAt(0)}`.toUpperCase();
 }
@@ -44,9 +34,10 @@ export function fmtDate(d: Date): string {
 function roundToSlot(h: number, m: number): string {
   if (h < 8) return '08:00';
   if (h >= 19) return '18:00';
-  return m >= 30
-    ? `${String(h).padStart(2, '0')}:30`
-    : `${String(h).padStart(2, '0')}:00`;
+  // Redondear a la hora entera mas cercana
+  const hour = m >= 30 ? h + 1 : h;
+  if (hour >= 19) return '18:00';
+  return `${String(hour).padStart(2, '0')}:00`;
 }
 
 export function getClampInfo(isoStart: string): { slot: string; clamped: boolean; originalTime: string | null } {
@@ -91,4 +82,24 @@ export type TabKey = 'estado' | 'cita' | 'paciente';
 
 export function isCita(obj: Cita | CitaFallback | null): obj is Cita {
   return obj !== null && typeof (obj as any).paciente === 'object' && 'nombres' in (obj as any).paciente;
+}
+
+export function prepararCambiosCita(
+  cita: Pick<Cita, 'fecha' | 'especialistaId' | 'especialidad' | 'horaInicio' | 'horaFin' | 'lugar' | 'motivo'>,
+  form: EditFormCita,
+): UpdateCitaPayload {
+  const payload: UpdateCitaPayload = {};
+  if (form.especialistaId && form.especialistaId !== cita.especialistaId) payload.especialistaId = form.especialistaId;
+  if (form.especialidad !== cita.especialidad) payload.especialidad = form.especialidad;
+  if (form.fecha !== inputDateStr(cita.fecha)) payload.fecha = form.fecha;
+  if (form.horaInicio !== cita.horaInicio) payload.horaInicio = form.horaInicio;
+  if (payload.fecha !== undefined || payload.especialistaId || payload.horaInicio !== undefined || form.horaFin !== cita.horaFin) {
+    const fin = horaFinCita(form.horaInicio);
+    if (!fin) throw new Error('Selecciona una hora que permita completar la cita el mismo día');
+    payload.horaFin = fin;
+  }
+  if (form.lugar !== cita.lugar) payload.lugar = form.lugar;
+  if (form.motivo !== cita.motivo) payload.motivo = form.motivo;
+  if (form.notasModificacion.trim()) payload.notasModificacion = form.notasModificacion.trim();
+  return payload;
 }

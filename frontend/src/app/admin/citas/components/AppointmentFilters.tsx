@@ -3,6 +3,7 @@
 import React from 'react';
 import { cn, ESTADOS_CITA } from '@/lib/utils';
 import { X } from 'lucide-react';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface AppointmentFiltersProps {
   filtroFechaInicio: string;
@@ -49,23 +50,23 @@ export default function AppointmentFilters({
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
-        <input type="date" value={filtroFechaInicio} onChange={(e) => onFechaInicioChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm" placeholder="Inicio" />
-        <input type="date" value={filtroFechaFin} onChange={(e) => onFechaFinChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm" placeholder="Fin" />
-        <select value={filtroEspecialidad} onChange={(e) => onEspecialidadChange(e.target.value)} disabled={!!filtroEspecialista} className={cn('border rounded-lg px-2 py-1.5 text-sm', !!filtroEspecialista && 'bg-gray-50 text-gray-400')}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2 [&>*]:min-w-0">
+        <input aria-label="Fecha inicial" type="date" value={filtroFechaInicio} onChange={(e) => onFechaInicioChange(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+        <input aria-label="Fecha final" type="date" value={filtroFechaFin} onChange={(e) => onFechaFinChange(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+        <select aria-label="Especialidad" value={filtroEspecialidad} onChange={(e) => onEspecialidadChange(e.target.value)} disabled={!!filtroEspecialista} className={cn('border rounded-lg px-2 py-1.5 text-sm', !!filtroEspecialista && 'bg-gray-50 text-gray-400')}>
           <option value="">Todas las especialidades</option>
           {especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
         </select>
-        <select value={filtroEspecialista} onChange={(e) => onEspecialistaChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm">
+        <select aria-label="Especialista" value={filtroEspecialista} onChange={(e) => onEspecialistaChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm">
           <option value="">Todos los especialistas</option>
           {especialistas.map((e) => <option key={e.especialista?.id} value={e.especialista?.id}>{e.especialista?.nombres} {e.especialista?.apellidos}</option>)}
         </select>
-        <select value={filtroEstado} onChange={(e) => onEstadoChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm">
+        <select aria-label="Estado de la cita" value={filtroEstado} onChange={(e) => onEstadoChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm">
           <option value="">Todos los estados</option>
           {ESTADOS_CITA.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
         </select>
         <div className="flex gap-1">
-          <input type="text" value={filtroPaciente} onChange={(e) => onPacienteChange(e.target.value)} placeholder="Buscar paciente..." className="flex-1 border rounded-lg px-2 py-1.5 text-sm min-w-0" />
+          <TextoInput aria-label="Buscar paciente" type="text" value={filtroPaciente} onChange={(e) => onPacienteChange(e.target.value)} placeholder="Buscar paciente..." className="flex-1 border rounded-lg px-2 py-1.5 text-sm min-w-0" />
           <button onClick={onFiltrar} className="px-3 py-1.5 bg-primary-600 text-white rounded-lg text-xs font-medium hover:bg-primary-700 shrink-0">Filtrar</button>
           <button onClick={onLimpiar} title="Limpiar filtros" className="px-2 py-1.5 border rounded-lg text-xs text-gray-500 hover:bg-gray-100 shrink-0"><X size={14} /></button>
         </div>

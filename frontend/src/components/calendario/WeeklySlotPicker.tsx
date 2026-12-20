@@ -13,7 +13,6 @@ export interface SlotCell {
   estado: 'disponible' | 'ocupado' | 'no_laboral' | 'feriado' | 'seleccionado';
   ocupadoPor?: string;
 }
-
 export interface SelectedSlot {
   fecha: string;
   horaInicio: string;
@@ -59,7 +58,7 @@ export function WeeklySlotPicker({
       }
     }
     const sorted = Array.from(all).sort();
-    return sorted.length > 0 ? sorted : ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00'];
+    return sorted.length > 0 ? sorted : ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
   }, [slotsPorFecha]);
 
   const isSelected = (fecha: string, hora: string) =>
@@ -205,60 +204,4 @@ export function getWeekDates(offset: number): Date[] {
     d.setDate(mon.getDate() + i);
     return d;
   });
-}
-
-export function autoFillSlots(
-  totalCitas: number,
-  preferencia: 'manana' | 'tarde' | 'mixto',
-  allWeeksSlots: Record<string, SlotCell[]>,
-  duracionMinutos: number,
-): SelectedSlot[] {
-  const morningRange = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'];
-  const afternoonRange = ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
-
-  const sortedDates = Object.keys(allWeeksSlots).sort();
-
-  const morningSlots: { fecha: string; slot: SlotCell }[] = [];
-  const afternoonSlots: { fecha: string; slot: SlotCell }[] = [];
-
-  for (const fecha of sortedDates) {
-    const slots = allWeeksSlots[fecha] || [];
-    for (const slot of slots) {
-      if (slot.estado !== 'disponible') continue;
-      if (morningRange.includes(slot.horaInicio)) {
-        morningSlots.push({ fecha, slot });
-      } else if (afternoonRange.includes(slot.horaInicio)) {
-        afternoonSlots.push({ fecha, slot });
-      }
-    }
-  }
-
-  const usedDates = new Set<string>();
-  const result: SelectedSlot[] = [];
-
-  function pickFrom(list: { fecha: string; slot: SlotCell }[], max: number) {
-    for (const item of list) {
-      if (result.length >= max) break;
-      if (usedDates.has(item.fecha)) continue;
-      usedDates.add(item.fecha);
-      result.push({
-        fecha: item.fecha,
-        horaInicio: item.slot.horaInicio,
-        horaFin: item.slot.horaFin,
-        duracionMinutos,
-      });
-    }
-  }
-
-  if (preferencia === 'manana') {
-    pickFrom(morningSlots, totalCitas);
-  } else if (preferencia === 'tarde') {
-    pickFrom(afternoonSlots, totalCitas);
-  } else {
-    const half = Math.ceil(totalCitas / 2);
-    pickFrom(morningSlots, half);
-    pickFrom(afternoonSlots, totalCitas);
-  }
-
-  return result;
 }

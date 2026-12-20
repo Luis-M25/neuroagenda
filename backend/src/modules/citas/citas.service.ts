@@ -10,6 +10,7 @@ import { UpdateCitaDto } from './dto/update-cita.dto';
 import { UpdateCitaEstadoDto, ReagendarCitaDto, ReagendarMasivoDto } from './dto/actions.dto';
 import { parseEcDate, ecStartOfDay } from '../../common/utils/date-ec.utils';
 import { CitaFiltersDto } from './dto/queries.dto';
+import { filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
 
 @Injectable()
 export class CitasService {
@@ -52,15 +53,7 @@ export class CitasService {
         where.fecha.lt = ecStartOfDay(yf, mf, df + 1);
       }
     }
-    if (filters.searchPaciente) {
-      where.paciente = {
-        OR: [
-          { nombres: { contains: filters.searchPaciente } },
-          { apellidos: { contains: filters.searchPaciente } },
-          { numeroIdentificacion: { contains: filters.searchPaciente } },
-        ],
-      };
-    }
+    where.paciente = filtroNombrePaciente(filters.searchPaciente, true);
 
     return this.prisma.cita.findMany({
       where,

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
+import { TextoArea } from '@/components/forms/CampoConContador';
 
 interface Props {
   citaId: string;
@@ -72,7 +73,7 @@ export default function CancelarCitaModal({ citaId, onClose, onConfirm }: Props)
             <label htmlFor="motivo-cancelacion" className="block text-sm font-medium text-neutral-700 mb-1">
               Motivo de cancelación <span className="text-red-500">*</span>
             </label>
-            <textarea
+            <TextoArea
               ref={textareaRef}
               id="motivo-cancelacion"
               value={motivo}

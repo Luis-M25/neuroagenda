@@ -49,13 +49,6 @@ export function usePermisos() {
       if (state.roles.includes('ADMIN') || state.roles.includes('ADMISION_PRINCIPAL')) return true;
       const user = getUser();
       if (user?.rol === 'ADMIN' || user?.rol === 'ADMISION_PRINCIPAL') return true;
-      if (typeof window !== 'undefined') {
-        try {
-          const stored = JSON.parse(localStorage.getItem('user') || 'null');
-          if (stored?.rol === 'ADMIN' || stored?.rol === 'ADMISION_PRINCIPAL') return true;
-          if (Array.isArray(stored?.roles) && stored.roles.some((r: string) => r === 'ADMIN' || r === 'ADMISION_PRINCIPAL')) return true;
-        } catch {}
-      }
       return state.permisos.includes(permiso);
     },
     [state.roles, state.permisos],

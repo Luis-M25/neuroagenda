@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { FormField } from '@/components/shared/FormField';
+import { TextoArea } from '@/components/forms/CampoConContador';
 
 interface FormTextareaProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
   label: string;
@@ -50,7 +51,7 @@ export const FormTextarea = React.forwardRef<HTMLTextAreaElement, FormTextareaPr
         isValid={isValid}
         className={wrapperClassName}
       >
-        <textarea
+        <TextoArea
           ref={ref}
           rows={rows}
           className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed transition-all duration-200 resize-none"

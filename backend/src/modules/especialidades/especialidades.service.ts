@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { CreateEspecialidadDto } from './dto/create-especialidad.dto';
+import { PlantillaModulosHceService } from '../hce/plantilla-modulos-hce.service';
 
 @Injectable()
 export class EspecialidadesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private plantillaHce: PlantillaModulosHceService) {}
 
   async findAll(activo?: boolean) {
     const where: any = {};
@@ -19,8 +20,12 @@ export class EspecialidadesService {
   }
 
   async create(dto: CreateEspecialidadDto) {
-    return this.prisma.especialidad.create({
-      data: { nombre: dto.nombre, descripcion: dto.descripcion, activo: dto.activo ?? true },
+    return this.prisma.$transaction(async (tx) => {
+      const especialidad = await tx.especialidad.create({
+        data: { nombre: dto.nombre, descripcion: dto.descripcion, activo: dto.activo ?? true },
+      });
+      await this.plantillaHce.copiar(tx, especialidad.nombre);
+      return especialidad;
     });
   }
 

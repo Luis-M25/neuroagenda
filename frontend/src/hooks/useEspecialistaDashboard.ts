@@ -1,8 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { citasApi } from '@/lib/api-client';
-import { useApi } from './useApi';
 import { CitasDashboardData, Cita } from '@/types/api';
 import { todayStr, addDaysStr } from '@/lib/utils';
 
@@ -13,11 +12,21 @@ import { todayStr, addDaysStr } from '@/lib/utils';
  * @param selectedDate - Fecha en formato YYYY-MM-DD
  * @returns Estado del dashboard, datos procesados y funciones de navegación
  */
-export function useEspecialistaDashboard(selectedDate: string) {
-  const { data: citas = [], loading } = useApi(
-    () => citasApi.getAll({ fechaInicio: selectedDate, fechaFin: selectedDate }),
-    [selectedDate],
-  );
+export function useEspecialistaDashboard(selectedDate: string, fechaFin = selectedDate, revision = 0) {
+  const [citas, setCitas] = useState<Cita[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let vigente = true;
+    setLoading(true);
+    setError(false);
+    citasApi.getAll({ fechaInicio: selectedDate, fechaFin })
+      .then((lista) => { if (vigente) setCitas(lista); })
+      .catch(() => { if (vigente) setError(true); })
+      .finally(() => { if (vigente) setLoading(false); });
+    return () => { vigente = false; };
+  }, [selectedDate, fechaFin, revision]);
 
   const data = useMemo<CitasDashboardData>(() => {
     if (!citas || citas.length === 0) {
@@ -34,12 +43,12 @@ export function useEspecialistaDashboard(selectedDate: string) {
         anteriores: [],
         enCurso: [],
         proximas: [],
-        esHoy: isToday(selectedDate),
+        esHoy: fechaFin === selectedDate && isToday(selectedDate),
       };
     }
 
     // Calcular si la fecha seleccionada es hoy
-    const esHoy = isToday(selectedDate);
+    const esHoy = fechaFin === selectedDate && isToday(selectedDate);
 
     // Calcular si es pasado/futuro
     const hoy = new Date();
@@ -57,11 +66,11 @@ export function useEspecialistaDashboard(selectedDate: string) {
     let enCurso: Cita[] = [];
     let proximas: Cita[] = [];
 
-    if (esPasado) {
+    if (selectedDate === fechaFin && esPasado) {
       anteriores = citas;
-    } else if (esFuturo) {
+    } else if (selectedDate === fechaFin && esFuturo) {
       proximas = citas;
-    } else {
+    } else if (esHoy) {
       enCurso = citas.filter((c) => c.estado === 'EN_ATENCION');
       anteriores = citas.filter((c) => c.horaInicio < horaActual && c.estado !== 'EN_ATENCION');
       proximas = citas.filter((c) => c.horaInicio >= horaActual && c.estado !== 'EN_ATENCION');
@@ -83,11 +92,13 @@ export function useEspecialistaDashboard(selectedDate: string) {
       proximas,
       esHoy,
     };
-  }, [citas, selectedDate]);
+  }, [citas, selectedDate, fechaFin]);
 
   return {
     data,
     loading,
+    error,
+    citasPeriodo: citas,
     // Funciones helper para navegación de fechas
     goToday: () => todayStr(),
     addDays: (dias: number) => addDaysStr(selectedDate, dias),

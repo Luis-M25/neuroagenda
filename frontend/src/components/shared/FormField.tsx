@@ -3,6 +3,7 @@
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
 import { SearchableSelect } from './SearchableSelect';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 
 interface FormFieldBase {
   label: string;
@@ -113,7 +114,7 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
         isValid={isValid}
         className={wrapperClassName}
       >
-        <input
+        <TextoInput
           ref={ref}
           {...props}
           className={cn(
@@ -214,7 +215,7 @@ export const FormTextarea = React.forwardRef<HTMLTextAreaElement, FormTextareaPr
         isValid={isValid}
         className={wrapperClassName}
       >
-        <textarea
+        <TextoArea
           ref={ref}
           {...props}
           className={cn(

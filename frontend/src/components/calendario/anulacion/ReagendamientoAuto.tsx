@@ -1,5 +1,7 @@
 'use client';
 
+import { DURACION_CITA_MINUTOS } from '@/lib/duracion-cita';
+
 import { useState, useEffect, useMemo } from 'react';
 import { cn, getEstadoCitaColor } from '@/lib/utils';
 import { citasApi, horariosApi } from '@/lib/api-client';
@@ -44,10 +46,6 @@ function addDays(fecha: string, dias: number): string {
   const date = new Date(y, m - 1, d);
   date.setDate(date.getDate() + dias);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-function getDayOfWeek(fecha: string): number {
-  return new Date(`${fecha}T12:00:00`).getDay();
 }
 
 function fmtDateStr(d: Date): string {
@@ -144,48 +142,18 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
     setSlotsEdicion({});
   };
 
-  const findSlot = async (espId: string, duracionMinutos: number, horaOriginal: string, fechaOriginal: string): Promise<{ fecha: string; horaInicio: string; horaFin: string } | null> => {
-    const diaSemanaOriginal = getDayOfWeek(fechaOriginal);
-    const maxDias = 90;
-
-    if (mismoDia) {
-      let offset = 0;
-      while (offset < maxDias) {
-        offset += 7;
-        const candidate = addDays(fechaOriginal, offset);
-        try {
-          const slots = await horariosApi.getDisponibles(espId, candidate);
-          const filtered = (slots as Slot[]).filter((s) => s.estado === 'DISPONIBLE');
-          if (filtered.length === 0) continue;
-
-          if (mismaHora) {
-            const exact = filtered.find((s) => s.horaInicio === horaOriginal);
-            if (exact) return { fecha: candidate, horaInicio: exact.horaInicio, horaFin: exact.horaFin };
-          } else {
-            const s = filtered[0];
-            return { fecha: candidate, horaInicio: s.horaInicio, horaFin: s.horaFin };
-          }
-        } catch { continue; }
-      }
-    } else {
-      for (let i = 1; i <= maxDias; i++) {
-        const candidate = addDays(fecha, i);
-        const day = new Date(`${candidate}T12:00:00`).getDay();
-        if (day === 0 || day === 6) continue;
-        try {
-          const slots = await horariosApi.getDisponibles(espId, candidate);
-          const filtered = (slots as Slot[]).filter((s) => s.estado === 'DISPONIBLE');
-          if (filtered.length === 0) continue;
-
-          if (mismaHora) {
-            const exact = filtered.find((s) => s.horaInicio === horaOriginal);
-            if (exact) return { fecha: candidate, horaInicio: exact.horaInicio, horaFin: exact.horaFin };
-          } else {
-            const s = filtered[0];
-            return { fecha: candidate, horaInicio: s.horaInicio, horaFin: s.horaFin };
-          }
-        } catch { continue; }
-      }
+  const findSlot = async (espId: string, horaOriginal: string, fechaOriginal: string): Promise<{ fecha: string; horaInicio: string; horaFin: string } | null> => {
+    const paso = mismoDia ? 7 : 1;
+    const limite = mismoDia ? 13 * paso : 90;
+    const inicio = mismoDia ? fechaOriginal : fecha;
+    for (let offset = paso; offset <= limite; offset += paso) {
+      const candidata = addDays(inicio, offset);
+      const dia = new Date(`${candidata}T12:00:00`).getDay();
+      if (!mismoDia && (dia === 0 || dia === 6)) continue;
+      const turnos = await horariosApi.getDisponibles(espId, candidata).catch(() => []);
+      const turno = (turnos as Slot[]).find((slot) =>
+        slot.estado === 'DISPONIBLE' && (!mismaHora || slot.horaInicio === horaOriginal));
+      if (turno) return { fecha: candidata, horaInicio: turno.horaInicio, horaFin: turno.horaFin };
     }
     return null;
   };
@@ -202,7 +170,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
 
     for (let i = 0; i < citasOrdenadas.length; i++) {
       const cita = citasOrdenadas[i];
-      const slot = await findSlot(cita.especialistaId, cita.duracionMinutos, cita.horaInicio, fecha);
+      const slot = await findSlot(cita.especialistaId, cita.horaInicio, fecha);
 
       const citaItem: CitaItem = {
         id: cita.id,
@@ -501,7 +469,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                           <WeeklySlotPicker
                             dates={getWeekDates(weekOffsetEdicion)}
                             slotsPorFecha={slotsEdicion}
-                            selectedSlots={c.nuevaFecha && c.nuevaHoraInicio ? [{ fecha: c.nuevaFecha, horaInicio: c.nuevaHoraInicio, horaFin: c.nuevaHoraFin || '00:30', duracionMinutos: 30 }] : []}
+                            selectedSlots={c.nuevaFecha && c.nuevaHoraInicio && c.nuevaHoraFin ? [{ fecha: c.nuevaFecha, horaInicio: c.nuevaHoraInicio, horaFin: c.nuevaHoraFin, duracionMinutos: DURACION_CITA_MINUTOS }] : []}
                             onSlotClick={(slot) => handleSlotClickEdicion(c.cita.id, slot)}
                             onSlotRemove={() => {}}
                             workingDays={[1, 2, 3, 4, 5]}

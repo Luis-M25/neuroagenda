@@ -2,12 +2,15 @@
 
 import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
+import { coincidePersona } from '@/lib/busqueda-persona';
 import { Clock, AlertTriangle, HelpCircle, XCircle, CheckCircle2, Search, X, Pencil } from 'lucide-react';
 import { getSpecialistVisuals } from './specialistColors';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export interface CitaItem {
   id: string;
   paciente: string;
+  pacienteIdentificacion?: string;
   horaInicio: string;
   horaFin: string;
   especialista: string;
@@ -66,11 +69,8 @@ export default function ListaCitasReagendar({
   }, [citas]);
 
   const citasFiltradas = useMemo(() => {
-    let list = citas;
-    if (search) {
-      const q = search.toLowerCase();
-      list = list.filter((c) => c.cita.paciente.toLowerCase().includes(q));
-    }
+    let list = citas.filter(({ cita }) =>
+      coincidePersona({ nombres: cita.paciente, numeroIdentificacion: cita.pacienteIdentificacion }, search));
     if (filtroHora === 'manana') {
       list = list.filter((c) => {
         const h = parseInt(c.cita.horaInicio.split(':')[0]);
@@ -122,9 +122,9 @@ export default function ListaCitasReagendar({
         </div>
         <div className="relative">
           <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400" />
-          <input
+          <TextoInput
             type="text"
-            placeholder="Buscar paciente..."
+            placeholder="Nombre, cédula o pasaporte..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-none focus:ring-1 focus:ring-primary-400"

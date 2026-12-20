@@ -1,9 +1,9 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, UseInterceptors, UploadedFile, BadRequestException, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Res, StreamableFile } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
-import { extname } from 'path';
 import { HceService } from './hce.service';
+import { HcePatientGuard } from './hce-patient.guard';
 import { HceConfigService } from './hce-config.service';
 import { HceTemplatesService } from './hce-templates.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -13,7 +13,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   CreateConsultaDto, UpdateConsultaDto, AddDiagnosticoDto, AddPrescripcionDto,
   AddEvolucionDto, AddPedidoDto, AddIndicacionDto, AddSignoVitalDto, AddVacunaDto, UpdateModulosDto,
-  AddAlergiaDto, AddHabitoDto, AddProblemaActivoDto,
+  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto, AddProblemaActivoDto,
 } from './dto/hce.dto';
 import {
   SaveFormConfigDto, CreateTemplateDto, UpdateTemplateDto,
@@ -40,7 +40,7 @@ import * as fs from 'fs';
 @ApiTags('HCE')
 @ApiBearerAuth()
 @Controller('hce')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HcePatientGuard)
 export class HceController {
   constructor(
     private hceService: HceService,
@@ -109,7 +109,6 @@ export class HceController {
     return this.hceService.getConsulta(id, userId, userRol);
   }
 
-  // ── Historial completo del paciente ──
   @Get('paciente/:id/historial')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
   getHistorialPaciente(
@@ -175,15 +174,14 @@ export class HceController {
   ) {
     return this.hceService.updateConsulta(id, dto, userId, userRol);
   }
-
   @Post('consulta/:id/firmar')
   @Roles('ESPECIALISTA')
   @ApiOperation({ summary: 'Firmar consulta', description: 'Firma electrónicamente una consulta con verificación de contraseña' })
   @ApiResponse({ status: 200, description: 'Consulta firmada exitosamente' })
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   firmarConsulta(@Param('id') id: string, @Body() dto: FirmarConsultaDto, @CurrentUser('sub') userId: string) {
     return this.hceService.firmarConsulta(id, dto.password, userId);
   }
-
   @Get('consulta/:id/pdf')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
   @ApiOperation({ summary: 'Descargar PDF de la consulta' })
@@ -194,13 +192,10 @@ export class HceController {
     @CurrentUser('rol') userRol?: string,
   ) {
     await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
-    const consulta = await this.hceService.getConsulta(id, userId, userRol);
-    if (!consulta.archivoPdfUrl || !fs.existsSync(consulta.archivoPdfUrl)) {
-      throw new BadRequestException('PDF no disponible. La consulta debe estar firmada.');
-    }
+    const pdfPath = await this.hceService.ensureConsultaPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="consulta-${id}.pdf"`);
-    const stream = fs.createReadStream(consulta.archivoPdfUrl);
+    const stream = fs.createReadStream(pdfPath);
     stream.pipe(res);
   }
 
@@ -218,8 +213,8 @@ export class HceController {
 
   @Get('consulta/:id/certificado-asistencia/pdf')
   @Roles('ESPECIALISTA', 'ADMISION_PRINCIPAL', 'ADMISION', 'ENFERMERO', 'AUDITOR')
-  @ApiOperation({ summary: 'Descargar certificado de asistencia en PDF' })
-  async descargarCertificadoPdf(@Param('id') id: string, @Res() res: Response) {
+  async descargarCertificadoPdf(@Param('id') id: string, @Res() res: Response, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
+    await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.getCertificadoPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="certificado-${id}.pdf"`);
@@ -229,8 +224,8 @@ export class HceController {
 
   @Get('consulta/:id/devolucion/pdf')
   @Roles('ESPECIALISTA', 'ADMISION_PRINCIPAL', 'ADMISION', 'ENFERMERO', 'AUDITOR')
-  @ApiOperation({ summary: 'Descargar devolución de resultados (Optometría) en PDF' })
-  async descargarDevolucionPdf(@Param('id') id: string, @Res() res: Response) {
+  async descargarDevolucionPdf(@Param('id') id: string, @Res() res: Response, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
+    await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.getDevolucionPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="devolucion-${id}.pdf"`);
@@ -350,6 +345,25 @@ export class HceController {
     return this.hceService.addVacuna(id, dto);
   }
 
+  // ── Consentimientos ──
+  @Get('consulta/:id/consentimientos')
+  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
+  getConsentimientos(@Param('id') id: string) {
+    return this.hceService.getConsentimientos(id);
+  }
+
+  @Post('consulta/:id/consentimientos')
+  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
+  addConsentimiento(@Param('id') id: string, @Body() dto: AddConsentimientoDto) {
+    return this.hceService.addConsentimiento(id, dto);
+  }
+
+  @Delete('consentimiento/:id')
+  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
+  removeConsentimiento(@Param('id') id: string) {
+    return this.hceService.removeConsentimiento(id);
+  }
+
   // ── Inicializar módulos para especialidad ──
   @Post('admin/especialidad/:especialidad/inicializar-modulos')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION')
@@ -449,14 +463,14 @@ export class HceController {
   // ── Historia Familiar ──
   @Post('consulta/:id/historia-familiar')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  saveHistoriaFamiliar(@Param('id') id: string, @Body() dto: HistoriaFamiliarDto) {
-    return this.hceService.saveHistoriaFamiliar(id, dto);
+  saveHistoriaFamiliar(@Param('id') id: string, @Body() dto: HistoriaFamiliarDto, @CurrentUser() actor: { sub: string; rol: string }) {
+    return this.hceService.saveHistoriaFamiliar(id, dto, actor.sub, actor.rol);
   }
 
   @Get('consulta/:id/historia-familiar')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  getHistoriaFamiliar(@Param('id') id: string) {
-    return this.hceService.getHistoriaFamiliar(id);
+  getHistoriaFamiliar(@Param('id') id: string, @CurrentUser() actor: { sub: string; rol: string }) {
+    return this.hceService.getHistoriaFamiliar(id, actor.sub, actor.rol);
   }
 
   // ── Neuropsicología: Evaluación Neuroconductual ──
@@ -547,37 +561,6 @@ export class HceController {
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
   getTratamientosPaciente(@Param('id') id: string) {
     return this.hceService.getTratamientosPaciente(id);
-  }
-
-  // ── Subir examen complementario ──
-  @Post('consulta/:id/examen')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  @ApiOperation({ summary: 'Subir examen', description: 'Sube un archivo de examen complementario a una consulta' })
-  @ApiResponse({ status: 201, description: 'Examen subido exitosamente' })
-  @UseInterceptors(FileInterceptor('archivo', {
-    limits: { fileSize: 25 * 1024 * 1024 },
-    fileFilter: (_req, file, cb) => {
-      const allowedExt = /\.(pdf|png|jpe?g|tiff?|dicom?)$/i;
-      const allowedMime = ['application/pdf', 'image/png', 'image/jpeg', 'image/tiff'];
-      const ok = allowedExt.test(extname(file.originalname)) && allowedMime.includes(file.mimetype);
-      cb(ok ? null : new BadRequestException('Tipo de archivo no permitido. Solo PDF, PNG, JPG, TIFF, DICOM.'), false);
-    },
-  }))
-  uploadExamen(
-    @Param('id') consultaId: string,
-    @Body('pacienteId') pacienteId: string,
-    @Body('nombre') nombre: string,
-    @Body('resultados') resultados: string,
-    @Body('fechaResultado') fechaResultado: string,
-    @Body('fase') fase: string,
-    @UploadedFile() file: any,
-  ) {
-    return this.hceService.uploadExamen(consultaId, pacienteId, file, {
-      nombre,
-      resultados,
-      fechaResultado,
-      fase,
-    });
   }
 
   // ── CIE-10 Search (compatibilidad) ──
@@ -858,14 +841,14 @@ export class HceController {
 
   @Post('paciente/:id/alergias')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addAlergia(@Param('id') id: string, @Body() dto: AddAlergiaDto) {
-    return this.hceService.addAlergia(id, dto);
+  addAlergia(@Param('id') id: string, @Body() dto: AddAlergiaDto, @CurrentUser('sub') userId: string) {
+    return this.hceService.addAlergia(id, dto, userId);
   }
 
   @Delete('alergia/:id')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  removeAlergia(@Param('id') id: string) {
-    return this.hceService.removeAlergia(id);
+  removeAlergia(@Param('id') id: string, @CurrentUser('sub') userId: string, @CurrentUser('rol') rol: string) {
+    return this.hceService.removeAlergia(id, userId, rol);
   }
 
   // ── Hábitos ──

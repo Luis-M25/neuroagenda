@@ -1,4 +1,5 @@
 'use client';
+import { coincidePersona } from '@/lib/busqueda-persona';
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { horariosApi, especialistasApi, feriadosApi, especialidadesApi, sedesApi } from '@/lib/api-client';
@@ -9,10 +10,11 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, X, CalendarX, ChevronDown, ToggleLeft } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, CalendarX, ChevronDown, ToggleLeft, CircleAlert } from 'lucide-react';
 import { SearchableSelect } from '@/components/shared/SearchableSelect';
-import { validateRequired, validateTimeOrder, validateMinMax } from '@/lib/validators';
-
+import { validateRequired, validateTimeOrder } from '@/lib/validators';
+import { DURACION_CITA_MINUTOS, minutosEntreHoras } from '@/lib/duracion-cita';
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number);
   return h * 60 + m;
@@ -30,7 +32,7 @@ const emptyBloque: BloqueForm = {
   diaSemana: 1,
   horaInicio: '08:00',
   horaFin: '17:00',
-  duracionMinutos: 30,
+  duracionMinutos: DURACION_CITA_MINUTOS,
   observaciones: '',
 };
 
@@ -100,7 +102,7 @@ export default function HorariosPage() {
     const matchesEspecialidad = !filterEspecialidad || esp.especialidad === filterEspecialidad;
     const matchesEstado = !filterEstado || esp.estado === filterEstado;
     const matchesSede = !filterSede || esp.sede === filterSede;
-    return (!search || fullText.includes(search.toLowerCase())) && matchesEspecialidad && matchesEstado && matchesSede;
+    return (coincidePersona(esp, search) || fullText.includes(search.trim().toLowerCase())) && matchesEspecialidad && matchesEstado && matchesSede;
   }), [especialistas, search, filterEspecialidad, filterEstado, filterSede]);
 
   useEffect(() => {
@@ -159,7 +161,7 @@ export default function HorariosPage() {
       diaSemana: bloque.diaSemana,
       horaInicio: bloque.horaInicio,
       horaFin: bloque.horaFin,
-      duracionMinutos: bloque.duracionMinutos,
+      duracionMinutos: DURACION_CITA_MINUTOS,
       observaciones: bloque.observaciones || '',
     });
     setShowForm(true);
@@ -173,10 +175,10 @@ export default function HorariosPage() {
         err = validateRequired(String(value), name === 'horaInicio' ? 'Hora inicio' : 'Hora fin').message;
         if (!err && formData.horaInicio && formData.horaFin) {
           err = validateTimeOrder(formData.horaInicio, formData.horaFin, 'Horario').message;
+          if (!err && minutosEntreHoras(formData.horaInicio, formData.horaFin) < DURACION_CITA_MINUTOS) {
+            err = 'El bloque debe durar al menos una hora';
+          }
         }
-        break;
-      case 'duracionMinutos':
-        err = validateMinMax(Number(value), 15, 120, 'Duración').message;
         break;
       case 'diaSemana':
         err = validateRequired(String(value), 'Día de la semana').message;
@@ -204,7 +206,7 @@ export default function HorariosPage() {
 
   const handleSave = async () => {
     const errs: Record<string, string> = {};
-    const allTouched: Record<string, boolean> = { diaSemana: true, horaInicio: true, horaFin: true, duracionMinutos: true };
+    const allTouched: Record<string, boolean> = { diaSemana: true, horaInicio: true, horaFin: true };
     let hasError = false;
     Object.keys(allTouched).forEach((key) => {
       const err = validateBloque(key, (form as any)[key], form);
@@ -427,9 +429,7 @@ export default function HorariosPage() {
                           if (!block) {
                             return <td key={dia} className="p-1 border bg-primary-50/40" />;
                           }
-                          const [hIni, mIni] = block.horaInicio.split(':').map(Number);
-                          const [hFin, mFin] = block.horaFin.split(':').map(Number);
-                          const duracionHoras = ((hFin * 60 + mFin) - (hIni * 60 + mIni)) / 60;
+                           const [hIni] = block.horaInicio.split(':').map(Number);
                           const isStart = hIni === hHora;
                           return (
                             <td key={dia} className={cn(
@@ -455,7 +455,7 @@ export default function HorariosPage() {
                                         </button>
                                       </div>
                                     </div>
-                                    <div className="text-neutral-500 mt-0.5">{block.duracionMinutos} min por cita {duracionHoras > 1 ? `· ${Math.round((duracionHoras * 60) / block.duracionMinutos)} cupos` : ''}</div>
+                                    <div className="text-neutral-500 mt-0.5">1 hora por cita · {Math.floor(minutosEntreHoras(block.horaInicio, block.horaFin) / DURACION_CITA_MINUTOS)} turnos</div>
                                     {block.observaciones && <div className="text-neutral-400 truncate">{block.observaciones}</div>}
                                   </>
                                 ) : (
@@ -518,8 +518,8 @@ export default function HorariosPage() {
 
       {/* Bloque Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6">
+          <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">{editingBloqueId ? 'Editar Bloque' : 'Nuevo Bloque'}</h3>
               <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
@@ -535,7 +535,7 @@ export default function HorariosPage() {
                 </select>
                 {bloqueTouched.diaSemana && bloqueErrors.diaSemana && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.diaSemana}</p>}
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
                 <div>
                   <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'text-red-700' : 'text-gray-700')}>
                     Hora Inicio <span className="text-red-500">*</span>
@@ -545,7 +545,7 @@ export default function HorariosPage() {
                       className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'border-red-400 bg-red-50 pr-10' : '')} />
                     {bloqueTouched.horaInicio && bloqueErrors.horaInicio && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                         <CircleAlert aria-hidden="true" size={20} className="text-danger-600" />
                       </div>
                     )}
                   </div>
@@ -560,7 +560,7 @@ export default function HorariosPage() {
                       className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'border-red-400 bg-red-50 pr-10' : '')} />
                     {bloqueTouched.horaFin && bloqueErrors.horaFin && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                         <CircleAlert aria-hidden="true" size={20} className="text-danger-600" />
                       </div>
                     )}
                   </div>
@@ -568,23 +568,12 @@ export default function HorariosPage() {
                 </div>
               </div>
               <div>
-                <label className={cn('block text-sm font-medium mb-1', bloqueTouched.duracionMinutos && bloqueErrors.duracionMinutos ? 'text-red-700' : 'text-gray-700')}>
-                  Duración por cita (minutos) <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                   <input type="number" name="duracionMinutos" value={form.duracionMinutos} onChange={handleChange} onBlur={() => handleBlur('duracionMinutos', form.duracionMinutos)} className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.duracionMinutos && bloqueErrors.duracionMinutos ? 'border-red-400 bg-red-50 pr-10' : '')} min={15} step={15} />
-                  {bloqueTouched.duracionMinutos && bloqueErrors.duracionMinutos && (
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                      <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-                    </div>
-                  )}
-                </div>
-                {bloqueTouched.duracionMinutos && bloqueErrors.duracionMinutos && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.duracionMinutos}</p>}
-                <p className="text-xs text-gray-400 mt-1">Tiempo asignado a cada cita dentro del bloque (15-120 min)</p>
+                 <p className="text-sm font-medium text-neutral-800">Duración por cita: 1 hora</p>
+                 <p className="mt-1 text-xs text-neutral-600">El bloque ofrece solo turnos completos de 60 minutos.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
-                <textarea name="observaciones" value={form.observaciones} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" rows={2} />
+                <TextoArea name="observaciones" value={form.observaciones} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" rows={2} />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">
@@ -678,8 +667,8 @@ export default function HorariosPage() {
 
       {/* Feriado Form Modal */}
       {showFeriadoForm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6">
+          <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">{editingFeriadoId ? 'Editar Feriado' : 'Nuevo Feriado'}</h3>
               <button onClick={() => setShowFeriadoForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
@@ -693,7 +682,7 @@ export default function HorariosPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nombre del feriado <span className="text-red-500">*</span></label>
-                <input type="text" name="nombre" value={feriadoForm.nombre} onChange={handleFeriadoChange} placeholder="Ej: Año Nuevo"
+                <TextoInput type="text" name="nombre" value={feriadoForm.nombre} onChange={handleFeriadoChange} placeholder="Ej: Año Nuevo"
                   className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.nombre ? 'border-red-300' : '')} />
                 {!feriadoForm.nombre && <p className="text-xs text-red-500 mt-1">El nombre es obligatorio</p>}
               </div>

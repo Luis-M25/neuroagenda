@@ -1,5 +1,6 @@
 'use client';
 
+import { minutosEntreHoras } from '@/lib/duracion-cita';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { cn, getEstadoCitaColor, ESTADOS_CITA } from '@/lib/utils';
 import { citasApi, horariosApi } from '@/lib/api-client';
@@ -12,16 +13,8 @@ import FiltrosEspecialidadEspecialista, { type EspecialistaConCitas } from './Fi
 import ListaCitasReagendar, { type CitaItem, type CitaConReagendamiento, type EstadoReagendamiento } from './ListaCitasReagendar';
 import DialogoResumen from './DialogoResumen';
 
-interface CitaDia {
-  id: string;
-  paciente: string;
-  horaInicio: string;
-  horaFin: string;
+interface CitaDia extends CitaItem {
   duracionMinutos: number;
-  especialidad: string;
-  estado: string;
-  especialistaId: string;
-  especialista: string;
 }
 
 interface Slot {
@@ -113,17 +106,7 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
     const nuevo: CitaConReagendamiento[] = citasFiltradas.map((c) => {
       const existing = citasConEstado.find((ce) => ce.cita.id === c.id);
       if (existing) return existing;
-      const citaItem: CitaItem = {
-        id: c.id,
-        paciente: c.paciente,
-        horaInicio: c.horaInicio,
-        horaFin: c.horaFin,
-        especialista: c.especialista,
-        especialistaId: c.especialistaId,
-        especialidad: c.especialidad,
-        estado: c.estado,
-      };
-      return { cita: citaItem, estadoReagendamiento: 'pendiente' as EstadoReagendamiento };
+      return { cita: c, estadoReagendamiento: 'pendiente' };
     });
 
     const ids = citasFiltradas.map((c) => c.id);
@@ -196,13 +179,12 @@ export default function ReagendarCitasHoy({ fecha, allCitas, especialistas, onBa
         if (cita.cita.id === selectedCitaId && cita.estadoReagendamiento === 'pendiente') {
           const dk = fecha;
           if (!newSlots[dk]) newSlots[dk] = [];
-          // Eliminar cualquier slot existente con la misma horaInicio y reemplazar con seleccionado
           newSlots[dk] = newSlots[dk].filter(s => s.horaInicio !== cita.cita.horaInicio);
           newSlots[dk].push({
             fecha: dk,
             horaInicio: cita.cita.horaInicio,
             horaFin: cita.cita.horaFin,
-            duracionMinutos: 30,
+            duracionMinutos: minutosEntreHoras(cita.cita.horaInicio, cita.cita.horaFin),
             estado: 'seleccionado',
             ocupadoPor: `${cita.cita.paciente} \u00B7 ${cita.cita.especialista}`,
           });

@@ -1,14 +1,14 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-
+import { DURACION_CITA_MINUTOS } from '../src/common/utils/duracion-cita';
 const prisma = new PrismaClient();
 
 const MODULOS_HCE = [
   'consulta', 'antecedentes', 'alergias', 'signos_vitales',
   'examen_fisico', 'diagnosticos', 'examenes', 'pedidos',
   'prescripcion', 'tratamiento', 'evolucion', 'vacunas',
-  'consentimientos', 'proxima_cita', 'observaciones',
-  'motivo_consulta', 'datos_generales', 'historial_enfermedad',
+  'consentimientos', 'observaciones',
+  'historial_enfermedad',
   'eval_neuroconductual', 'eval_neuropsicometrica', 'diagnostico_discusion', 'optometria',
   'indicaciones',
 ];
@@ -20,8 +20,8 @@ const MODULOS_POR_ESPECIALIDAD: Record<string, string[]> = {
   'Traumatologia': ['consulta', 'historial_enfermedad', 'antecedentes', 'signos_vitales', 'examen_fisico', 'diagnosticos', 'examenes', 'pedidos', 'prescripcion', 'tratamiento', 'evolucion', 'indicaciones'],
   'Pediatria': ['consulta', 'historial_enfermedad', 'antecedentes', 'alergias', 'signos_vitales', 'examen_fisico', 'diagnosticos', 'examenes', 'prescripcion', 'tratamiento', 'evolucion', 'vacunas', 'indicaciones'],
   'Dermatologia': ['consulta', 'historial_enfermedad', 'antecedentes', 'alergias', 'examen_fisico', 'diagnosticos', 'prescripcion', 'tratamiento', 'evolucion', 'indicaciones'],
-  'Neuropsicología': ['consulta', 'motivo_consulta', 'datos_generales', 'antecedentes', 'historial_enfermedad', 'eval_neuroconductual', 'eval_neuropsicometrica', 'diagnostico_discusion', 'tratamiento', 'evolucion'],
-  'Optometría': ['consulta', 'motivo_consulta', 'datos_generales', 'antecedentes', 'historial_enfermedad', 'signos_vitales', 'optometria', 'examenes', 'diagnosticos', 'tratamiento', 'evolucion', 'observaciones', 'indicaciones'],
+  'Neuropsicología': ['consulta', 'antecedentes', 'historial_enfermedad', 'eval_neuroconductual', 'eval_neuropsicometrica', 'diagnostico_discusion', 'tratamiento', 'evolucion'],
+  'Optometría': ['consulta', 'antecedentes', 'historial_enfermedad', 'signos_vitales', 'optometria', 'examenes', 'diagnosticos', 'tratamiento', 'evolucion', 'observaciones', 'indicaciones'],
 };
 
 async function main() {
@@ -237,7 +237,7 @@ async function main() {
   // Horarios
   console.log('\n--- Horarios ---');
   const crearH = async (espId: string, dia: number, hi: string, hf: string) => {
-    await prisma.horarioEspecialista.create({ data: { especialistaId: espId, diaSemana: dia, horaInicio: hi, horaFin: hf, duracionMinutos: 30 } });
+    await prisma.horarioEspecialista.create({ data: { especialistaId: espId, diaSemana: dia, horaInicio: hi, horaFin: hf, duracionMinutos: DURACION_CITA_MINUTOS } });
   };
   for (const dia of [1, 2, 3, 4, 5]) { await crearH(eParedes, dia, '08:00', '12:00'); await crearH(eParedes, dia, '14:00', '17:00'); }
   for (const dia of [1, 2, 3, 4]) { await crearH(eMartinez, dia, '07:30', '13:00'); }

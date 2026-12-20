@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { hceApi } from '@/lib/api-client';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 type Campo = { name: string; label: string };
-
+const SIN_CAMPOS: Campo[] = [];
 const CATALOGOS: Record<string, Campo[]> = {
   ocupacion_escolaridad: [
     { name: 'ocupacion_etiquetas', label: 'Ocupación' },
@@ -46,13 +47,15 @@ interface Props {
 }
 
 export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Props) {
-  const campos = CATALOGOS[formName] ?? [];
+  const campos = CATALOGOS[formName] ?? SIN_CAMPOS;
   const [config, setConfig] = useState<any>(null);
   const [opciones, setOpciones] = useState<Record<string, string[]>>({});
   const [categoria, setCategoria] = useState<string | null>(null);
   const [nueva, setNueva] = useState('');
+  const [nuevaError, setNuevaError] = useState('');
   const [editando, setEditando] = useState<number | null>(null);
   const [editValor, setEditValor] = useState('');
+  const [editError, setEditError] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -86,7 +89,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
       .catch(() => { if (activo) defaults(); })
       .finally(() => { if (activo) setLoading(false); });
     return () => { activo = false; };
-  }, [isOpen, especialidad, formName]);
+  }, [isOpen, especialidad, formName, campos]);
 
   if (!isOpen) return null;
 
@@ -96,39 +99,58 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
   const abrirCategoria = (name: string) => {
     setCategoria(name);
     setNueva('');
+    setNuevaError('');
     setEditando(null);
+    setEditError('');
   };
 
   const volver = () => {
     setCategoria(null);
     setNueva('');
+    setNuevaError('');
     setEditando(null);
+    setEditError('');
   };
 
   const agregar = () => {
     const valor = nueva.trim();
-    if (!valor || !categoria) return;
-    if (lista.includes(valor)) { toast.error('Esa opción ya existe'); return; }
-    setOpciones((prev) => ({ ...prev, [categoria]: [valor, ...lista] }));
+    if (!valor) {
+      setNuevaError('Escriba una opción antes de agregar');
+      return;
+    }
+    if (lista.includes(valor)) {
+      setNuevaError('Esa opción ya existe');
+      return;
+    }
+    setNuevaError('');
+    if (categoria) setOpciones((prev) => ({ ...prev, [categoria]: [valor, ...lista] }));
     setNueva('');
   };
 
   const eliminar = (idx: number) => {
     if (!categoria) return;
     setOpciones((prev) => ({ ...prev, [categoria]: (prev[categoria] ?? []).filter((_, i) => i !== idx) }));
-    if (editando === idx) setEditando(null);
+    if (editando === idx) { setEditando(null); setEditError(''); }
   };
 
   const iniciarEdicion = (idx: number) => {
     setEditando(idx);
     setEditValor(lista[idx] ?? '');
+    setEditError('');
   };
 
   const guardarEdicion = (idx: number) => {
     if (!categoria) return;
     const valor = editValor.trim();
-    if (!valor) { toast.error('La opción no puede quedar vacía'); return; }
-    if (lista.some((v, i) => i !== idx && v === valor)) { toast.error('Esa opción ya existe'); return; }
+    if (!valor) {
+      setEditError('La opción no puede quedar vacía');
+      return;
+    }
+    if (lista.some((v, i) => i !== idx && v === valor)) {
+      setEditError('Esa opción ya existe');
+      return;
+    }
+    setEditError('');
     setOpciones((prev) => ({ ...prev, [categoria]: (prev[categoria] ?? []).map((v, i) => i === idx ? valor : v) }));
     setEditando(null);
   };
@@ -160,9 +182,9 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-xl flex flex-col">
-        <div className="flex items-center justify-between border-b px-5 py-4">
+    <div className="hce-modal" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="hce-dialogo" role="dialog" aria-modal="true" aria-label="Etiquetas de módulos funcionales">
+        <div className="hce-dialogo-cabecera">
           <div>
             <h2 className="text-base font-bold text-gray-900">Etiquetas de los módulos funcionales</h2>
             <p className="text-xs text-gray-500">{especialidad} · {formName.replace(/_/g, ' ')}</p>
@@ -172,7 +194,7 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="hce-dialogo-cuerpo">
           {loading ? (
             <p className="text-sm text-gray-400">Cargando opciones...</p>
           ) : !categoria ? (
@@ -208,42 +230,50 @@ export function EtiquetasModal({ isOpen, especialidad, formName, onClose }: Prop
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-2">
                 {lista.length === 0 && <p className="text-xs text-gray-400">Sin opciones. Agregue la primera.</p>}
                 {lista.map((op, idx) => (
-                  <div key={`${op}-${idx}`} className="flex items-center gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2">
-                    {editando === idx ? (
-                      <input
-                        autoFocus
-                        value={editValor}
-                        onChange={(e) => setEditValor(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') guardarEdicion(idx); if (e.key === 'Escape') setEditando(null); }}
-                        className="flex-1 rounded border border-primary-300 px-2 py-1 text-sm"
-                      />
-                    ) : (
-                      <span className="flex-1 text-sm text-gray-700">{op}</span>
-                    )}
-                    {editando === idx ? (
-                      <>
-                        <button type="button" onClick={() => guardarEdicion(idx)} className="p-1 text-green-600 hover:bg-green-50" title="Guardar opción"><Save size={14} /></button>
-                        <button type="button" onClick={() => setEditando(null)} className="p-1 text-gray-400 hover:bg-gray-100" title="Cancelar"><X size={14} /></button>
-                      </>
-                    ) : (
-                      <>
-                        <button type="button" onClick={() => iniciarEdicion(idx)} className="p-1 text-gray-500 hover:bg-primary-50 hover:text-primary-600" title="Editar"><Pencil size={14} /></button>
-                        <button type="button" onClick={() => eliminar(idx)} className="p-1 text-red-500 hover:bg-red-50" title="Eliminar"><Trash2 size={14} /></button>
-                      </>
+                  <div key={`${op}-${idx}`} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2">
+                      {editando === idx ? (
+                        <TextoInput
+                          autoFocus
+                          value={editValor}
+                          onChange={(e) => { setEditValor(e.target.value); if (editError) setEditError(''); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter') guardarEdicion(idx); if (e.key === 'Escape') { setEditando(null); setEditError(''); } }}
+                          className={`flex-1 rounded border px-2 py-1 text-sm ${editError ? 'border-red-400 focus:ring-red-300' : 'border-primary-300'}`}
+                        />
+                      ) : (
+                        <span className="flex-1 text-sm text-gray-700">{op}</span>
+                      )}
+                      {editando === idx ? (
+                        <>
+                          <button type="button" onClick={() => guardarEdicion(idx)} className="p-1 text-green-600 hover:bg-green-50" title="Guardar opcion"><Save size={14} /></button>
+                          <button type="button" onClick={() => { setEditando(null); setEditError(''); }} className="p-1 text-gray-400 hover:bg-gray-100" title="Cancelar"><X size={14} /></button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" onClick={() => iniciarEdicion(idx)} className="p-1 text-gray-500 hover:bg-primary-50 hover:text-primary-600" title="Editar"><Pencil size={14} /></button>
+                          <button type="button" onClick={() => eliminar(idx)} className="p-1 text-red-500 hover:bg-red-50" title="Eliminar"><Trash2 size={14} /></button>
+                        </>
+                      )}
+                    </div>
+                    {editando === idx && editError && (
+                      <p className="text-xs text-red-500 pl-1">{editError}</p>
                     )}
                   </div>
                 ))}
               </div>
 
-              <div className="flex gap-2">
-                <input
-                  value={nueva}
-                  onChange={(e) => setNueva(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') agregar(); }}
-                  placeholder="Nueva opción"
-                  className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm"
-                />
-                <Button type="button" variant="outline" onClick={agregar} icon={<Plus size={14} />}>Agregar</Button>
+              <div className="space-y-1">
+                <div className="flex gap-2">
+                  <TextoInput
+                    value={nueva}
+                    onChange={(e) => { setNueva(e.target.value); if (nuevaError) setNuevaError(''); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') agregar(); }}
+                    placeholder="Nueva opcion"
+                    className={`flex-1 rounded-lg border px-3 py-2 text-sm ${nuevaError ? 'border-red-400 focus:ring-red-300' : 'border-gray-200'}`}
+                  />
+                  <Button type="button" variant="outline" onClick={agregar} icon={<Plus size={14} />}>Agregar</Button>
+                </div>
+                {nuevaError && <p className="text-xs text-red-500 pl-1">{nuevaError}</p>}
               </div>
 
               <div className="flex justify-end gap-2 border-t pt-4">

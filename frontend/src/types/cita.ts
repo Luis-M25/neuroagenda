@@ -130,12 +130,12 @@ export interface CitasDashboardData {
 }
 
 export interface DashboardData {
-  totalCitas: number;
-  citasHoy: number;
-  pacientesAtendidos: number;
-  inasistencias: number;
-  citasPorEstado: Record<string, number>;
-  proximasCitas: Cita[];
+  total: number;
+  atendidas: number;
+  especialistasConCitas: number;
+  totalEspecialistas: number;
+  pacientesConCitas: number;
+  totalPacientes: number;
 }
 
 import type { Paciente } from './paciente';

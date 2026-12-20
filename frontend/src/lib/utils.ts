@@ -6,6 +6,15 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatDate(date: Date | string): string {
+  const dateOnly = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}T00:00:00(?:\.\d+)?Z?$/.test(date);
+  if (dateOnly) {
+    const [y, m, d] = date.slice(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('es-EC', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  }
   const d = typeof date === 'string' ? new Date(date) : date;
   return d.toLocaleDateString('es-EC', {
     year: 'numeric',
@@ -96,6 +105,13 @@ export const ESTADOS_CITA = [
 export function todayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function toDateInputValue(value: string | Date | null | undefined): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value.slice(0, 10);
+  if (Number.isNaN(value.getTime())) return '';
+  return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`;
 }
 
 /**

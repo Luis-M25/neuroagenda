@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { apiClient } from '@/lib/api/client';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 interface SearchFieldProps {
   field: {
@@ -50,7 +51,7 @@ export default function SearchField({ field, value, onChange, readOnly }: Search
         {field.label}
         {field.required && <span className="text-red-500 ml-1">*</span>}
       </label>
-      <input
+      <TextoInput
         id={fieldId}
         type="text"
         value={displayValue}

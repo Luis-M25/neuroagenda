@@ -1,22 +1,69 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { login } from '@/lib/auth';
 import { validateEmail, validateRequired } from '@/lib/validators';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/lib/routes';
-import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Clock, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
+type LoginAlert = {
+  kind: 'credentials' | 'throttled' | 'network' | 'unknown';
+  title: string;
+  detail: string;
+};
+
+const ALERT_ICONS = {
+  credentials: AlertCircle,
+  throttled: Clock,
+  network: WifiOff,
+  unknown: AlertCircle,
+} as const;
+
+function getLoginAlert(err: unknown): LoginAlert {
+  const apiError = err as { data?: { statusCode?: number; message?: string }; message?: string };
+  const status = apiError?.data?.statusCode;
+  const message = apiError?.data?.message || apiError?.message || '';
+
+  if (status === 429 || /demasiados intentos/i.test(message)) {
+    return {
+      kind: 'throttled',
+      title: 'Demasiados intentos fallidos',
+      detail: 'Espera 15 minutos antes de volver a intentarlo.',
+    };
+  }
+  if (status === 401 || /credenciales|unauthorized|invalida/i.test(message)) {
+    return {
+      kind: 'credentials',
+      title: 'Correo o contraseña incorrectos',
+      detail: 'Revisa los datos e inténtalo de nuevo. Si no recuerdas tu contraseña, contacta al administrador.',
+    };
+  }
+  if (!status && /fetch|red|conexi|expirada/i.test(message)) {
+    return {
+      kind: 'network',
+      title: 'No pudimos conectar con el servidor',
+      detail: 'Revisa tu conexión e inténtalo de nuevo.',
+    };
+  }
+  return {
+    kind: 'unknown',
+    title: 'No se pudo iniciar sesión',
+    detail: message || 'Inténtalo de nuevo en unos minutos.',
+  };
+}
+
 export default function LoginPage() {
   const router = useRouter();
+  const alertRef = useRef<HTMLDivElement>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [loginAlert, setLoginAlert] = useState<LoginAlert | null>(null);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -45,7 +92,7 @@ export default function LoginPage() {
     const rp = validateRequired(password, 'Contrasena');
     if (!rp.valid) pErr = rp.message;
     if (eErr || pErr) return;
-    setError('');
+    setLoginAlert(null);
     setLoading(true);
     try {
       const data = await login(email, password);
@@ -54,8 +101,9 @@ export default function LoginPage() {
       else if (data.user.rol === 'ENFERMERO') router.replace('/enfermero');
       else if (data.user.rol === 'AUDITOR') router.replace(ROUTES.auditor.dashboard);
       else router.replace(ROUTES.admin.dashboard);
-    } catch (err: any) {
-      setError(err.message || 'Credenciales invalidas');
+    } catch (err) {
+      setLoginAlert(getLoginAlert(err));
+      setTimeout(() => alertRef.current?.focus(), 0);
     } finally {
       setLoading(false);
     }
@@ -63,6 +111,7 @@ export default function LoginPage() {
 
   const emailError = touched.email ? fieldErrors.email : '';
   const passwordError = touched.password ? fieldErrors.password : '';
+  const AlertIcon = loginAlert ? ALERT_ICONS[loginAlert.kind] : null;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface p-4">
@@ -82,9 +131,34 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {error && (
-              <div className="bg-danger-50 text-danger-600 px-4 py-3 rounded-xl text-sm border border-danger-100">
-                {error}
+            {loginAlert && AlertIcon && (
+              <div
+                ref={alertRef}
+                id="login-error"
+                role="alert"
+                aria-live="assertive"
+                aria-atomic="true"
+                tabIndex={-1}
+                className={cn(
+                  'flex gap-3 rounded-xl border px-4 py-3 text-sm focus:outline-none focus-visible:ring-2',
+                  loginAlert.kind === 'throttled'
+                    ? 'bg-warning-50 border-warning-100 focus-visible:ring-warning-100'
+                    : 'bg-danger-50 border-danger-100 focus-visible:ring-danger-100',
+                )}
+              >
+                <AlertIcon
+                  size={18}
+                  focusable="false"
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-0.5 shrink-0',
+                    loginAlert.kind === 'throttled' ? 'text-warning-600' : 'text-danger-600',
+                  )}
+                />
+                <div>
+                  <p className="font-semibold text-neutral-800">{loginAlert.title}</p>
+                  <p className="mt-1 text-neutral-700">{loginAlert.detail}</p>
+                </div>
               </div>
             )}
 
@@ -92,11 +166,16 @@ export default function LoginPage() {
               label="Correo electronico"
               type="email"
               value={email}
-              onChange={(e) => { setEmail(e.target.value); if (touched.email) validateField('email', e.target.value); }}
+              onChange={(e) => { setEmail(e.target.value); setLoginAlert(null); if (touched.email) validateField('email', e.target.value); }}
               onBlur={() => handleBlur('email', email)}
               icon={<Mail size={16} />}
               error={emailError}
               placeholder="admin@clinica.com"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={loginAlert ? true : undefined}
+              aria-describedby={loginAlert ? 'login-error' : undefined}
               required
             />
 
@@ -104,12 +183,14 @@ export default function LoginPage() {
               label="Contraseña"
               type={showPassword ? 'text' : 'password'}
               value={password}
-              onChange={(e) => { setPassword(e.target.value); if (touched.password) validateField('password', e.target.value); }}
+              onChange={(e) => { setPassword(e.target.value); setLoginAlert(null); if (touched.password) validateField('password', e.target.value); }}
               onBlur={() => handleBlur('password', password)}
               icon={<Lock size={16} />}
               error={passwordError}
               placeholder="••••••••"
-              required
+              autoComplete="current-password"
+              aria-invalid={loginAlert ? true : undefined}
+              aria-describedby={loginAlert ? 'login-error' : undefined}
               trailing={
                 <button
                   type="button"
@@ -123,9 +204,10 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               }
+              required
             />
 
-            <Button type="submit" loading={loading} className="w-full" size="lg">
+            <Button type="submit" loading={loading} aria-busy={loading} className="w-full" size="lg">
               Iniciar sesion <ArrowRight size={16} />
             </Button>
           </form>

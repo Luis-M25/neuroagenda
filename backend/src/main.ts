@@ -88,7 +88,7 @@ async function bootstrap() {
     maxAge: 86400,
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' && process.env.SWAGGER_ENABLED === 'true') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Agendamiento Medico API')
       .setDescription('API del Sistema de Agendamiento de Citas Medicas - Instituto de Neurociencias')
@@ -98,11 +98,13 @@ async function bootstrap() {
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/docs', app, document);
+    logger.log('Swagger local disponible en /api/docs');
   }
 
   const port = process.env.PORT || 3000;
-  await app.listen(port);
+  const host = process.env.HOST;
+  if (host) await app.listen(port, host);
+  else await app.listen(port);
   logger.log(`Backend running on http://localhost:${port}`);
-  logger.log(`Swagger docs at http://localhost:${port}/api/docs`);
 }
 bootstrap();

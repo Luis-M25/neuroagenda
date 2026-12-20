@@ -16,14 +16,14 @@ import {
   AlertTriangle, Ban, CheckCircle, Edit, XCircle,
 } from 'lucide-react';
 import { EditPacienteModal } from './components/EditPacienteModal';
-
+import { TextoArea } from '@/components/forms/CampoConContador';
+import { TablasTrazabilidadHce } from '@/components/hce/TablasTrazabilidadHce';
 interface PacienteDetalle extends Paciente {
   citas?: any[];
   [key: string]: any;
 }
 
 type Tab = 'datos' | 'antecedentes' | 'historial' | 'progreso' | 'auditoria' | 'hce';
-
 function formatLabel(val?: string) {
   if (!val) return '-';
   return val.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -359,9 +359,9 @@ export default function PacienteDetallePage() {
           </div>
         </Card>
       )}
-
       {tab === 'hce' && (
         <Card className="p-0 overflow-hidden">
+          <TablasTrazabilidadHce pacienteId={id} />
           {consultasHCE.length === 0 ? (
             <div className="p-8 text-center text-neutral-500">Sin consultas en historia clínica</div>
           ) : (
@@ -475,7 +475,7 @@ export default function PacienteDetallePage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Motivo</label>
-                <textarea
+                <TextoArea
                   value={cancelMotivo}
                   onChange={(e) => setCancelMotivo(e.target.value)}
                   className="w-full border rounded-lg px-3 py-2 text-sm"

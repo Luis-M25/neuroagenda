@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
 import { HistorialClinicoResumen } from '@/components/hce/HistorialClinicoResumen';
+import { TablasTrazabilidadHce } from '@/components/hce/TablasTrazabilidadHce';
 
 function calcEdad(fecha: string) {
   const hoy = new Date();
@@ -112,6 +113,7 @@ export default function HcePacientePage() {
         )}
       </div>
 
+      <TablasTrazabilidadHce pacienteId={pid} />
       <HistorialClinicoResumen pacienteId={pid} />
 
       <h2 className="font-bold text-lg text-gray-900 flex items-center gap-2">

@@ -1,9 +1,9 @@
 import { apiClient } from './client';
 
 export const auditorApi = {
-  listarHc: (params?: Record<string, string>) => {
+  listarHc: (params?: Record<string, string>, options?: RequestInit) => {
     const query = new URLSearchParams(params);
-    return apiClient<any>(`/auditor/hce?${query.toString()}`);
+    return apiClient<any>(`/auditor/hce?${query.toString()}`, options);
   },
   getHcCompleta: (consultaId: string) => apiClient<any>(`/auditor/hce/${consultaId}`),
   revisarHc: (consultaId: string, data: { estado: string; observacion?: string }) =>

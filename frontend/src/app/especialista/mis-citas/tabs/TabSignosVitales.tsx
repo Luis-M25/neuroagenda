@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
+import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function TabSignosVitales({ pacienteId, editable, consultaId, especialistaId }: { pacienteId: string; editable: boolean; consultaId: string | null; especialistaId: string | null }) {
   const [form, setForm] = useState({ presionArterial: '', frecuenciaCardiaca: '', temperatura: '', peso: '', talla: '', observaciones: '' });
@@ -33,7 +34,7 @@ export default function TabSignosVitales({ pacienteId, editable, consultaId, esp
       <div className="grid grid-cols-3 gap-3">
         <div>
           <label className="block text-sm font-medium mb-1">Presión Arterial</label>
-          <input placeholder="120/80" value={form.presionArterial} onChange={e => setForm({ ...form, presionArterial: e.target.value })}
+          <TextoInput placeholder="120/80" value={form.presionArterial} onChange={e => setForm({ ...form, presionArterial: e.target.value })}
             disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50" />
         </div>
         <div>
@@ -58,7 +59,7 @@ export default function TabSignosVitales({ pacienteId, editable, consultaId, esp
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Observaciones</label>
-          <input value={form.observaciones} onChange={e => setForm({ ...form, observaciones: e.target.value })}
+          <TextoInput value={form.observaciones} onChange={e => setForm({ ...form, observaciones: e.target.value })}
             disabled={!editable} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50" />
         </div>
       </div>
