@@ -10,25 +10,25 @@ interface Especialidad {
 export const horariosApi = {
   getByEspecialista: (especialistaId: string, todos?: boolean) =>
     apiClient<Horario[]>(`/horarios?especialistaId=${especialistaId}${todos ? '&todos=true' : ''}`),
-  getDisponibles: (especialistaId: string, fecha: string, pacienteId?: string, tienePasantes?: boolean, pasanteCedula?: string) =>
-    apiClient<Slot[]>(`/horarios/disponibles?especialistaId=${especialistaId}&fecha=${fecha}${pacienteId ? `&pacienteId=${pacienteId}` : ''}${tienePasantes ? '&tienePasantes=true' : ''}${pasanteCedula ? `&pasanteCedula=${pasanteCedula}` : ''}`),
+  getDisponibles: (especialistaId: string, fecha: string, pacienteId?: string, pasanteId?: string, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ especialistaId, fecha });
+    if (pacienteId) query.set('pacienteId', pacienteId);
+    if (pasanteId) query.set('pasanteId', pasanteId);
+    return apiClient<Slot[]>(`/horarios/disponibles?${query}`, { signal });
+  },
   create: (data: Partial<Horario>) =>
     apiClient<Horario>('/horarios', { method: 'POST', body: JSON.stringify(data) }),
-  createBatch: (data: Partial<Horario>[]) =>
-    apiClient<Horario[]>('/horarios/batch', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Partial<Horario>) =>
     apiClient<Horario>(`/horarios/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  toggleActive: (id: string) =>
-    apiClient<Horario>(`/horarios/${id}/toggle`, { method: 'PATCH' }),
   remove: (id: string) =>
     apiClient<void>(`/horarios/${id}`, { method: 'DELETE' }),
 };
 
 export const feriadosApi = {
   getAll: () => apiClient<Feriado[]>('/feriados'),
-  create: (data: { fecha: string; nombre: string }) =>
+  create: (data: { fecha: string; nombre: string; cancelarCitas?: boolean; motivo?: string }) =>
     apiClient<Feriado>('/feriados', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Feriado>) =>
+  update: (id: string, data: Partial<Feriado> & { cancelarCitas?: boolean; motivo?: string }) =>
     apiClient<Feriado>(`/feriados/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   remove: (id: string) =>
     apiClient<void>(`/feriados/${id}`, { method: 'DELETE' }),

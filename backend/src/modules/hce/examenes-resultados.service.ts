@@ -1,10 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, unlink } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { extname, join } from 'node:path';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { PrismaService } from '../../common/prisma.service';
+import { depositoExamenesHce, rutaUploads } from '../../common/utils/deposito-hce';
 import { assertPuedeDescargarConsulta, bloquearConsultaEditable } from './hce-access.policy';
 import { registrarCambioHce } from './trazabilidad-registro-hce';
 
@@ -12,11 +12,15 @@ import { registrarCambioHce } from './trazabilidad-registro-hce';
 export const MAX_PDF_EXAMEN = 950 * 1024;
 export type ArchivoResultadoExamen = { originalname: string; mimetype: string; buffer: Buffer };
 const prefijo = 'resultados-examenes/';
+const prefijoHistorico = '/uploads/examenes/';
+export const tiposAdjunto: Record<string, string> = {
+  '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.tif': 'image/tiff', '.tiff': 'image/tiff', '.dico': 'application/dicom', '.dicom': 'application/dicom', '.dcm': 'application/dicom',
+};
 
 @Injectable()
 export class ExamenesResultadosService {
-  private readonly bucket = resolve(process.env.HCE_EXAMENES_BUCKET_DIR ||
-    join(homedir(), '.local', 'share', 'neuroagenda', 'buckets', 'hce-examenes'));
+  private readonly bucket = depositoExamenesHce();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -25,12 +29,13 @@ export class ExamenesResultadosService {
   }, archivo?: ArchivoResultadoExamen) {
     await assertPuedeDescargarConsulta(this.prisma, consultaId, usuarioId, 'ESPECIALISTA');
     if (!archivo?.buffer.length) throw new BadRequestException('Adjunta el archivo del examen');
-    const checksum = archivo.mimetype === 'application/pdf' ? await this.validarPdf(archivo) : null;
-    const directorio = checksum ? this.bucket : join(process.cwd(), 'uploads', 'examenes');
-    const nombreArchivo = `${randomUUID()}${extname(archivo.originalname).toLowerCase()}`;
+    const extension = extname(archivo.originalname).toLowerCase();
+    if (tiposAdjunto[extension] !== archivo.mimetype) throw new BadRequestException('Tipo de archivo no permitido');
+    const checksum = archivo.mimetype === 'application/pdf' ? await this.validarPdf(archivo) : this.sha256(archivo.buffer);
+    const directorio = this.bucket;
+    const nombreArchivo = `${randomUUID()}${extension}`;
     const ruta = join(directorio, nombreArchivo);
-    const storageKey = checksum ? `${prefijo}${nombreArchivo}` : null;
-    const archivoUrl = checksum ? null : `/uploads/examenes/${nombreArchivo}`;
+    const storageKey = `${prefijo}${nombreArchivo}`;
     let creado = false;
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -48,7 +53,7 @@ export class ExamenesResultadosService {
         }
         const examen = await tx.examenComplementario.create({ data: {
           pacienteId: consulta.pacienteId, consultaId, nombre: datos.nombre.trim(), resultado: datos.resultados,
-          archivoUrl, storageKey, checksum, mimeType: archivo.mimetype, fase: datos.fase,
+          archivoUrl: null, storageKey, checksum, mimeType: archivo.mimetype, fase: datos.fase,
           tipo: 'EXAMEN', fecha: datos.fechaResultado ? new Date(datos.fechaResultado) : new Date(),
         } });
         await registrarCambioHce(tx, 'ExamenComplementario', examen, usuarioId);
@@ -56,8 +61,7 @@ export class ExamenesResultadosService {
       }, { timeout: 15_000 });
     } catch (error) {
       if (creado) {
-        const where = storageKey ? { storageKey } : { archivoUrl };
-        const registrado = await this.prisma.examenComplementario.findFirst({ where, select: { id: true } })
+        const registrado = await this.prisma.examenComplementario.findFirst({ where: { storageKey }, select: { id: true } })
           .catch(() => undefined);
         if (registrado === null) await unlink(ruta).catch(() => undefined);
       }
@@ -114,24 +118,38 @@ export class ExamenesResultadosService {
   }
 
   async descargar(consultaId: string, examenId: string, usuarioId: string, rol: string) {
+    return (await this.leerAdjunto(consultaId, examenId, usuarioId, rol, true)).buffer;
+  }
+
+  async leerAdjunto(consultaId: string, examenId: string, usuarioId: string, rol: string, soloPdf = false) {
     await assertPuedeDescargarConsulta(this.prisma, consultaId, usuarioId, rol);
     const examen = await this.prisma.examenComplementario.findFirst({
-      where: { id: examenId, consultaId, mimeType: 'application/pdf' },
-      select: { storageKey: true },
+      where: { id: examenId, consultaId },
+      select: { storageKey: true, archivoUrl: true, checksum: true, mimeType: true },
     });
-    const clave = examen?.storageKey?.slice(prefijo.length);
-    if (!examen?.storageKey?.startsWith(prefijo) || !clave || !/^[a-f0-9-]{36}\.pdf$/.test(clave)) {
-      throw new NotFoundException('Este examen no tiene un PDF adjunto.');
+    if (!examen) throw new NotFoundException('Este examen no tiene un adjunto disponible.');
+    const privado = examen.storageKey?.startsWith(prefijo) ? examen.storageKey.slice(prefijo.length) : null;
+    const clave = privado ?? (examen.archivoUrl?.startsWith(prefijoHistorico) ? examen.archivoUrl.slice(prefijoHistorico.length) : '');
+    const extension = extname(clave).toLowerCase();
+    const tipo = tiposAdjunto[extension];
+    if (!/^[a-f0-9-]{36}\.[a-z0-9]+$/i.test(clave) || !tipo
+      || (examen.mimeType && examen.mimeType !== tipo) || (soloPdf && tipo !== 'application/pdf')) {
+      throw new NotFoundException('Este examen no tiene un adjunto disponible.');
     }
+    const directorio = privado ? this.bucket : rutaUploads('examenes');
     try {
-      return await readFile(join(this.bucket, clave));
+      const buffer = await readFile(join(directorio, clave));
+      if (examen.checksum && this.sha256(buffer) !== examen.checksum) {
+        throw new ConflictException('El archivo del examen no coincide con el original. Verifique el respaldo.');
+      }
+      return { buffer, tipo, extension };
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new NotFoundException('El PDF adjunto no está disponible.');
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new NotFoundException('El archivo adjunto no está disponible.');
       throw error;
     }
   }
 
-  private async validarPdf(archivo: ArchivoResultadoExamen) {
+  async validarPdf(archivo: ArchivoResultadoExamen) {
     if (archivo.mimetype !== 'application/pdf' || !/\.pdf$/i.test(archivo.originalname) ||
       archivo.buffer.length > MAX_PDF_EXAMEN || archivo.buffer.subarray(0, 5).toString() !== '%PDF-') {
       throw new BadRequestException('Adjunta un PDF válido de hasta 950 KB.');
@@ -142,14 +160,18 @@ export class ExamenesResultadosService {
     } catch {
       throw new BadRequestException('El archivo debe ser un PDF legible y sin contraseña.');
     }
-    return createHash('sha256').update(archivo.buffer).digest('hex');
+    return this.sha256(archivo.buffer);
+  }
+
+  sha256(buffer: Buffer) {
+    return createHash('sha256').update(buffer).digest('hex');
   }
 
   private verificarReintento<T extends { consultaId: string | null; nombre: string; resultado: string | null; checksum: string | null }>(
     examen: T, consultaId: string, nombre: string, resultado: string, checksum: string | null,
   ) {
     if (examen.consultaId !== consultaId || examen.nombre !== nombre || examen.resultado !== resultado || examen.checksum !== checksum) {
-      throw new ConflictException('El examen ya se guardó con otros datos. Vuelve a cargar la consulta.');
+      throw new ConflictException('El examen ya se guardó con otros datos. Vuelva a cargar la consulta.');
     }
     return examen;
   }

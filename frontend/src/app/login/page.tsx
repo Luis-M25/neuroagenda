@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { login } from '@/lib/auth';
@@ -10,12 +10,13 @@ import { ROUTES } from '@/lib/routes';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Clock, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-
-type LoginAlert = {
-  kind: 'credentials' | 'throttled' | 'network' | 'unknown';
-  title: string;
-  detail: string;
-};
+import { useCountdown } from '@/hooks/use-countdown';
+import {
+  leerBloqueo, limpiarBloqueos, registrarBloqueo, suscribirBloqueos,
+} from '@/lib/login-lockout';
+import {
+  formatearEspera, getLoginAlert, getLoginBloqueo, type LoginAlert,
+} from './login-alert';
 
 const ALERT_ICONS = {
   credentials: AlertCircle,
@@ -24,54 +25,23 @@ const ALERT_ICONS = {
   unknown: AlertCircle,
 } as const;
 
-function getLoginAlert(err: unknown): LoginAlert {
-  const apiError = err as { data?: { statusCode?: number; message?: string }; message?: string };
-  const status = apiError?.data?.statusCode;
-  const message = apiError?.data?.message || apiError?.message || '';
-
-  if (status === 429 || /demasiados intentos/i.test(message)) {
-    return {
-      kind: 'throttled',
-      title: 'Demasiados intentos fallidos',
-      detail: 'Espera 15 minutos antes de volver a intentarlo.',
-    };
-  }
-  if (status === 401 || /credenciales|unauthorized|invalida/i.test(message)) {
-    return {
-      kind: 'credentials',
-      title: 'Correo o contraseña incorrectos',
-      detail: 'Revisa los datos e inténtalo de nuevo. Si no recuerdas tu contraseña, contacta al administrador.',
-    };
-  }
-  if (!status && /fetch|red|conexi|expirada/i.test(message)) {
-    return {
-      kind: 'network',
-      title: 'No pudimos conectar con el servidor',
-      detail: 'Revisa tu conexión e inténtalo de nuevo.',
-    };
-  }
-  return {
-    kind: 'unknown',
-    title: 'No se pudo iniciar sesión',
-    detail: message || 'Inténtalo de nuevo en unos minutos.',
-  };
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const alertRef = useRef<HTMLDivElement>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [loginAlert, setLoginAlert] = useState<LoginAlert | null>(null);
+  const [loginAlert, setLoginAlert] = useState<(LoginAlert & { fin?: number }) | null>(null);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const finGuardado = useSyncExternalStore(suscribirBloqueos, () => leerBloqueo(email)?.fin ?? 0, () => 0);
+  const segundosBloqueo = useCountdown(Math.max(finGuardado, loginAlert?.fin ?? 0) || null);
 
   const validateField = useCallback((field: string, value: string) => {
     let err = '';
     if (field === 'email') { const r = validateEmail(value); if (!r.valid) err = r.message; }
-    if (field === 'password') { const r = validateRequired(value, 'Contrasena'); if (!r.valid) err = r.message; }
+    if (field === 'password') { const r = validateRequired(value, 'Contraseña'); if (!r.valid) err = r.message; }
     setFieldErrors((prev) => ({ ...prev, [field]: err }));
   }, []);
 
@@ -82,6 +52,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (segundosBloqueo > 0) return;
     setTouched({ email: true, password: true });
     validateField('email', email);
     validateField('password', password);
@@ -89,20 +60,23 @@ export default function LoginPage() {
     let pErr = '';
     const re = validateEmail(email);
     if (!re.valid) eErr = re.message;
-    const rp = validateRequired(password, 'Contrasena');
+    const rp = validateRequired(password, 'Contraseña');
     if (!rp.valid) pErr = rp.message;
     if (eErr || pErr) return;
     setLoginAlert(null);
     setLoading(true);
     try {
       const data = await login(email, password);
+      limpiarBloqueos();
       if (data.user.rol === 'ESPECIALISTA') router.replace(ROUTES.especialista.dashboard);
       else if (data.user.rol === 'PORTERO') router.replace(ROUTES.portero.root);
       else if (data.user.rol === 'ENFERMERO') router.replace('/enfermero');
       else if (data.user.rol === 'AUDITOR') router.replace(ROUTES.auditor.dashboard);
       else router.replace(ROUTES.admin.dashboard);
     } catch (err) {
-      setLoginAlert(getLoginAlert(err));
+      const nuevoBloqueo = getLoginBloqueo(err);
+      if (nuevoBloqueo) registrarBloqueo(email, nuevoBloqueo);
+      setLoginAlert({ ...getLoginAlert(err), fin: nuevoBloqueo?.fin });
       setTimeout(() => alertRef.current?.focus(), 0);
     } finally {
       setLoading(false);
@@ -111,27 +85,43 @@ export default function LoginPage() {
 
   const emailError = touched.email ? fieldErrors.email : '';
   const passwordError = touched.password ? fieldErrors.password : '';
-  const AlertIcon = loginAlert ? ALERT_ICONS[loginAlert.kind] : null;
+  const alertaVencida = loginAlert?.fin !== undefined && segundosBloqueo === 0;
+  const alertaVisible = loginAlert !== null && !alertaVencida;
+  const AlertIcon = alertaVisible && loginAlert ? ALERT_ICONS[loginAlert.kind] : null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-4">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside aria-hidden="true" className="relative hidden overflow-hidden bg-linear-to-br from-primary-800 via-primary-900 to-neutral-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/5" />
+        <div className="pointer-events-none absolute -bottom-40 -left-24 h-112 w-md rounded-full bg-white/5" />
+        <Image src="/images/logo-blanco.png" alt="" width={1603} height={427} loading="eager" className="relative h-auto w-56" />
+        <div className="relative max-w-md">
+          <p className="text-sm font-medium uppercase tracking-[0.18em] text-primary-200">NeuroAgenda</p>
+          <p className="mt-3 text-4xl font-semibold leading-tight tracking-tight">Instituto de Neurociencias</p>
+          <p className="mt-4 text-base leading-relaxed text-primary-100">
+            Agenda de citas, historia clínica electrónica y reportes del Instituto en un solo lugar.
+          </p>
+        </div>
+        <p className="relative text-xs text-primary-200">© {new Date().getFullYear()} Instituto de Neurociencias · Uso exclusivo del personal autorizado</p>
+      </aside>
+      <main className="flex items-center justify-center p-6 sm:p-10">
       <div className="w-full max-w-sm">
-        <div className="bg-white rounded-2xl shadow-xl border border-neutral-100 p-8">
-          <div className="text-center mb-8">
+        <div>
+          <div className="mb-8">
             <Image
               src="/images/logo-color.png"
-              alt="Logo Instituto de Neurociencias"
-              width={100}
-              height={100}
-              className="mx-auto mb-4"
-              priority
+              alt="Logotipo del Instituto de Neurociencias"
+              width={1938}
+              height={675}
+              className="mb-8 h-auto w-48 lg:hidden"
+              loading="eager"
             />
-            <h1 className="text-lg font-bold text-neutral-900">Instituto de Neurociencias</h1>
-            <p className="text-sm text-neutral-500 mt-1">Sistema de Agendamiento</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Iniciar sesión</h1>
+            <p className="mt-1.5 text-sm text-neutral-600">Ingrese con su cuenta del Instituto de Neurociencias.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {loginAlert && AlertIcon && (
+            {alertaVisible && loginAlert && AlertIcon && (
               <div
                 ref={alertRef}
                 id="login-error"
@@ -140,10 +130,10 @@ export default function LoginPage() {
                 aria-atomic="true"
                 tabIndex={-1}
                 className={cn(
-                  'flex gap-3 rounded-xl border px-4 py-3 text-sm focus:outline-none focus-visible:ring-2',
+                  'aviso flex gap-3 focus:outline-hidden focus-visible:ring-2',
                   loginAlert.kind === 'throttled'
-                    ? 'bg-warning-50 border-warning-100 focus-visible:ring-warning-100'
-                    : 'bg-danger-50 border-danger-100 focus-visible:ring-danger-100',
+                    ? 'aviso-advertencia focus-visible:ring-warning-300'
+                    : 'aviso-error focus-visible:ring-danger-300',
                 )}
               >
                 <AlertIcon
@@ -156,26 +146,26 @@ export default function LoginPage() {
                   )}
                 />
                 <div>
-                  <p className="font-semibold text-neutral-800">{loginAlert.title}</p>
-                  <p className="mt-1 text-neutral-700">{loginAlert.detail}</p>
+                  <p className="font-semibold">{loginAlert.title}</p>
+                  <p className="mt-0.5">{loginAlert.detail}</p>
                 </div>
               </div>
             )}
 
             <Input
-              label="Correo electronico"
+              label="Correo electrónico"
               type="email"
               value={email}
               onChange={(e) => { setEmail(e.target.value); setLoginAlert(null); if (touched.email) validateField('email', e.target.value); }}
               onBlur={() => handleBlur('email', email)}
               icon={<Mail size={16} />}
               error={emailError}
-              placeholder="admin@clinica.com"
+              placeholder="nombre@uleam.edu.ec"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              aria-invalid={loginAlert ? true : undefined}
-              aria-describedby={loginAlert ? 'login-error' : undefined}
+              aria-invalid={alertaVisible ? true : undefined}
+              aria-describedby={alertaVisible ? 'login-error' : undefined}
               required
             />
 
@@ -189,8 +179,8 @@ export default function LoginPage() {
               error={passwordError}
               placeholder="••••••••"
               autoComplete="current-password"
-              aria-invalid={loginAlert ? true : undefined}
-              aria-describedby={loginAlert ? 'login-error' : undefined}
+              aria-invalid={alertaVisible ? true : undefined}
+              aria-describedby={alertaVisible ? 'login-error' : undefined}
               trailing={
                 <button
                   type="button"
@@ -199,7 +189,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   aria-pressed={showPassword}
                   title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="rounded p-0.5 text-neutral-400 transition-colors hover:text-neutral-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-200"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-neutral-600 transition-colors hover:text-neutral-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-700"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -207,15 +197,32 @@ export default function LoginPage() {
               required
             />
 
-            <Button type="submit" loading={loading} aria-busy={loading} className="w-full" size="lg">
-              Iniciar sesion <ArrowRight size={16} />
+            <Button
+              type="submit"
+              loading={loading}
+              aria-busy={loading}
+              disabled={segundosBloqueo > 0}
+              aria-label={segundosBloqueo > 0
+                ? 'Iniciar sesión no disponible durante el bloqueo temporal'
+                : undefined}
+              className="w-full bg-primary-800 hover:bg-primary-900"
+              size="lg"
+            >
+              {segundosBloqueo > 0 ? (
+                <>
+                  <Clock size={16} aria-hidden="true" />
+                  <span aria-hidden="true">Espere {formatearEspera(segundosBloqueo)}</span>
+                </>
+              ) : (
+                <>Iniciar sesión <ArrowRight size={16} /></>
+              )}
             </Button>
           </form>
 
           {process.env.NODE_ENV === 'development' && (
             <div className="mt-6 p-3 bg-neutral-50 rounded-xl border border-neutral-100">
-              <p className="text-[11px] text-neutral-500 font-medium mb-2">Credenciales de prueba:</p>
-              <div className="text-[11px] text-neutral-400 space-y-0.5">
+              <p className="text-[11px] text-neutral-600 font-medium mb-2">Credenciales de prueba:</p>
+              <div className="text-[11px] text-neutral-600 space-y-0.5">
                 <p>Admin: <strong className="text-neutral-600">admin@clinica.com</strong> / <strong className="text-neutral-600">admin123</strong></p>
                 <p>Sub: <strong className="text-neutral-600">subadmin@clinica.com</strong> / <strong className="text-neutral-600">admin456</strong></p>
                 <p>Dr. Paredes: <strong className="text-neutral-600">dr.paredes@clinica.com</strong> / <strong className="text-neutral-600">especialista123</strong></p>
@@ -223,7 +230,9 @@ export default function LoginPage() {
             </div>
           )}
         </div>
+        <p className="mt-10 text-center text-xs text-neutral-500 lg:hidden">© {new Date().getFullYear()} Instituto de Neurociencias</p>
       </div>
+      </main>
     </div>
   );
 }

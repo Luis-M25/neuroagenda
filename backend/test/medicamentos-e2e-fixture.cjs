@@ -1,22 +1,20 @@
 const { randomUUID } = require('node:crypto');
 const { rm } = require('node:fs/promises');
 const path = require('node:path');
-const { PrismaClient } = require('@prisma/client');
+const { crearClienteE2e } = require('./prisma-e2e.cjs');
 const { hash } = require('bcryptjs');
 const { assertTestDatabaseUrl } = require('./assert-test-db.js');
 
 async function withMedicamentosFixture(use) {
-  const db = new PrismaClient({
-    datasourceUrl: assertTestDatabaseUrl(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL),
-  });
+  const db = crearClienteE2e(assertTestDatabaseUrl(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL));
   const tag = randomUUID();
   const nombreEspecialidad = `Medicina E2E ${tag}`;
   const otraEspecialidad = `Cardiología E2E ${tag}`;
   const nombreMedicamento = `Medicamento ficticio E2E ${tag}`;
   const sede = `Sede E2E ${tag}`;
+  const hoyEcuador = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
   const password = randomUUID();
   const usuarioIds = [];
-  const permisosCreados = [];
   let especialidadId;
   let pacienteId;
   let citaId;
@@ -50,14 +48,8 @@ async function withMedicamentosFixture(use) {
       return user;
     }
     const admision = await crearUsuario('ADMISION');
-    for (const clave of ['ver_especialistas', 'crear_cita']) {
-      let permiso = await db.permiso.findUnique({ where: { clave } });
-      if (!permiso) {
-        permiso = await db.permiso.create({ data: { clave, nombre: clave } });
-        permisosCreados.push(permiso.id);
-      }
-      await db.usuarioPermiso.create({ data: { usuarioId: admision.id, permisoId: permiso.id } });
-    }
+    const rolAdmision = await db.rol.findUniqueOrThrow({ where: { clave: 'ADMISION' } });
+    await db.usuarioRol.create({ data: { usuarioId: admision.id, rolId: rolAdmision.id } });
     const usuario = await crearUsuario('ESPECIALISTA');
     const otroUsuario = await crearUsuario('ESPECIALISTA', '-otro');
     await db.especialidad.create({ data: { nombre: otraEspecialidad } });
@@ -93,7 +85,7 @@ async function withMedicamentosFixture(use) {
     ] });
     const cita = await db.cita.create({
       data: {
-        pacienteId, especialistaId: especialista.id, fecha: new Date(), horaInicio: '10:00', horaFin: '10:30',
+        pacienteId, especialistaId: especialista.id, fecha: new Date(`${hoyEcuador}T00:00:00-05:00`), horaInicio: '10:00', horaFin: '10:30',
         duracionMinutos: 30, especialidad: nombreEspecialidad, lugar: 'Consultorio de prueba',
         estado: 'EN_ATENCION', motivo: 'Control',
       },
@@ -116,6 +108,7 @@ async function withMedicamentosFixture(use) {
     try {
       if (consultaId) {
         await db.firma.deleteMany({ where: { consultaId } });
+        await db.consultaVersion.deleteMany({ where: { consultaId } });
         const recetas = await db.receta.findMany({ where: { consultaId }, select: { id: true } });
         await db.receta.deleteMany({ where: { consultaId } });
         for (const receta of recetas) {
@@ -135,7 +128,6 @@ async function withMedicamentosFixture(use) {
       await db.medicamentoCatalogo.deleteMany({ where: { medicamento: nombreMedicamento } });
       await db.auditoria.deleteMany({ where: { usuarioId: { in: usuarioIds } } });
       await db.usuario.deleteMany({ where: { id: { in: usuarioIds } } });
-      await db.permiso.deleteMany({ where: { id: { in: permisosCreados } } });
       if (especialidadId) {
         await db.especialidadModuloHCE.deleteMany({ where: { especialidad: nombreEspecialidad } });
         await db.especialidad.delete({ where: { id: especialidadId } });

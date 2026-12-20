@@ -12,16 +12,10 @@ export interface Paciente {
 }
 
 export interface InasistenciaPaciente {
+  id: string;
   pacienteId: string;
-  cantidad: number;
+  contador: number;
   especialidad: string;
-}
-
-export interface ReporteInasistencia extends InasistenciaPaciente {
-  paciente: {
-    nombres: string;
-    apellidos: string;
-    identificacion: string;
-    telefono?: string;
-  };
+  ultimaInasistencia: string | null;
+  notificacionEnviada: boolean;
 }

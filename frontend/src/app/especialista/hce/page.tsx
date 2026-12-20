@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { getModuloIcon, getModuloColor } from '@/lib/medical-icons';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export default function EspecialistaHcePage() {
   const router = useRouter();
@@ -64,14 +65,14 @@ export default function EspecialistaHcePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <PageHeader title="Historia Clínica" description={`${pacientes.length} pacientes atendidos`} />
+        <PageHeader title="Historia clínica" description={`Pacientes atendidos: ${pacientes.length}`} />
         <div className="flex gap-2">
           <button onClick={() => setViewModulos(false)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${!viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${!viewModulos ? 'bg-primary-800 text-white border-primary-800' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
             <List size={16} /> Pacientes
           </button>
           <button onClick={() => setViewModulos(true)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${viewModulos ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${viewModulos ? 'bg-primary-800 text-white border-primary-800' : 'bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50'}`}>
             <LayoutGrid size={16} /> Módulos
           </button>
         </div>
@@ -98,7 +99,7 @@ export default function EspecialistaHcePage() {
             );
           })}
           {modulos.length === 0 && (
-            <EmptyState icon={<FileText size={24} />} title="No tienes módulos habilitados" description="Contacta al administrador" />
+            <EmptyState icon={<FileText size={24} />} title="No tiene módulos habilitados" description="Contacte al administrador" />
           )}
         </div>
       ) : (
@@ -106,13 +107,13 @@ export default function EspecialistaHcePage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
             <TextoInput type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Nombre, cédula o pasaporte..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+              placeholder="Nombre, cédula o pasaporte..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500" />
           </div>
 
           {pacientes.length === 0 ? (
-            <EmptyState icon={<User size={32} />} title="No has atendido pacientes aún" description="Cuando atiendas consultas, tus pacientes aparecerán aquí" />
+            <EmptyState icon={<User size={32} />} title="Aún no ha atendido pacientes" description="Cuando atienda consultas, sus pacientes aparecerán aquí" />
           ) : pacientesOrdenados.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">No se encontraron pacientes con &quot;{search}&quot;</div>
+            <div className="text-center py-12 text-neutral-500">No se encontraron pacientes con &quot;{search}&quot;</div>
           ) : (
             <div className="grid gap-3">
               {pacientesOrdenados.map((p: any) => {
@@ -125,12 +126,12 @@ export default function EspecialistaHcePage() {
                       {p.paciente?.nombres?.[0]}{p.paciente?.apellidos?.[0]}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900">{p.paciente?.nombres} {p.paciente?.apellidos}</p>
-                      <p className="text-sm text-gray-500">{p.paciente?.numeroIdentificacion}</p>
+                      <p className="font-semibold text-neutral-900">{nombreVisible(p.paciente ?? {})}</p>
+                      <p className="text-sm text-neutral-500">{p.paciente?.numeroIdentificacion}</p>
                     </div>
                     <div className="shrink-0 text-center">
                       <span className="block text-lg font-bold text-primary-600">{total}</span>
-                      <span className="text-xs text-gray-400">consulta{total !== 1 ? 's' : ''}</span>
+                      <span className="text-xs text-neutral-400">consulta{total !== 1 ? 's' : ''}</span>
                     </div>
                   </button>
                 );

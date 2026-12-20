@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
+import { useCarga } from '@/hooks/useCarga';
 import { citasApi, hceApi, pacientesApi } from '@/lib/api-client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
 import type { DerivacionHCE } from '@/lib/api/hce.api';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
@@ -23,9 +24,24 @@ function fmtFecha(value?: string | null) {
 }
 
 function prioridadBadge(prioridad: string) {
-  if (prioridad === 'ALTA') return 'bg-red-100 text-red-700 border-red-200';
-  if (prioridad === 'MEDIA') return 'bg-amber-100 text-amber-700 border-amber-200';
+  if (prioridad === 'ALTA') return 'bg-danger-100 text-danger-700 border-danger-200';
+  if (prioridad === 'MEDIA') return 'bg-warning-100 text-warning-700 border-warning-200';
   return 'bg-neutral-100 text-neutral-600 border-neutral-200';
+}
+
+const SIN_DERIVACIONES: DerivacionHCE[] = [];
+
+/** Pacientes que puede derivar el especialista (máximo 20, sin repetir); un fallo devuelve la lista vacía. */
+async function buscarPacientes(q: string, puedeVerPacientes: boolean, miEspecialistaId?: string): Promise<any[]> {
+  try {
+    const encontrados: any[] = puedeVerPacientes ? await pacientesApi.getAll({ q })
+      : miEspecialistaId
+        ? (await citasApi.getAll({ especialistaId: miEspecialistaId, searchPaciente: q })).flatMap(({ paciente }) => paciente ? [paciente] : [])
+        : [];
+    return Array.from(new Map(encontrados.map((p) => [p.id, p])).values()).slice(0, 20);
+  } catch {
+    return [];
+  }
 }
 
 export default function EspecialistaDerivacionesPage() {
@@ -33,62 +49,23 @@ export default function EspecialistaDerivacionesPage() {
   const miEspecialistaId = user?.especialista?.id as string | undefined;
   const puedeVerPacientes = user?.permisos?.includes('ver_pacientes') || user?.roles?.includes('ADMIN');
 
-  const [derivaciones, setDerivaciones] = useState<DerivacionHCE[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filterTipo, setFilterTipo] = useState<'TODAS' | 'ENVIADAS' | 'RECIBIDAS'>('TODAS');
   const [filterEstado, setFilterEstado] = useState('');
   const [filterPrioridad, setFilterPrioridad] = useState('');
+  const { datos, cargando: loading, recargar: load } = useCarga(`derivaciones:${filterEstado}|${filterPrioridad}`,
+    () => hceApi.getDerivaciones({ estado: filterEstado || undefined, prioridad: filterPrioridad || undefined }),
+    { conservarAnteriores: true, alError: (e) => toast.error(e.message || 'No se pudieron cargar las derivaciones') });
+  const derivaciones = Array.isArray(datos) ? datos : SIN_DERIVACIONES;
   const [search, setSearch] = useState('');
 
   const [showNueva, setShowNueva] = useState(false);
   const [pacienteSeleccionado, setPacienteSeleccionado] = useState<any | null>(null);
   const [pacienteQuery, setPacienteQuery] = useState('');
-  const [pacientes, setPacientes] = useState<any[]>([]);
-  const [buscandoPacientes, setBuscandoPacientes] = useState(false);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    hceApi.getDerivaciones({
-      estado: filterEstado || undefined,
-      prioridad: filterPrioridad || undefined,
-    })
-      .then((res) => setDerivaciones(Array.isArray(res) ? res : []))
-      .catch((e: any) => toast.error(e.message || 'No se pudieron cargar las derivaciones'))
-      .finally(() => setLoading(false));
-  }, [filterEstado, filterPrioridad]);
-
-  useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    if (!showNueva) return;
-    const q = pacienteQuery.trim();
-    if (q.length < 2) {
-      setPacientes([]);
-      setBuscandoPacientes(false);
-      return;
-    }
-
-    let active = true;
-    setBuscandoPacientes(true);
-    const timer = setTimeout(async () => {
-      try {
-        const encontrados = puedeVerPacientes ? await pacientesApi.getAll({ q })
-          : miEspecialistaId
-            ? (await citasApi.getAll({ especialistaId: miEspecialistaId, searchPaciente: q })).flatMap(({ paciente }) => paciente ? [paciente] : [])
-            : [];
-        if (active) setPacientes(Array.from(new Map(encontrados.map((p) => [p.id, p])).values()).slice(0, 20));
-      } catch {
-        if (active) setPacientes([]);
-      } finally {
-        if (active) setBuscandoPacientes(false);
-      }
-    }, 250);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [pacienteQuery, showNueva, miEspecialistaId, puedeVerPacientes]);
+  const terminoPaciente = pacienteQuery.trim();
+  const { datos: pacientesEncontrados, cargando: buscandoPacientes } = useCarga(
+    showNueva && terminoPaciente.length >= 2 ? `${miEspecialistaId ?? ''}|${terminoPaciente}` : null,
+    () => buscarPacientes(terminoPaciente, !!puedeVerPacientes, miEspecialistaId), { retraso: 250 });
+  const pacientes: any[] = pacientesEncontrados ?? [];
 
   const filtradas = useMemo(() => {
     let list = derivaciones;
@@ -121,7 +98,6 @@ export default function EspecialistaDerivacionesPage() {
       return;
     }
     setPacienteQuery('');
-    setPacientes([]);
     setPacienteSeleccionado(null);
     setShowNueva(true);
   };
@@ -129,13 +105,12 @@ export default function EspecialistaDerivacionesPage() {
   const cerrarNueva = () => {
     setShowNueva(false);
     setPacienteQuery('');
-    setPacientes([]);
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Módulo de Derivaciones"
+        title="Derivaciones"
         description="Gestión y seguimiento de interconsultas y derivaciones de pacientes entre especialidades."
         actions={
           <Button icon={<Plus size={16} />} onClick={abrirNueva}>
@@ -149,7 +124,7 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Total Derivaciones</p>
+              <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Total de derivaciones</p>
               <p className="text-2xl font-bold text-neutral-900 mt-1">{stats.total}</p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
@@ -160,10 +135,10 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-amber-600 uppercase tracking-wide">Pendientes</p>
-              <p className="text-2xl font-bold text-amber-700 mt-1">{stats.pendientes}</p>
+              <p className="text-xs font-medium text-warning-600 uppercase tracking-wide">Pendientes</p>
+              <p className="text-2xl font-bold text-warning-700 mt-1">{stats.pendientes}</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-warning-50 text-warning-600 flex items-center justify-center">
               <Clock size={18} />
             </div>
           </div>
@@ -171,10 +146,10 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-blue-600 uppercase tracking-wide">En Proceso</p>
-              <p className="text-2xl font-bold text-blue-700 mt-1">{stats.enProceso}</p>
+              <p className="text-xs font-medium text-info-600 uppercase tracking-wide">En proceso</p>
+              <p className="text-2xl font-bold text-info-700 mt-1">{stats.enProceso}</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-info-50 text-info-600 flex items-center justify-center">
               <Stethoscope size={18} />
             </div>
           </div>
@@ -182,10 +157,10 @@ export default function EspecialistaDerivacionesPage() {
         <Card className="p-4 bg-white border-neutral-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wide">Programadas</p>
-              <p className="text-2xl font-bold text-emerald-700 mt-1">{stats.programadas}</p>
+              <p className="text-xs font-medium text-success-600 uppercase tracking-wide">Programadas</p>
+              <p className="text-2xl font-bold text-success-700 mt-1">{stats.programadas}</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-success-50 text-success-600 flex items-center justify-center">
               <CheckCircle2 size={18} />
             </div>
           </div>
@@ -195,35 +170,35 @@ export default function EspecialistaDerivacionesPage() {
       {/* Filtros */}
       <Card padding="md" className="space-y-4">
         <div className="flex flex-wrap gap-2 items-center">
-          <div className="flex rounded-lg border overflow-hidden bg-neutral-100 p-0.5">
+          <div className="flex h-10 rounded-lg border overflow-hidden bg-neutral-100 p-0.5">
             <button
               onClick={() => setFilterTipo('TODAS')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${filterTipo === 'TODAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
+              className={`px-3 text-xs font-medium rounded-md transition-colors ${filterTipo === 'TODAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
               Todas
             </button>
             <button
               onClick={() => setFilterTipo('ENVIADAS')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'ENVIADAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
+              className={`px-3 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'ENVIADAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
-              <ArrowUpRight size={13} className="text-blue-500" /> Enviadas
+              <ArrowUpRight size={13} className="text-info-500" /> Enviadas
             </button>
             <button
               onClick={() => setFilterTipo('RECIBIDAS')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'RECIBIDAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
+              className={`px-3 text-xs font-medium rounded-md transition-colors flex items-center gap-1 ${filterTipo === 'RECIBIDAS' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}
             >
-              <ArrowDownLeft size={13} className="text-emerald-500" /> Recibidas
+              <ArrowDownLeft size={13} className="text-success-500" /> Recibidas
             </button>
           </div>
 
           <div className="relative flex-1 min-w-[200px]">
-            <Search size={14} className="absolute left-3 top-3 text-neutral-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <TextoInput
               type="text"
               placeholder="Buscar por paciente, cédula o motivo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+              className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500 bg-white"
             />
           </div>
 
@@ -234,7 +209,7 @@ export default function EspecialistaDerivacionesPage() {
           >
             <option value="">Todos los estados</option>
             <option value="PENDIENTE">Pendiente</option>
-            <option value="EN_PROCESO">En Proceso</option>
+            <option value="EN_PROCESO">En proceso</option>
             <option value="PROGRAMADA">Programada</option>
             <option value="ATENDIDA">Atendida</option>
             <option value="CANCELADA">Cancelada</option>
@@ -272,8 +247,8 @@ export default function EspecialistaDerivacionesPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-neutral-900">
-                      {d.paciente?.nombres} {d.paciente?.apellidos}
-                    </span>
+                      {nombreVisible(d.paciente ?? {})}
+                    </span><BotonRegistro entidad="Derivacion" id={d.id} titulo={`derivación de ${nombreVisible(d.paciente ?? {})}`} datos={d} />
                     <span className="text-xs text-neutral-500 font-mono">
                       C.I: {d.paciente?.numeroIdentificacion || '—'}
                     </span>
@@ -282,16 +257,16 @@ export default function EspecialistaDerivacionesPage() {
                     </Badge>
                   </div>
                   <p className="text-xs text-neutral-500 mt-0.5">
-                    Derivado por: <span className="font-medium text-neutral-700">{d.especialistaOrigen?.nombres} {d.especialistaOrigen?.apellidos}</span> ({d.especialistaOrigen?.especialidad}) — {fmtFecha(d.createdAt)}
+                    Derivado por: <span className="font-medium text-neutral-700">{nombreVisible(d.especialistaOrigen ?? {})}</span> ({d.especialistaOrigen?.especialidad}) — {fmtFecha(d.createdAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                    d.estado === 'PENDIENTE' ? 'bg-amber-100 text-amber-800' :
-                    d.estado === 'EN_PROCESO' ? 'bg-blue-100 text-blue-800' :
-                    d.estado === 'PROGRAMADA' ? 'bg-emerald-100 text-emerald-800' :
+                    d.estado === 'PENDIENTE' ? 'bg-warning-100 text-warning-800' :
+                    d.estado === 'EN_PROCESO' ? 'bg-info-100 text-info-800' :
+                    d.estado === 'PROGRAMADA' ? 'bg-success-100 text-success-800' :
                     d.estado === 'ATENDIDA' ? 'bg-neutral-100 text-neutral-800' :
-                    'bg-red-100 text-red-800'
+                    'bg-danger-100 text-danger-800'
                   }`}>
                     {d.estado}
                   </span>
@@ -318,17 +293,17 @@ export default function EspecialistaDerivacionesPage() {
                       <div>
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-neutral-900">{dest.especialidad}</span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">{dest.estado}</span>
+                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">{dest.estado}</span><BotonRegistro entidad="DerivacionDestino" id={dest.id} titulo={`destino ${dest.especialidad}`} datos={dest} />
                         </div>
                         <p className="text-neutral-600 mt-1">
-                          {dest.especialista ? `${dest.especialista.nombres} ${dest.especialista.apellidos}` : 'Cualquier especialista'}
+                          {dest.especialista ? nombreVisible(dest.especialista) : 'Cualquier especialista'}
                         </p>
                         {dest.cita ? (
-                          <p className="text-emerald-700 font-medium mt-1">
+                          <p className="text-success-700 font-medium mt-1">
                             Cita: {fmtFecha(dest.cita.fecha)} a las {dest.cita.horaInicio} ({dest.cita.estado})
                           </p>
                         ) : dest.estado === 'PENDIENTE' && !dest.citaId ? (
-                          <p className="text-amber-600 mt-1">Pendiente de programación por Admisión</p>
+                          <p className="text-warning-600 mt-1">Pendiente de programación por Admisión</p>
                         ) : null}
                       </div>
                     </div>
@@ -356,13 +331,13 @@ export default function EspecialistaDerivacionesPage() {
 
             <div className="p-6 space-y-3">
               <div className="relative">
-                <Search size={16} className="absolute left-3 top-3 text-neutral-400" />
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                 <TextoInput
                   autoFocus
                   value={pacienteQuery}
                   onChange={(e) => setPacienteQuery(e.target.value)}
                   placeholder="Buscar por nombre, cédula o pasaporte..."
-                  className="w-full pl-9 pr-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                 />
               </div>
 
@@ -396,7 +371,7 @@ export default function EspecialistaDerivacionesPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-neutral-900 truncate">
-                          {p.nombres} {p.apellidos}
+                          {nombreVisible(p)}
                         </p>
                         <p className="text-xs text-neutral-500">{p.numeroIdentificacion || 'Sin identificación'}</p>
                       </div>

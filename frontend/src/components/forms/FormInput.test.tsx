@@ -73,17 +73,20 @@ describe('FormInput Component', () => {
     expect(input.value).toBe('nuevo valor');
   });
 
-  it('muestra el contador, aplica el límite y lo restablece con el formulario', async () => {
+  it('muestra el contador cerca del límite, aplica el límite y lo restablece con el formulario', async () => {
     const user = userEvent.setup();
     render(<form><FormInput label="Código" maxLength={3} defaultValue="A" /><button type="reset">Restablecer</button></form>);
     const input = screen.getByRole('textbox', { name: 'Código' });
-    expect(screen.getByText('1/3')).toBeInTheDocument();
+    // Lejos del límite no se ve, pero el lector de pantalla lo anuncia.
+    expect(screen.queryByText('1/3')).not.toBeInTheDocument();
+    expect(input).toHaveAccessibleDescription('1 de 3 caracteres');
     await user.type(input, 'BCD');
     expect(input).toHaveValue('ABC');
+    expect(screen.getByText('3/3')).toBeInTheDocument();
     expect(input).toHaveAccessibleDescription('3 de 3 caracteres');
     await user.click(screen.getByRole('button', { name: 'Restablecer' }));
     expect(input).toHaveValue('A');
-    expect(screen.getByText('1/3')).toBeInTheDocument();
+    expect(screen.queryByText('1/3')).not.toBeInTheDocument();
   });
 
   it('no recorta datos precargados ni agrega contador a un valor numérico', () => {

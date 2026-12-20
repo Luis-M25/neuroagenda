@@ -13,8 +13,9 @@ import { CancelarProtocoloDto } from './dto/cancelar-protocolo.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { RequirePermiso, Permissions } from '../../common/decorators/permissions.decorator';
+import { RequirePermiso } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { PERMISO_CANCELAR_PROTOCOLO } from '../citas/services/domain/inasistencias';
 
 @ApiTags('Pacientes')
 @ApiBearerAuth()
@@ -24,7 +25,7 @@ export class PacientesController {
   constructor(private svc: PacientesService) {}
 
   @Post()
-  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL', 'PORTERO')
+  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
   @RequirePermiso('crear_paciente')
   @ApiOperation({ summary: 'Crear paciente', description: 'Crea un nuevo paciente en el sistema' })
   @ApiResponse({ status: 201, description: 'Paciente creado exitosamente' })
@@ -39,6 +40,7 @@ export class PacientesController {
   @ApiOperation({ summary: 'Listar pacientes', description: 'Obtiene todos los pacientes con filtros opcionales' })
   @ApiResponse({ status: 200, description: 'Listado de pacientes' })
   findAll(
+    @CurrentUser('rol') rol: string,
     @Query('nombre') nombre?: string,
     @Query('q') q?: string,
     @Query('identificacion') identificacion?: string,
@@ -48,7 +50,7 @@ export class PacientesController {
       nombre, q,
       identificacion,
       bloqueado: bloqueado !== undefined ? bloqueado === 'true' : undefined,
-    });
+    }, rol);
   }
 
   @Get('reporte-inasistencias')
@@ -64,21 +66,21 @@ export class PacientesController {
   @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL', 'PORTERO', 'ESPECIALISTA')
   @ApiOperation({ summary: 'Buscar por identificación', description: 'Busca un paciente por su número de identificación' })
   @ApiResponse({ status: 200, description: 'Paciente encontrado' })
-  findByIdentificacion(@Param('numero') numero: string) {
-    return this.svc.findByIdentificacion(numero);
+  findByIdentificacion(@Param('numero') numero: string, @CurrentUser('rol') rol: string) {
+    return this.svc.findByIdentificacion(numero, rol);
   }
 
   @Get(':id')
-  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL', 'PORTERO', 'ESPECIALISTA')
+  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL', 'ESPECIALISTA')
   @ApiOperation({ summary: 'Obtener paciente', description: 'Obtiene un paciente por su ID' })
   @ApiResponse({ status: 200, description: 'Paciente encontrado' })
   @ApiUnauthorizedResponse({ description: 'No autorizado' })
-  findOne(@Param('id') id: string) {
-    return this.svc.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser('rol') rol: string) {
+    return this.svc.findOne(id, rol);
   }
 
   @Get(':id/historial')
-  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL', 'PORTERO', 'ESPECIALISTA')
+  @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
   @ApiOperation({ summary: 'Historial clínico', description: 'Obtiene el historial clínico del paciente' })
   @ApiResponse({ status: 200, description: 'Historial clínico del paciente' })
   getHistorialClinico(@Param('id') id: string) {
@@ -135,7 +137,7 @@ export class PacientesController {
 
   @Post(':id/cancelar-protocolo')
   @Roles('ADMIN', 'ADMISION', 'ADMISION_PRINCIPAL')
-  @RequirePermiso('gestionar_citas')
+  @RequirePermiso(PERMISO_CANCELAR_PROTOCOLO)
   @ApiOperation({ summary: 'Cancelar protocolo por inasistencias', description: 'Cancela todas las citas futuras de una especialidad y reinicia el contador de inasistencias' })
   @ApiResponse({ status: 200, description: 'Protocolo cancelado exitosamente' })
   cancelarProtocolo(

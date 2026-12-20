@@ -25,5 +25,5 @@ it('calcula un turno de una hora al cambiar la fecha de una cita existente', () 
 
 it('rechaza un turno que no se puede completar el mismo día', () => {
   expect(() => prepararCambiosCita(original, { ...form, horaInicio: '23:30' }))
-    .toThrow('Selecciona una hora que permita completar la cita el mismo día');
+    .toThrow('Seleccione una hora que permita completar la cita el mismo día');
 });

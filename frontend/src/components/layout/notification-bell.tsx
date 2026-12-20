@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Bell, Check } from 'lucide-react';
+import { useCarga } from '@/hooks/useCarga';
 import { useRouter } from 'next/navigation';
 import { io, Socket } from 'socket.io-client';
 import { getUser } from '@/lib/auth';
@@ -20,8 +21,6 @@ function getNotificacionHref(n: Notificacion): string | null {
   switch (n.refTipo) {
     case 'paciente':
       return `/admin/pacientes/${n.refId}`;
-    case 'consulta':
-      return `/especialista/hce/${n.refId}/consulta`;
     case 'cita':
       return `/admin?cita=${n.refId}`;
     case 'derivacion':
@@ -41,7 +40,8 @@ function horaRelativa(createdAt: string): string {
   return new Date(createdAt).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 }
 
-export function NotificationBell() {
+/** Con alinear="izquierda" el panel se abre hacia la derecha (campana en el menú lateral). */
+export function NotificationBell({ alinear = 'derecha' }: { alinear?: 'derecha' | 'izquierda' }) {
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id;
@@ -51,24 +51,14 @@ export function NotificationBell() {
   const socketRef = useRef<Socket | null>(null);
   const bellRef = useRef<HTMLDivElement>(null);
 
-  const cargarNotificaciones = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const [lista, conteo] = await Promise.all([
-        notificacionesApi.listar(),
-        notificacionesApi.contarNoLeidas(),
-      ]);
-      setNotificaciones(lista);
-      setNoLeidas(conteo.count);
-    } catch {
-      // fallo silencioso
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-    cargarNotificaciones();
-  }, [userId, cargarNotificaciones]);
+  // La lista cargada se sigue actualizando en local (socket, lecturas); los fallos son silenciosos.
+  const { recargar: cargarNotificaciones } = useCarga(userId ? `notificaciones:${userId}` : null,
+    () => Promise.all([notificacionesApi.listar(), notificacionesApi.contarNoLeidas()]), {
+      alCargar: ([lista, conteo]) => {
+        setNotificaciones(lista);
+        setNoLeidas(conteo.count);
+      },
+    });
 
   useEffect(() => {
     if (!userId) return;
@@ -133,6 +123,9 @@ export function NotificationBell() {
   return (
     <div className="relative" ref={bellRef}>
       <button
+        type="button"
+        aria-label="Notificaciones"
+        aria-expanded={open}
         onClick={() => { setOpen(!open); if (!open) cargarNotificaciones(); }}
         className={cn(
           'relative p-2 rounded-lg hover:bg-neutral-100 transition-colors',
@@ -141,14 +134,14 @@ export function NotificationBell() {
       >
         <Bell size={20} className="text-neutral-600" />
         {noLeidas > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+          <span className="absolute -top-0.5 -right-0.5 bg-danger-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
             {noLeidas > 99 ? '99+' : noLeidas}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto bg-white rounded-xl shadow-lg border border-neutral-100 z-50">
+        <div className={cn('absolute mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto bg-white rounded-xl shadow-lg border border-neutral-100 z-50', alinear === 'izquierda' ? 'left-0' : 'right-0')}>
           <div className="flex items-center justify-between p-3 border-b border-neutral-100">
             <h3 className="text-sm font-semibold text-neutral-800">Notificaciones</h3>
             {noLeidas > 0 && (

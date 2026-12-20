@@ -24,7 +24,7 @@ describe('Historial de enfermedad actual', () => {
     expect(transaccion).toHaveBeenCalledTimes(1);
     expect(updateMany).toHaveBeenCalledWith({
       where: { id: consulta.id, updatedAt: fecha, firmada: false, enfermedadActual: 'Registro inicial' },
-      data: { enfermedadActual: 'Registro actualizado' },
+      data: { enfermedadActual: 'Registro actualizado', updatedAt: expect.any(Date) },
     });
     expect(create).toHaveBeenCalledWith({ data: {
       consultaId: consulta.id,

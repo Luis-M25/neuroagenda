@@ -2,7 +2,10 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { HceService } from './hce.service';
 import { PrismaService } from '../../common/prisma.service';
-import { verificarAgenda } from './test/verificar-agenda';
+import { verificarAgenda, verificarProtocoloAtomico } from './test/verificar-agenda';
+import { verificarCertificadoPdf } from './test/verificar-certificado-pdf';
+import { verificarFirmaConcurrente } from './test/verificar-firma-concurrente';
+import { verificarAvisoProtocolo } from './test/verificar-aviso-protocolo';
 import { verificarHttpHistorial } from './test/verificar-http-historial';
 import { verificarModulosFuncionales } from './test/verificar-modulos-funcionales';
 import { verificarEvaluacionEspecializada } from './test/verificar-evaluacion-especializada';
@@ -125,6 +128,7 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
     await crearUsuario('ENFERMERO');
     await crearUsuario('ADMISION');
     await crearUsuario('AUDITOR');
+    await crearUsuario('ADMIN');
 
     const paciente = await prisma.paciente.create({
       data: {
@@ -302,31 +306,8 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
     expect(await prisma.firma.count({ where: { consultaId, tipo: 'CIERRE_HC' } })).toBe(1);
   });
 
-  it('dos cierres simultaneos producen una sola firma', async () => {
-    const consulta = await prisma.consultaHCE.create({
-      data: {
-        pacienteId,
-        especialistaId: espVinculado.id,
-        motivoConsulta: 'Control concurrente',
-        enfermedadActual: 'Síntomas de seguimiento',
-        tipoConsulta: 'Control',
-        condicionConsulta: 'Subsecuente',
-        formaConsulta: 'Presencial',
-        tipoAtencion: 'Consulta externa',
-      },
-    });
-    jest.spyOn(service as any, 'generateConsultaPdf').mockResolvedValue('uploads/hce/concurrente.pdf');
-
-    const resultados = await Promise.allSettled([
-      service.firmarConsulta(consulta.id, 'secreta', espVinculado.usuarioId),
-      service.firmarConsulta(consulta.id, 'secreta', espVinculado.usuarioId),
-    ]);
-
-    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    expect(resultados.filter((r) => r.status === 'rejected')).toHaveLength(1);
-    expect((resultados.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
-    expect(await prisma.firma.count({ where: { consultaId: consulta.id, tipo: 'CIERRE_HC' } })).toBe(1);
-  });
+  it('serializa el diagnóstico con la firma y conserva los datos firmados al regenerar', () =>
+    verificarFirmaConcurrente(prisma, service, pacienteId, espVinculado));
 
   it('rechaza una edición de la HCE después del cierre', async () => {
     await expect(service.updateConsulta(consultaId, { motivoConsulta: 'No guardar' }, espVinculado.usuarioId, 'ESPECIALISTA'))
@@ -347,4 +328,10 @@ describe('HCE — politica de acceso por rol y vinculo asistencial', () => {
   it('persiste los textos reemplazados sin exponerlos a Admisión', async () => {
     await verificarHistorialEnfermedad(prisma, service, pacienteId, espVinculado, usuarios.ADMISION);
   });
+  it('revierte todo el protocolo cuando la segunda cita tiene conflicto', () =>
+    verificarProtocoloAtomico(prisma, pacienteId, espVinculado, ESPECIALIDAD));
+  it('recupera el certificado desde el contenido firmado y conserva el original si existe', () =>
+    verificarCertificadoPdf(prisma, pacienteId, espVinculado));
+  it('notifica a los responsables a las tres faltas antes de permitir una cancelación', () =>
+    verificarAvisoProtocolo(prisma, pacienteId, ESPECIALIDAD, usuarios.ADMIN, espVinculado, espSinVinculo));
 });

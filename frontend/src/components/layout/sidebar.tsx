@@ -19,6 +19,8 @@ interface SidebarLinkBase {
   label: string;
   icon: React.ElementType;
   permiso?: string;
+  /** Opción propia de otro rol (admisión, portería, auditoría): el administrador no la ve en su menú. */
+  soloOtrosRoles?: boolean;
 }
 
 interface SidebarLinkItem extends SidebarLinkBase {
@@ -32,7 +34,7 @@ interface SidebarLinkGroup extends SidebarLinkBase {
 
 type SidebarLink = SidebarLinkItem | SidebarLinkGroup;
 
-export function Sidebar() {
+export function Sidebar({ campana }: { campana?: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
@@ -51,52 +53,51 @@ export function Sidebar() {
   };
 
   const adminLinks: SidebarLink[] = [
-    { href: ROUTES.admin.dashboard, label: 'Dashboard', icon: LayoutDashboard },
+    { href: ROUTES.admin.dashboard, label: 'Panel principal', icon: LayoutDashboard },
     {
       icon: Stethoscope, label: 'Especialistas', key: 'especialistas',
-      permiso: 'verEspecialistas',
+      permiso: 'ver_especialistas',
       items: [
-        { href: ROUTES.admin.especialistas, label: 'Listado', icon: Users, permiso: 'verEspecialistas' },
-        { href: ROUTES.admin.especialidades, label: 'Especialidades', icon: Tags, permiso: 'verEspecialistas' },
-        { href: ROUTES.admin.horarios, label: 'Horarios', icon: Clock, permiso: 'verEspecialistas' },
-        { href: ROUTES.admin.bloquesEspecialidad, label: 'Bloques por especialidad', icon: CalendarOff, permiso: 'bloquearEspecialistaGrupal' },
-        { href: ROUTES.admin.bloquesGrupales, label: 'Bloques grupales', icon: CalendarOff, permiso: 'bloquearEspecialistaGrupal' },
-        { href: ROUTES.admin.bloquesIndividuales, label: 'Bloques individuales', icon: Ban, permiso: 'bloquearEspecialistaGrupal' },
+        { href: ROUTES.admin.especialistas, label: 'Listado', icon: Users, permiso: 'ver_especialistas' },
+        { href: ROUTES.admin.especialidades, label: 'Especialidades', icon: Tags, permiso: 'ver_especialistas' },
+        { href: ROUTES.admin.horarios, label: 'Horarios', icon: Clock, permiso: 'ver_especialistas' },
+        { href: ROUTES.admin.bloquesEspecialidad, label: 'Bloques por especialidad', icon: CalendarOff, permiso: 'bloqueo_por_especialidad' },
+        { href: ROUTES.admin.bloquesGrupales, label: 'Bloques grupales', icon: CalendarOff, permiso: 'bloqueo_grupal_especialistas' },
+        { href: ROUTES.admin.bloquesIndividuales, label: 'Bloques individuales', icon: Ban, permiso: 'configurar_bloqueos_especialista' },
       ],
     },
-    { href: ROUTES.admin.pacientes, label: 'Pacientes', icon: Users, permiso: 'verPacientes' },
-    { href: ROUTES.admin.citas, label: 'Citas', icon: CalendarCheck, permiso: 'verTodasCitas' },
-    { href: ROUTES.admin.admision, label: 'Admisión', icon: ClipboardList, permiso: 'verTodasCitas' },
-    { href: ROUTES.admin.derivaciones, label: 'Derivaciones', icon: Share2, permiso: 'verTodasCitas' },
-    { href: ROUTES.admin.feriados, label: 'Feriados', icon: CalendarDays, permiso: 'verEspecialistas' },
-    { href: ROUTES.admin.porteroAdmin, label: 'Control de portería', icon: DoorOpen, permiso: 'verTodasCitas' },
-    { href: ROUTES.admin.calendario, label: 'Calendario', icon: CalendarDays, permiso: 'verCalendario' },
+    { href: ROUTES.admin.pacientes, label: 'Pacientes', icon: Users, permiso: 'ver_pacientes' },
+    { href: ROUTES.admin.citas, label: 'Citas', icon: CalendarCheck, permiso: 'ver_todas_las_citas' },
+    { href: ROUTES.admin.admision, label: 'Admisión', icon: ClipboardList, permiso: 'ver_todas_las_citas', soloOtrosRoles: true },
+    { href: ROUTES.admin.derivaciones, label: 'Derivaciones', icon: Share2, permiso: 'ver_todas_las_citas' },
+    { href: ROUTES.admin.feriados, label: 'Feriados', icon: CalendarOff, permiso: 'ver_especialistas' },
+    { href: ROUTES.admin.porteroAdmin, label: 'Control de portería', icon: DoorOpen, permiso: 'ver_todas_las_citas', soloOtrosRoles: true },
+    { href: ROUTES.admin.calendario, label: 'Calendario', icon: CalendarDays, permiso: 'ver_calendario' },
     {
-      icon: Building2, label: 'Sedes', key: 'sedes', permiso: 'verEspecialistas',
+      icon: Building2, label: 'Sedes', key: 'sedes', permiso: 'ver_especialistas',
       items: [
-        { href: ROUTES.admin.consultorios, label: 'Consultorios', icon: DoorOpen, permiso: 'verEspecialistas' },
-        { href: ROUTES.admin.sedes, label: 'Sedes', icon: MapPin, permiso: 'verEspecialistas' },
+        { href: ROUTES.admin.consultorios, label: 'Consultorios', icon: DoorOpen, permiso: 'ver_especialistas' },
+        { href: ROUTES.admin.sedes, label: 'Sedes', icon: MapPin, permiso: 'ver_especialistas' },
       ],
     },
-    { href: ROUTES.admin.admins, label: 'Administradores', icon: UserCog, permiso: 'gestionarAdmins' },
+    { href: ROUTES.admin.admins, label: 'Administradores', icon: UserCog, permiso: 'gestionar_administradores' },
     { href: ROUTES.admin.auditoria, label: 'Auditoría', icon: ListChecks },
-    { href: ROUTES.admin.permisos, label: 'Permisos', icon: ShieldCheck, permiso: 'gestionarPermisos' },
-    { href: ROUTES.auditor.dashboard, label: 'Auditoría HC', icon: ClipboardCheck, permiso: 'revisar_hce' },
+    { href: ROUTES.admin.permisos, label: 'Permisos', icon: ShieldCheck, permiso: 'gestionar_permisos' },
     { href: ROUTES.admin.seguros, label: 'Seguros', icon: BadgeDollarSign },
-    { href: ROUTES.admin.reportes, label: 'Reportes', icon: BarChart3, permiso: 'verReportes' },
+    { href: ROUTES.admin.reportes, label: 'Reportes', icon: BarChart3, permiso: 'ver_reportes' },
     {
-      key: 'hce', label: 'HCE', icon: HeartPulse, permiso: 'verHistoriaClinica',
+      key: 'hce', label: 'HCE', icon: HeartPulse, permiso: 'ver_hce',
       items: [
-        { href: ROUTES.admin.hceEspecialistas, label: 'Especialistas', icon: Stethoscope, permiso: 'verHistoriaClinica' },
-        { href: ROUTES.admin.hceConfiguracion, label: 'Configuración', icon: SlidersHorizontal, permiso: puedeConfigurarCatalogo ? undefined : 'gestionarModulosHCE' },
+        { href: ROUTES.admin.hceEspecialistas, label: 'Especialistas', icon: Stethoscope, permiso: 'ver_hce' },
+        { href: ROUTES.admin.hceConfiguracion, label: 'Configuración', icon: SlidersHorizontal, permiso: puedeConfigurarCatalogo ? undefined : 'gestionar_modulos_hce' },
       ],
     },
   ];
 
   const especialistaLinks: SidebarLink[] = [
-    { href: ROUTES.especialista.dashboard, label: 'Dashboard', icon: LayoutDashboard },
+    { href: ROUTES.especialista.dashboard, label: 'Panel principal', icon: LayoutDashboard },
     { href: ROUTES.especialista.misCitas, label: 'Mis citas', icon: CalendarCheck },
-    { href: ROUTES.especialista.miPerfil, label: 'Mi Perfil', icon: Settings },
+    { href: ROUTES.especialista.miPerfil, label: 'Mi perfil', icon: Settings },
     { href: ROUTES.especialista.miHorario, label: 'Mi horario', icon: Clock },
     { href: ROUTES.especialista.hce, label: 'Historia clínica', icon: FileText },
     { href: ROUTES.especialista.derivaciones, label: 'Derivaciones', icon: Share2 },
@@ -136,7 +137,9 @@ export function Sidebar() {
           : adminLinks;
   const isVisibleToUser = (link: SidebarLinkItem) => {
     if (link.permiso && !hasPermission(link.permiso)) return false;
-    if (isAdmision && !link.permiso && link.href !== ROUTES.admin.dashboard) return false;
+    // Admisión y Control de portería: solo para el personal de Admisión (misma regla que lib/acceso-rutas.ts).
+    if (link.soloOtrosRoles && !(user?.rol === 'ADMISION' || user?.roles?.includes('ADMISION'))) return false;
+    if (isAdmision && !link.permiso && link.href !== ROUTES.admin.dashboard && link.href !== ROUTES.admin.auditoria) return false;
     return true;
   };
 
@@ -154,8 +157,8 @@ export function Sidebar() {
           'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150',
           collapsed && 'justify-center px-2',
           active
-            ? 'bg-primary-50 text-primary-700 font-medium'
-            : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
+             ? 'bg-primary-50 text-primary-800 font-medium'
+             : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-800',
         )}
       >
         <Icon aria-hidden="true" size={18} strokeWidth={1.75} className={cn('shrink-0', active ? 'text-primary-600' : 'text-neutral-500')} />
@@ -181,7 +184,7 @@ export function Sidebar() {
           className={cn(
             'flex items-center gap-3 px-3 py-2.5 w-full rounded-xl text-sm transition-all duration-150 text-left',
             collapsed && 'justify-center px-2',
-            groupActive ? 'bg-primary-50 text-primary-700 font-medium' : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
+             groupActive ? 'bg-primary-50 text-primary-800 font-medium' : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-800',
           )}
         >
           <Icon aria-hidden="true" size={18} strokeWidth={1.75} className={cn('shrink-0', groupActive ? 'text-primary-600' : 'text-neutral-500')} />
@@ -206,7 +209,7 @@ export function Sidebar() {
                     onClick={() => setMobileOpen(false)}
                     className={cn(
                       'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors',
-                      itemActive ? 'bg-primary-50 text-primary-600 font-medium' : 'text-neutral-500 hover:text-neutral-700 hover:bg-neutral-50',
+                       itemActive ? 'bg-primary-50 text-primary-800 font-medium' : 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-50',
                     )}
                   >
                     <ItemIcon aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
@@ -224,7 +227,7 @@ export function Sidebar() {
   return (
     <>
       {mobileOpen && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 lg:hidden" onClick={() => setMobileOpen(false)} />
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-xs z-40 lg:hidden" onClick={() => setMobileOpen(false)} />
       )}
 
       <button
@@ -244,19 +247,20 @@ export function Sidebar() {
         mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full',
         'lg:visible lg:sticky lg:z-30 lg:translate-x-0 lg:pt-0',
       )}>
-        <div className={cn('border-b border-neutral-100 flex items-center', collapsed ? 'justify-center px-2 py-3' : 'px-3 py-2')}>
+        <div className={cn('border-b border-neutral-100 flex items-center gap-1', collapsed ? 'flex-col justify-center px-2 py-3' : 'px-3 py-2')}>
           {collapsed ? (
             <div className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center">
-              <span className="text-xs font-bold text-primary-600">IN</span>
+              <span className="text-xs font-bold text-primary-800">IN</span>
             </div>
           ) : (
             <Link href={isEspecialista ? ROUTES.especialista.dashboard : isEnfermero ? ROUTES.enfermero.dashboard : isAuditor ? ROUTES.auditor.dashboard : isPortero ? ROUTES.portero.root : ROUTES.admin.dashboard} className="block w-full">
-              <Image src="/images/logo-color.png" alt="Logo" width={200} height={50} className="object-contain w-full h-auto" priority />
+              <Image src="/images/logo-color.png" alt="Logo" width={200} height={50} className="object-contain w-full h-auto" loading="eager" />
             </Link>
           )}
+          {campana}
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5 scrollbar-thin">
+        <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5 scrollbar-thin">
           {links.filter((link) => 'key' in link
             ? (link.key === 'hce' && puedeConfigurarCatalogo) ||
               ((!link.permiso || hasPermission(link.permiso)) && (!isAdmision || !!link.permiso))
@@ -271,11 +275,11 @@ export function Sidebar() {
             <div className="px-2 py-2 rounded-lg bg-neutral-50 mb-1">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-primary-100 flex items-center justify-center shrink-0">
-                  <span className="text-[11px] font-bold text-primary-600 uppercase">{user?.email?.charAt(0) || '?'}</span>
+                  <span className="text-[11px] font-bold text-primary-900 uppercase">{user?.email?.charAt(0) || '?'}</span>
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-neutral-700 truncate">{user?.email}</p>
-                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary-50 text-primary-600">
+                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary-50 text-primary-800">
                     {isEspecialista ? 'Especialista' : isEnfermero ? 'Enfermería' : isAuditor ? 'Auditoría' : isPortero ? 'Portería' : user?.rol === 'ADMIN' ? 'Administrador' : user?.rol === 'ADMISION_PRINCIPAL' ? 'Admisión principal' : 'Admisión'}
                   </span>
                 </div>
@@ -284,22 +288,22 @@ export function Sidebar() {
           )}
           <button
             onClick={handleLogout}
-            title="Cerrar sesion"
+            title="Cerrar sesión"
             className={cn(
               'flex items-center gap-3 w-full rounded-xl text-sm font-medium transition-all duration-150',
-              collapsed ? 'justify-center px-2 py-2 text-neutral-400 hover:text-danger-600 hover:bg-danger-50' : 'px-3 py-2 text-neutral-400 hover:text-danger-600 hover:bg-danger-50',
+              collapsed ? 'justify-center px-2 py-2 text-neutral-600 hover:text-danger-700 hover:bg-danger-50' : 'px-3 py-2 text-neutral-600 hover:text-danger-700 hover:bg-danger-50',
             )}
           >
             <LogOut size={18} />
-            {!collapsed && <span>Cerrar sesion</span>}
+            {!collapsed && <span>Cerrar sesión</span>}
           </button>
           <button
             onClick={() => { setMobileOpen(false); setCollapsed(!collapsed); }}
             className={cn(
-              'hidden lg:flex items-center gap-3 w-full rounded-xl text-sm text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50 transition-all duration-150',
+              'hidden lg:flex items-center gap-3 w-full rounded-xl text-sm text-neutral-600 hover:text-neutral-800 hover:bg-neutral-50 transition-all duration-150',
               collapsed ? 'justify-center px-2 py-2' : 'px-3 py-2',
             )}
-            title={collapsed ? 'Expandir menu' : 'Colapsar menu'}
+            title={collapsed ? 'Expandir menú' : 'Contraer menú'}
           >
             {collapsed ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
             {!collapsed && <span>Colapsar</span>}

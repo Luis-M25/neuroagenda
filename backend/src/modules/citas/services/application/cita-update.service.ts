@@ -5,8 +5,9 @@ import { CitaDomainService } from '../domain/cita-domain.service';
 import { UpdateCitaDto } from '../../dto/update-cita.dto';
 import { normalizeTime } from '../../../../common/utils/time.utils';
 import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
-import { parseEcDate } from '../../../../common/utils/date-ec.utils';
+import { fechaHoyEc, fechaIsoValida, parseEcDate } from '../../../../common/utils/date-ec.utils';
 import { transaccionAgenda } from '../domain/cita-transaction';
+import { trasladarConsulta } from '../domain/consulta-en-borrador';
 
 @Injectable()
 export class CitaUpdateService {
@@ -51,6 +52,7 @@ export class CitaUpdateService {
     };
     let fechaUsar = cita.fecha;
     if (dto.fecha) {
+      if (!fechaIsoValida(dto.fecha)) throw new BadRequestException('Fecha de cita inválida');
       fechaUsar = parseEcDate(dto.fecha);
       data.fecha = fechaUsar;
     }
@@ -68,11 +70,16 @@ export class CitaUpdateService {
       (dto.horaFin && dto.horaFin !== cita.horaFin) ||
       (dto.especialistaId && dto.especialistaId !== cita.especialistaId);
     if (isRescheduled) {
+      if (fechaUsar.toISOString().slice(0, 10) < fechaHoyEc()) {
+        throw new BadRequestException('No se puede mover una cita a una fecha pasada');
+      }
       data.duracionMinutos = validarIntervaloCita(dto.horaInicio || cita.horaInicio, dto.horaFin || cita.horaFin);
       data.estado = 'PENDIENTE';
     }
 
     const especialistaIdUsar = dto.especialistaId || cita.especialistaId;
+    const cambioEspecialista = especialistaIdUsar !== cita.especialistaId;
+    if (cambioEspecialista) data.atendidaPorId = null;
 
     const citaEditada = await transaccionAgenda(this.prisma, async (tx) => {
       const actual = await tx.cita.findUnique({ where: { id }, select: { estado: true, updatedAt: true } });
@@ -82,7 +89,7 @@ export class CitaUpdateService {
       if (dto.especialistaId) {
         const esp = await tx.especialista.findUnique({ where: { id: dto.especialistaId } });
         if (!esp) throw new NotFoundException('Especialista no encontrado');
-        if (esp.estado === 'DESHABILITADO') throw new BadRequestException('El especialista no esta habilitado');
+        if (esp.estado === 'DESHABILITADO') throw new BadRequestException('El especialista no está habilitado');
       }
 
       if (isRescheduled) {
@@ -94,9 +101,11 @@ export class CitaUpdateService {
           dto.horaFin || cita.horaFin,
           id,
           tx,
-          cita.atendidaPorId ?? undefined,
+          cambioEspecialista ? undefined : cita.atendidaPorId ?? undefined,
         );
       }
+
+      if (cambioEspecialista) await trasladarConsulta(tx, id, id, { id: especialistaIdUsar, cambia: true });
 
       const updated = await tx.cita.update({
         where: { id },
@@ -118,18 +127,17 @@ export class CitaUpdateService {
         },
       });
 
+      await this.auditoriaService.registrar({
+        usuarioId: userId,
+        accion: 'EDITAR_CITA',
+        entidad: 'Cita',
+        entidadId: id,
+        detalle: {
+          campos: Object.keys(data).filter(k => !['notasModificacion', 'modificadaPorId', 'fechaModificacion'].includes(k)),
+          notasModificacion: dto.notasModificacion,
+        },
+      }, tx);
       return updated;
-    });
-
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'EDITAR_CITA',
-      entidad: 'Cita',
-      entidadId: id,
-      detalle: {
-        campos: Object.keys(data).filter(k => !['notasModificacion', 'modificadaPorId', 'fechaModificacion'].includes(k)),
-        notasModificacion: dto.notasModificacion,
-      },
     });
 
     return citaEditada;

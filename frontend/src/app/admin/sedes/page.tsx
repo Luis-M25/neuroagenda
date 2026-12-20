@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { sedesApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -10,21 +12,20 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { confirmar } from '@/components/ui/confirmar';
 
 interface SedeForm { nombre: string; }
 const emptyForm: SedeForm = { nombre: '' };
 
 export default function SedesPage() {
-  const [list, setList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos: list = [], cargando: loading, recargar: loadList } = useCarga<any[]>('sedes', () => sedesApi.getAll(), {
+    alError: (e) => toast.error(e.message),
+  });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<SedeForm>(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { loadList(); }, []);
-
-  const loadList = () => { setLoading(true); sedesApi.getAll().then(setList).catch((e) => toast.error(e.message)).finally(() => setLoading(false)); };
   const openCreate = () => { setEditingId(null); setForm(emptyForm); setShowForm(true); };
   const openEdit = (c: any) => { setEditingId(c.id); setForm({ nombre: c.nombre }); setShowForm(true); };
 
@@ -39,7 +40,7 @@ export default function SedesPage() {
   };
 
   const handleDelete = async (c: any) => {
-    if (!window.confirm(`Eliminar sede "${c.nombre}"?`)) return;
+    if (!await confirmar({ titulo: `¿Eliminar la sede «${c.nombre}»?`, mensaje: 'Esta acción no se puede deshacer.', confirmar: 'Eliminar', peligro: true })) return;
     try { await sedesApi.remove(c.id); toast.success('Sede eliminada'); loadList(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -53,8 +54,8 @@ export default function SedesPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Sedes" description="Gestion de sedes y ubicaciones"
-        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nueva Sede</Button>} />
+      <PageHeader title="Sedes" description="Gestión de sedes y ubicaciones"
+        actions={<Button icon={<Plus size={16} />} onClick={openCreate}>Nueva sede</Button>} />
 
       <Card padding="none">
         <div className="overflow-x-auto">
@@ -70,16 +71,17 @@ export default function SedesPage() {
               {list.map((c) => (
                 <tr key={c.id} className="border-t border-neutral-50 hover:bg-neutral-50/50 transition-colors">
                   <td className="px-5 py-4 font-medium text-neutral-900">{c.nombre}</td>
-                  <td className="px-5 py-4"><button onClick={() => toggleActivo(c)}><Badge variant={c.activo ? 'success' : 'danger'}>{c.activo ? 'Activo' : 'Inactivo'}</Badge></button></td>
+                  <td className="px-5 py-4"><button onClick={() => toggleActivo(c)}><Badge variant={c.activo ? 'success' : 'danger'}>{c.activo ? 'Activa' : 'Inactiva'}</Badge></button></td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1">
                       <button onClick={() => openEdit(c)} className="p-1.5 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg"><Pencil size={14} /></button>
                       <button onClick={() => handleDelete(c)} className="p-1.5 text-neutral-400 hover:text-danger-500 hover:bg-danger-50 rounded-lg"><Trash2 size={14} /></button>
+                      <BotonRegistro entidad="Sede" id={c.id} titulo={`sede ${c.nombre}`} datos={c} />
                     </div>
                   </td>
                 </tr>
               ))}
-              {list.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin sedes" description="Crea la primera sede" /></td></tr>}
+              {list.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin sedes" description="Cree la primera sede" /></td></tr>}
             </tbody>
           </table>
         </div>
@@ -87,17 +89,17 @@ export default function SedesPage() {
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" />
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs animate-fade-in" />
           <div className="relative w-full max-w-md animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <Card>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar Sede' : 'Nueva Sede'}</h3>
+                <h3 className="text-lg font-bold text-neutral-900">{editingId ? 'Editar sede' : 'Nueva sede'}</h3>
                 <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={18} className="text-neutral-500" /></button>
               </div>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre <span className="text-danger-500">*</span></label>
-                <TextoInput name="nombre" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} placeholder="Ej: Clinica Central"
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
+                <TextoInput name="nombre" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} placeholder="Ej.: Clínica Central"
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
               </div>
               <div className="flex justify-end gap-2 mt-6">
                 <Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>

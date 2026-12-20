@@ -43,7 +43,7 @@ export default function EvalNeuroconductualForm({
             onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
             rows={2}
             disabled={accion.deshabilitado}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
+            className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
           />
         </div>
       ))}

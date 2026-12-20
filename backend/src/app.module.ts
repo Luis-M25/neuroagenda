@@ -2,11 +2,12 @@ import { Module, Global, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
 import { PrismaModule } from './common/prisma.module';
 import { ConfigService } from './common/config.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
-import { EspecialistaValidator } from './common/validators/especialista.validator';
+import { opcionesLimite } from './common/limite-solicitudes';
 import { AuthModule } from './modules/auth/auth.module';
 import { AdminsModule } from './modules/admins/admins.module';
 import { EspecialistasModule } from './modules/especialistas/especialistas.module';
@@ -22,7 +23,6 @@ import { FeriadosModule } from './modules/feriados/feriados.module';
 import { ConsultoriosModule } from './modules/consultorios/consultorios.module';
 import { SedesModule } from './modules/sedes/sedes.module';
 import { EspecialidadesModule } from './modules/especialidades/especialidades.module';
-import { SyncModule } from './modules/sync/sync.module';
 import { PasantesModule } from './modules/pasantes/pasantes.module';
 import { SegurosModule } from './modules/seguros/seguros.module';
 import { HceModule } from './modules/hce/hce.module';
@@ -35,7 +35,7 @@ import { AuditorModule } from './modules/auditor/auditor.module';
 @Module({
   imports: [
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
+    ThrottlerModule.forRootAsync({ imports: [AuthModule], inject: [JwtService], useFactory: opcionesLimite }),
     PrismaModule,
     AuthModule,
     AdminsModule,
@@ -52,7 +52,6 @@ import { AuditorModule } from './modules/auditor/auditor.module';
     ConsultoriosModule,
     SedesModule,
     EspecialidadesModule,
-    SyncModule,
     PasantesModule,
     SegurosModule,
     HceModule,
@@ -63,14 +62,13 @@ import { AuditorModule } from './modules/auditor/auditor.module';
   ],
   providers: [
     ConfigService,
-    EspecialistaValidator,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
   ],
-  exports: [ConfigService, EspecialistaValidator],
+  exports: [ConfigService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware).forRoutes('*');
+    consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
   }
 }

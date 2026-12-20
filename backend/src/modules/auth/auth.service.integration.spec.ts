@@ -3,10 +3,11 @@
  * Usa PrismaService, JwtService, AuditoriaService y PermisosService reales, y limpia
  * los usuarios creados al finalizar.
  */
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, HttpException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
+import { LoginThrottleService } from './login-throttle.service';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { PermisosService } from '../permisos/permisos.service';
@@ -24,6 +25,7 @@ describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
   let authService: AuthService;
   let otherAuthService: AuthService;
   let emailCounter = 0;
+  let ipCounter = 0;
   const createdUserIds: string[] = [];
 
   function nextEmail(tag: string): string {
@@ -70,7 +72,8 @@ describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
       client,
       new JwtService({ secret: process.env.JWT_SECRET }),
       new AuditoriaService(client),
-      new PermisosService(client),
+      new PermisosService(client, new AuditoriaService(client)),
+      new LoginThrottleService(),
     );
   }
 
@@ -114,6 +117,36 @@ describe('AuthService (integracion — TEST_DATABASE_URL)', () => {
       await expect(
         authService.login({ email, password: 'wrong-password' }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('debe permitir 5 intentos concurrentes y bloquear solo al confirmar el quinto fallo', async () => {
+      const email = nextEmail('concurrente');
+      await createTestUser({ email, password: 'correct-password' });
+      ipCounter += 1;
+      const ip = `10.0.0.${ipCounter}`;
+
+      const resultados = await Promise.all(
+        Array.from({ length: 10 }, async () => {
+          try {
+            await authService.login({ email, password: 'wrong-password' }, ip);
+            return null;
+          } catch (error) {
+            return error as HttpException;
+          }
+        }),
+      );
+
+      const estados = resultados.map((error) => error?.getStatus());
+      expect(estados.filter((estado) => estado === 401)).toHaveLength(4);
+      expect(estados.filter((estado) => estado === 429)).toHaveLength(6);
+
+      const respuestas = resultados
+        .filter((error): error is HttpException => error?.getStatus() === 429)
+        .map((error) => error.getResponse() as Record<string, unknown>);
+      expect(respuestas.filter((respuesta) => respuesta.bloqueadoHasta)).toHaveLength(1);
+      const cortas = respuestas.filter((respuesta) => !respuesta.bloqueadoHasta);
+      expect(cortas).toHaveLength(5);
+      expect(cortas.every((respuesta) => respuesta.retryAfterSegundos === 1)).toBe(true);
     });
 
     it('debe retornar tokens y persistir sesion + refreshToken en login exitoso', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { hceApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { FileDown, Loader2, X } from 'lucide-react';
@@ -13,7 +13,13 @@ interface CertificadoMedicoModalProps {
   onClose: () => void;
 }
 
-export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: CertificadoMedicoModalProps) {
+/** Cada apertura empieza un certificado nuevo. */
+export function CertificadoMedicoModal(props: CertificadoMedicoModalProps) {
+  if (!props.isOpen) return null;
+  return <FormularioCertificado {...props} />;
+}
+
+function FormularioCertificado({ consultaId, onClose }: CertificadoMedicoModalProps) {
   const [tipo, setTipo] = useState<'ASISTENCIA' | 'REPOSO'>('ASISTENCIA');
   const [motivo, setMotivo] = useState('');
   const [observaciones, setObservaciones] = useState('');
@@ -22,19 +28,6 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
   const [fechaFin, setFechaFin] = useState('');
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setTipo('ASISTENCIA');
-    setMotivo('');
-    setObservaciones('');
-    setDiasReposo('3');
-    setFechaInicio(todayStr());
-    setFechaFin('');
-    setPassword('');
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const generar = async () => {
     if (!consultaId) {
@@ -81,10 +74,10 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
       <div className="hce-dialogo" role="dialog" aria-label="Certificado médico">
         <div className="hce-dialogo-cabecera">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Certificado médico</h2>
-            <p className="text-xs text-gray-500">Seleccione el tipo de certificado a emitir.</p>
+            <h2 className="text-lg font-bold text-neutral-900">Certificado médico</h2>
+            <p className="text-xs text-neutral-500">Seleccione el tipo de certificado que desea emitir.</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+          <button onClick={onClose} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
         </div>
 
         <div className="hce-dialogo-cuerpo space-y-2">
@@ -104,7 +97,7 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Motivo / diagnóstico</label>
+            <label className="block text-xs font-medium text-neutral-500 mb-1">Motivo / diagnóstico</label>
             <TextoInput value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Motivo del certificado" />
           </div>
 
@@ -112,35 +105,35 @@ export function CertificadoMedicoModal({ isOpen, consultaId, onClose }: Certific
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Días de reposo *</label>
+                  <label className="block text-xs font-medium text-neutral-500 mb-1">Días de reposo *</label>
                   <input type="number" min={1} value={diasReposo} onChange={(e) => setDiasReposo(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Inicio</label>
+                  <label className="block text-xs font-medium text-neutral-500 mb-1">Inicio</label>
                   <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Fin (opcional; se calcula automáticamente)</label>
+                <label className="block text-xs font-medium text-neutral-500 mb-1">Fin (opcional; se calcula automáticamente)</label>
                 <input type="date" value={fechaFin} onChange={(e) => setFechaFin(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" />
               </div>
             </>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Observaciones</label>
+            <label className="block text-xs font-medium text-neutral-500 mb-1">Observaciones</label>
             <TextoArea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Contraseña de firma *</label>
+            <label className="block text-xs font-medium text-neutral-500 mb-1">Contraseña de firma *</label>
             <TextoInput type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Confirme su contraseña" />
           </div>
         </div>
 
         <div className="hce-dialogo-pie">
           <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
-          <button onClick={generar} disabled={saving} className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700 disabled:opacity-50">
+          <button onClick={generar} disabled={saving} className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-900 disabled:opacity-50">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
             {saving ? 'Generando...' : 'Firmar y descargar'}
           </button>

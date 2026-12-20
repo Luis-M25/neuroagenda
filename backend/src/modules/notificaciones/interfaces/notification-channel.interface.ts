@@ -4,15 +4,21 @@ export interface INotificacionParams {
   titulo: string;
   mensaje: string;
   refId?: string;
-  refTipo?: string; // "cita" | "consulta" | "paciente"
+  refTipo?: string; // "cita" | "paciente" | "derivacion"
 }
 
 export interface INotificationChannel {
   readonly name: string;
-  enviarConfirmacionCita(contact: string, data: CitaConfirmacionData): Promise<unknown>;
+  enviarConfirmacionCita(contact: string, data: CitaConfirmacionData, referencia?: string): Promise<RespuestaConfirmacion>;
   notificarInasistencia(contact: string, data: InasistenciaData): Promise<unknown>;
   enviarRecordatorio(contact: string, data: RecordatorioData): Promise<unknown>;
   enviar(params: INotificacionParams): Promise<void>;
+}
+
+type ResultadoConfirmacion = 'ACEPTADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
+export interface RespuestaConfirmacion {
+  estado: ResultadoConfirmacion;
+  proveedorId?: string;
 }
 
 export interface CitaConfirmacionData {

@@ -4,6 +4,7 @@ import {
 } from '../session';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+const SESION_EXPIRADA = 'La sesión ha caducado. Vuelva a iniciar sesión.';
 
 export function setTokens(access: string) {
   replaceSession({ accessToken: access, user: null });
@@ -103,20 +104,20 @@ export async function authenticatedFetch(endpoint: string, options: RequestInit 
   }
 
   let res = await fetch(url, { ...options, headers, credentials: 'include' });
-  if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
+  if (generation !== getSessionGeneration()) throw new Error(SESION_EXPIRADA);
 
   if (res.status === 401 && !shouldSkipRefresh(endpoint)) {
     const refreshed = await refreshSession(token);
-    if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
+    if (generation !== getSessionGeneration()) throw new Error(SESION_EXPIRADA);
     if (refreshed) {
       headers['Authorization'] = `Bearer ${getAccessToken()}`;
       res = await fetch(url, { ...options, headers, credentials: 'include' });
     } else {
       clearTokens();
-      throw new Error('Sesion expirada');
+      throw new Error(SESION_EXPIRADA);
     }
   }
-  if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
+  if (generation !== getSessionGeneration()) throw new Error(SESION_EXPIRADA);
   return res;
 }
 
@@ -130,6 +131,12 @@ export async function apiClient<T = unknown>(
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({ message: 'Error desconocido' }));
+    const retryAfter = Number(res.headers?.get('Retry-After'));
+    const retryAfterSegundos = typeof errorBody?.retryAfterSegundos === 'number'
+      ? errorBody.retryAfterSegundos
+      : Number.isFinite(retryAfter) && retryAfter > 0
+        ? retryAfter
+        : undefined;
 
     if (
       RETRYABLE_STATUSES.has(res.status) &&
@@ -137,15 +144,19 @@ export async function apiClient<T = unknown>(
       retryCount < BACKOFF_DELAYS.length
     ) {
       await sleep(BACKOFF_DELAYS[retryCount]);
-      if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
+      if (generation !== getSessionGeneration()) throw new Error(SESION_EXPIRADA);
       return apiClient<T>(endpoint, options, retryCount + 1);
     }
 
-    throw new ApiError({ ...errorBody, statusCode: res.status });
+    throw new ApiError({
+      ...errorBody,
+      statusCode: res.status,
+      ...(retryAfterSegundos !== undefined ? { retryAfterSegundos } : {}),
+    });
   }
 
   const text = await res.text();
-  if (generation !== getSessionGeneration()) throw new Error('Sesion expirada');
+  if (generation !== getSessionGeneration()) throw new Error(SESION_EXPIRADA);
   if (!text) return null as T;
   return JSON.parse(text) as T;
 }

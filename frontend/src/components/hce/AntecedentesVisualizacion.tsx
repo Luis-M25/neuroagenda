@@ -12,7 +12,7 @@ type Publicados = {
 };
 
 function EtiquetaEspecialidad({ especialidad }: { especialidad: string | null }) {
-  return <span className="inline-flex max-w-full break-words rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">{especialidad || 'Especialidad no registrada'}</span>;
+  return <span className="inline-flex max-w-full wrap-break-word rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">{especialidad || 'Especialidad no registrada'}</span>;
 }
 
 function AntecedentesFirmados({ bloques, firmados }: Publicados) {
@@ -55,7 +55,7 @@ function AntecedentesFirmados({ bloques, firmados }: Publicados) {
                       {porCampo.get(clave)?.map(({ id, fecha, especialidad, valor }) => (
                         <li key={id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <EtiquetaEspecialidad especialidad={especialidad} />
-                          <span className="min-w-0 whitespace-pre-wrap break-words">{valor}</span>
+                          <span className="min-w-0 whitespace-pre-wrap wrap-break-word">{valor}</span>
                           <time dateTime={fecha} className="text-xs text-neutral-600">{formatDate(fecha)}</time>
                         </li>
                       ))}

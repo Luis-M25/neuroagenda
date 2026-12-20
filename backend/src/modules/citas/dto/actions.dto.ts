@@ -1,4 +1,5 @@
-import { IsString, IsOptional, IsDateString, IsIn } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsString, IsOptional, IsDateString, IsIn, IsNotEmpty, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class UpdateCitaEstadoDto {
   @IsString()
@@ -31,15 +32,31 @@ export class ReagendarCitaDto {
   @IsOptional()
   @IsString()
   notasModificacion?: string;
+
+  /** Otro especialista de la misma especialidad que atenderá la cita. */
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  especialistaId?: string;
+
+  /** Reagendamiento previo a suspender o bloquear: admite citas en espera o en atención. */
+  @IsOptional()
+  @IsBoolean()
+  porBloqueo?: boolean;
+}
+
+export class ReagendarCitaEnLoteDto extends ReagendarCitaDto {
+  @IsString()
+  @IsNotEmpty()
+  id: string;
 }
 
 export class ReagendarMasivoDto {
-  citas: {
-    id: string;
-    fecha: string;
-    horaInicio: string;
-    horaFin: string;
-  }[];
+  @IsArray()
+  @ArrayNotEmpty()
+  @ValidateNested({ each: true })
+  @Type(() => ReagendarCitaEnLoteDto)
+  citas: ReagendarCitaEnLoteDto[];
 
   @IsOptional()
   @IsString()

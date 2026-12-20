@@ -1,10 +1,12 @@
-import { Controller, Get, Post, Body, Query, HttpCode, Logger, Req, ForbiddenException, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Post, Body, Query, HttpCode, Req, ForbiddenException, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { WhatsappService } from './whatsapp.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
 import { Roles } from '../../../common/decorators/roles.decorator';
+import { WhatsappEstadosService } from './whatsapp-estados.service';
+import { PruebaWhatsappDto } from './dto/prueba-whatsapp.dto';
 
 function verifyMetaSignature(
   rawBody: Buffer,
@@ -19,9 +21,7 @@ function verifyMetaSignature(
 
 @Controller('whatsapp')
 export class WhatsappController {
-  private readonly logger = new Logger(WhatsappController.name);
-
-  constructor(private whatsappService: WhatsappService) {}
+  constructor(private whatsappService: WhatsappService, private readonly estados: WhatsappEstadosService) {}
 
   @Get('webhook')
   verifyWebhook(
@@ -38,24 +38,26 @@ export class WhatsappController {
 
   @Post('webhook')
   @HttpCode(200)
-  receiveMessage(@Req() req: Request) {
+  async receiveMessage(@Req() req: Request) {
     const appSecret = process.env.WHATSAPP_APP_SECRET;
-    if (appSecret || process.env.NODE_ENV === 'production') {
-      // El parser raw de main.ts conserva los bytes firmados por Meta.
-      if (!appSecret || !Buffer.isBuffer(req.body) ||
-          !verifyMetaSignature(req.body, req.headers['x-hub-signature-256'], appSecret)) {
-        throw new ForbiddenException('Firma invalida');
-      }
+    if (!appSecret || !Buffer.isBuffer(req.body) ||
+        !verifyMetaSignature(req.body, req.headers['x-hub-signature-256'], appSecret)) {
+      throw new ForbiddenException('Firma inválida');
     }
-
-    this.logger.log('WhatsApp webhook recibido');
+    let payload: unknown;
+    try {
+      payload = JSON.parse(req.body.toString('utf8'));
+    } catch {
+      throw new BadRequestException('El cuerpo de WhatsApp no es JSON válido');
+    }
+    await this.estados.registrar(payload);
     return { status: 'ok' };
   }
 
   @Post('test')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMISION_PRINCIPAL')
-  testWhatsApp(@Body() dto: { to: string; template: string; params: Record<string, string> }) {
-    return this.whatsappService.sendTemplate(dto.to, dto.template, dto.params);
+  testWhatsApp(@Body() dto: PruebaWhatsappDto) {
+    return this.whatsappService.sendTemplate(dto.to, dto.template, dto.params ?? {});
   }
 }

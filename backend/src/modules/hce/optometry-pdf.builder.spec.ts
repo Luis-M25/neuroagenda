@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { PDFDocument as PdfLibDocument } from 'pdf-lib';
+import { PDFDocument as PdfLibDocument } from '@cantoo/pdf-lib';
 import {
   buildDevolucionOptometriaPdf,
   buildHistoriaClinicaOptometriaPdf,
@@ -23,15 +23,10 @@ function consultaOptometria(overrides: Record<string, any> = {}) {
     enfermedadActual: 'Paciente refiere visión borrosa al leer de lejos desde hace dos años.',
     tiempoEvolucion: '2 años',
     tratamientosPrevios: 'Uso de lentes previos',
-    efEstadoGeneral: 'NORMAL',
-    efObsGeneral: 'Paciente orientado, afebril.',
-    efCardiovascular: 'NORMAL',
-    efRespiratorio: 'NORMAL',
-    efAbdomen: 'NO_EVALUADO',
-    efNeurologico: 'NORMAL',
-    efExtremidades: 'NORMAL',
-    efPiel: 'NORMAL',
-    efCabezaCuello: 'NORMAL',
+    efRegiones: [
+      { region: 'Ojos', conPatologia: true, descripcion: 'Ptosis leve. '.repeat(40) },
+      { region: 'Cardiovascular', conPatologia: false, descripcion: '' },
+    ],
     paciente: {
       nombres: 'Ana María',
       apellidos: 'Pérez Andrade',

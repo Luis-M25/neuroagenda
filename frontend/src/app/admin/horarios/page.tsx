@@ -1,24 +1,21 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
 
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useEffectEvent, useState, useCallback, useMemo, useRef } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
+import { useCarga } from '@/hooks/useCarga';
 import { horariosApi, especialistasApi, feriadosApi, especialidadesApi, sedesApi } from '@/lib/api-client';
-import { cn, DIAS_SEMANA } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { cantidadConUnidad, cn, DIAS_SEMANA } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
-import { EmptyState } from '@/components/ui/empty-state';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta'; import { AvisoEstadoEspecialista, sufijoEstado } from '../components/EstadoEspecialista';
+import { campoFiltro, focoFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, X, CalendarX, ChevronDown, ToggleLeft, CircleAlert } from 'lucide-react';
 import { SearchableSelect } from '@/components/shared/SearchableSelect';
 import { validateRequired, validateTimeOrder } from '@/lib/validators';
 import { DURACION_CITA_MINUTOS, minutosEntreHoras } from '@/lib/duracion-cita';
-import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
-function timeToMinutes(time: string): number {
-  const [h, m] = time.split(':').map(Number);
-  return h * 60 + m;
-}
+import { TextoArea, TextoInput } from '@/components/forms/CampoConContador'; import { nombreVisible } from '@/lib/nombres-persona';
+import { useFeriadoConCitas } from '../hooks/use-feriado-con-citas';
+const diasHorario = [1, 2, 3, 4, 5, 6, 0];
+const SIN_BLOQUES: any[] = [];
 
 interface BloqueForm {
   diaSemana: number;
@@ -41,7 +38,9 @@ export default function HorariosPage() {
   const [especialidades, setEspecialidades] = useState<any[]>([]);
   const [sedes, setSedes] = useState<any[]>([]);
   const [especialistaId, setEspecialistaId] = useState('');
-  const [bloques, setBloques] = useState<any[]>([]);
+  const { datos: bloquesCargados, recargar: loadBloques } = useCarga<any[]>(especialistaId ? `bloques:${especialistaId}` : null,
+    () => horariosApi.getByEspecialista(especialistaId, true), { conservarAnteriores: true, alError: (e) => toast.error(e.message) });
+  const bloques = bloquesCargados ?? SIN_BLOQUES;
   const [feriados, setFeriados] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,11 +52,10 @@ export default function HorariosPage() {
   const [feriadoForm, setFeriadoForm] = useState({ fecha: '', nombre: '' });
   const [bloqueErrors, setBloqueErrors] = useState<Record<string, string>>({});
   const [bloqueTouched, setBloqueTouched] = useState<Record<string, boolean>>({});
-  const [search, setSearch] = useState('');
   const [filterEspecialidad, setFilterEspecialidad] = useState('');
   const [filterEstado, setFilterEstado] = useState('');
   const [filterSede, setFilterSede] = useState('');
-  const [showFeriados, setShowFeriados] = useState(true);
+  const [showFeriados, setShowFeriados] = useState(false);
   const isDraggingRef = useRef(false);
   const dragStartRef = useRef<{ dia: number; hora: number } | null>(null);
   const dragEndRef = useRef<{ dia: number; hora: number } | null>(null);
@@ -65,7 +63,7 @@ export default function HorariosPage() {
 
   useEffect(() => {
     Promise.all([
-      especialistasApi.getAll({ activo: true }),
+      especialistasApi.getAll(),
       feriadosApi.getAll(),
       especialidadesApi.getAll(true),
       sedesApi.getAll(true),
@@ -80,16 +78,6 @@ export default function HorariosPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const loadBloques = useCallback(() => {
-    if (!especialistaId) {
-      setBloques([]);
-      return;
-    }
-    horariosApi.getByEspecialista(especialistaId, true)
-      .then(setBloques)
-      .catch((e) => toast.error(e.message));
-  }, [especialistaId]);
-
   const loadFeriados = () => {
     feriadosApi.getAll()
       .then(setFeriados)
@@ -98,45 +86,18 @@ export default function HorariosPage() {
 
   const especialistasFiltered = useMemo(() => especialistas.filter((e) => {
     const esp = e.especialista || e;
-    const fullText = `${esp.nombres} ${esp.apellidos} ${esp.numeroIdentificacion || ''} ${esp.tipoIdentificacion || ''} ${e.email || ''} ${e.emailInstitucional || ''} ${e.emailPersonal || ''} ${esp.emailInstitucional || ''} ${esp.emailPersonal || ''}`.toLowerCase();
     const matchesEspecialidad = !filterEspecialidad || esp.especialidad === filterEspecialidad;
     const matchesEstado = !filterEstado || esp.estado === filterEstado;
     const matchesSede = !filterSede || esp.sede === filterSede;
-    return (coincidePersona(esp, search) || fullText.includes(search.trim().toLowerCase())) && matchesEspecialidad && matchesEstado && matchesSede;
-  }), [especialistas, search, filterEspecialidad, filterEstado, filterSede]);
-
-  useEffect(() => {
-    loadBloques();
-  }, [loadBloques]);
-
-  useEffect(() => {
-    const handleMouseUp = () => {
-      if (!isDraggingRef.current) return;
-      isDraggingRef.current = false;
-      const start = dragStartRef.current;
-      const end = dragEndRef.current;
-      dragStartRef.current = null;
-      dragEndRef.current = null;
-      setSelectedRange(null);
-      if (!start || !end || start.dia !== end.dia) return;
-      const horaInicio = Math.min(start.hora, end.hora);
-      const horaFin = Math.max(start.hora, end.hora) + 1;
-      if (horaFin - horaInicio >= 1) {
-        const startStr = `${String(horaInicio).padStart(2, '0')}:00`;
-        const endStr = horaFin <= 23 ? `${String(horaFin).padStart(2, '0')}:00` : '23:59';
-        openCreate(start.dia, startStr, endStr);
-      }
-    };
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => window.removeEventListener('mouseup', handleMouseUp);
-  }, []);
+    return matchesEspecialidad && matchesEstado && matchesSede;
+  }), [especialistas, filterEspecialidad, filterEstado, filterSede]);
 
   const searchableOptions = useMemo(() => especialistasFiltered.map((e) => {
     const esp = e.especialista || e;
     const idInfo = esp.numeroIdentificacion ? ` · ${esp.tipoIdentificacion === 'PASAPORTE' ? 'Pas: ' : 'Céd: '}${esp.numeroIdentificacion}` : '';
     return {
       value: esp.id || '',
-      label: `${esp.nombres} ${esp.apellidos}${idInfo} · ${esp.especialidad || ''}`,
+      label: `${nombreVisible(esp)}${idInfo} · ${esp.especialidad || ''}${sufijoEstado(esp.estado)}`,
       filterKey: `${esp.numeroIdentificacion || ''} ${e.email || ''} ${e.emailInstitucional || ''} ${e.emailPersonal || ''} ${esp.emailInstitucional || ''} ${esp.emailPersonal || ''}`,
     };
   }), [especialistasFiltered]);
@@ -154,6 +115,31 @@ export default function HorariosPage() {
     });
     setShowForm(true);
   };
+
+  // Al soltar el ratón tras arrastrar sobre la cuadrícula se abre el formulario con ese rango.
+  const alSoltarRaton = useEffectEvent(() => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    const start = dragStartRef.current;
+    const end = dragEndRef.current;
+    dragStartRef.current = null;
+    dragEndRef.current = null;
+    setSelectedRange(null);
+    if (!start || !end || start.dia !== end.dia) return;
+    const horaInicio = Math.min(start.hora, end.hora);
+    const horaFin = Math.max(start.hora, end.hora) + 1;
+    if (horaFin - horaInicio >= 1) {
+      const startStr = `${String(horaInicio).padStart(2, '0')}:00`;
+      const endStr = horaFin <= 23 ? `${String(horaFin).padStart(2, '0')}:00` : '23:59';
+      openCreate(start.dia, startStr, endStr);
+    }
+  });
+
+  useEffect(() => {
+    const handleMouseUp = () => alSoltarRaton();
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => window.removeEventListener('mouseup', handleMouseUp);
+  }, []);
 
   const openEdit = (bloque: any) => {
     setEditingBloqueId(bloque.id);
@@ -222,7 +208,7 @@ export default function HorariosPage() {
         await horariosApi.update(editingBloqueId, { ...form, especialistaId });
         toast.success('Bloque actualizado');
       } else {
-        await horariosApi.create({ ...form, especialistaId });
+        const [hIni] = form.horaInicio.split(':').map(Number); const [hFin] = form.horaFin.split(':').map(Number); for (let h = hIni; h < hFin; h += 1) { await horariosApi.create({ ...form, horaInicio: `${String(h).padStart(2, '0')}:00`, horaFin: `${String(h + 1).padStart(2, '0')}:00`, especialistaId }); }
         toast.success('Bloque creado');
       }
       setShowForm(false);
@@ -235,7 +221,7 @@ export default function HorariosPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('¿Eliminar este bloque?')) return;
+    if (!await confirmar({ titulo: '¿Eliminar este bloque de horario?', mensaje: 'Esta acción no se puede deshacer.', confirmar: 'Eliminar', peligro: true })) return;
     try {
       await horariosApi.remove(id);
       toast.success('Bloque eliminado');
@@ -263,27 +249,22 @@ export default function HorariosPage() {
     setShowFeriadoForm(true);
   };
 
+  const { guardarFeriado, dialogoCitas } = useFeriadoConCitas();
+
   const handleSaveFeriado = async () => {
     setSaving(true);
-    try {
-      if (editingFeriadoId) {
-        await feriadosApi.update(editingFeriadoId, feriadoForm);
-        toast.success('Feriado actualizado');
-      } else {
-        await feriadosApi.create(feriadoForm);
-        toast.success('Feriado creado');
-      }
+    await guardarFeriado(feriadoForm.fecha, async (resolucion) => {
+      if (editingFeriadoId) await feriadosApi.update(editingFeriadoId, { ...feriadoForm, ...resolucion });
+      else await feriadosApi.create({ ...feriadoForm, ...resolucion });
+      toast.success(editingFeriadoId ? 'Feriado actualizado' : 'Feriado creado');
       setShowFeriadoForm(false);
       loadFeriados();
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setSaving(false);
-    }
+    });
+    setSaving(false);
   };
 
   const handleDeleteFeriado = async (id: string) => {
-    if (!window.confirm('¿Eliminar este feriado?')) return;
+    if (!await confirmar({ titulo: '¿Eliminar este feriado?', mensaje: 'Los días dejarán de bloquearse en la agenda.', confirmar: 'Eliminar', peligro: true })) return;
     try {
       await feriadosApi.remove(id);
       toast.success('Feriado eliminado');
@@ -293,17 +274,11 @@ export default function HorariosPage() {
     }
   };
 
-  const toggleFeriado = async (f: any) => {
-    try {
-      await feriadosApi.update(f.id, { activo: !f.activo });
-      toast.success(f.activo ? 'Feriado deshabilitado' : 'Feriado habilitado');
-      loadFeriados();
-    } catch (e: any) {
-      toast.error(e.message);
-    }
-  };
-
-  const bloquesByDia = (dia: number) => bloques.filter((b) => b.diaSemana === dia);
+  const toggleFeriado = (f: any) => guardarFeriado(String(f.fecha).slice(0, 10), async (resolucion) => {
+    await feriadosApi.update(f.id, { ...resolucion, activo: !f.activo });
+    toast.success(f.activo ? 'Feriado deshabilitado' : 'Feriado habilitado');
+    loadFeriados();
+  });
 
   const blockedCells = useMemo(() => {
     const set = new Set<string>();
@@ -328,81 +303,49 @@ export default function HorariosPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <PageHeader title="Horarios" description="Editor de horarios semanal" />
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-3 sm:p-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3">
-          <div className="w-full sm:w-44">
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Especialidad</label>
-            <select
-              value={filterEspecialidad}
-              onChange={(e) => setFilterEspecialidad(e.target.value)}
-              className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="">Todas</option>
-              {especialidades.map((esp) => <option key={esp.id} value={esp.nombre}>{esp.nombre}</option>)}
-            </select>
+    <PaginaAdminCompacta titulo="Horarios" descripcion="Gestión de horarios semanales por especialista">
+      <PanelFiltrosCompacto>
+        <div className="grid gap-x-3 gap-y-2 [@container(min-width:19rem)]:grid-cols-2 [@container(min-width:43rem)]:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className={campoFiltro}>
+            <span>Especialista</span>
+            <SearchableSelect compacto ariaLabel="Especialista" value={especialistaId} onChange={setEspecialistaId}
+              options={searchableOptions} placeholder="Buscar especialista" />
           </div>
-          <div className="w-full sm:w-36">
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Estado</label>
-            <select
-              value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
-              className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="">Todos</option>
-              <option value="HABILITADO">Habilitado</option>
-              <option value="DESHABILITADO">Deshabilitado</option>
-              <option value="SUSPENDIDO_TEMPORAL">Suspendido</option>
-            </select>
-          </div>
-          <div className="w-full sm:w-44">
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Sede</label>
-            <select
-              value={filterSede}
-              onChange={(e) => setFilterSede(e.target.value)}
-              className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="">Todas</option>
-              {sedes.map((s) => <option key={s.id} value={s.nombre}>{s.nombre}</option>)}
-            </select>
-          </div>
-          <div className="flex-1 w-full">
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Especialista</label>
-            <SearchableSelect
-              value={especialistaId}
-              onChange={setEspecialistaId}
-              options={searchableOptions}
-              placeholder="Buscar y seleccionar especialista..."
-              emptyMessage="Sin resultados"
-            />
-          </div>
+          <SelectorFiltro etiqueta="Especialidad" value={filterEspecialidad} onChange={setFilterEspecialidad}>
+            <option value="">Todas</option>
+            {especialidades.map(({ id, nombre }) => <option key={id} value={nombre}>{nombre}</option>)}
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Estado" value={filterEstado} onChange={setFilterEstado}>
+            <option value="">Todos</option>
+            <option value="HABILITADO">Habilitado</option>
+            <option value="DESHABILITADO">Deshabilitado</option>
+            <option value="SUSPENDIDO_TEMPORAL">Suspendido</option>
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Sede" value={filterSede} onChange={setFilterSede}>
+            <option value="">Todas</option>
+            {sedes.map(({ id, nombre }) => <option key={id} value={nombre}>{nombre}</option>)}
+          </SelectorFiltro>
         </div>
-      </div>
-
+      </PanelFiltrosCompacto>
+      <AvisoEstadoEspecialista especialistas={especialistas} especialistaId={especialistaId} />
       {!especialistaId ? (
-        <div className="bg-white rounded-xl border border-neutral-100 p-12 text-center text-gray-500">
+        <p role="status" className="rounded-xl border border-neutral-200 bg-white p-4 text-center text-sm text-neutral-700 shadow-sm">
           Seleccione un especialista para ver y editar sus horarios
-        </div>
+        </p>
       ) : (
-        <div className="bg-white rounded-xl border border-neutral-100 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
+        <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm" aria-label="Resultados de horarios">
+          <div role="region" aria-label="Cuadrícula semanal" tabIndex={0} className={cn('overflow-x-auto', focoFiltro, 'focus-visible:-outline-offset-2')}>
+            <table aria-label="Horario semanal" className="w-full min-w-176 table-fixed text-sm">
               <thead>
-                <tr className="bg-gray-50">
-                  <th className="p-3 border text-left font-medium text-gray-600 w-24">Hora</th>
-                  {DIAS_SEMANA.filter((_, i) => i > 0).map((dia, idx) => (
-                    <th key={idx} className="p-3 border text-left font-medium text-gray-600">
-                      <div className="flex items-center justify-between">
-                        <span>{dia}</span>
+                <tr className="bg-neutral-50 text-left text-xs font-semibold text-neutral-900">
+                  <th scope="col" className="w-16 border-b border-neutral-200 px-2 py-1.5">Hora</th>
+                  {diasHorario.map((dia) => (
+                    <th key={dia} scope="col" className="border-b border-l border-neutral-200 px-2 py-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span>{DIAS_SEMANA[dia]}</span>
                         <button
-                          onClick={() => openCreate(idx + 1)}
-                          className="p-1 text-primary-600 hover:bg-primary-50 rounded"
-                          title="Agregar bloque"
+                          type="button" onClick={() => openCreate(dia)} aria-label={`Agregar bloque el ${DIAS_SEMANA[dia].toLowerCase()}`}
+                          className={cn('grid size-7 shrink-0 place-items-center rounded text-primary-800 hover:bg-primary-50', focoFiltro)}
                         >
                           <Plus size={14} />
                         </button>
@@ -417,8 +360,8 @@ export default function HorariosPage() {
                   const hHora = i + 7;
                   return (
                     <tr key={hora}>
-                      <td className="p-3 border text-gray-500 font-medium">{hora}</td>
-                      {[1, 2, 3, 4, 5, 6, 0].map((dia) => {
+                      <th scope="row" className="border-b border-neutral-200 px-2 py-1.5 text-left text-xs font-medium tabular-nums text-neutral-700">{hora}</th>
+                      {diasHorario.map((dia) => {
                         if (isCellBlocked(dia, hHora)) {
                           const block = bloques.find((b) => {
                             if (b.diaSemana !== dia) return false;
@@ -427,39 +370,35 @@ export default function HorariosPage() {
                             return hIni <= hHora && hFin > hHora;
                           });
                           if (!block) {
-                            return <td key={dia} className="p-1 border bg-primary-50/40" />;
+                            return <td key={dia} className="border-b border-l border-neutral-200 bg-primary-50/40 p-0.5" />;
                           }
-                           const [hIni] = block.horaInicio.split(':').map(Number);
+                          const [hIni] = block.horaInicio.split(':').map(Number);
                           const isStart = hIni === hHora;
                           return (
-                            <td key={dia} className={cn(
-                              'p-1 border relative align-top',
-                              isStart ? 'bg-primary-50/40' : 'bg-primary-30/20'
-                            )}>
-                              <div className={cn(
-                                'rounded-lg p-2 text-xs',
-                                isStart ? 'bg-primary-50 border border-primary-200' : 'bg-primary-30/10 border border-primary-100'
-                              )}>
+                            <td key={dia} className="border-b border-l border-neutral-200 bg-primary-50/40 p-0.5 align-top">
+                              <div className="rounded-md border border-primary-200 bg-primary-50 px-1.5 py-1 text-xs">
                                 {isStart ? (
                                   <>
-                                    <div className="flex items-center justify-between">
-                                      <span className="font-medium text-primary-800">
-                                        {block.horaInicio} - {block.horaFin}
+                                    <div className="flex flex-wrap items-center justify-between gap-x-1">
+                                      <span className="whitespace-nowrap font-medium tabular-nums text-primary-900">
+                                        {hora} - {String(hHora + 1).padStart(2, '0')}:00
                                       </span>
                                       <div className="flex gap-0.5">
-                                        <button onClick={() => openEdit(block)} className="p-0.5 text-primary-600 hover:bg-primary-100 rounded">
+                                        <button type="button" aria-label="Editar bloque" onClick={() => openEdit(block)}
+                                          className="grid size-6 place-items-center rounded text-primary-800 hover:bg-primary-100">
                                           <Pencil size={12} />
                                         </button>
-                                        <button onClick={() => handleDelete(block.id)} className="p-0.5 text-danger-600 hover:bg-danger-50 rounded">
+                                        <button type="button" aria-label="Eliminar bloque" onClick={() => handleDelete(block.id)}
+                                          className="grid size-6 place-items-center rounded text-danger-700 hover:bg-danger-50">
                                           <Trash2 size={12} />
-                                        </button>
+                                        </button><BotonRegistro entidad="HorarioEspecialista" id={block.id} titulo={`bloque de horario de las ${block.horaInicio}`} datos={block} />
                                       </div>
                                     </div>
-                                    <div className="text-neutral-500 mt-0.5">1 hora por cita · {Math.floor(minutosEntreHoras(block.horaInicio, block.horaFin) / DURACION_CITA_MINUTOS)} turnos</div>
-                                    {block.observaciones && <div className="text-neutral-400 truncate">{block.observaciones}</div>}
+                                    <div className="text-[11px] text-neutral-700">1 hora por cita · 1 turno</div>
+                                    {block.observaciones && <div className="truncate text-neutral-700" title={block.observaciones}>{block.observaciones}</div>}
                                   </>
                                 ) : (
-                                  <div className="text-neutral-300 text-center text-[10px]">...</div>
+                                  <><div className="font-medium text-primary-800">{hora} - {String(hHora + 1).padStart(2, '0')}:00</div><div className="text-neutral-500 mt-0.5">1 hora por cita · 1 turno</div></>
                                 )}
                               </div>
                             </td>
@@ -470,8 +409,8 @@ export default function HorariosPage() {
                           <td
                             key={dia}
                             className={cn(
-                              'p-0 border border-dashed cursor-pointer select-none transition-colors',
-                              isSelected ? 'bg-primary-100/70 border-primary-300' : 'bg-gray-50/50 hover:bg-gray-100/50'
+                              'cursor-pointer select-none border-b border-l border-dashed p-0 transition-colors',
+                              isSelected ? 'border-primary-300 bg-primary-100/70' : 'border-neutral-200 bg-neutral-50/50 hover:bg-primary-50'
                             )}
                             onMouseDown={(e) => {
                               e.preventDefault();
@@ -490,8 +429,8 @@ export default function HorariosPage() {
                               setSelectedRange({ dia, horaInicio, horaFin });
                             }}
                           >
-                            <div className="w-full h-full min-h-[2rem] flex items-center justify-center">
-                              <Plus size={14} className="text-gray-300" />
+                            <div className="flex min-h-7 items-center justify-center">
+                              <Plus size={13} aria-hidden="true" className="text-neutral-400" />
                             </div>
                           </td>
                         );
@@ -503,17 +442,17 @@ export default function HorariosPage() {
             </table>
           </div>
 
-          <div className="p-4 border-t bg-gray-50 flex items-center gap-2 text-xs text-gray-500">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-neutral-700">
             <div className="w-3 h-3 rounded bg-primary-50 border border-primary-200" />
             <span>Bloque activo</span>
-            <span className="ml-2">Total: {bloques.length} bloques</span>
+            <span className="ml-2 tabular-nums">{cantidadConUnidad(bloques.length, 'bloque', 'bloques')}</span>
             {selectedRange && (
               <span className="ml-auto text-primary-600 font-medium">
                 {String(selectedRange.horaInicio).padStart(2, '0')}:00 - {String(selectedRange.horaFin).padStart(2, '0')}:00
               </span>
             )}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Bloque Form Modal */}
@@ -522,49 +461,49 @@ export default function HorariosPage() {
           <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">{editingBloqueId ? 'Editar Bloque' : 'Nuevo Bloque'}</h3>
-              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className={cn('block text-sm font-medium mb-1', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'text-red-700' : 'text-gray-700')}>
-                  Día de la Semana <span className="text-red-500">*</span>
+                <label className={cn('block text-sm font-medium mb-1', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'text-danger-700' : 'text-neutral-700')}>
+                  Día de la Semana <span className="text-danger-600">*</span>
                 </label>
                 <select name="diaSemana" value={form.diaSemana} onChange={handleChange} onBlur={() => handleBlur('diaSemana', form.diaSemana)}
-                  className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'border-red-400 bg-red-50' : '')}>
+                  className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.diaSemana && bloqueErrors.diaSemana ? 'border-danger-400 bg-danger-50' : '')}>
                   {DIAS_SEMANA.map((d, i) => <option key={i} value={i}>{d}</option>)}
                 </select>
-                {bloqueTouched.diaSemana && bloqueErrors.diaSemana && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.diaSemana}</p>}
+                {bloqueTouched.diaSemana && bloqueErrors.diaSemana && <p role="alert" className="text-xs text-danger-600 mt-1">{bloqueErrors.diaSemana}</p>}
               </div>
               <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'text-red-700' : 'text-gray-700')}>
-                    Hora Inicio <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'text-danger-700' : 'text-neutral-700')}>
+                     Hora de inicio <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <input type="time" name="horaInicio" value={form.horaInicio} onChange={handleChange} onBlur={() => handleBlur('horaInicio', form.horaInicio)}
-                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaInicio && bloqueErrors.horaInicio ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {bloqueTouched.horaInicio && bloqueErrors.horaInicio && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                          <CircleAlert aria-hidden="true" size={20} className="text-danger-600" />
                       </div>
                     )}
                   </div>
-                  {bloqueTouched.horaInicio && bloqueErrors.horaInicio && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.horaInicio}</p>}
+                  {bloqueTouched.horaInicio && bloqueErrors.horaInicio && <p role="alert" className="text-xs text-danger-600 mt-1">{bloqueErrors.horaInicio}</p>}
                 </div>
                 <div>
-                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'text-red-700' : 'text-gray-700')}>
-                    Hora Fin <span className="text-red-500">*</span>
+                  <label className={cn('block text-sm font-medium mb-1', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'text-danger-700' : 'text-neutral-700')}>
+                     Hora de fin <span className="text-danger-600">*</span>
                   </label>
                   <div className="relative">
                     <input type="time" name="horaFin" value={form.horaFin} onChange={handleChange} onBlur={() => handleBlur('horaFin', form.horaFin)}
-                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'border-red-400 bg-red-50 pr-10' : '')} />
+                      className={cn('w-full border rounded-lg px-3 py-2', bloqueTouched.horaFin && bloqueErrors.horaFin ? 'border-danger-400 bg-danger-50 pr-10' : '')} />
                     {bloqueTouched.horaFin && bloqueErrors.horaFin && (
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                          <CircleAlert aria-hidden="true" size={20} className="text-danger-600" />
                       </div>
                     )}
                   </div>
-                  {bloqueTouched.horaFin && bloqueErrors.horaFin && <p role="alert" className="text-xs text-red-500 mt-1">{bloqueErrors.horaFin}</p>}
+                  {bloqueTouched.horaFin && bloqueErrors.horaFin && <p role="alert" className="text-xs text-danger-600 mt-1">{bloqueErrors.horaFin}</p>}
                 </div>
               </div>
               <div>
@@ -572,98 +511,76 @@ export default function HorariosPage() {
                  <p className="mt-1 text-xs text-neutral-600">El bloque ofrece solo turnos completos de 60 minutos.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Observaciones</label>
                 <TextoArea name="observaciones" value={form.observaciones} onChange={handleChange} className="w-full border rounded-lg px-3 py-2" rows={2} />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">
-              <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
               <Button onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : editingBloqueId ? 'Actualizar' : 'Crear'}</Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Feriados Section */}
-      <div className="bg-white rounded-xl border border-neutral-100 border border-neutral-100 overflow-hidden">
-        <div
-          onClick={() => setShowFeriados(!showFeriados)}
-          className="w-full p-4 flex items-center justify-between cursor-pointer select-none hover:bg-neutral-50 transition-colors"
-        >
-          <div className="flex items-center gap-2">
-            <CalendarX size={18} className="text-neutral-400" />
-            <h2 className="text-base font-semibold text-neutral-800">Feriados</h2>
-            <span className="text-xs text-neutral-400">{feriados.filter(f => f.activo).length} activos</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={(e) => { e.stopPropagation(); setShowFeriadoForm(true); setEditingFeriadoId(null); setFeriadoForm({ fecha: '', nombre: '' }); }}
-              className="flex items-center gap-1 px-3 py-1.5 bg-primary-500 text-white rounded-lg text-xs font-medium hover:bg-primary-600 transition-colors"
-            >
-              <Plus size={14} /> Agregar
+      <section aria-label="Feriados" className="rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
+          <h2 className="text-sm font-semibold text-neutral-900">
+            <button type="button" aria-expanded={showFeriados} aria-controls={showFeriados ? 'listado-feriados' : undefined}
+              onClick={() => setShowFeriados((actual) => !actual)} className={cn('flex min-h-8 items-center gap-1.5 rounded', focoFiltro)}>
+              <ChevronDown size={15} aria-hidden="true" className={cn(!showFeriados && '-rotate-90')} />
+              <CalendarX size={15} aria-hidden="true" className="text-primary-800" />
+              Feriados
+              <span className="text-xs font-normal text-neutral-700">{cantidadConUnidad(feriados.filter((f) => f.activo).length, 'activo', 'activos')}</span>
             </button>
-            <ChevronDown size={16} className={cn('text-neutral-400 transition-transform', showFeriados && 'rotate-180')} />
-          </div>
+          </h2>
+          <Button type="button" variant="outline" size="sm" icon={<Plus size={14} aria-hidden="true" />}
+            onClick={openCreateFeriado} className="min-h-8 border-neutral-500">Nuevo feriado</Button>
         </div>
         {showFeriados && (
-          <>
-        {feriados.length === 0 ? (
-          <div className="p-8 text-center text-sm text-neutral-400 border-t border-neutral-100">
-            No hay feriados registrados.
-          </div>
-        ) : (
-          <div className="overflow-x-auto border-t border-neutral-100">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-neutral-500">
-                  <th className="p-3 font-medium border-b border-neutral-100">Fecha</th>
-                  <th className="p-3 font-medium border-b border-neutral-100">Nombre</th>
-                  <th className="p-3 font-medium border-b border-neutral-100">Estado</th>
-                  <th className="p-3 font-medium border-b border-neutral-100 w-24">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {feriados.map((f) => {
-                  const d = new Date(f.fecha);
-                  const fechaStr = d.toLocaleDateString('es-EC', { year: 'numeric', month: 'long', day: 'numeric' });
-                  return (
-                    <tr key={f.id} className="border-b border-neutral-50 last:border-b-0 hover:bg-neutral-50 transition-colors">
-                      <td className="p-3 text-neutral-800 font-medium">{fechaStr}</td>
-                      <td className="p-3 text-neutral-600">{f.nombre}</td>
-                      <td className="p-3">
-                        <span className={cn(
-                          'px-2 py-0.5 rounded-full text-xs font-medium',
-                          f.activo ? 'bg-primary-50 text-primary-600' : 'bg-neutral-100 text-neutral-500'
-                        )}>
-                          {f.activo ? 'Activo' : 'Inactivo'}
-                        </span>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex gap-1">
-                          <button onClick={() => toggleFeriado(f)} className={cn(
-                            'p-1.5 rounded-lg transition-colors',
-                            f.activo ? 'text-neutral-400 hover:text-danger-600 hover:bg-danger-50' : 'text-neutral-400 hover:text-primary-600 hover:bg-primary-50'
-                          )} title={f.activo ? 'Deshabilitar' : 'Habilitar'}>
-                            <ToggleLeft size={14} />
-                          </button>
-                          <button onClick={() => openEditFeriado(f)} className="p-1.5 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors" title="Editar">
-                            <Pencil size={14} />
-                          </button>
-                          <button onClick={() => handleDeleteFeriado(f.id)} className="p-1.5 text-neutral-400 hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors" title="Eliminar">
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div id="listado-feriados" className="border-t border-neutral-200">
+            {feriados.length === 0 ? (
+              <p className="p-4 text-center text-sm text-neutral-700">No hay feriados registrados.</p>
+            ) : (
+              <table className="responsive-list-table w-full text-sm" role="table" aria-label="Feriados">
+                <thead role="rowgroup">
+                  <tr role="row" className="border-b border-neutral-200 bg-neutral-50 text-left text-neutral-900">
+                    {['Fecha', 'Nombre', 'Estado', 'Acciones'].map((columna) => (
+                      <th key={columna} scope="col" className="px-3 py-2 text-xs font-semibold">{columna}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody role="rowgroup">
+                  {feriados.map((f) => {
+                    const fecha = new Date(f.fecha).toLocaleDateString('es-EC', { year: 'numeric', month: 'long', day: 'numeric' });
+                    return (
+                      <tr key={f.id} role="row" className="border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50">
+                        <td role="cell" data-label="Fecha" className="px-3 py-1.5 font-medium text-neutral-800">{fecha}</td>
+                        <td role="cell" data-label="Nombre" className="px-3 py-1.5 text-neutral-700">{f.nombre}</td>
+                        <td role="cell" data-label="Estado" className="px-3 py-1.5">
+                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', f.activo ? 'bg-primary-50 text-primary-900' : 'bg-neutral-100 text-neutral-700')}>
+                            {f.activo ? 'Activo' : 'Inactivo'}
+                          </span>
+                        </td>
+                        <td role="cell" data-wide="" className="px-3 py-1.5">
+                          <div className="flex gap-1">
+                            <button type="button" onClick={() => toggleFeriado(f)} aria-label={f.activo ? 'Deshabilitar' : 'Habilitar'}
+                              className="grid size-8 place-items-center rounded-lg text-neutral-700 hover:bg-neutral-100"><ToggleLeft size={14} /></button>
+                            <button type="button" onClick={() => openEditFeriado(f)} aria-label="Editar feriado"
+                              className="grid size-8 place-items-center rounded-lg text-primary-800 hover:bg-primary-50"><Pencil size={14} /></button>
+                            <button type="button" onClick={() => handleDeleteFeriado(f.id)} aria-label="Eliminar feriado"
+                              className="grid size-8 place-items-center rounded-lg text-danger-700 hover:bg-danger-50"><Trash2 size={14} /></button><BotonRegistro entidad="Feriado" id={f.id} titulo={`feriado ${f.nombre}`} datos={f} />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         )}
-        </>
-          )}
-        </div>
+      </section>
 
       {/* Feriado Form Modal */}
       {showFeriadoForm && (
@@ -671,31 +588,32 @@ export default function HorariosPage() {
           <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">{editingFeriadoId ? 'Editar Feriado' : 'Nuevo Feriado'}</h3>
-              <button onClick={() => setShowFeriadoForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <button onClick={() => setShowFeriadoForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Fecha <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Fecha <span className="text-danger-600">*</span></label>
                 <input type="date" name="fecha" value={feriadoForm.fecha} onChange={handleFeriadoChange}
-                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.fecha ? 'border-red-300' : '')} />
-                {!feriadoForm.fecha && <p className="text-xs text-red-500 mt-1">La fecha es obligatoria</p>}
+                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.fecha ? 'border-danger-300' : '')} />
+                {!feriadoForm.fecha && <p className="text-xs text-danger-600 mt-1">La fecha es obligatoria</p>}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nombre del feriado <span className="text-red-500">*</span></label>
-                <TextoInput type="text" name="nombre" value={feriadoForm.nombre} onChange={handleFeriadoChange} placeholder="Ej: Año Nuevo"
-                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.nombre ? 'border-red-300' : '')} />
-                {!feriadoForm.nombre && <p className="text-xs text-red-500 mt-1">El nombre es obligatorio</p>}
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre del feriado <span className="text-danger-600">*</span></label>
+                 <TextoInput type="text" name="nombre" value={feriadoForm.nombre} onChange={handleFeriadoChange} placeholder="Ej.: Año Nuevo"
+                  className={cn('w-full border rounded-lg px-3 py-2', !feriadoForm.nombre ? 'border-danger-300' : '')} />
+                {!feriadoForm.nombre && <p className="text-xs text-danger-600 mt-1">El nombre es obligatorio</p>}
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">
-              <button onClick={() => setShowFeriadoForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={handleSaveFeriado} disabled={saving || !feriadoForm.fecha || !feriadoForm.nombre} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50">
+              <button onClick={() => setShowFeriadoForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
+              <button onClick={handleSaveFeriado} disabled={saving || !feriadoForm.fecha || !feriadoForm.nombre} className="px-4 py-2 bg-danger-600 text-white rounded-lg hover:bg-danger-700 disabled:opacity-50">
                 {saving ? 'Guardando...' : editingFeriadoId ? 'Actualizar' : 'Crear'}
               </button>
             </div>
           </div>
         </div>
       )}
-    </div>
+      {dialogoCitas}
+    </PaginaAdminCompacta>
   );
 }

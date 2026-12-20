@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useRouter } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { hceApi } from '@/lib/api-client';
 import type { RecetasPagina } from '@/lib/api/hce.api';
 import { ROUTES } from '@/lib/routes';
@@ -10,6 +12,7 @@ import { ArrowLeft, Calendar, Download, FileText, Loader2, Pill, Search, User } 
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 function fmtFecha(value?: string | null) {
   if (!value) return '—';
@@ -18,8 +21,6 @@ function fmtFecha(value?: string | null) {
 
 export default function RecetasHcePage() {
   const router = useRouter();
-  const [data, setData] = useState<RecetasPagina | null>(null);
-  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [desde, setDesde] = useState('');
@@ -35,30 +36,10 @@ export default function RecetasHcePage() {
     return () => clearTimeout(timer);
   }, [q]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    hceApi
-      .getRecetas({
-        q: debouncedQ || undefined,
-        desde: desde || undefined,
-        hasta: hasta || undefined,
-        page,
-        limit: 20,
-      })
-      .then((res) => {
-        if (!cancelled) setData(res);
-      })
-      .catch((error: any) => {
-        if (!cancelled) toast.error(error.message || 'No se pudieron cargar las recetas');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedQ, desde, hasta, page]);
+  const consulta = { q: debouncedQ || undefined, desde: desde || undefined, hasta: hasta || undefined, page, limit: 20 };
+  const { datos, cargando: loading } = useCarga<RecetasPagina>(JSON.stringify(consulta), () => hceApi.getRecetas(consulta),
+    { conservarAnteriores: true, alError: (error) => toast.error(error.message || 'No se pudieron cargar las recetas') });
+  const data = datos ?? null;
 
   const descargar = async (id: string) => {
     setDownloading(id);
@@ -81,7 +62,7 @@ export default function RecetasHcePage() {
         onClick={() => router.push(ROUTES.especialista.hce)}
         className="inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-800 transition-colors"
       >
-        <ArrowLeft size={15} /> Volver a Historia Clínica
+        <ArrowLeft size={15} /> Volver a la historia clínica
       </button>
 
       <PageHeader
@@ -98,7 +79,7 @@ export default function RecetasHcePage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Paciente, cédula, diagnóstico o especialista..."
-              className="w-full pl-9 pr-3 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full pl-9 pr-3 py-2 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
             />
           </div>
         </div>
@@ -111,7 +92,7 @@ export default function RecetasHcePage() {
               setDesde(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full px-3 py-2 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
           />
         </div>
         <div>
@@ -123,7 +104,7 @@ export default function RecetasHcePage() {
               setHasta(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full px-3 py-2 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
           />
         </div>
         {(q || desde || hasta) && (
@@ -175,21 +156,21 @@ export default function RecetasHcePage() {
                       </span>
                     ) : null}
                     {r.estadoEnfermedad && (
-                      <span className="text-[10px] font-medium bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-medium bg-warning-50 text-warning-700 px-1.5 py-0.5 rounded">
                         {r.estadoEnfermedad}
                       </span>
                     )}
                   </div>
                   <p className="mt-1 font-semibold text-neutral-900 inline-flex items-center gap-1.5">
                     <User size={14} className="text-neutral-400" />
-                    {r.paciente ? `${r.paciente.apellidos} ${r.paciente.nombres}` : 'Paciente'}
+                    {r.paciente ? nombreVisible(r.paciente) : 'Paciente'}
                     {r.paciente?.numeroIdentificacion && (
                       <span className="text-xs font-normal text-neutral-400">· {r.paciente.numeroIdentificacion}</span>
                     )}
                   </p>
                   {r.diagnostico && <p className="text-sm text-neutral-600 mt-1">{r.diagnostico}</p>}
                   <p className="text-xs text-neutral-400 mt-1">
-                    {r.especialista ? `${r.especialista.nombres} ${r.especialista.apellidos} · ${r.especialista.especialidad}` : 'Especialista'}
+                    {r.especialista ? `${nombreVisible(r.especialista)} · ${r.especialista.especialidad}` : 'Especialista'}
                     {' · '}
                     {r.items?.length || 0} medicamento{(r.items?.length || 0) === 1 ? '' : 's'}
                   </p>
@@ -203,6 +184,7 @@ export default function RecetasHcePage() {
                   PDF
                 </button>
               </div>
+              <BotonRegistro entidad="Receta" id={r.id} titulo={`receta ${r.numeroReceta}`} datos={r} />
 
               {(r.items?.length || 0) > 0 && (
                 <div className="mt-3 grid gap-1.5 sm:grid-cols-2">

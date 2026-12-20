@@ -1,37 +1,39 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { toast } from 'sonner';
 import { feriadosApi } from '@/lib/api-client';
+import { useCarga } from '@/hooks/useCarga';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { confirmar } from '@/components/ui/confirmar';
+import { useFeriadoConCitas } from '../hooks/use-feriado-con-citas';
 
 export default function FeriadosPage() {
-  const [feriados, setFeriados] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Las recargas tras guardar no muestran el indicador; un fallo deja la lista vacía.
+  const { datos, error, cargando, recargar: fetchFeriados } = useCarga<any[]>('feriados', () => feriadosApi.getAll());
+  const feriados = (!error && datos) || [];
+  const loading = cargando && !datos && !error;
   const [form, setForm] = useState({ fecha: '', nombre: '' });
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const fetchFeriados = async () => {
-    try { const data = await feriadosApi.getAll(); setFeriados(data); } catch { setFeriados([]); } finally { setLoading(false); }
-  };
-
-  useEffect(() => { fetchFeriados(); }, []);
+  const { guardarFeriado, dialogoCitas } = useFeriadoConCitas();
 
   const handleSave = async () => {
     if (!form.fecha || !form.nombre.trim()) { toast.error('Fecha y nombre requeridos'); return; }
     setSaving(true);
-    try {
-      if (editId) { await feriadosApi.update(editId, form); }
-      else { await feriadosApi.create(form); }
+    await guardarFeriado(form.fecha, async (resolucion) => {
+      if (editId) { await feriadosApi.update(editId, { ...form, ...resolucion }); }
+      else { await feriadosApi.create({ ...form, ...resolucion }); }
       toast.success(editId ? 'Feriado actualizado' : 'Feriado creado');
       setForm({ fecha: '', nombre: '' }); setEditId(null); fetchFeriados();
-    } catch (e: any) { toast.error(e.message || 'Error al guardar'); } finally { setSaving(false); }
+    });
+    setSaving(false);
   };
 
   const handleEdit = (f: any) => {
@@ -40,7 +42,7 @@ export default function FeriadosPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Eliminar feriado?')) return;
+    if (!await confirmar({ titulo: '¿Eliminar este feriado?', mensaje: 'Los días dejarán de bloquearse en la agenda.', confirmar: 'Eliminar', peligro: true })) return;
     try { await feriadosApi.remove(id); toast.success('Feriado eliminado'); fetchFeriados(); }
     catch (e: any) { toast.error(e.message); }
   };
@@ -49,22 +51,22 @@ export default function FeriadosPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageHeader title="Feriados" description="Gestion de dias feriados del sistema" />
+      <PageHeader title="Feriados" description="Gestión de los días feriados del sistema" />
 
       <Card>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-medium text-neutral-600 mb-1">Fecha</label>
             <input type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
+              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
           </div>
           <div>
             <label className="block text-xs font-medium text-neutral-600 mb-1">Nombre del feriado</label>
-            <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Ano Nuevo"
-              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
+            <TextoInput type="text" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej.: Año Nuevo"
+              className="w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-hidden focus:ring-2 focus:ring-primary-100 focus:border-primary-400" />
           </div>
           <div className="flex items-end gap-2">
-            <Button onClick={handleSave} loading={saving} icon={<Plus size={14} />}>{editId ? 'Actualizar' : 'Agregar Feriado'}</Button>
+            <Button onClick={handleSave} loading={saving} icon={<Plus size={14} />}>{editId ? 'Actualizar' : 'Agregar feriado'}</Button>
             {editId && <Button variant="outline" onClick={() => { setEditId(null); setForm({ fecha: '', nombre: '' }); }}>Cancelar</Button>}
           </div>
         </div>
@@ -89,15 +91,17 @@ export default function FeriadosPage() {
                     <div className="flex items-center gap-1">
                       <button onClick={() => handleEdit(f)} className="p-1.5 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg"><Pencil size={14} /></button>
                       <button onClick={() => handleDelete(f.id)} className="p-1.5 text-neutral-400 hover:text-danger-500 hover:bg-danger-50 rounded-lg"><Trash2 size={14} /></button>
+                      <BotonRegistro entidad="Feriado" id={f.id} titulo={`feriado ${f.nombre}`} datos={f} />
                     </div>
                   </td>
                 </tr>
               ))}
-              {feriados.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin feriados" description="Agrega el primer feriado" /></td></tr>}
+              {feriados.length === 0 && <tr><td colSpan={3} className="p-12"><EmptyState title="Sin feriados" description="Agregue el primer feriado" /></td></tr>}
             </tbody>
           </table>
         </div>
       </Card>
+      {dialogoCitas}
     </div>
   );
 }

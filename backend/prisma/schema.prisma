@@ -1,10 +1,12 @@
 generator client {
-  provider = "prisma-client-js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model Usuario {
@@ -13,8 +15,8 @@ model Usuario {
   passwordHash     String
   rol              String
   roles            UsuarioRol[]
-  permisosOverride UsuarioPermiso[]
   activo           Boolean          @default(true)
+  versionSesion    Int              @default(0)
   ultimoAcceso     DateTime?
   creadoPorId      String?
   creadoPor        Usuario?         @relation("CreadoPor", fields: [creadoPorId], references: [id])
@@ -59,6 +61,7 @@ model Rol {
   permisos    RolPermiso[]
   usuarios    UsuarioRol[]
   activo      Boolean      @default(true)
+  sustituyePermisos Boolean @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -70,7 +73,6 @@ model Permiso {
   descripcion String?
   categoria   String?
   roles       RolPermiso[]
-  overrides   UsuarioPermiso[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 }
@@ -91,16 +93,6 @@ model UsuarioRol {
   rol       Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
 
   @@id([usuarioId, rolId])
-}
-
-model UsuarioPermiso {
-  usuarioId String
-  permisoId String
-  granted   Boolean @default(true)
-  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  permiso   Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
-
-  @@id([usuarioId, permisoId])
 }
 
 model Sesion {
@@ -135,46 +127,8 @@ model Administracion {
   direccion            String
   fotoUrl              String?
 
-  permisos PermisosAdmin?
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
-
-model PermisosAdmin {
-  id               String         @id @default(cuid())
-  administracionId String         @unique
-  administracion   Administracion @relation(fields: [administracionId], references: [id], onDelete: Cascade)
-
-  verEspecialistas           Boolean @default(true)
-  crearEspecialista          Boolean @default(true)
-  editarEspecialista         Boolean @default(true)
-  deshabilitarEspecialista   Boolean @default(true)
-  bloquearEspecialistaGrupal Boolean @default(false)
-
-  verPacientes             Boolean @default(true)
-  crearPaciente            Boolean @default(true)
-  editarPaciente           Boolean @default(true)
-  verInasistenciasPaciente Boolean @default(true)
-  bloquearPaciente         Boolean @default(true)
-
-  verTodasCitas   Boolean @default(true)
-  crearCita       Boolean @default(true)
-  editarCita      Boolean @default(true)
-  cancelarCita    Boolean @default(true)
-  reagendarCita   Boolean @default(true)
-  marcarNoAsistio Boolean @default(true)
-
-  verCalendario Boolean @default(true)
-  verReportes   Boolean @default(false)
-
-  gestionarAdmins           Boolean @default(false)
-  gestionarPermisos         Boolean @default(false)
-  eliminarAdmisionPrincipal Boolean @default(false)
-
-  verHistoriaClinica    Boolean @default(false)
-  editarHistoriaClinica Boolean @default(false)
-  gestionarModulosHCE   Boolean @default(false)
 }
 
 model Especialista {
@@ -293,6 +247,7 @@ model Paciente {
 
   telefono           String
   telefonoSecundario String?
+  email              String?
   direccion          String
   provincia          String
   canton             String
@@ -330,7 +285,6 @@ model Paciente {
   consultasHCE      ConsultaHCE[]
   historialAlergias Alergia[]
   habitos           Habito[]
-  problemasActivos  ProblemaActivo[]
   alertasManuales   AlertaManual[]
   evoluciones       Evolucion[]
   vacunas           Vacuna[]
@@ -442,6 +396,7 @@ model Cita {
 
   consultaHCE ConsultaHCE?
   derivacionDestinos DerivacionDestino[]
+  enviosConfirmacion ConfirmacionCita[]
 
   atendidaPorId String?
   atendidaPor   Pasante? @relation(fields: [atendidaPorId], references: [id])
@@ -455,6 +410,39 @@ model Cita {
   @@index([especialistaId])
   @@index([estado])
   @@index([especialistaId, fecha])
+}
+
+enum CanalConfirmacionCita {
+  WHATSAPP
+  EMAIL
+}
+
+enum EstadoConfirmacionCita {
+  PENDIENTE
+  ENVIANDO
+  ACEPTADA
+  ENTREGADA
+  SIMULADA
+  NO_ENVIADA
+  SIN_CONTACTO
+}
+
+model ConfirmacionCita {
+  id             String                 @id @default(cuid())
+  citaId         String
+  cita           Cita                   @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  canal          CanalConfirmacionCita
+  estado         EstadoConfirmacionCita @default(PENDIENTE)
+  correoTemporal String?
+  proveedorId    String?                @unique
+  intentos       Int                    @default(0)
+  proximoIntento DateTime               @default(now())
+  entregadaEn    DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([citaId, canal])
+  @@index([estado, proximoIntento])
 }
 
 model BloqueoGrupal {
@@ -580,6 +568,7 @@ model Auditoria {
   @@index([createdAt(sort: Desc)])
 }
 
+/// Sin uso desde que se retiró el módulo sync; se eliminará con una migración aparte.
 model SyncedChange {
   id        String    @id @default(cuid())
   entidad   String
@@ -718,6 +707,9 @@ model ConsultaHCE {
   observaciones       String?
 
   // ── Examen Físico ──
+  /// Lista de { region, conPatologia, descripcion }.
+  efRegiones       Json    @default("[]")
+  // Formato anterior: sin uso en el código; se retira en una entrega posterior.
   efEstadoGeneral  String? @default("NO_EVALUADO")
   efAreas          String[] @default([])
   efObsGeneral     String?
@@ -864,6 +856,7 @@ model Vacuna {
   dosis       String?
   lote        String?
   aplicadoPor String?
+  observacion String?
 
   createdAt DateTime @default(now())
 }
@@ -874,9 +867,12 @@ model Consentimiento {
   paciente   Paciente     @relation(fields: [pacienteId], references: [id])
   consultaId String?
   consulta   ConsultaHCE? @relation(fields: [consultaId], references: [id])
-  tipo       String
+  tipo       String       @default("")
   titulo     String
   archivoUrl String?
+  storageKey String?
+  checksum   String?
+  mimeType   String?
   firmado    Boolean      @default(false)
   fechaFirma DateTime?
 
@@ -1233,9 +1229,10 @@ model Alergia {
   id          String   @id @default(cuid())
   pacienteId  String
   paciente    Paciente @relation(fields: [pacienteId], references: [id], onDelete: Restrict)
-  tipo        String   @default("MEDICAMENTO")
+  nombre      String?
+  tipo        String   @default("")
   descripcion String
-  gravedad    String   @default("LEVE")
+  gravedad    String   @default("")
   activa      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -1258,18 +1255,6 @@ model Habito {
   @@index([pacienteId])
 }
 
-model ProblemaActivo {
-  id          String   @id @default(cuid())
-  pacienteId  String
-  paciente    Paciente @relation(fields: [pacienteId], references: [id], onDelete: Restrict)
-  descripcion String
-  estado      String   @default("ACTIVO")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([pacienteId, estado])
-}
-
 model AlertaManual {
   id          String   @id @default(cuid())
   pacienteId  String
@@ -1289,7 +1274,8 @@ model Indicacion {
   id          String      @id @default(cuid())
   consultaId  String
   consulta    ConsultaHCE @relation(fields: [consultaId], references: [id], onDelete: Restrict)
-  tipo        String
+  nombre      String?
+  tipo        String      @default("")
   descripcion String
   createdAt   DateTime    @default(now())
 

@@ -4,6 +4,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Download, FileText, FlaskConical, Paperclip, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { apiClient, authenticatedFetch } from '@/lib/api/client';
 
 export type ExamenConsulta = {
@@ -14,6 +15,8 @@ export type ExamenConsulta = {
   tipo?: string;
   tipoDocumento?: string | null;
   storageKey?: string | null;
+  archivoUrl?: string | null;
+  mimeType?: string | null;
   adjunto?: boolean;
 };
 
@@ -36,7 +39,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
   const [descargando, setDescargando] = useState<string>();
   const id = useId();
   const inputArchivo = useRef<HTMLInputElement>(null);
-  const solicitud = useRef<string>();
+  const solicitud = useRef<string | undefined>(undefined);
   const enCurso = useRef(false);
   const url = `/hce/consulta/${consultaId}/examenes`;
 
@@ -69,19 +72,23 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
     }
   }
 
-  async function descargar(id: string) {
+  async function descargar(id: string, esPdf: boolean, extension: string) {
     setDescargando(id);
     try {
-      const respuesta = await authenticatedFetch(`${url}/${encodeURIComponent(id)}/resultado.pdf`, { cache: 'no-store' });
-      if (!respuesta.ok) throw new Error();
+      const ruta = esPdf ? 'resultado.pdf' : 'archivo';
+      const respuesta = await authenticatedFetch(`${url}/${encodeURIComponent(id)}/${ruta}`, { cache: 'no-store' });
+      if (!respuesta.ok) {
+        const error = await respuesta.json().catch(() => null);
+        throw new Error(typeof error?.message === 'string' ? error.message : 'No se pudo descargar el archivo del resultado.');
+      }
       const objeto = URL.createObjectURL(await respuesta.blob());
       const enlace = document.createElement('a');
       enlace.href = objeto;
-      enlace.download = 'resultado-examen.pdf';
+      enlace.download = `resultado-examen${esPdf ? '.pdf' : extension}`;
       enlace.click();
       window.setTimeout(() => URL.revokeObjectURL(objeto), 1_000);
-    } catch {
-      toast.error('No se pudo descargar el PDF del resultado.');
+    } catch (fallo) {
+      toast.error(fallo instanceof Error ? fallo.message : 'No se pudo descargar el archivo del resultado.');
     } finally {
       setDescargando(undefined);
     }
@@ -100,16 +107,20 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
         {examenes.length === 0 ? (
           <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">
             <p className="font-medium">Esta consulta aún no tiene exámenes registrados.</p>
-            {editable && <p className="mt-1 text-neutral-600">Usa el formulario para registrar el primero.</p>}
+            {editable && <p className="mt-1 text-neutral-600">Use el formulario para registrar el primero.</p>}
           </div>
         ) : (
           <ul className="space-y-2">
             {examenes.map((examen) => {
-              const tienePdf = Boolean(consultaId && (examen.adjunto || examen.storageKey?.startsWith('resultados-examenes/')));
+              const clave = examen.storageKey ?? examen.archivoUrl ?? '';
+              const extension = clave.match(/\.[a-z0-9]{2,5}$/i)?.[0]?.toLowerCase() ?? '';
+              const esPdf = examen.adjunto || examen.mimeType === 'application/pdf' || extension === '.pdf';
+              const tieneAdjunto = consultaId && (examen.adjunto || /^(resultados-examenes\/|\/uploads\/examenes\/)/.test(clave));
+              const etiquetaDescarga = esPdf ? 'Descargar PDF' : 'Descargar archivo';
               const fecha = examen.fecha ? new Date(examen.fecha) : null;
               const tipo = examen.tipoDocumento || (examen.tipo === 'LAB' ? 'Laboratorio' : examen.tipo);
               return (
-                <li key={examen.id} className="min-w-0 break-words rounded-lg border border-neutral-200 border-l-[3px] border-l-primary-500 bg-white p-3">
+                <li key={examen.id} className="min-w-0 wrap-break-word rounded-lg border border-neutral-200 border-l-[3px] border-l-primary-500 bg-white p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h4 className="text-sm font-semibold text-neutral-900">{examen.nombre}</h4>
@@ -118,11 +129,12 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
                         {fecha && Number.isFinite(fecha.getTime()) && <time dateTime={fecha.toISOString()}>{fechaEc.format(fecha)}</time>}
                       </div>
                     </div>
-                    {tienePdf && (
+                    {tieneAdjunto && (
                       <Button type="button" variant="outline" size="sm" icon={<Download size={14} aria-hidden="true" />}
-                        aria-label={`Descargar PDF: ${examen.nombre}`} disabled={!!descargando} loading={descargando === examen.id}
-                        onClick={() => void descargar(examen.id)}>Descargar PDF</Button>
+                        aria-label={`${etiquetaDescarga}: ${examen.nombre}`} disabled={!!descargando} loading={descargando === examen.id}
+                        onClick={() => void descargar(examen.id, !!esPdf, extension)}>{etiquetaDescarga}</Button>
                     )}
+                    <BotonRegistro entidad="ExamenComplementario" id={examen.id} titulo={`examen ${examen.nombre}`} datos={examen} />
                   </div>
                   <div className="mt-2 rounded-md bg-neutral-50 px-3 py-2">
                     <p className="text-xs font-semibold text-neutral-700">Resultados</p>
@@ -150,7 +162,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
             <div>
               <label htmlFor={`${id}-resultado`} className="text-sm font-medium">Resultados <span className="text-xs text-neutral-600">· Obligatorio</span></label>
               <textarea id={`${id}-resultado`} required value={resultado} maxLength={10_000} className={`${campo} min-h-24`}
-                rows={3} placeholder="Escribe los hallazgos del examen" onChange={(e) => setResultado(e.target.value)} />
+                rows={3} placeholder="Escriba los hallazgos del examen" onChange={(e) => setResultado(e.target.value)} />
             </div>
             <div className="rounded-lg border border-dashed border-neutral-300 bg-white px-3 py-2">
               <label htmlFor={`${id}-archivo`} className="flex items-center gap-1.5 text-sm font-medium">
@@ -164,7 +176,7 @@ export function ExamenesConsulta({ consultaId, examenes, editable, ocupado, onGu
                 onChange={(e) => {
                   const elegido = e.target.files?.[0];
                   setArchivo(elegido);
-                  setError(elegido && (!/\.pdf$/i.test(elegido.name) || elegido.size > maxPdf) ? 'Selecciona un PDF de hasta 950 KB.' : '');
+                  setError(elegido && (!/\.pdf$/i.test(elegido.name) || elegido.size > maxPdf) ? 'Seleccione un PDF de hasta 950 KB.' : '');
                 }} />
               {archivo && <Button type="button" size="sm" variant="ghost" className="mt-1" onClick={() => {
                 setArchivo(undefined);

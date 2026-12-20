@@ -13,8 +13,9 @@ export class CreateSignosVitalesDto {
 }
 
 export class CreateAlergiaDto {
-  @IsString() tipo: string;
-  @IsString() descripcion: string;
+  @IsOptional() @IsString() nombre?: string;
+  @IsOptional() @IsString() descripcion?: string;
+  @IsOptional() @IsString() tipo?: string;
   @IsOptional() @IsString() gravedad?: string;
 }
 

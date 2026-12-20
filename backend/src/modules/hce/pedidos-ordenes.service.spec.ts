@@ -4,8 +4,10 @@ import { PedidosOrdenesService, ArchivoResultado } from './pedidos-ordenes.servi
 
 jest.mock('fs', () => ({
   ...jest.requireActual('fs'),
-  mkdirSync: jest.fn(),
-  writeFileSync: jest.fn(),
+  promises: {
+    mkdir: jest.fn(),
+    open: jest.fn().mockResolvedValue({ writeFile: jest.fn(), sync: jest.fn(), close: jest.fn() }),
+  },
   existsSync: jest.fn(() => true),
 }));
 
@@ -46,6 +48,8 @@ describe('PedidosOrdenesService', () => {
         findUnique: jest.fn().mockResolvedValue(pedido),
         update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ ...pedido, ...data })),
       },
+      $transaction: jest.fn((operacion) => operacion(prisma)),
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     auditoria = { registrar: jest.fn().mockResolvedValue(undefined) };
     service = new PedidosOrdenesService(prisma, auditoria);
@@ -75,7 +79,7 @@ describe('PedidosOrdenesService', () => {
         entidad: 'PedidoExamen',
         entidadId: 'pedido-1',
         usuarioId: 'user-1',
-      }),
+      }), prisma,
     );
   });
 

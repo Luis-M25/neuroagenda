@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
-import { cn, ESTADOS_CITA } from '@/lib/utils';
-import { X } from 'lucide-react';
-import { TextoInput } from '@/components/forms/CampoConContador';
+import { ArrowRight, Check } from 'lucide-react';
+import { nombreVisible } from '@/lib/nombres-persona';
+import { Button } from '@/components/ui/button';
+import { addDaysStr, cn, ESTADOS_CITA, getEstadoCitaColor, hoyEcuador } from '@/lib/utils';
+import type { UsuarioConEspecialista } from '@/types/especialista';
+import { BuscarFiltro, controlFiltro, etiquetaFiltro, focoFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../../components/PanelFiltrosCompacto';
 
 interface AppointmentFiltersProps {
   filtroFechaInicio: string;
@@ -13,7 +15,7 @@ interface AppointmentFiltersProps {
   filtroEstado: string;
   filtroPaciente: string;
   especialidades: string[];
-  especialistas: any[];
+  especialistas: UsuarioConEspecialista[];
   onFechaInicioChange: (v: string) => void;
   onFechaFinChange: (v: string) => void;
   onEspecialidadChange: (v: string) => void;
@@ -24,53 +26,85 @@ interface AppointmentFiltersProps {
   onLimpiar: () => void;
 }
 
+const accion = cn('h-11 px-3 transition-colors sm:h-8 sm:py-1', focoFiltro);
+
 export default function AppointmentFilters({
   filtroFechaInicio, filtroFechaFin, filtroEspecialidad, filtroEspecialista,
   filtroEstado, filtroPaciente, especialidades, especialistas,
   onFechaInicioChange, onFechaFinChange, onEspecialidadChange,
   onEspecialistaChange, onEstadoChange, onPacienteChange, onFiltrar, onLimpiar,
 }: AppointmentFiltersProps) {
+  function seleccionarRango(inicio: string, fin: string) {
+    onFechaInicioChange(inicio);
+    onFechaFinChange(fin);
+  }
+
+  function seleccionarSemana() {
+    const hoy = hoyEcuador();
+    const diaSemana = new Date(`${hoy}T00:00:00Z`).getUTCDay();
+    const lunes = addDaysStr(hoy, -((diaSemana + 6) % 7));
+    seleccionarRango(lunes, addDaysStr(lunes, 6));
+  }
+
   return (
-    <div className="bg-white rounded-xl shadow-sm p-4 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">Referencia de estados:</span>
-        {ESTADOS_CITA.map((e) => (
-          <span key={e.value} className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', 
-            e.value === 'PENDIENTE' ? 'bg-yellow-100 text-yellow-800' :
-            e.value === 'CONFIRMADA' ? 'bg-blue-100 text-blue-800' :
-            e.value === 'EN_ESPERA' ? 'bg-orange-100 text-orange-800' :
-            e.value === 'EN_ATENCION' ? 'bg-purple-100 text-purple-800' :
-            e.value === 'ATENDIDA' ? 'bg-green-100 text-green-800' :
-            e.value === 'CANCELADA' ? 'bg-red-100 text-red-800' :
-            e.value === 'REAGENDADA' ? 'bg-purple-100 text-purple-800' :
-            e.value === 'NO_ASISTIO' ? 'bg-red-100 text-red-800' :
-            'bg-gray-100 text-gray-800'
-          )}>
-            {e.label}
-          </span>
-        ))}
-      </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2 [&>*]:min-w-0">
-        <input aria-label="Fecha inicial" type="date" value={filtroFechaInicio} onChange={(e) => onFechaInicioChange(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
-        <input aria-label="Fecha final" type="date" value={filtroFechaFin} onChange={(e) => onFechaFinChange(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
-        <select aria-label="Especialidad" value={filtroEspecialidad} onChange={(e) => onEspecialidadChange(e.target.value)} disabled={!!filtroEspecialista} className={cn('border rounded-lg px-2 py-1.5 text-sm', !!filtroEspecialista && 'bg-gray-50 text-gray-400')}>
-          <option value="">Todas las especialidades</option>
-          {especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
-        </select>
-        <select aria-label="Especialista" value={filtroEspecialista} onChange={(e) => onEspecialistaChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm">
-          <option value="">Todos los especialistas</option>
-          {especialistas.map((e) => <option key={e.especialista?.id} value={e.especialista?.id}>{e.especialista?.nombres} {e.especialista?.apellidos}</option>)}
-        </select>
-        <select aria-label="Estado de la cita" value={filtroEstado} onChange={(e) => onEstadoChange(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm">
-          <option value="">Todos los estados</option>
-          {ESTADOS_CITA.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
-        </select>
-        <div className="flex gap-1">
-          <TextoInput aria-label="Buscar paciente" type="text" value={filtroPaciente} onChange={(e) => onPacienteChange(e.target.value)} placeholder="Buscar paciente..." className="flex-1 border rounded-lg px-2 py-1.5 text-sm min-w-0" />
-          <button onClick={onFiltrar} className="px-3 py-1.5 bg-primary-600 text-white rounded-lg text-xs font-medium hover:bg-primary-700 shrink-0">Filtrar</button>
-          <button onClick={onLimpiar} title="Limpiar filtros" className="px-2 py-1.5 border rounded-lg text-xs text-gray-500 hover:bg-gray-100 shrink-0"><X size={14} /></button>
+    <PanelFiltrosCompacto onFiltrar={onFiltrar}>
+        <div className="grid items-start gap-x-3 gap-y-2 [@container(min-width:52rem)]:grid-cols-2">
+          <BuscarFiltro etiqueta="Buscar paciente" value={filtroPaciente} onChange={onPacienteChange} placeholder="Nombre o identificación" />
+          <fieldset className="min-w-0">
+            <legend className={cn('mb-1', etiquetaFiltro)}>Rango de fechas</legend>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="grid min-w-0 flex-1 basis-68 items-center gap-1.5 [@container(min-width:19rem)]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+                <input aria-label="Fecha inicial" type="date" value={filtroFechaInicio}
+                  onChange={(e) => onFechaInicioChange(e.target.value)} className={controlFiltro} />
+                <ArrowRight aria-hidden="true" size={14} className="hidden text-neutral-600 [@container(min-width:19rem)]:block" />
+                <input aria-label="Fecha final" type="date" value={filtroFechaFin}
+                  onChange={(e) => onFechaFinChange(e.target.value)} className={controlFiltro} />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button type="button" variant="outline" size="sm" className={cn(accion, 'border-neutral-500 px-2')}
+                  onClick={() => { const hoy = hoyEcuador(); seleccionarRango(hoy, hoy); }}>Hoy</Button>
+                <Button type="button" variant="outline" size="sm" className={cn(accion, 'border-neutral-500 px-2')}
+                  onClick={seleccionarSemana}>Esta semana</Button>
+              </div>
+            </div>
+          </fieldset>
         </div>
-      </div>
-    </div>
+        <div className="grid gap-x-3 gap-y-2 [@container(min-width:19rem)]:grid-cols-2 [@container(min-width:49rem)]:grid-cols-4">
+          <SelectorFiltro etiqueta="Especialidad" value={filtroEspecialidad} onChange={onEspecialidadChange} disabled={!!filtroEspecialista}>
+            <option value="">Todas</option>
+            {especialidades.map((e) => <option key={e} value={e}>{e}</option>)}
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Especialista" value={filtroEspecialista} onChange={onEspecialistaChange}>
+            <option value="">Todos</option>
+            {especialistas.map(({ especialista }) => especialista && (
+              <option key={especialista.id} value={especialista.id}>{nombreVisible(especialista)}</option>
+            ))}
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Estado de la cita" value={filtroEstado} onChange={onEstadoChange}>
+            <option value="">Todos</option>
+            {ESTADOS_CITA.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
+          </SelectorFiltro>
+          <div className="flex flex-wrap justify-end gap-2 self-end">
+            <Button type="button" variant="outline" aria-label="Limpiar filtros" onClick={onLimpiar}
+              className={cn(accion, 'border-neutral-500')}>
+              <span>Limpiar<span className="hidden sm:inline"> filtros</span></span>
+            </Button>
+            <Button type="submit" className={cn(accion, 'bg-primary-800 hover:bg-primary-900')}>Filtrar</Button>
+          </div>
+        </div>
+        <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-1">
+          {ESTADOS_CITA.map(({ value, label }) => {
+            const activo = filtroEstado === value;
+            return (
+              <button key={value} type="button" aria-pressed={activo} onClick={() => onEstadoChange(activo ? '' : value)}
+                className={cn('flex min-h-7 items-center gap-1 rounded-full px-2 text-xs font-medium sm:min-h-6', getEstadoCitaColor(value),
+                  activo && 'ring-1 ring-current', focoFiltro)}>
+                {activo && <Check size={12} aria-hidden="true" />}
+                {label}
+              </button>
+            );
+          })}
+        </div>
+    </PanelFiltrosCompacto>
   );
 }

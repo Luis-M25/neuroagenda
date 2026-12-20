@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import { HceService } from '../hce/hce.service';
 import type { FiltrosDiagnosticosDto, OpcionesDiagnosticosQueryDto, PacientesPorDiagnosticoQueryDto } from './dto/reportes-query.dto';
@@ -146,6 +146,10 @@ export class DiagnosticosAnaliticaService {
           FROM coincidencias WHERE sistema IN ('CIE10', 'DSM5') AND codigo <> '' GROUP BY sistema, codigo, variante
         ) r
         UNION ALL SELECT to_jsonb(r) FROM (
+          SELECT 'opcion' AS dimension, sistema, codigo, variante, MIN(descripcion) AS descripcion, ${conteos}
+          FROM base WHERE sistema IN ('CIE10', 'DSM5') AND codigo <> '' GROUP BY sistema, codigo, variante
+        ) r
+        UNION ALL SELECT to_jsonb(r) FROM (
           SELECT CASE WHEN GROUPING(sistema) = 0 THEN 'sistema' WHEN GROUPING(estado) = 0 THEN 'estado'
               WHEN GROUPING(especialidad) = 0 THEN 'especialidad' WHEN GROUPING(especialista) = 0 THEN 'especialista'
               WHEN GROUPING(firmada) = 0 THEN 'firma' WHEN GROUPING(genero) = 0 THEN 'genero' ELSE 'edad' END AS dimension,
@@ -185,13 +189,14 @@ export class DiagnosticosAnaliticaService {
     };
     const general = totales('base');
     const total = totales('total');
-    const diagnosticos = (grupos.get('diagnostico') ?? []).map((fila) => {
+    const filasDiagnostico = (dimension: string) => (grupos.get(dimension) ?? []).map((fila) => {
       const codigo = fila as FilaAnalitica & Codigo;
       return {
         id: clave(codigo), sistema: codigo.sistema, codigo: codigo.codigo, variante: codigo.variante, nombre: this.nombre(codigo),
         pacientes: fila.pacientes, registros: fila.registros, confirmados: fila.confirmados, presuntivos: fila.presuntivos,
       };
     }).sort((a, b) => b.pacientes - a.pacientes || a.id.localeCompare(b.id));
+    const diagnosticos = filasDiagnostico('diagnostico');
     const distribucion = (dimension: string) => (grupos.get(dimension) ?? []).map(({ nombre, pacientes, registros, id }) =>
       ({ nombre: nombre ?? 'Sin información', pacientes, registros, ...(id ? { id } : {}) }),
     ).sort((a, b) => b.registros - a.registros || a.nombre.localeCompare(b.nombre, 'es'));
@@ -200,7 +205,7 @@ export class DiagnosticosAnaliticaService {
     const tendencia = new Map((grupos.get('tendencia') ?? []).map((fila) => [`${fila.nombre}:${fila.sistema}`, fila.registros]));
     return {
       generadoEn: new Date().toISOString(), basePacientes: general.pacientes, total,
-      diagnosticos, sistemas: distribucion('sistema'), estados: distribucion('estado'),
+      diagnosticos, opciones: filasDiagnostico('opcion'), sistemas: distribucion('sistema'), estados: distribucion('estado'),
       especialidades: distribucion('especialidad'), especialistas: distribucion('especialista'), firmas: distribucion('firma'),
       categorias: distribucion('categoria').flatMap((fila) => {
         const nombre = this.catalogo().get(clave({ sistema: 'CIE10', codigo: fila.nombre, variante: '' }));

@@ -2,7 +2,7 @@ export type EstadoCita =
   | 'PENDIENTE' | 'CONFIRMADA' | 'EN_ESPERA' | 'EN_ATENCION'
   | 'ATENDIDA' | 'NO_ASISTIO' | 'CANCELADA' | 'REAGENDADA' | 'RESERVADO';
 
-export interface CitaModificacion {
+interface CitaModificacion {
   id: string;
   citaId: string;
   fecha: string;
@@ -13,7 +13,7 @@ export interface CitaModificacion {
   createdAt: string;
 }
 
-export interface CitaResumen {
+interface CitaResumen {
   id: string;
   pacienteId?: string;
   especialistaId?: string;
@@ -32,6 +32,15 @@ export interface CitaResumen {
 
 export interface CitaDerivada extends CitaResumen {
   paciente: { id: string; nombres: string; apellidos: string };
+  slotLiberado?: boolean;
+}
+
+export type EstadoConfirmacion = 'PENDIENTE' | 'ENVIANDO' | 'ACEPTADA' | 'ENTREGADA' | 'SIMULADA' | 'NO_ENVIADA' | 'SIN_CONTACTO';
+
+export interface EnvioConfirmacion {
+  canal: 'WHATSAPP' | 'EMAIL';
+  estado: EstadoConfirmacion;
+  entregadaEn: string | null;
 }
 
 export interface Cita {
@@ -56,9 +65,13 @@ export interface Cita {
   motivoCancelacion?: string;
   fechaCancelacion?: string;
   slotLiberado?: boolean;
+  esRecurrente?: boolean;
+  citaOrigenId?: string | null;
+  citaReagendadaId?: string | null;
   citaOriginal?: CitaResumen;
   citaReagendada?: CitaResumen;
   citasDerivadas?: CitaDerivada[];
+  enviosConfirmacion?: EnvioConfirmacion[];
   createdAt: string;
   updatedAt: string;
 }
@@ -105,11 +118,6 @@ export interface UpdateEstadoPayload {
   notaEspecialista?: string;
   motivoCancelacion?: string;
   canceladaPor?: 'ADMIN' | 'PACIENTE';
-}
-
-export interface CitasResponse {
-  total: number;
-  citas: Cita[];
 }
 
 export interface CitasDashboardData {

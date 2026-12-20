@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma, Cita } from '@prisma/client';
+import { Prisma, Cita } from '../../../../generated/prisma/client';
 import { normalizeTime } from '../../../../common/utils/time.utils';
 import { validarIntervaloCita } from '../../../../common/utils/duracion-cita';
 import { parseEcDate } from '../../../../common/utils/date-ec.utils';
@@ -23,7 +23,7 @@ export class CitaRecurrenceService {
     const turnos = [...(dto.recurrenciaDetalle ?? [])];
     if (!turnos.length) {
       if (!dias.length || dias.some((dia) => !Number.isInteger(dia) || dia < 0 || dia > 6)) {
-        throw new BadRequestException('Selecciona días válidos para la serie');
+        throw new BadRequestException('Seleccione días válidos para la serie');
       }
       for (let t = origen.fecha.getTime() + DIA_MS; t <= fin && turnos.length < limite; t += DIA_MS) {
         const fecha = new Date(t);
@@ -36,6 +36,7 @@ export class CitaRecurrenceService {
     }
     if (turnos.length > limite) throw new BadRequestException('La serie supera la cantidad de citas permitida');
 
+    const ids: string[] = [];
     for (const turno of turnos) {
       const fecha = parseEcDate(turno.fecha);
       const horaInicio = normalizeTime(turno.horaInicio);
@@ -45,7 +46,7 @@ export class CitaRecurrenceService {
         throw new BadRequestException('Fecha u horario fuera del rango de la serie');
       }
       await this.conflicts.validarConflictos(origen.especialistaId, origen.pacienteId, turno.fecha, horaInicio, horaFin, undefined, tx, origen.atendidaPorId ?? undefined);
-      await tx.cita.create({ data: {
+      const creada = await tx.cita.create({ select: { id: true }, data: {
         especialistaId: origen.especialistaId, pacienteId: origen.pacienteId, fecha, horaInicio, horaFin, duracionMinutos,
         especialidad: origen.especialidad, lugar: origen.lugar, motivo: origen.motivo, notaAdmin: origen.notaAdmin,
         tipo: origen.tipo, protocoloId: origen.protocoloId, atendidaPorId: origen.atendidaPorId,
@@ -53,6 +54,8 @@ export class CitaRecurrenceService {
         recurrenciaDiasSemana: origen.recurrenciaDiasSemana, recurrenciaCantidad: origen.recurrenciaCantidad,
         recurrenciaFechaFin: origen.recurrenciaFechaFin, citaOrigenId: origen.id,
       } });
+      ids.push(creada.id);
     }
+    return ids;
   }
 }

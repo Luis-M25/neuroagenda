@@ -1,81 +1,74 @@
 'use client';
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
-import { cn, getEstadoCitaColor, formatDate, ESTADOS_CITA } from '@/lib/utils';
-import {
-  ChevronRight, CalendarDays, Eye, CalendarX,
-  CalendarClock, XCircle, Unlock, UserX,
-} from 'lucide-react';
+import { Eye, Pencil } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cantidadConUnidad } from '@/lib/utils';
 import { requirePermission } from '@/lib/use-permission';
 import { citasApi } from '@/lib/api-client';
 import { toast } from 'sonner';
+import type { Cita, CitaDerivada } from '@/types/cita';
+import { accionTabla, MasAccionesTabla } from '../../../components/MasAccionesTabla';
+import { confirmar } from '@/components/ui/confirmar';
 
 interface AppointmentActionsProps {
-  cita: any;
+  cita: Cita;
   isRecurrente: boolean;
-  derivadas: any[];
-  onOpenDetail: (c: any) => void;
-  onOpenModify: (c: any) => void;
-  onOpenCancel: (c: any) => void;
+  isExpanded: boolean;
+  derivadas: CitaDerivada[];
+  onToggleExpand: () => void;
+  onOpenDetail: (c: Cita) => void;
+  onOpenModify: (c: Cita) => void;
+  onOpenCancel: (c: Cita) => void;
   onReload: () => void;
 }
 
 export default function AppointmentActions({
-  cita, isRecurrente, derivadas,
+  cita, isRecurrente, isExpanded, derivadas, onToggleExpand,
   onOpenDetail, onOpenModify, onOpenCancel, onReload,
 }: AppointmentActionsProps) {
-  const router = useRouter();
-  const handleNoAsistio = async (c: any) => {
-    if (!window.confirm('¿Marcar como No Asistió?')) return;
-    try {
-      await citasApi.updateEstado(c.id, { estado: 'NO_ASISTIO' });
-      toast.success('Cita marcada como no asistió');
-      onReload();
-    } catch (e: any) { toast.error(e.message); }
-  };
+  const cancelada = cita.estado === 'CANCELADA';
 
-  const handleLiberarHorario = async (c: any) => {
-    if (!window.confirm('¿Liberar el horario de esta cita cancelada? El horario quedará disponible para nuevas citas.')) return;
+  async function liberarHorario() {
+    if (!await confirmar({ titulo: '¿Liberar el horario de esta cita cancelada?', mensaje: 'El horario quedará disponible para nuevas citas.', confirmar: 'Liberar horario' })) return;
     try {
-      await citasApi.liberarHorario(c.id);
+      await citasApi.liberarHorario(cita.id);
       toast.success('Horario liberado');
       onReload();
     } catch (e: any) { toast.error(e.message); }
-  };
-
-  if (isRecurrente) {
-    return (
-      <div className="flex items-center justify-end gap-0.5">
-        <button onClick={() => router.push(`/admin/citas?recurrenteId=${cita.id}`)} className="p-1.5 text-purple-600 hover:bg-purple-50 rounded-lg" title="Ver citas recurrentes"><CalendarDays size={15} /></button>
-        <button onClick={() => onOpenDetail(cita)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded-lg" title="Detalle"><Eye size={15} /></button>
-        <button
-          onClick={() => {
-            const n = derivadas.length;
-            if (!window.confirm(`¿Cancelar TODAS las ${n} citas de esta recurrencia?`)) return;
-            Promise.all(derivadas.map((d: any) => citasApi.updateEstado(d.id, { estado: 'CANCELADA', motivoCancelacion: 'Cancelación masiva', canceladaPor: 'ADMIN' }).catch((e) => console.error('Error cancelando cita:', e))))
-              .then(() => { toast.success(`${n} citas canceladas`); onReload(); })
-              .catch(() => toast.error('Error al cancelar'));
-          }}
-          className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="Cancelar todas las sesiones"
-        ><CalendarX size={15} /></button>
-      </div>
-    );
   }
 
+  async function cancelarSerie() {
+    if (!requirePermission('cancelar_cita')) return;
+    const total = derivadas.length;
+    if (!await confirmar({ titulo: total === 1 ? '¿Cancelar la cita de esta serie?' : `¿Cancelar las ${total} citas de esta serie?`, confirmar: total === 1 ? 'Cancelar cita' : 'Cancelar citas', cancelar: 'Volver', peligro: true })) return;
+
+    const resultados = await Promise.allSettled(derivadas.map(({ id }) => citasApi.updateEstado(id, {
+      estado: 'CANCELADA', motivoCancelacion: 'Cancelación masiva', canceladaPor: 'ADMIN',
+    })));
+    const canceladas = resultados.filter((resultado) => resultado.status === 'fulfilled').length;
+    if (canceladas === total) toast.success(cantidadConUnidad(canceladas, 'cita cancelada', 'citas canceladas'));
+    else toast.error(`Se cancelaron ${canceladas} de ${total} citas de la serie.`);
+    onReload();
+  }
+
+  const opciones = isRecurrente ? [
+    { etiqueta: isExpanded ? 'Ocultar sesiones' : 'Ver sesiones', onClick: onToggleExpand },
+    { etiqueta: 'Cancelar todas las sesiones', onClick: cancelarSerie, peligrosa: true },
+  ] : cancelada ? (cita.slotLiberado ? [] : [
+    { etiqueta: 'Liberar horario', onClick: liberarHorario },
+  ]) : [
+    { etiqueta: 'Cancelar cita', peligrosa: true, onClick: () => { if (requirePermission('cancelar_cita')) onOpenCancel(cita); } },
+  ];
+
   return (
-    <div className="flex items-center justify-end gap-0.5">
-      {cita.estado !== 'CANCELADA' ? (
-        <>
-          <button onClick={() => { if (!requirePermission('editarCita')) return; onOpenModify(cita); }} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="Reagendar cita"><CalendarClock size={15} /></button>
-          <button onClick={() => { if (!requirePermission('cancelarCita')) return; onOpenCancel(cita); }} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="Cancelar"><XCircle size={15} /></button>
-        </>
-      ) : (
-        !cita.slotLiberado && (
-          <button onClick={() => handleLiberarHorario(cita)} className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg" title="Liberar horario"><Unlock size={15} /></button>
-        )
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      <Button type="button" variant="outline" size="sm" icon={<Eye size={13} aria-hidden="true" />} className={accionTabla}
+        onClick={() => onOpenDetail(cita)}>Ver</Button>
+      {!isRecurrente && !cancelada && (
+        <Button type="button" variant="outline" size="sm" icon={<Pencil size={13} aria-hidden="true" />} className={accionTabla}
+          onClick={() => { if (requirePermission('editar_cita')) onOpenModify(cita); }}>Editar</Button>
       )}
-      <button onClick={() => onOpenDetail(cita)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded-lg" title="Ver detalle"><Eye size={15} /></button>
+      <MasAccionesTabla opciones={opciones} />
     </div>
   );
 }

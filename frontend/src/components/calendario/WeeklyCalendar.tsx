@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { calendarioApi, especialistasApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
+import { useCarga } from '@/hooks/useCarga';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import type {
@@ -19,9 +20,12 @@ import CalendarHeader from './CalendarHeader';
 import CalendarSidebar from './CalendarSidebar';
 import CalendarGrid from './CalendarGrid';
 import AppointmentDetailModal from './AppointmentDetailModal';
+import { confirmar } from '@/components/ui/confirmar';
 const ReagendarDiaModal = dynamic(() => import('./ReagendarDiaModal'), { ssr: false });
 const BloquearDiaModal = dynamic(() => import('./BloquearDiaModal'), { ssr: false });
 const CancelarCitaModal = dynamic(() => import('./CancelarCitaModal'), { ssr: false });
+const SIN_EVENTOS: EventoCalendario[] = [];
+const SIN_BLOQUEADOS = new Set<string>();
 
 export default function WeeklyCalendar() {
   const user = getUser();
@@ -29,9 +33,6 @@ export default function WeeklyCalendar() {
   const [especialistas, setEspecialistas] = useState<UsuarioConEspecialista[]>([]);
   const [especialidades, setEspecialidades] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [rawEvents, setRawEvents] = useState<EventoCalendario[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [bloqueados, setBloqueados] = useState<Set<string>>(new Set());
   const [weekOffset, setWeekOffset] = useState(0);
   const [expanded, setExpanded] = useState<{ day: string; hour: string } | null>(null);
   const [detailModal, setDetailModal] = useState<Cita | CitaFallback | null>(null);
@@ -48,27 +49,27 @@ export default function WeeklyCalendar() {
   const detailModalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!detailModal) return;
     const el = detailModalRef.current;
-    if (!el) return;
-    const focusable = el.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    first?.focus();
+    if (!detailModal || !el) return;
+    const activador = document.activeElement;
+    const controles = () => Array.from(el.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex="0"]'))
+      .filter((control) => !control.matches(':disabled, [tabindex="-1"]') && control.getClientRects().length > 0);
+    controles()[0]?.focus();
     const trap = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || !first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.key !== 'Tab') return;
+      const opciones = controles();
+      const primero = opciones[0];
+      const ultimo = opciones.at(-1);
+      if (document.activeElement === (e.shiftKey ? primero : ultimo)) {
         e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
+        (e.shiftKey ? ultimo : primero)?.focus();
       }
     };
     el.addEventListener('keydown', trap);
-    return () => el.removeEventListener('keydown', trap);
+    return () => {
+      el.removeEventListener('keydown', trap);
+      if (activador instanceof HTMLElement && activador.isConnected) activador.focus({ preventScroll: true });
+    };
   }, [detailModal]);
 
   const dates = useMemo(() => {
@@ -97,8 +98,6 @@ export default function WeeklyCalendar() {
     return `${dates[0].toLocaleDateString('es-EC', opts)} – ${dates[4].toLocaleDateString('es-EC', { ...opts, year: 'numeric' })}`;
   }, [dates]);
 
-  useEffect(() => { setWeekOffset(0); }, []);
-
   useEffect(() => {
     Promise.all([
       especialistasApi.getAll({ activo: true }),
@@ -110,18 +109,17 @@ export default function WeeklyCalendar() {
     }).catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Error al cargar especialistas'));
   }, []);
 
-  useEffect(() => {
-    setLoading(true);
-    Promise.all([
-      calendarioApi.getEventos(startStr, endStr),
-      calendarioApi.getDiasBloqueados(startStr, endStr).catch(() => []),
-    ]).then(([eventos, diasBloqueados]: [EventoCalendario[], any[]]) => {
-      setRawEvents(eventos);
-      const dias = Array.isArray(diasBloqueados) ? new Set(diasBloqueados.map((d: any) => d.fecha)) : new Set<string>();
-      setBloqueados(dias);
-    }).catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Error al cargar eventos'))
-      .finally(() => setLoading(false));
-  }, [startStr, endStr]);
+  // Eventos y días bloqueados de la semana visible; recargar tras editar mantiene la cuadrícula.
+  const { datos: semana, cargando, recargar: loadEvents } = useCarga(`${startStr}|${endStr}`, () => Promise.all([
+    calendarioApi.getEventos(startStr, endStr),
+    calendarioApi.getDiasBloqueados(startStr, endStr).catch(() => []),
+  ]).then(([eventos, diasBloqueados]: [EventoCalendario[], any[]]) => ({
+    eventos: eventos || SIN_EVENTOS,
+    bloqueados: new Set<string>(Array.isArray(diasBloqueados) ? diasBloqueados.map((d: any) => d.fecha) : []),
+  })), { alError: (e) => toast.error(e.message) });
+  const rawEvents = semana?.eventos ?? SIN_EVENTOS;
+  const bloqueados = semana?.bloqueados ?? SIN_BLOQUEADOS;
+  const loading = cargando && !semana;
 
   const grouped = useMemo(() => {
     const map: Record<string, Record<string, EventoCalendario[]>> = {};
@@ -146,15 +144,6 @@ export default function WeeklyCalendar() {
     }
     return map;
   }, [rawEvents, selectedIds, dates]);
-
-  const loadEvents = useCallback(async () => {
-    try {
-      const data = await calendarioApi.getEventos(startStr, endStr);
-      setRawEvents(data || []);
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Error al recargar eventos');
-    }
-  }, [startStr, endStr]);
 
   const handleEventClick = useCallback(async (e: EventoCalendario) => {
     const id = e.id || e.extendedProps.citaId;
@@ -241,9 +230,8 @@ export default function WeeklyCalendar() {
       if (modalUpdatedAtRef.current) {
         const fresh = await citasApi.getById(detailModal.id);
         if (fresh.updatedAt !== modalUpdatedAtRef.current) {
-          const sobrescribir = window.confirm(
-            'Esta cita fue modificada por otro usuario desde que la abriste. ¿Sobrescribir igualmente?'
-          );
+          const sobrescribir = await confirmar({
+            titulo: 'La cita cambió mientras la editaba', mensaje: 'Otro usuario la modificó desde que usted la abrió. ¿Desea guardar sus cambios de todos modos?', confirmar: 'Guardar de todos modos', peligro: true });
           if (!sobrescribir) { setSaving(false); return; }
         }
         modalUpdatedAtRef.current = fresh.updatedAt;
@@ -348,9 +336,9 @@ export default function WeeklyCalendar() {
         <BloquearDiaModal
           fecha={bloquearDia}
           especialistas={especialistas}
-          onClose={() => setBloquearDia(null)}
+          // Al cerrar también se recarga: pudo reagendar o cancelar citas sin llegar a bloquear.
+          onClose={() => { setBloquearDia(null); loadEvents(); }}
           onComplete={() => { setBloquearDia(null); loadEvents(); }}
-          onReagendar={() => { setBloquearDia(null); setReagendarDia({ fecha: bloquearDia, especialistaId: selectedIds.size === 1 ? Array.from(selectedIds)[0] : '' }); }}
         />
       )}
     </div>

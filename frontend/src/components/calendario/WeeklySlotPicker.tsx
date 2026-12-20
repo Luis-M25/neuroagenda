@@ -108,7 +108,7 @@ export function WeeklySlotPicker({
                       <button
                         disabled={readOnly}
                         onClick={() => onSlotRemove({ fecha: dk, horaInicio: hour, horaFin: hourSlot.horaFin, duracionMinutos: hourSlot.duracionMinutos })}
-                        className="w-full h-8 rounded bg-blue-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-blue-600 transition-colors"
+                        className="w-full h-8 rounded bg-info-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-info-600 transition-colors"
                       >
                         ✓ {hour}
                       </button>
@@ -149,13 +149,13 @@ export function WeeklySlotPicker({
                     : (nameParts[0]?.charAt(0) || '');
                   return (
                     <td key={di} className="border-b border-neutral-100 p-0.5 align-middle">
-                      <div className={cn('h-8 rounded bg-red-100 flex items-center justify-center gap-1 px-1', highlighted && 'ring-2 ring-orange-400')} title={hourSlot.ocupadoPor}>
+                      <div className={cn('h-8 rounded bg-danger-100 flex items-center justify-center gap-1 px-1', highlighted && 'ring-2 ring-orange-400')} title={hourSlot.ocupadoPor}>
                         {badge && (
-                          <span className="w-4 h-4 rounded flex items-center justify-center text-[8px] font-bold text-white shrink-0 bg-red-500">
+                          <span className="w-4 h-4 rounded flex items-center justify-center text-[8px] font-bold text-white shrink-0 bg-danger-500">
                             {badge.toUpperCase()}
                           </span>
                         )}
-                        <span className="text-[11px] text-red-500 font-medium">{hour}</span>
+                        <span className="text-[11px] text-danger-600 font-medium">{hour}</span>
                       </div>
                     </td>
                   );
@@ -164,8 +164,8 @@ export function WeeklySlotPicker({
                 if (hourSlot.estado === 'seleccionado') {
                   return (
                     <td key={di} className="border-b border-neutral-100 p-0.5 align-middle">
-                      <div className={cn('h-8 rounded bg-blue-100 border-2 border-blue-400 flex items-center justify-center', highlighted && 'ring-2 ring-orange-400')} title={hourSlot.ocupadoPor}>
-                        <span className="text-[11px] text-blue-600 font-bold">{hour}</span>
+                      <div className={cn('h-8 rounded bg-info-100 border-2 border-info-400 flex items-center justify-center', highlighted && 'ring-2 ring-orange-400')} title={hourSlot.ocupadoPor}>
+                        <span className="text-[11px] text-info-600 font-bold">{hour}</span>
                       </div>
                     </td>
                   );
@@ -176,7 +176,7 @@ export function WeeklySlotPicker({
                     <button
                       disabled={readOnly}
                       onClick={() => onSlotClick({ fecha: dk, horaInicio: hour, horaFin: hourSlot.horaFin, duracionMinutos: hourSlot.duracionMinutos })}
-                      className={cn('w-full h-8 rounded bg-green-50 border border-green-200 text-[11px] text-green-700 font-medium hover:bg-green-100 transition-colors', highlighted && 'ring-2 ring-orange-400')}
+                      className={cn('w-full h-8 rounded bg-success-50 border border-success-200 text-[11px] text-success-700 font-medium hover:bg-success-100 transition-colors', highlighted && 'ring-2 ring-orange-400')}
                     >
                       {hour}
                     </button>

@@ -1,11 +1,9 @@
-import { Injectable, NotFoundException, ConflictException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { CreateEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
-import { UpdateEspecialistaEstadoDto } from './dto/update-especialista-estado.dto';
-import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
-import { parseEcDate } from '../../common/utils/date-ec.utils';
+import { CreateEspecialistaDto, IdentificacionEspecialistaDto, UpdateEspecialistaDto } from './dto/create-especialista.dto';
+import { manejarConflictoIdentificacion, validarIdentificacionDisponible } from './especialista-identificacion';
 
 @Injectable()
 export class EspecialistasService {
@@ -41,19 +39,14 @@ export class EspecialistasService {
     }
   }
 
-  async create(dto: CreateEspecialistaDto, creadoPorId: string) {
-    if (dto.tipoIdentificacion === 'CEDULA') {
-      const v = validateCedulaEcuador(dto.numeroIdentificacion);
-      if (!v.valid) throw new BadRequestException(v.message ?? 'Cedula invalida');
-    }
+  validarIdentificacion(dto: IdentificacionEspecialistaDto) {
+    return validarIdentificacionDisponible(this.prisma, dto);
+  }
 
+  async create(dto: CreateEspecialistaDto, creadoPorId: string) {
+    const numeroIdentificacion = await this.validarIdentificacion(dto);
     const existingEmail = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
     if (existingEmail) throw new ConflictException('El email ya esta registrado');
-
-    const existingDoc = await this.prisma.especialista.findUnique({
-      where: { numeroIdentificacion: dto.numeroIdentificacion },
-    });
-    if (existingDoc) throw new ConflictException('El numero de identificacion ya existe');
 
     if (dto.codigoMsp) {
       const existingMsp = await this.prisma.especialista.findFirst({ where: { codigoMsp: dto.codigoMsp } });
@@ -106,7 +99,7 @@ export class EspecialistasService {
             primerApellido: dto.primerApellido,
             segundoApellido: dto.segundoApellido,
             tipoIdentificacion: dto.tipoIdentificacion,
-            numeroIdentificacion: dto.numeroIdentificacion,
+            numeroIdentificacion,
             genero: dto.genero,
             fechaNacimiento: dto.fechaNacimiento ? new Date(dto.fechaNacimiento) : null,
             estadoCivil: dto.estadoCivil,
@@ -135,7 +128,7 @@ export class EspecialistasService {
         },
       },
       include: { especialista: true },
-    });
+    }).catch(manejarConflictoIdentificacion);
 
     await this.auditoriaService.registrar({
       usuarioId: creadoPorId,
@@ -181,10 +174,13 @@ export class EspecialistasService {
   }
 
   async findByIdentificacion(numero: string) {
-    return this.prisma.especialista.findUnique({
+    const especialista = await this.prisma.especialista.findUnique({
       where: { numeroIdentificacion: numero },
       include: { usuario: true, horarios: true },
     });
+    if (!especialista) return null;
+    const { passwordHash: _omit, ...usuario } = especialista.usuario;
+    return { ...especialista, usuario };
   }
 
   async update(id: string, dto: UpdateEspecialistaDto, actualizadoPorId: string) {
@@ -195,7 +191,7 @@ export class EspecialistasService {
       const existingDoc = await this.prisma.especialista.findUnique({
         where: { numeroIdentificacion: dto.numeroIdentificacion },
       });
-      if (existingDoc) throw new ConflictException('El numero de identificacion ya existe');
+      if (existingDoc) throw new ConflictException('El número de identificación ya está registrado');
     }
     if (dto.codigoMsp && dto.codigoMsp !== user.especialista.codigoMsp) {
       const existingMsp = await this.prisma.especialista.findFirst({ where: { codigoMsp: dto.codigoMsp } });
@@ -290,33 +286,6 @@ export class EspecialistasService {
     return this.findOne(id);
   }
 
-  async updateEstado(id: string, dto: UpdateEspecialistaEstadoDto, actualizadoPorId: string) {
-    const user = await this.findOne(id);
-
-    const data: any = { estado: dto.estado };
-    if (dto.estado === 'SUSPENDIDO_TEMPORAL') {
-      data.fechaInicioSuspension = dto.fechaInicioSuspension
-        ? parseEcDate(dto.fechaInicioSuspension)
-        : new Date();
-      data.fechaFinSuspension = dto.fechaFinSuspension ? new Date(dto.fechaFinSuspension) : null;
-    } else {
-      data.fechaInicioSuspension = null;
-      data.fechaFinSuspension = null;
-    }
-
-    await this.prisma.especialista.update({ where: { usuarioId: id }, data });
-
-    await this.auditoriaService.registrar({
-      usuarioId: actualizadoPorId,
-      accion: 'CAMBIAR_ESTADO_ESPECIALISTA',
-      entidad: 'Especialista',
-      entidadId: id,
-      detalle: { estadoAnterior: user.especialista?.estado, nuevoEstado: dto.estado },
-    });
-
-    return this.findOne(id);
-  }
-
   async getEspecialidades() {
     const result = await this.prisma.especialista.findMany({
       select: { especialidad: true },
@@ -324,91 +293,5 @@ export class EspecialistasService {
       where: { estado: 'HABILITADO' },
     });
     return result.map((r) => r.especialidad).sort();
-  }
-
-  async createBloqueoGrupal(dto: { nombre: string; descripcion?: string; especialistaIds: string[]; fechaInicio: string; fechaFin?: string; forzar?: boolean }, creadoPorId: string) {
-    const desde = new Date(`${dto.fechaInicio}T00:00:00.000Z`);
-    const hasta = dto.fechaFin
-      ? new Date(`${dto.fechaFin}T23:59:59.999Z`)
-      : new Date(`${dto.fechaInicio}T23:59:59.999Z`);
-
-    if (!dto.forzar) {
-      const citas = await this.prisma.cita.findMany({
-        where: {
-          especialistaId: { in: dto.especialistaIds },
-          fecha: { gte: desde, lte: hasta },
-          estado: { in: ['PENDIENTE', 'CONFIRMADA'] },
-        },
-        include: {
-          paciente: { select: { nombres: true, apellidos: true } },
-          especialista: { select: { nombres: true, apellidos: true } },
-        },
-      });
-
-      if (citas.length > 0) {
-        throw new BadRequestException({
-          message: `Hay ${citas.length} cita(s) pendiente(s) en el rango de fechas seleccionado`,
-          citas,
-          codigo: 'CITAS_PENDIENTES',
-        });
-      }
-    }
-
-    const bloqueo = await this.prisma.bloqueoGrupal.create({
-      data: {
-        nombre: dto.nombre,
-        descripcion: dto.descripcion,
-        fechaInicio: desde,
-        fechaFin: dto.fechaFin ? new Date(`${dto.fechaFin}T00:00:00.000Z`) : null,
-        especialistas: {
-          create: dto.especialistaIds.map((id) => ({ especialistaId: id })),
-        },
-      },
-      include: { especialistas: { include: { especialista: true } } },
-    });
-
-    await this.auditoriaService.registrar({
-      usuarioId: creadoPorId,
-      accion: 'CREAR_BLOQUEO_GRUPAL',
-      entidad: 'BloqueoGrupal',
-      entidadId: bloqueo.id,
-      detalle: { nombre: dto.nombre, especialistaIds: dto.especialistaIds },
-    });
-
-    return bloqueo;
-  }
-
-  async updateBloqueoGrupal(id: string, dto: { nombre: string; descripcion?: string; especialistaIds: string[]; fechaInicio: string; fechaFin?: string }) {
-    await this.prisma.bloqueoGrupalEspecialista.deleteMany({ where: { bloqueoGrupalId: id } });
-    return this.prisma.bloqueoGrupal.update({
-      where: { id },
-      data: {
-        nombre: dto.nombre,
-        descripcion: dto.descripcion,
-        fechaInicio: parseEcDate(dto.fechaInicio),
-        fechaFin: dto.fechaFin ? parseEcDate(dto.fechaFin) : null,
-        especialistas: {
-          create: dto.especialistaIds.map((id) => ({ especialistaId: id })),
-        },
-      },
-      include: { especialistas: { include: { especialista: true } } },
-    });
-  }
-
-  async deleteBloqueoGrupal(id: string) {
-    await this.prisma.bloqueoGrupalEspecialista.deleteMany({ where: { bloqueoGrupalId: id } });
-    await this.prisma.bloqueoGrupal.delete({ where: { id } });
-    return { message: 'Bloqueo eliminado correctamente' };
-  }
-
-  async findAllBloqueos() {
-    return this.prisma.bloqueoGrupal.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        especialistas: {
-          include: { especialista: { select: { id: true, nombres: true, apellidos: true } } },
-        },
-      },
-    });
   }
 }

@@ -1,9 +1,11 @@
 'use client';
 import { coincidePersona } from '@/lib/busqueda-persona';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { citasApi, hceApi } from '@/lib/api-client';
 import type { DerivacionHCE } from '@/lib/api/hce.api';
+import { useCarga } from '@/hooks/useCarga';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +18,7 @@ import {
   CalendarDays, CheckCircle2, Clock, Search, Share2, Stethoscope, X,
 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 function addDays(dateStr: string, days: number) {
   const d = new Date(`${dateStr}T12:00:00`);
@@ -29,16 +32,20 @@ function fmtFecha(value?: string | null) {
 }
 
 function prioridadBadge(prioridad: string) {
-  if (prioridad === 'ALTA') return 'bg-red-100 text-red-700 border-red-200';
-  if (prioridad === 'MEDIA') return 'bg-amber-100 text-amber-700 border-amber-200';
+  if (prioridad === 'ALTA') return 'bg-danger-100 text-danger-700 border-danger-200';
+  if (prioridad === 'MEDIA') return 'bg-warning-100 text-warning-700 border-warning-200';
   return 'bg-neutral-100 text-neutral-600 border-neutral-200';
 }
 
+const SIN_DERIVACIONES: DerivacionHCE[] = [];
+
 export default function DerivacionesPage() {
-  const [derivaciones, setDerivaciones] = useState<DerivacionHCE[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filterEstado, setFilterEstado] = useState('');
   const [filterPrioridad, setFilterPrioridad] = useState('');
+  const { datos, cargando: loading, recargar: load } = useCarga(`derivaciones:${filterEstado}|${filterPrioridad}`,
+    () => hceApi.getDerivaciones({ estado: filterEstado || undefined, prioridad: filterPrioridad || undefined }),
+    { conservarAnteriores: true, alError: (e) => toast.error(e.message || 'No se pudieron cargar las derivaciones') });
+  const derivaciones = Array.isArray(datos) ? datos : SIN_DERIVACIONES;
   const [search, setSearch] = useState('');
 
   const [seleccion, setSeleccion] = useState<{ derivacion: DerivacionHCE; destino: DerivacionHCE['destinos'][number] } | null>(null);
@@ -46,19 +53,6 @@ export default function DerivacionesPage() {
   const [horaInicio, setHoraInicio] = useState('09:00');
   const [lugar, setLugar] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    hceApi.getDerivaciones({
-      estado: filterEstado || undefined,
-      prioridad: filterPrioridad || undefined,
-    })
-      .then((res) => setDerivaciones(Array.isArray(res) ? res : []))
-      .catch((e: any) => toast.error(e.message || 'No se pudieron cargar las derivaciones'))
-      .finally(() => setLoading(false));
-  }, [filterEstado, filterPrioridad]);
-
-  useEffect(() => { load(); }, [load]);
 
   const filtradas = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -90,7 +84,7 @@ export default function DerivacionesPage() {
       toast.error('Complete la fecha y la hora');
       return;
     }
-    if (!horaFin) { toast.error('Selecciona una hora que permita completar la cita el mismo día'); return; }
+    if (!horaFin) { toast.error('Seleccione una hora que permita completar la cita el mismo día'); return; }
     if (!lugar.trim()) {
       toast.error('Indique el lugar o consultorio');
       return;
@@ -133,15 +127,15 @@ export default function DerivacionesPage() {
           <p className="text-xs text-neutral-500">Total</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-amber-600">{stats.pendientes}</p>
+          <p className="text-2xl font-bold text-warning-600">{stats.pendientes}</p>
           <p className="text-xs text-neutral-500">Pendientes</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-blue-600">{stats.enProceso}</p>
+          <p className="text-2xl font-bold text-info-600">{stats.enProceso}</p>
           <p className="text-xs text-neutral-500">En proceso</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-green-600">{stats.programadas}</p>
+          <p className="text-2xl font-bold text-success-600">{stats.programadas}</p>
           <p className="text-xs text-neutral-500">Programadas</p>
         </Card>
       </div>
@@ -199,8 +193,9 @@ export default function DerivacionesPage() {
                 <div className="flex-1 min-w-[200px]">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-neutral-900">
-                      {d.paciente?.nombres} {d.paciente?.apellidos}
+                      {nombreVisible(d.paciente ?? {})}
                     </h3>
+                    <BotonRegistro entidad="Derivacion" id={d.id} titulo={`derivación de ${nombreVisible(d.paciente ?? {})}`} datos={d} />
                     <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${prioridadBadge(d.prioridad)}`}>
                       {d.prioridad}
                     </span>
@@ -214,7 +209,7 @@ export default function DerivacionesPage() {
                   <p className="text-sm text-neutral-700 mt-2">{d.motivo}</p>
                   {d.observacion && <p className="text-xs text-neutral-500 mt-1">{d.observacion}</p>}
                   <p className="text-xs text-neutral-500 mt-1.5">
-                    Origen: {d.especialistaOrigen ? `${d.especialistaOrigen.nombres} ${d.especialistaOrigen.apellidos} — ${d.especialistaOrigen.especialidad}` : 'Administración'}
+                    Origen: {d.especialistaOrigen ? `${nombreVisible(d.especialistaOrigen)} — ${d.especialistaOrigen.especialidad}` : 'Administración'}
                   </p>
                 </div>
               </div>
@@ -225,12 +220,13 @@ export default function DerivacionesPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Stethoscope size={14} className="text-primary-600" />
                       <span className="text-sm font-medium text-neutral-800">
-                        {dest.especialista ? `${dest.especialista.nombres} ${dest.especialista.apellidos}` : dest.especialidad}
+                        {dest.especialista ? nombreVisible(dest.especialista) : dest.especialidad}
                       </span>
                       <span className="text-[11px] text-neutral-500">{dest.especialidad}</span>
-                      <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${dest.estado === 'PROGRAMADA' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                      <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${dest.estado === 'PROGRAMADA' ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'}`}>
                         {dest.estado}
                       </span>
+                      <BotonRegistro entidad="DerivacionDestino" id={dest.id} titulo={`destino ${dest.especialidad}`} datos={dest} />
                     </div>
                     {dest.especialista?.sede && (
                       <p className="text-[11px] text-neutral-500 mt-1">
@@ -238,7 +234,7 @@ export default function DerivacionesPage() {
                       </p>
                     )}
                     {dest.cita ? (
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-green-700 bg-green-50 rounded-lg px-2 py-1.5">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-success-700 bg-success-50 rounded-lg px-2 py-1.5">
                         <CheckCircle2 size={13} />
                         <CalendarDays size={13} /> {fmtFecha(dest.cita.fecha)}
                         <Clock size={13} /> {dest.cita.horaInicio}
@@ -268,7 +264,7 @@ export default function DerivacionesPage() {
               <div>
                 <h2 className="text-base font-bold text-neutral-900">Programar cita de derivación</h2>
                 <p className="text-xs text-neutral-500">
-                  {seleccion.derivacion.paciente?.nombres} {seleccion.derivacion.paciente?.apellidos} → {seleccion.destino.especialidad}
+                  {nombreVisible(seleccion.derivacion.paciente ?? {})} → {seleccion.destino.especialidad}
                 </p>
               </div>
               <button onClick={() => setSeleccion(null)} className="p-1.5 hover:bg-neutral-100 rounded-lg">

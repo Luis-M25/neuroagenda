@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight, Eye, EyeOff } from 'lucide-react';
@@ -78,9 +79,9 @@ export default function TratamientosPublicos({
     <div className="border rounded-xl">
       <button
         onClick={load}
-        className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl"
+        className="w-full flex items-center justify-between p-3 hover:bg-neutral-50 rounded-xl"
       >
-        <span className="text-sm font-semibold text-gray-700">
+        <span className="text-sm font-semibold text-neutral-700">
           Ver tratamientos de todas las especialidades
         </span>
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -88,7 +89,7 @@ export default function TratamientosPublicos({
 
       {open && (
         <div className="px-3 pb-3 space-y-2 border-t pt-3">
-          {loading && <p className="text-xs text-gray-400">Cargando tratamientos...</p>}
+          {loading && <p className="text-xs text-neutral-400">Cargando tratamientos...</p>}
           {miEspecialistaId && !loading && items.length > 0 && (
             <div className="flex gap-1.5 flex-wrap">
               {(
@@ -103,8 +104,8 @@ export default function TratamientosPublicos({
                   onClick={() => setFiltro(v)}
                   className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors ${
                     filtro === v
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      ? 'bg-primary-800 text-white'
+                      : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
                   }`}
                 >
                   {label}
@@ -113,7 +114,7 @@ export default function TratamientosPublicos({
             </div>
           )}
           {!loading && itemsFiltrados.length === 0 && (
-            <p className="text-xs text-gray-400 text-center py-2">
+            <p className="text-xs text-neutral-400 text-center py-2">
               {items.length === 0 ? 'Sin tratamientos registrados' : 'Sin tratamientos para este filtro'}
             </p>
           )}
@@ -122,33 +123,34 @@ export default function TratamientosPublicos({
             const plan = t.planTratamiento;
             const finalizado = plan?.estado === 'FINALIZADO';
             return (
-              <div key={t.consultaId} className="border rounded-lg p-2.5 bg-gray-50/50">
+              <div key={t.consultaId} className="border rounded-lg p-2.5 bg-neutral-50/50">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-gray-700">{t.especialidad || '—'}</span>
-                  <span className="text-[11px] text-gray-400">
+                  <span className="text-xs font-bold text-neutral-700">{t.especialidad || '—'}</span>
+                  <span className="text-[11px] text-neutral-400">
                     {t.fecha ? new Date(t.fecha).toLocaleDateString('es-EC') : ''}
                     {t.especialista ? ` · ${t.especialista}` : ''}
                   </span>
                   {plan ? (
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                        finalizado ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                        finalizado ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'
                       }`}
                     >
                       {finalizado ? 'Finalizado' : 'Sin finalizar'}
                     </span>
                   ) : (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-500">
                       Sin plan neuropsicológico
                     </span>
                   )}
                   <button
                     onClick={() => toggleHidden(t.consultaId)}
-                    className="ml-auto inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-800"
+                    className="ml-auto inline-flex items-center gap-1 text-[11px] text-neutral-500 hover:text-neutral-800"
                   >
                     {isHidden ? <Eye size={12} /> : <EyeOff size={12} />}
                     {isHidden ? 'Mostrar' : 'Ocultar'}
                   </button>
+                  <BotonRegistro entidad="ConsultaHCE" id={t.consultaId} titulo={`tratamiento de ${t.especialidad}`} datos={t} />
                   {miEspecialistaId && esMio(t) && (
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 font-semibold">
                       Mío
@@ -159,11 +161,12 @@ export default function TratamientosPublicos({
                 {!isHidden && (
                   <div className="mt-2 space-y-1.5">
                     {t.prescripciones?.length > 0 && (
-                      <div className="text-xs text-gray-600">
-                        <p className="font-medium text-gray-500">Prescripciones:</p>
+                      <div className="text-xs text-neutral-600">
+                        <p className="font-medium text-neutral-500">Prescripciones:</p>
                         {t.prescripciones.map((p: any) => (
                           <p key={p.id}>
                             <strong>{p.medicamento}</strong> {p.dosis} — {p.frecuencia}
+                            <BotonRegistro entidad="Prescripcion" id={p.id} titulo={`prescripción ${p.medicamento}`} datos={p} />
                           </p>
                         ))}
                       </div>
@@ -181,7 +184,7 @@ export default function TratamientosPublicos({
                             {finalizado && o.resultadoFinal !== null && o.resultadoFinal !== undefined && (
                               <p className="mt-1">
                                 Resultado:{' '}
-                                <strong className="text-green-700">
+                                <strong className="text-success-700">
                                   {o.resultadoFinal > 0 ? `+${o.resultadoFinal}` : o.resultadoFinal}
                                 </strong>
                               </p>

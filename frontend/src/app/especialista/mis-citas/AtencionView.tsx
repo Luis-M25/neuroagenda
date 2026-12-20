@@ -1,20 +1,28 @@
 'use client';
-import { Field, FieldArea } from './CamposAtencion';
+import { Field, FieldArea } from './CamposAtencion'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { HistorialEnfermedadActual, type VersionEnfermedadActual } from '@/components/hce/HistorialEnfermedadActual';
 import { ConsultaSelects } from './ConsultaSelects';
 import { atencionRemota, esLlamada, requierePresencial, requiereSubsecuente, tipoAtencionVisible } from './consulta-opciones';
-import { ExamenFisico } from './ExamenFisico';
+import { ExamenFisico } from './ExamenFisico'; import type { RegionExamen } from '@/types/examen-fisico';
 import { ResumenAtencion } from './ResumenAtencion';
+import { AccionesInicioAtencion } from './AccionesInicioAtencion';
 import { calcularImc, prepararSignosVitales } from './signos-vitales';
 import { AccionGuardadoHce } from '@/components/hce/AccionGuardadoHce';
 import { useGuardadoHce } from '@/components/hce/useGuardadoHce';
 import TabHabitos from './tabs/TabHabitos';
+import { CampoClinico } from '@/components/hce/CampoClinico';
+import { AlergiasPanel } from '@/components/hce/AlergiasPanel';
+import { IndicacionesPanel } from '@/components/hce/IndicacionesPanel';
+import { EvolucionPanel } from '@/components/hce/EvolucionPanel';
+import { VacunasPanel } from '@/components/hce/VacunasPanel';
+import { ConsentimientosPanel } from '@/components/hce/ConsentimientosPanel';
 import TabPedidos from './tabs/TabPedidos';
 import { SeccionHce as Section } from '@/components/hce/SeccionHce';
 import { AntecedentesEscritura, useAntecedentesEspecializados } from '@/components/hce/AntecedentesEscritura';
 import { AntecedentesVisualizacion } from '@/components/hce/AntecedentesVisualizacion';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { apiClient, hceApi } from '@/lib/api-client';
 import { avisarPdfPendiente, type EstadoPdfHce } from './avisar-pdf-pendiente';
 import { toast } from 'sonner';
@@ -32,7 +40,7 @@ import OptometriaInformeForm from '@/components/hce/OptometriaInformeForm';
 import { RecetaModal } from '@/components/hce/RecetaModal';
 import { CertificadoMedicoModal } from '@/components/hce/CertificadoMedicoModal';
 import { AltaPacienteModal, DerivacionModal } from '@/components/hce/AltaDerivacionModals';
-import { formatDate, todayStr } from '@/lib/utils';
+import { etiquetaEstadoCita, formatDate, todayStr } from '@/lib/utils';
 import { OcupacionEscolaridadForm } from '@/components/hce/OcupacionEscolaridadForm';
 import { ActividadFuncionalUnificadaForm } from '@/components/hce/ActividadFuncionalUnificadaForm';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
@@ -74,7 +82,6 @@ export default function AtencionView({ cita, onClose }: Props) {
   const [paciente, setPaciente] = useState<any>(null);
   const [alergias, setAlergias] = useState<any[]>([]);
   const [enfermedadGuardada, setEnfermedadGuardada] = useState<{ heredada: boolean; historial: VersionEnfermedadActual[] }>({ heredada: false, historial: [] });
-  const [areasExamen, setAreasExamen] = useState<string[]>([]);
 
   // ── Consulta ──
   const [consultaData, setConsultaData] = useState({
@@ -90,12 +97,16 @@ export default function AtencionView({ cita, onClose }: Props) {
 
   // ── Diagnósticos ──
   const [diagnosticos, setDiagnosticos] = useState<any[]>([]);
-  const [diagnosticosPrevios, setDiagnosticosPrevios] = useState<HistorialDiagnostico[]>([]);
-  const [discusionDiagnostica, setDiscusionDiagnostica] = useState<any>(null);
+  // Diagnósticos de consultas anteriores: referencia clínica de solo lectura en la cita actual.
+  const { datos: diagnosticosPrevios = [] } = useCarga<HistorialDiagnostico[]>(paciente?.id ? `diagnosticos-previos:${paciente.id}` : null,
+    () => hceApi.getHistorialDiagnosticos(paciente.id).then((lista) => (Array.isArray(lista) ? lista : [])));
   const [cieSearch, setCieSearch] = useState('');
-  const [cieResults, setCieResults] = useState<any[]>([]);
-  const [cieLoading, setCieLoading] = useState(false);
   const [diagSistema, setDiagSistema] = useState<'CIE10' | 'DSM5'>('CIE10');
+  // ── Búsqueda de diagnósticos CIE-10 / DSM-5 mientras se escribe ──
+  const busquedaCie = cieSearch.trim();
+  const { datos: cieResults = [], cargando: cieLoading } = useCarga<any[]>(busquedaCie ? `${diagSistema}|${busquedaCie}` : null,
+    () => apiClient<any[]>(`/hce/diagnosticos/search?q=${encodeURIComponent(busquedaCie)}&sistema=${diagSistema}`)
+      .then((res) => (Array.isArray(res) ? res : []), () => []), { retraso: 250 });
   const [diagEstado, setDiagEstado] = useState<'DEFINITIVO' | 'PRESUNTIVO'>('PRESUNTIVO');
   const [diagForm, setDiagForm] = useState({ codigoCIE10: '', descripcion: '', tipo: 'PRINCIPAL', esPrincipal: false });
 
@@ -104,20 +115,17 @@ export default function AtencionView({ cita, onClose }: Props) {
 
   // ── Evolución ──
   const [evoluciones, setEvoluciones] = useState<any[]>([]);
-  const [evolForm, setEvolForm] = useState({ nota: '' });
 
   // ── Indicaciones ──
   const [indicaciones, setIndicaciones] = useState<any[]>([]);
-  const [indForm, setIndForm] = useState({ tipo: 'RECOMENDACION', descripcion: '' });
 
   // ── Documentos ──
   const [documentos, setDocumentos] = useState<ExamenConsulta[]>([]);
   const [vacunas, setVacunas] = useState<any[]>([]);
-  const [vacForm, setVacForm] = useState({ nombre: '', fecha: '', dosis: '', lote: '' });
   const [consentimientos, setConsentimientos] = useState<any[]>([]);
 
   // ── Examen Físico ──
-  const [examen, setExamen] = useState<Record<string, string>>({});
+  const [examen, setExamen] = useState<RegionExamen[]>([]);
 
   // ── Optometría ──
   const [informeOptometria, setInformeOptometria] = useState<any | null>(null);
@@ -135,14 +143,12 @@ export default function AtencionView({ cita, onClose }: Props) {
   const [firmada, setFirmada] = useState(false);
   const editable = estado === 'EN_ATENCION' && !firmada;
   const consultaControl = control('consulta', editable);
-  const examenControl = control('examen', editable);
   const finalizado = ['ATENDIDA', 'CANCELADA', 'NO_ASISTIO'].includes(estado);
   const recetaBloqueada = estado === 'ATENDIDA';
-  const hoyEcuador = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
 
   const validarConsulta = (paraFirma = false): string | null => {
     if (requiereSubsecuente(consultaData.tipoConsulta) && consultaData.condicionConsulta !== 'Subsecuente') {
-      return 'Seleccione la condición Subsecuente para este tipo de consulta';
+      return 'Seleccione la condición «Subsecuente» para este tipo de consulta.';
     }
     const faltantes: string[] = [];
     if (!consultaData.tipoConsulta) faltantes.push('tipo de consulta');
@@ -201,15 +207,16 @@ export default function AtencionView({ cita, onClose }: Props) {
   const informeOptometriaVisible = (modulosConfigurados || esOptometria) && modOn('optometria');
   // Hidrata las secciones de cierre de optometría con lo ya guardado, sin pisar
   // lo que el doctor esté escribiendo en ese momento.
-  useEffect(() => {
-    if (!informeOptometria) return;
+  const recibirInformeOptometria = useCallback((informe: any | null) => {
+    setInformeOptometria(informe);
+    if (!informe) return;
     setOptCierre((prev) => ({
-      diagnosticoAO: prev.diagnosticoAO || informeOptometria.diagnosticoAO || '',
-      tratamiento: prev.tratamiento || informeOptometria.tratamiento || '',
-      evaluacion: prev.evaluacion || informeOptometria.evaluacion || '',
-      observacion: prev.observacion || informeOptometria.observacion || '',
+      diagnosticoAO: prev.diagnosticoAO || informe.diagnosticoAO || '',
+      tratamiento: prev.tratamiento || informe.tratamiento || '',
+      evaluacion: prev.evaluacion || informe.evaluacion || '',
+      observacion: prev.observacion || informe.observacion || '',
     }));
-  }, [informeOptometria]);
+  }, []);
 
   // Carga el informe de optometría aunque el acordeón del formulario esté colapsado
   // (lo necesitan las secciones de cierre y el botón de devolución de resultados).
@@ -218,23 +225,12 @@ export default function AtencionView({ cita, onClose }: Props) {
     let active = true;
     hceApi.getOptometria(consultaId)
       .then((d) => { if (active) {
-        setInformeOptometria(d ?? null);
+        recibirInformeOptometria(d ?? null);
         setGuardadas((prev) => [...prev, ...['diagnosticoAO', 'tratamiento', 'evaluacion', 'observacion'].filter((campo) => typeof d?.[campo] === 'string' && d[campo].trim())]);
       } })
       .catch(() => { /* aún no hay informe */ });
     return () => { active = false; };
-  }, [informeOptometriaVisible, consultaId, setGuardadas]);
-
-  // Diagnóstico libre de la discusión diagnóstica (Neuropsicología): sirve como
-  // respaldo para la receta cuando aún no se ha agregado un CIE-10/DSM-5.
-  useEffect(() => {
-    if (!consultaId) return;
-    let active = true;
-    hceApi.getDiscusionDiagnostica(consultaId)
-      .then((d) => { if (active) setDiscusionDiagnostica(d ?? null); })
-      .catch(() => { /* aún no hay discusión guardada */ });
-    return () => { active = false; };
-  }, [consultaId]);
+  }, [informeOptometriaVisible, consultaId, setGuardadas, recibirInformeOptometria]);
 
   useEffect(() => {
     let activa = true;
@@ -265,7 +261,7 @@ export default function AtencionView({ cita, onClose }: Props) {
         } else if (Array.isArray(rawAlergias)) {
           setAlergias(rawAlergias);
         } else if (typeof rawAlergias === 'string' && rawAlergias.trim()) {
-          setAlergias(rawAlergias.split(',').map((s: string) => ({ descripcion: s.trim(), gravedad: 'MODERADA', activa: true })));
+          setAlergias(rawAlergias.split(',').map((s: string) => ({ descripcion: s.trim(), activa: true })));
         } else {
           setAlergias(hc?.historialAlergias || []);
         }
@@ -284,11 +280,9 @@ export default function AtencionView({ cita, onClose }: Props) {
         setGuardadas([
           ...(full.tipoConsulta && full.condicionConsulta && full.formaConsulta && full.tipoAtencion ? ['consulta'] : []),
           ...['enfermedadActual', 'evaluacionClinica', 'tratamientosPrevios', 'observaciones'].filter((campo) => (full[campo]?.trim() || (campo === 'enfermedadActual' && full.enfermedadActualPrevia))),
-          ...(full.efAreas?.length || full.efObsGeneral != null || Object.entries(full).some(([campo, valor]) => campo.startsWith('ef') && typeof valor === 'string' && valor.trim() && valor !== 'NO_EVALUADO') ? ['examen'] : []),
         ]);
         setFirmada(!!full.firmada);
         setEnfermedadGuardada({ heredada: !full.enfermedadActual?.trim() && !!full.enfermedadActualPrevia, historial: full.historialEnfermedadActual ?? [] });
-        setAreasExamen(full.efAreas ?? []);
         setConsultaData({
           motivoConsulta: full.motivoConsulta || '', enfermedadActual: full.enfermedadActual?.trim() || full.enfermedadActualPrevia || '', evaluacionClinica: full.evaluacionClinica || '',
           tipoConsulta: full.tipoConsulta || '', condicionConsulta: !full.firmada && requiereSubsecuente(full.tipoConsulta) ? 'Subsecuente' : full.condicionConsulta || '',
@@ -303,15 +297,7 @@ export default function AtencionView({ cita, onClose }: Props) {
         setIndicaciones(full.indicaciones || []);
         setDocumentos(full.examenes || []);
         setConsentimientos(full.consentimientos || []);
-        setExamen({
-          efEstadoGeneral: full.efEstadoGeneral || 'NO_EVALUADO', efCardiovascular: full.efCardiovascular || 'NO_EVALUADO',
-          efRespiratorio: full.efRespiratorio || 'NO_EVALUADO', efAbdomen: full.efAbdomen || 'NO_EVALUADO',
-          efNeurologico: full.efNeurologico || 'NO_EVALUADO', efExtremidades: full.efExtremidades || 'NO_EVALUADO',
-          efPiel: full.efPiel || 'NO_EVALUADO', efCabezaCuello: full.efCabezaCuello || 'NO_EVALUADO',
-          efObsGeneral: full.efObsGeneral || '', efObsCardio: full.efObsCardio || '', efObsResp: full.efObsResp || '',
-          efObsAbdomen: full.efObsAbdomen || '', efObsNeuro: full.efObsNeuro || '', efObsExtrem: full.efObsExtrem || '',
-          efObsPiel: full.efObsPiel || '', efObsCabeza: full.efObsCabeza || '',
-        });
+        setExamen(full.efRegiones ?? []);
         const sig = full.signosVitales?.[0];
         if (sig) setSignosData({ presionArterial: sig.presionArterial || '', frecuenciaCardiaca: String(sig.frecuenciaCardiaca ?? ''), temperatura: String(sig.temperatura ?? ''), peso: String(sig.peso ?? ''), talla: String(sig.talla ?? ''), imc: String(sig.imc ?? ''), dolorEVA: String(sig.dolorEVA ?? ''), observaciones: sig.observaciones || '' });
       }
@@ -335,19 +321,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     return () => { activa = false; };
   }, [cita, setGuardadas]);
 
-  // Diagnósticos de consultas anteriores: referencia clínica de solo lectura en la cita actual.
-  useEffect(() => {
-    if (!paciente?.id) {
-      setDiagnosticosPrevios([]);
-      return;
-    }
-    let activa = true;
-    hceApi.getHistorialDiagnosticos(paciente.id)
-      .then((lista) => { if (activa) setDiagnosticosPrevios(Array.isArray(lista) ? lista : []); })
-      .catch(() => { if (activa) setDiagnosticosPrevios([]); });
-    return () => { activa = false; };
-  }, [paciente?.id]);
-
   // Reordena físicamente las secciones según el orden guardado en admin.
   useEffect(() => {
     const contenedor = sectionsRef.current;
@@ -357,16 +330,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       .sort((a, b) => Number(a.dataset.orden ?? 999) - Number(b.dataset.orden ?? 999))
       .forEach((hijo) => contenedor.appendChild(hijo));
   }, [ordenes, loading, modulosOn, consultaData.condicionConsulta]);
-
-  // Reordena físicamente las secciones según el orden guardado en admin.
-  useEffect(() => {
-    const contenedor = sectionsRef.current;
-    if (!contenedor) return;
-    const hijos = Array.from(contenedor.children) as HTMLElement[];
-    hijos
-      .sort((a, b) => Number(a.dataset.orden ?? 999) - Number(b.dataset.orden ?? 999))
-      .forEach((hijo) => contenedor.appendChild(hijo));
-  }, [ordenes, loading, modulosOn]);
 
   // ── Búsqueda de diagnósticos CIE-10 / DSM-5 ──
   useEffect(() => {
@@ -412,7 +375,7 @@ export default function AtencionView({ cita, onClose }: Props) {
       await apiClient(`/citas/${cita.id}/estado`, { method: 'PATCH', body: JSON.stringify({ estado: nuevo }) });
       setEstado(nuevo);
       if (nuevo === 'ATENDIDA') onClose();
-      toast.success(`Cita ${nuevo}`);
+      toast.success(`Estado de la cita: ${etiquetaEstadoCita(nuevo)}`);
     } catch (e: any) { toast.error(e.message); }
   };
 
@@ -469,13 +432,6 @@ export default function AtencionView({ cita, onClose }: Props) {
     toast.success(mensaje);
   });
 
-  const saveExamen = () => ejecutar('examen', async () => {
-    if (!consultaId) return;
-    await apiClient(`/hce/consulta/${consultaId}`, { method: 'PATCH', body: JSON.stringify({ ...examen, efAreas: areasExamen }) });
-    registrarGuardado(['examen']);
-    toast.success('Examen guardado');
-  });
-
   const addDiagnostico = async () => {
     if (!consultaId || !diagForm.codigoCIE10) return;
     try {
@@ -492,7 +448,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       setDiagnosticos([...diagnosticos, d]);
       setDiagForm({ codigoCIE10: '', descripcion: '', tipo: 'PRINCIPAL', esPrincipal: false });
       setCieSearch('');
-      setCieResults([]);
     } catch (e: any) { toast.error(e.message); }
   };
 
@@ -508,35 +463,6 @@ export default function AtencionView({ cita, onClose }: Props) {
       toast.success('Diagnóstico confirmado como definitivo');
     } catch (e: any) { toast.error(e.message); }
   };
-
-  const addEvolucion = () => ejecutar('evolucion', async () => {
-    if (!consultaId || !evolForm.nota.trim()) return;
-    const d = await apiClient(`/hce/consulta/${consultaId}/evolucion`, { method: 'POST', body: JSON.stringify(evolForm) });
-    setEvoluciones((prev) => [...prev, d]);
-    setEvolForm({ nota: '' });
-  });
-
-  const addIndicacion = () => ejecutar('indicacion', async () => {
-    if (!consultaId || !indForm.descripcion.trim()) return;
-    const d = await apiClient(`/hce/consulta/${consultaId}/indicacion`, { method: 'POST', body: JSON.stringify(indForm) });
-    setIndicaciones((prev) => [...prev, d]);
-    setIndForm({ tipo: 'RECOMENDACION', descripcion: '' });
-  });
-
-  const addVacuna = () => ejecutar('vacuna', async () => {
-    if (!paciente?.id || !vacForm.nombre) return;
-    if (!vacForm.fecha || vacForm.fecha < hoyEcuador) {
-      toast.error('Seleccione una fecha de vacunación desde hoy en adelante');
-      return;
-    }
-    const d = await apiClient<any>(`/hce/paciente/${paciente.id}/vacunas`, {
-      method: 'POST',
-      body: JSON.stringify({ ...vacForm, dosis: vacForm.dosis || undefined, lote: vacForm.lote || undefined }),
-    });
-    setVacunas((prev) => [...prev, d].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))));
-    setVacForm({ nombre: '', fecha: '', dosis: '', lote: '' });
-    toast.success('Vacuna registrada');
-  });
 
   const addSignos = () => ejecutar('signos', async () => {
     if (!consultaId || !paciente?.id || !Object.values(signosData).some((valor) => valor.trim())) return;
@@ -583,14 +509,14 @@ export default function AtencionView({ cita, onClose }: Props) {
     >
       {editable && diagModuleOn && (
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Diagnóstico codificado (CIE-10/DSM-5)</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Diagnóstico codificado (CIE-10/DSM-5)</p>
           <div className="flex flex-wrap gap-2 items-center">
             <div className="flex rounded-lg border overflow-hidden">
               {(['CIE10', 'DSM5'] as const).map((s) => (
                 <button
                   key={s}
-                  onClick={() => { setDiagSistema(s); setCieSearch(''); setCieResults([]); setDiagForm({ ...diagForm, codigoCIE10: '', descripcion: '' }); }}
-                  className={`px-3 py-1.5 text-xs font-medium ${diagSistema === s ? 'bg-primary-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                  onClick={() => { setDiagSistema(s); setCieSearch(''); setDiagForm({ ...diagForm, codigoCIE10: '', descripcion: '' }); }}
+                  className={`px-3 py-1.5 text-xs font-medium ${diagSistema === s ? 'bg-primary-800 text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
                 >
                   {s === 'CIE10' ? 'CIE-10' : 'DSM-5'}
                 </button>
@@ -602,19 +528,19 @@ export default function AtencionView({ cita, onClose }: Props) {
             </select>
           </div>
           <div className="relative">
-            <Search size={14} className="absolute left-2 top-2.5 text-gray-400" />
-            <TextoInput value={cieSearch} onChange={e => { setCieSearch(e.target.value); setDiagForm({...diagForm, codigoCIE10: '', descripcion: ''}); }} placeholder={diagSistema === 'DSM5' ? 'Buscar DSM-5...' : 'Buscar CIE-10...'} className="w-full pl-8 border rounded-lg px-3 py-2 text-sm" />
+            <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400" />
+             <TextoInput value={cieSearch} onChange={e => { setCieSearch(e.target.value); setDiagForm({...diagForm, codigoCIE10: '', descripcion: ''}); }} placeholder={diagSistema === 'DSM5' ? 'Buscar en el DSM-5' : 'Buscar en la CIE-10'} className="w-full border rounded-lg py-2 pl-8 pr-3 text-sm" />
           </div>
           {cieSearch.trim() && (
             <div className="border rounded-lg max-h-36 overflow-y-auto">
               {cieLoading ? (
-                <div className="px-3 py-2 text-xs text-gray-500">Buscando...</div>
+                <div className="px-3 py-2 text-xs text-neutral-500">Buscando...</div>
               ) : cieResults.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-gray-500">Sin resultados para “{cieSearch.trim()}”.</div>
+                <div className="px-3 py-2 text-xs text-neutral-500">Sin resultados para “{cieSearch.trim()}”.</div>
               ) : (
                 cieResults.map((r: any) => (
-                  <button key={`${r.codigo}-${r.descripcion}`} onClick={() => { setDiagForm({...diagForm, codigoCIE10: r.codigo, descripcion: r.descripcion}); setCieSearch(''); setCieResults([]); }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 border-b last:border-0">
-                    <span className="font-mono text-blue-600">{r.codigo}</span> — {r.descripcion}
+                  <button key={`${r.codigo}-${r.descripcion}`} onClick={() => { setDiagForm({...diagForm, codigoCIE10: r.codigo, descripcion: r.descripcion}); setCieSearch(''); }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-neutral-50 border-b last:border-0">
+                    <span className="font-mono text-info-600">{r.codigo}</span> — {r.descripcion}
                   </button>
                 ))
               )}
@@ -622,22 +548,22 @@ export default function AtencionView({ cita, onClose }: Props) {
           )}
           {diagForm.codigoCIE10 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-mono bg-blue-50 text-blue-700 px-2 py-1 rounded">{diagSistema} {diagForm.codigoCIE10}</span>
-              <span className="text-sm text-gray-600 flex-1">{diagForm.descripcion}</span>
+               <span className="text-sm font-mono bg-info-50 text-info-700 px-2 py-1 rounded">{diagSistema === 'DSM5' ? 'DSM-5' : 'CIE-10'} {diagForm.codigoCIE10}</span>
+              <span className="text-sm text-neutral-600 flex-1">{diagForm.descripcion}</span>
               <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={diagForm.esPrincipal} onChange={e => setDiagForm({...diagForm, esPrincipal: e.target.checked})} /> Principal</label>
-              <button onClick={addDiagnostico} className="px-3 py-1 bg-green-600 text-white text-xs rounded-lg flex items-center gap-1"><Plus size={12} /> Agregar</button>
+              <button onClick={addDiagnostico} className="px-3 py-1 bg-success-600 text-white text-xs rounded-lg flex items-center gap-1"><Plus size={12} /> Agregar</button>
             </div>
           )}
         </div>
       )}
       {diagModuleOn && (
         <div className="mt-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Historial de diagnósticos</p>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Historial de diagnósticos</p>
           {diagnosticos.length === 0 ? (
-            <p className="text-xs text-gray-400">Aún no hay diagnósticos registrados en esta consulta.</p>
+            <p className="text-xs text-neutral-400">Aún no hay diagnósticos registrados en esta consulta.</p>
           ) : (
             <div className="relative space-y-3">
-              <div className="absolute left-[5px] top-1 bottom-1 w-px bg-gray-200" />
+              <div className="absolute left-[5px] top-1 bottom-1 w-px bg-neutral-200" />
               {[...diagnosticos]
                 .sort((a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                 .map((d: any, index: number) => {
@@ -646,30 +572,30 @@ export default function AtencionView({ cita, onClose }: Props) {
                   const codigo = d.codigo || d.codigoCIE10 || '';
                   return (
                     <div key={d.id} className="relative pl-6">
-                      <span className={`absolute left-0 top-2 h-2.5 w-2.5 rounded-full border-2 ${cerrado ? 'border-green-500 bg-green-500' : 'border-amber-400 bg-white'}`} />
-                      <div className={`rounded-lg border px-3 py-2 ${cerrado ? 'bg-white' : 'border-amber-200 bg-amber-50/40'}`}>
+                      <span className={`absolute left-0 top-2 h-2.5 w-2.5 rounded-full border-2 ${cerrado ? 'border-success-500 bg-success-500' : 'border-warning-400 bg-white'}`} />
+                      <div className={`rounded-lg border px-3 py-2 ${cerrado ? 'bg-white' : 'border-warning-200 bg-warning-50/40'}`}>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-mono font-bold text-gray-700">
+                          <span className="text-xs font-mono font-bold text-neutral-700">
                             Diagnóstico {String(index + 1).padStart(3, '0')}
                           </span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cerrado ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cerrado ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'}`}>
                             {cerrado ? 'Definitivo · cerrado' : 'Temporal · presuntivo'}
-                          </span>
-                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+                          </span><BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico ${codigo}`} datos={d} />
+                          <span className="rounded-full bg-info-50 px-2 py-0.5 text-[10px] font-medium text-info-700">
                             {sistema}
                           </span>
                           {d.esPrincipal && (
-                            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+                            <span className="rounded-full bg-info-100 px-2 py-0.5 text-[10px] font-semibold text-info-800">
                               Principal
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-sm text-gray-800">
+                        <p className="mt-1 text-sm text-neutral-800">
                           {codigo && <span className="font-mono">{codigo}</span>}
                           {codigo && d.descripcion ? ' — ' : ''}
                           {d.descripcion}
                         </p>
-                        <div className="mt-1 space-y-0.5 text-[11px] text-gray-500">
+                        <div className="mt-1 space-y-0.5 text-[11px] text-neutral-500">
                           <p>Creado: {formatFechaHora(d.createdAt)}</p>
                           {cerrado ? (
                             d.confirmadoEn ? (
@@ -686,14 +612,14 @@ export default function AtencionView({ cita, onClose }: Props) {
                             {!cerrado && (
                               <button
                                 onClick={() => confirmarDiag(d.id)}
-                                className="flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1 text-xs text-white hover:bg-green-700"
+                                className="flex items-center gap-1 rounded-lg bg-success-600 px-2.5 py-1 text-xs text-white hover:bg-success-700"
                               >
                                 <Check size={12} /> Marcar definitivo
                               </button>
                             )}
                             <button
                               onClick={() => removeDiag(d.id)}
-                              className="flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50"
+                              className="flex items-center gap-1 rounded-lg border border-danger-200 px-2.5 py-1 text-xs text-danger-600 hover:bg-danger-50"
                             >
                               <Trash2 size={12} /> Eliminar
                             </button>
@@ -709,22 +635,22 @@ export default function AtencionView({ cita, onClose }: Props) {
       )}
       {diagModuleOn && diagnosticosPreviosVisibles.length > 0 && (
         <div className="mt-4 border-t pt-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
             Diagnósticos de consultas anteriores
           </p>
           <div className="space-y-1.5">
             {diagnosticosPreviosVisibles.map((d) => (
-              <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-lg border bg-gray-50 px-3 py-2 text-xs">
-                <span className="rounded border bg-white px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+              <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-lg border bg-neutral-50 px-3 py-2 text-xs">
+                <span className="rounded border bg-white px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600">
                   {d.sistema === 'DSM5' ? 'DSM-5' : 'CIE-10'}
                 </span>
-                <span className="font-mono font-semibold text-gray-700">{d.codigo}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${d.estado === 'PRESUNTIVO' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>
+                <span className="font-mono font-semibold text-neutral-700">{d.codigo}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${d.estado === 'PRESUNTIVO' ? 'bg-warning-100 text-warning-700' : 'bg-success-100 text-success-700'}`}>
                   {d.estado === 'PRESUNTIVO' ? 'Presuntivo' : 'Definitivo'}
                 </span>
-                <span className="ml-auto text-gray-500">
+                <span className="ml-auto text-neutral-500">
                   {formatFechaHora(d.fecha)}{d.especialidad ? ` · ${d.especialidad}` : ''}
-                </span>
+                </span><BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico previo ${d.codigo}`} datos={d} />
               </div>
             ))}
           </div>
@@ -733,7 +659,7 @@ export default function AtencionView({ cita, onClose }: Props) {
       {diagModuleOn && paciente?.id && <HistorialDiscusionDiagnostica key={paciente.id} pacienteId={paciente.id} consultaId={consultaId} />}
       {diagModuleOn && (
         <div className="mt-3 pt-3 border-t">
-          <DiscusionDiagnosticaForm consultaId={consultaId} editable={editable} onSaved={setDiscusionDiagnostica} />
+          <DiscusionDiagnosticaForm consultaId={consultaId} editable={editable} />
         </div>
       )}
       {esOptometria && (
@@ -781,8 +707,8 @@ export default function AtencionView({ cita, onClose }: Props) {
       <div className="grid grid-cols-1 gap-3">
         {evaluacionHabilitada && !modOn(modulo) && <p className="text-sm text-neutral-600">La evaluación solo se puede llenar cuando la condición de la consulta es «{condicion}».</p>}
         {evaluacionHabilitada && modOn(modulo) && !editable && <p className="text-sm text-neutral-600">{firmada ? 'La consulta firmada es de solo lectura.' : 'La evaluación se puede llenar durante la atención.'}</p>}
-        <FieldArea
-          label={modulo === 'historial_enfermedad' ? `${label} (obligatoria)` : label}
+        <CampoClinico
+          etiqueta={modulo === 'historial_enfermedad' ? `${label} (obligatoria)` : label}
           value={consultaData[campo]}
           onChange={v => setConsultaData({ ...consultaData, [campo]: v })}
           disabled={control(campo, permiteEditar).deshabilitado}
@@ -829,20 +755,12 @@ export default function AtencionView({ cita, onClose }: Props) {
             </Section>
 
             {/* ── ALERGIAS ── */}
-            <Section
-              orden={ord('alergias')}
-              titulo={tituloModulo('alergias', 'Alergias')}
-              defaultCollapsed
-              hidden={!modOn('alergias')}
-            >
-              <AlergiasPanel
-                pacienteId={paciente?.id}
-                alergias={alergias}
-                editable={editable}
-                onChanged={refreshAlergias}
-              />
+            <Section orden={ord('alergias')} titulo={tituloModulo('alergias', 'Alergias')} defaultCollapsed hidden={!modOn('alergias')} keepMounted deferMount>
+              <AlergiasPanel alergias={alergias} editable={editable && !!paciente?.id}
+                onAgregar={async (datos) => { await hceApi.addAlergia(paciente.id, datos); await refreshAlergias(); }}
+                onEliminar={async (id) => { await hceApi.removeAlergia(id); await refreshAlergias(); }} />
             </Section>
-            <Section orden={ord('habitos')} titulo={tituloModulo('habitos', 'Hábitos')} defaultCollapsed hidden={!modOn('habitos')}>
+            <Section orden={ord('habitos')} titulo={tituloModulo('habitos', 'Hábitos')} defaultCollapsed hidden={!modOn('habitos')} keepMounted deferMount>
               <TabHabitos pacienteId={paciente?.id ?? null} editable={editable} />
             </Section>
 
@@ -867,16 +785,13 @@ export default function AtencionView({ cita, onClose }: Props) {
                 <Field label="IMC" value={calcularImc(signosData.peso, signosData.talla)?.toFixed(1) ?? signosData.imc} onChange={() => {}} disabled />
                 <Field label="Observaciones" value={signosData.observaciones} onChange={v => setSignosData({...signosData, observaciones: v})} disabled={!editable} />
               </fieldset>
-              {editable && <button type="button" disabled={pendiente !== null} onClick={addSignos} className="mt-2 px-4 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} className="inline mr-1" />Agregar medición</button>}
+              {editable && <button type="button" disabled={pendiente !== null} onClick={addSignos} className="mt-2 px-4 py-2 bg-primary-800 text-white text-sm rounded-lg hover:bg-primary-900 disabled:opacity-50"><Plus size={14} className="inline mr-1" />Agregar medición</button>}
             </Section>
 
             {/* ── EXAMEN FÍSICO ── */}
-            <Section id="atencion-examen_fisico" descripcion="Evaluación general y hallazgos relevantes." icono={<ClipboardPlus size={20} />}
+            <Section id="atencion-examen_fisico" descripcion="Evaluación general y hallazgos relevantes." icono={<ClipboardPlus size={20} />} keepMounted
               orden={ord('examen_fisico')} titulo={tituloModulo('examen_fisico', 'Examen Físico')} defaultCollapsed hidden={!modOn('examen_fisico')}>
-              <ExamenFisico datos={examen} seleccionadas={areasExamen} editable={!examenControl.deshabilitado}
-                onAgregar={(area) => setAreasExamen((prev) => [...prev, area])}
-                onChange={(campo, valor) => setExamen((prev) => ({ ...prev, [campo]: valor }))} />
-              <AccionGuardadoHce control={examenControl} editable={editable} guardar={saveExamen} etiqueta="examen" />
+              <ExamenFisico consultaId={consultaId} regiones={examen} editable={editable} onGuardado={setExamen} />
             </Section>
 
             {/* Optometría: "Exámenes 2" = Examen Físico + Pedidos/Órdenes */}
@@ -889,7 +804,7 @@ export default function AtencionView({ cita, onClose }: Props) {
             {!esOptometria && (
               <Section orden={ord('tratamiento')} titulo={tituloModulo('tratamiento', 'Tratamiento')} defaultCollapsed hidden={!modOn('tratamiento')}>
                 {!consultaId ? (
-                  <p className="text-sm text-gray-400">Inicie la atención para registrar el plan de tratamiento.</p>
+                  <p className="text-sm text-neutral-400">Inicie la atención para registrar el plan de tratamiento.</p>
                 ) : (
                   <>
                     <div className="mb-4 space-y-2">
@@ -918,8 +833,8 @@ export default function AtencionView({ cita, onClose }: Props) {
 
             {informeOptometriaVisible && (
               <Section orden={ord('optometria')} titulo={tituloModulo('optometria', 'Informe optométrico')} defaultCollapsed={esOptometria}>
-                <p className="mb-3 text-xs text-gray-500">Complete los datos y pulse <strong>Agregar Informe</strong>.</p>
-                <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={setInformeOptometria} />
+                 <p className="mb-3 text-xs text-neutral-500">Complete los datos y pulse <strong>Agregar informe</strong>.</p>
+                <OptometriaInformeForm consultaId={consultaId} editable={editable} onLoaded={recibirInformeOptometria} />
               </Section>
             )}
             {esOptometria && informeOptometriaVisible && (
@@ -942,7 +857,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                   defaultCollapsed
                   hidden={!modOn('observaciones')}
                 >
-                   <FieldArea label="Observación" value={optCierre.observacion} onChange={(v) => setOptCierre({ ...optCierre, observacion: v })} disabled={control('observacion', editable).deshabilitado} />
+                   <CampoClinico etiqueta="Observación" value={optCierre.observacion} onChange={(v) => setOptCierre({ ...optCierre, observacion: v })} disabled={control('observacion', editable).deshabilitado} />
                    <AccionGuardadoHce control={control('observacion', editable)} editable={editable} guardar={() => saveOptCierre('observacion', 'Observación')} />
                 </Section>
               </>
@@ -959,7 +874,6 @@ export default function AtencionView({ cita, onClose }: Props) {
                   paciente={paciente}
                   alergiasClinicas={alergias}
                   diagnosticos={diagnosticos}
-                  diagnosticoDiscusion={discusionDiagnostica?.diagnosticoClinico || ''}
                   signosVitales={signosData}
                   prescripciones={prescripciones}
                   citaAtendida={recetaBloqueada}
@@ -976,43 +890,15 @@ export default function AtencionView({ cita, onClose }: Props) {
             {!esNeuropsi && !esOptometria && seccionPedidos}
 
             {/* ── EVOLUCIÓN ── */}
-            <Section orden={ord('evolucion')} titulo={tituloModulo('evolucion', 'Evolución')} defaultCollapsed={esNeuropsi || esOptometria} hidden={!modOn('evolucion')}>
-              {!editable && evoluciones.length === 0 && <p className="text-sm text-neutral-600">{estado === 'PENDIENTE' ? 'Inicie la atención para registrar la evolución.' : 'No hay evoluciones registradas en esta consulta.'}</p>}
-              {editable && (
-                <div className="space-y-2">
-                  <FieldArea label="Evolución del paciente" value={evolForm.nota} onChange={v => setEvolForm({ nota: v })} />
-                   <button type="button" disabled={!!pendiente || !evolForm.nota.trim()} onClick={addEvolucion} className="px-4 py-2 bg-green-600 text-white text-sm rounded-lg disabled:opacity-50"><Plus size={14} className="inline mr-1" />Agregar evolución</button>
-                </div>
-              )}
-              {evoluciones.map((ev: any) => (
-                <div key={ev.id} className="bg-gray-50 rounded-lg p-3 mt-2 text-sm space-y-1">
-                  <p className="text-gray-900 whitespace-pre-wrap">
-                    {ev.nota || [ev.subjetivo, ev.objetivo, ev.analisis, ev.plan].filter(Boolean).join('\n')}
-                  </p>
-                  <p className="text-[10px] text-gray-400">{new Date(ev.createdAt).toLocaleString('es-EC')}</p>
-                </div>
-              ))}
+            <Section orden={ord('evolucion')} titulo={tituloModulo('evolucion', 'Evolución')} defaultCollapsed={esNeuropsi || esOptometria} hidden={!modOn('evolucion')} keepMounted deferMount>
+              <EvolucionPanel consultaId={consultaId} evoluciones={evoluciones} editable={editable} onChange={setEvoluciones}
+                vacio={estado === 'PENDIENTE' ? 'Inicie la atención para registrar la evolución.' : 'No hay evoluciones registradas en esta consulta.'} />
             </Section>
 
             {/* ── INDICACIONES ── */}
             {!esNeuropsi && (
-            <Section orden={ord('indicaciones')} titulo={tituloModulo('indicaciones', 'Indicaciones')} defaultCollapsed={esOptometria} hidden={!modOn('indicaciones')}>
-              {editable && (
-                <div className="flex gap-2">
-                  <select value={indForm.tipo} onChange={e => setIndForm({...indForm, tipo: e.target.value})} className="border rounded-lg px-3 py-2 text-sm">
-                    {['REPOSO','DIETA','CONTROL','RETORNO','RECOMENDACION','FISIOTERAPIA','OTRO'].map(t => <option key={t}>{t}</option>)}
-                  </select>
-                  <TextoInput value={indForm.descripcion} onChange={e => setIndForm({...indForm, descripcion: e.target.value})} placeholder="Descripción..." className="flex-1 border rounded-lg px-3 py-2 text-sm" />
-                   <button type="button" disabled={!!pendiente || !indForm.descripcion.trim()} onClick={addIndicacion} className="inline-flex items-center gap-1 px-3 py-2 bg-green-600 text-white text-sm rounded-lg disabled:opacity-50"><Plus size={14} />Agregar indicación</button>
-                </div>
-              )}
-              {indicaciones.map((ind: any) => (
-                <div key={ind.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-2 mt-1 text-sm">
-                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">{ind.tipo}</span>
-                  <span className="flex-1 ml-2">{ind.descripcion}</span>
-                  {editable && <button onClick={async () => { await apiClient(`/hce/indicacion/${ind.id}`, { method: 'DELETE' }); setIndicaciones(d => d.filter(x => x.id !== ind.id)); }}><Trash2 size={14} className="text-red-500" /></button>}
-                </div>
-              ))}
+            <Section orden={ord('indicaciones')} titulo={tituloModulo('indicaciones', 'Indicaciones')} defaultCollapsed={esOptometria} hidden={!modOn('indicaciones')} keepMounted deferMount>
+              <IndicacionesPanel consultaId={consultaId} indicaciones={indicaciones} editable={editable} onChange={setIndicaciones} />
             </Section>
             )}
 
@@ -1027,30 +913,8 @@ export default function AtencionView({ cita, onClose }: Props) {
 
             {/* ── VACUNAS ── */}
             {!esNeuropsi && (
-            <Section orden={ord('vacunas')} titulo={tituloModulo('vacunas', 'Vacunas')} defaultCollapsed hidden={!modOn('vacunas')}>
-              {vacunas.length > 0 && (
-                <div className="space-y-2 mb-3">
-                  {vacunas.map((v: any) => (
-                    <div key={v.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 border text-sm">
-                      <span className="font-medium">{v.nombre}</span>
-                      <span className="text-xs text-gray-500">
-                        {v.fecha ? formatDate(String(v.fecha).slice(0, 10) + 'T00:00:00.000Z') : ''}{v.dosis ? ` · ${v.dosis}` : ''}{v.lote ? ` · Lote ${v.lote}` : ''}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {editable && (
-                <div className="hce-grupo space-y-3">
-                  <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(10rem,1fr)] lg:grid-cols-[minmax(0,2fr)_10rem_minmax(0,1fr)_minmax(0,1fr)]">
-                    <label className="hce-etiqueta">Vacuna<TextoInput value={vacForm.nombre} onChange={(e) => setVacForm({ ...vacForm, nombre: e.target.value })} placeholder="Nombre de la vacuna" /></label>
-                    <label className="hce-etiqueta w-full max-w-44">Fecha de aplicación<input type="date" min={hoyEcuador} required value={vacForm.fecha} onChange={(e) => setVacForm({ ...vacForm, fecha: e.target.value })} /></label>
-                    <label className="hce-etiqueta">Dosis<TextoInput value={vacForm.dosis} onChange={(e) => setVacForm({ ...vacForm, dosis: e.target.value })} placeholder="Opcional" /></label>
-                    <label className="hce-etiqueta">Lote<TextoInput value={vacForm.lote} onChange={(e) => setVacForm({ ...vacForm, lote: e.target.value })} placeholder="Opcional" /></label>
-                  </div>
-                  <button type="button" disabled={!!pendiente || !vacForm.nombre.trim() || !vacForm.fecha} onClick={addVacuna} className="inline-flex items-center gap-1 px-3 py-2 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 disabled:opacity-50"><Plus size={14} /> Agregar vacuna</button>
-                </div>
-              )}
+            <Section orden={ord('vacunas')} titulo={tituloModulo('vacunas', 'Vacunas')} defaultCollapsed hidden={!modOn('vacunas')} keepMounted deferMount>
+              <VacunasPanel pacienteId={paciente?.id} vacunas={vacunas} editable={editable} onChange={setVacunas} />
             </Section>
             )}
 
@@ -1060,12 +924,13 @@ export default function AtencionView({ cita, onClose }: Props) {
               titulo={tituloModulo('consentimientos', 'Consentimientos')}
               defaultCollapsed
               hidden={!modOn('consentimientos')}
+              keepMounted deferMount
             >
               <ConsentimientosPanel
                 consultaId={consultaId}
                 consentimientos={consentimientos}
                 editable={editable}
-                onChanged={setConsentimientos}
+                onChange={setConsentimientos}
               />
             </Section>
 
@@ -1077,8 +942,8 @@ export default function AtencionView({ cita, onClose }: Props) {
                 defaultCollapsed
                 hidden={!modOn('observaciones')}
               >
-                <FieldArea
-                  label="Observaciones generales de la consulta"
+                <CampoClinico
+                  etiqueta="Observaciones generales de la consulta"
                   value={consultaData.observaciones}
                   onChange={(v) => setConsultaData({ ...consultaData, observaciones: v })}
                    disabled={control('observaciones', editable).deshabilitado}
@@ -1098,9 +963,8 @@ export default function AtencionView({ cita, onClose }: Props) {
             </Section>
             {paciente?.id && (
               <>
-                <Section titulo={tituloModulo('ocupacion_escolaridad', 'Historial ocupacional')} defaultCollapsed orden={ord('ocupacion_escolaridad')} hidden={!modOn('ocupacion_escolaridad')}>
-                  <OcupacionEscolaridadForm pacienteId={paciente.id} especialidad={especialidad} editable={editable} />
-                </Section>
+                <OcupacionEscolaridadForm pacienteId={paciente.id} editable={editable} defaultCollapsed
+                  titulo={tituloModulo('ocupacion_escolaridad', 'Historial ocupacional')} orden={ord('ocupacion_escolaridad')} hidden={!modOn('ocupacion_escolaridad')} />
                 <Section titulo={tituloModulo('actividad_funcional', 'Actividad y funcionalidad')} defaultCollapsed orden={ord('actividad_funcional')} hidden={!modOn('actividad_funcional')}>
                   <ActividadFuncionalUnificadaForm pacienteId={paciente.id} editable={editable} />
                 </Section>
@@ -1111,45 +975,38 @@ export default function AtencionView({ cita, onClose }: Props) {
           {/* Footer */}
           <div className="hce-acciones sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white p-2 shadow-md sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
-              {puedeGestionar && !finalizado && ['PENDIENTE', 'CONFIRMADA', 'REAGENDADA', 'EN_ESPERA'].includes(estado) && (
-                <button
-                  onClick={() => cambiarEstado('EN_ATENCION')}
-                  className="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700"
-                >
-                  Atender
-                </button>
-              )}
+              {!finalizado && <AccionesInicioAtencion cita={cita} estado={estado} puedeGestionar={puedeGestionar} onCambiar={cambiarEstado} />}
               <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm"><X size={16} /> Cerrar</button>
               {consultaId && firmada && (
                 <>
                   <button
                     onClick={() => hceApi.descargarConsultaPdf(consultaId).catch((e: any) => toast.error(e.message))}
-                    className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-gray-50"
+                    className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-neutral-50"
                   >
                     <FileDown size={14} /> Descargar HC
                   </button>
                   <button
                     onClick={() => setShowCertificado(true)}
-                    className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-gray-50"
+                    className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-neutral-50"
                   >
                     <FileText size={14} /> Certificado
                   </button>
                   <button
                     onClick={() => setShowDerivacion(true)}
-                    className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-gray-50"
+                    className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-neutral-50"
                   >
                     <Share2 size={14} /> Derivar
                   </button>
                   <button
                     onClick={() => setShowAlta(true)}
-                    className="px-3 py-2 border border-red-200 text-red-600 rounded-lg text-sm flex items-center gap-1 hover:bg-red-50"
+                    className="px-3 py-2 border border-danger-200 text-danger-600 rounded-lg text-sm flex items-center gap-1 hover:bg-danger-50"
                   >
                     <UserMinus size={14} /> Alta
                   </button>
                   {esOptometria && informeOptometria && (
                     <button
                       onClick={() => hceApi.descargarDevolucionPdf(consultaId).catch((e: any) => toast.error(e.message))}
-                      className="px-3 py-2 bg-primary-600 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-700"
+                      className="px-3 py-2 bg-primary-800 text-white rounded-lg text-sm flex items-center gap-1 hover:bg-primary-900"
                     >
                       <FileDown size={14} /> Devolución de resultados
                     </button>
@@ -1158,7 +1015,7 @@ export default function AtencionView({ cita, onClose }: Props) {
               )}
             </div>
             {estado === 'ATENDIDA' || !puedeGestionar ? (
-              <div role="status" className={`flex items-center gap-2 text-sm ${estado === 'ATENDIDA' ? 'font-medium text-green-700' : 'text-amber-600'}`}>
+              <div role="status" className={`flex items-center gap-2 text-sm ${estado === 'ATENDIDA' ? 'font-medium text-success-700' : 'text-warning-600'}`}>
                 {estado === 'ATENDIDA' ? <Check size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />}
                 {estado === 'ATENDIDA' ? 'Cita atendida' : `Solo se pueden atender citas del día de hoy (${todayStr()})`}
               </div>
@@ -1167,8 +1024,8 @@ export default function AtencionView({ cita, onClose }: Props) {
                 {esOptometria && estado === 'EN_ATENCION' && !firmada && (
                   <button
                     onClick={() => setShowObsDevolucion(true)}
-                    className={`px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-gray-50 ${
-                      String(informeOptometria?.recomendaciones || '').trim() ? '' : 'border-amber-300 text-amber-700 bg-amber-50'
+                    className={`px-3 py-2 border rounded-lg text-sm flex items-center gap-1 hover:bg-neutral-50 ${
+                      String(informeOptometria?.recomendaciones || '').trim() ? '' : 'border-warning-300 text-warning-700 bg-warning-50'
                     }`}
                   >
                     <MessageSquare size={14} /> Observaciones de devolución
@@ -1215,7 +1072,7 @@ export default function AtencionView({ cita, onClose }: Props) {
                       }
                       setShowFirma(true);
                     }}
-                    className="flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800"
+                    className="flex items-center gap-2 rounded-lg bg-success-700 px-4 py-2 text-sm font-medium text-white hover:bg-success-800"
                   >
                     <Lock size={14} /> Firmar y finalizar
                   </button>
@@ -1257,240 +1114,6 @@ export default function AtencionView({ cita, onClose }: Props) {
         especialistaOrigenId={espId}
         onClose={() => setShowDerivacion(false)}
       />
-    </div>
-  );
-}
-function AlergiasPanel({
-  pacienteId,
-  alergias,
-  editable,
-  onChanged,
-}: {
-  pacienteId?: string;
-  alergias: any[];
-  editable: boolean;
-  onChanged: () => void;
-}) {
-  const [form, setForm] = useState({ tipo: 'MEDICAMENTO', descripcion: '', gravedad: 'MODERADA' });
-  const [saving, setSaving] = useState(false);
-  const activas = alergias.filter((a) => a?.activa !== false);
-
-  const agregar = async () => {
-    if (!pacienteId || !form.descripcion.trim()) {
-      toast.error('Escriba la alergia');
-      return;
-    }
-    setSaving(true);
-    try {
-      await hceApi.addAlergia(pacienteId, { ...form, descripcion: form.descripcion.trim() });
-      setForm({ ...form, descripcion: '' });
-      await onChanged();
-      toast.success('Alergia registrada');
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo registrar la alergia');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const eliminar = async (id: string) => {
-    try {
-      await hceApi.removeAlergia(id);
-      await onChanged();
-      toast.success('Alergia eliminada');
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo eliminar la alergia');
-    }
-  };
-
-  return (
-    <div className="space-y-3">
-      {activas.length === 0 ? (
-        <p className="text-sm text-gray-500">Sin alergias registradas{editable ? '. Si el paciente refiere alguna, agrégala aquí.' : '.'}</p>
-      ) : (
-        <div className="space-y-2">
-          {activas.map((a: any, index: number) => (
-            <div key={a.id || index} className="flex items-center gap-2 rounded-lg border bg-orange-50/50 p-2 text-sm">
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                a.gravedad === 'GRAVE'
-                  ? 'bg-red-100 text-red-700'
-                  : a.gravedad === 'LEVE'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-amber-100 text-amber-700'
-              }`}>
-                {a.gravedad || 'MODERADA'}
-              </span>
-              <span className="text-[10px] text-gray-500">{a.tipo || 'OTRA'}</span>
-              <span className="flex-1">{a.descripcion}</span>
-              {editable && a.id && (
-                <button type="button" onClick={() => eliminar(a.id)} title="Eliminar alergia">
-                  <Trash2 size={14} className="text-red-500" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {editable && (
-        <div className="grid gap-2 border-t pt-3 sm:grid-cols-[160px_160px_1fr_auto]">
-          <select
-            value={form.tipo}
-            onChange={(e) => setForm({ ...form, tipo: e.target.value })}
-            className="border rounded-lg px-3 py-2 text-sm"
-          >
-            <option value="MEDICAMENTO">Medicamento</option>
-            <option value="ALIMENTO">Alimento</option>
-            <option value="AMBIENTAL">Ambiental</option>
-            <option value="OTRA">Otra</option>
-          </select>
-          <select
-            value={form.gravedad}
-            onChange={(e) => setForm({ ...form, gravedad: e.target.value })}
-            className="border rounded-lg px-3 py-2 text-sm"
-          >
-            <option value="LEVE">Leve</option>
-            <option value="MODERADA">Moderada</option>
-            <option value="GRAVE">Grave</option>
-          </select>
-          <TextoInput
-            value={form.descripcion}
-            onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-            placeholder="Descripción de la alergia"
-            className="border rounded-lg px-3 py-2 text-sm"
-          />
-          <button
-            type="button"
-            onClick={agregar}
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-1 rounded-lg bg-green-600 px-3 py-2 text-sm text-white disabled:opacity-50"
-          >
-            <Plus size={14} /> {saving ? 'Guardando...' : 'Agregar'}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-function ConsentimientosPanel({
-  consultaId,
-  consentimientos,
-  editable,
-  onChanged,
-}: {
-  consultaId: string | null;
-  consentimientos: any[];
-  editable: boolean;
-  onChanged: (items: any[]) => void;
-}) {
-  const [form, setForm] = useState({ tipo: 'INFORMADO', titulo: '', firmado: false });
-  const [saving, setSaving] = useState(false);
-
-  const agregar = async () => {
-    if (!consultaId) {
-      toast.error('Inicie la atención para registrar consentimientos');
-      return;
-    }
-    if (!form.titulo.trim()) {
-      toast.error('Escriba el título del consentimiento');
-      return;
-    }
-    setSaving(true);
-    try {
-      const creado = await hceApi.addConsentimiento(consultaId, {
-        ...form,
-        titulo: form.titulo.trim(),
-      });
-      onChanged([...consentimientos, creado]);
-      setForm({ ...form, titulo: '', firmado: false });
-      toast.success('Consentimiento registrado');
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo registrar el consentimiento');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const eliminar = async (id: string) => {
-    try {
-      await hceApi.removeConsentimiento(id);
-      onChanged(consentimientos.filter((c) => c.id !== id));
-      toast.success('Consentimiento eliminado');
-    } catch (e: any) {
-      toast.error(e.message || 'No se pudo eliminar el consentimiento');
-    }
-  };
-
-  if (!consultaId) {
-    return <p className="text-sm text-gray-400">Inicie la atención para registrar consentimientos.</p>;
-  }
-
-  return (
-    <div className="space-y-3">
-      {consentimientos.length === 0 ? (
-        <p className="text-sm text-gray-400">Sin consentimientos registrados</p>
-      ) : (
-        <div className="space-y-2">
-          {consentimientos.map((consentimiento) => (
-            <div key={consentimiento.id} className="flex items-center gap-2 rounded-lg border bg-gray-50 p-2 text-sm">
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                consentimiento.firmado ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
-              }`}>
-                {consentimiento.firmado ? 'Firmado' : 'Pendiente'}
-              </span>
-              <span className="text-[10px] text-gray-500">{consentimiento.tipo}</span>
-              <span className="flex-1">{consentimiento.titulo}</span>
-              {consentimiento.fechaFirma && (
-                <span className="text-[10px] text-gray-400">
-                  {new Date(consentimiento.fechaFirma).toLocaleDateString('es-EC')}
-                </span>
-              )}
-              {editable && (
-                <button type="button" onClick={() => eliminar(consentimiento.id)} title="Eliminar consentimiento">
-                  <Trash2 size={14} className="text-red-500" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {editable && (
-        <div className="grid gap-2 border-t pt-3 sm:grid-cols-[180px_1fr_auto_auto] sm:items-center">
-          <select
-            value={form.tipo}
-            onChange={(e) => setForm({ ...form, tipo: e.target.value })}
-            className="border rounded-lg px-3 py-2 text-sm"
-          >
-            <option value="INFORMADO">Consentimiento informado</option>
-            <option value="PROCEDIMIENTO">Procedimiento</option>
-            <option value="DATOS">Tratamiento de datos</option>
-            <option value="OTRO">Otro</option>
-          </select>
-          <TextoInput
-            value={form.titulo}
-            onChange={(e) => setForm({ ...form, titulo: e.target.value })}
-            placeholder="Título del consentimiento"
-            className="border rounded-lg px-3 py-2 text-sm"
-          />
-          <label className="flex items-center gap-1 text-xs text-gray-600">
-            <input
-              type="checkbox"
-              checked={form.firmado}
-              onChange={(e) => setForm({ ...form, firmado: e.target.checked })}
-            />
-            Firmado
-          </label>
-          <button
-            type="button"
-            onClick={agregar}
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-1 rounded-lg bg-green-600 px-3 py-2 text-sm text-white disabled:opacity-50"
-          >
-            <Plus size={14} /> {saving ? 'Guardando...' : 'Agregar'}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

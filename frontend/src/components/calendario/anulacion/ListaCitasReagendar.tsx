@@ -9,6 +9,7 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 
 export interface CitaItem {
   id: string;
+  fecha: string;
   paciente: string;
   pacienteIdentificacion?: string;
   horaInicio: string;
@@ -16,14 +17,14 @@ export interface CitaItem {
   especialista: string;
   especialistaId: string;
   especialidad: string;
-  estado: string;
+  estado: string; consultaEnBorrador?: boolean;
 }
 
 export type EstadoReagendamiento = 'pendiente' | 'reagendada' | 'cancelada';
 
 export interface CitaConReagendamiento {
   cita: CitaItem;
-  estadoReagendamiento: EstadoReagendamiento;
+  estadoReagendamiento: EstadoReagendamiento; especialistaBase?: string;
   nuevaFecha?: string;
   nuevaHoraInicio?: string;
   nuevaHoraFin?: string;
@@ -37,6 +38,7 @@ interface Props {
   onEditEspecialista: (citaId: string, nuevoEspId: string) => void;
   especialistasDisponibles: Array<{ id: string; nombre: string; especialidad: string }>;
   selectedCitaId: string | null;
+  mismaEspecialidad?: boolean;
 }
 
 function horaLabel(hora: string): string {
@@ -50,7 +52,7 @@ export default function ListaCitasReagendar({
   onSelectCita,
   onEditEspecialista,
   especialistasDisponibles,
-  selectedCitaId,
+  selectedCitaId, mismaEspecialidad,
 }: Props) {
   const [search, setSearch] = useState('');
   const [filtroHora, setFiltroHora] = useState<'todas' | 'manana' | 'tarde'>('todas');
@@ -90,10 +92,10 @@ export default function ListaCitasReagendar({
   const canceladas = citas.filter((c) => c.estadoReagendamiento === 'cancelada').length;
 
   const getRowColor = (c: CitaConReagendamiento) => {
-    if (c.cita.id === selectedCitaId) return 'bg-blue-50 border-blue-400 ring-2 ring-blue-400';
+    if (c.cita.id === selectedCitaId) return 'bg-info-50 border-info-400 ring-2 ring-info-400';
     switch (c.estadoReagendamiento) {
       case 'reagendada': return 'bg-purple-50 border-purple-200';
-      case 'cancelada': return 'bg-red-50 border-red-200';
+      case 'cancelada': return 'bg-danger-50 border-danger-200';
       default: return 'bg-white border-neutral-200';
     }
   };
@@ -101,9 +103,9 @@ export default function ListaCitasReagendar({
   const getIcon = (c: CitaConReagendamiento) => {
     switch (c.estadoReagendamiento) {
       case 'reagendada': return <HelpCircle size={15} className="text-purple-600" />;
-      case 'cancelada': return <XCircle size={15} className="text-red-600" />;
+      case 'cancelada': return <XCircle size={15} className="text-danger-600" />;
       default:
-        if (c.cita.id === selectedCitaId) return <AlertTriangle size={15} className="text-amber-500" />;
+        if (c.cita.id === selectedCitaId) return <AlertTriangle size={15} className="text-warning-500" />;
         return <AlertTriangle size={15} className="text-neutral-300" />;
     }
   };
@@ -117,7 +119,7 @@ export default function ListaCitasReagendar({
       <div className="bg-neutral-50 px-3 py-2 border-b shrink-0">
         <div className="flex items-center justify-between mb-1.5">
           <p className="text-xs font-semibold text-neutral-700 flex items-center gap-1.5">
-            <Clock size={14} className="text-neutral-500" />Citas del día ({citas.length})
+            <Clock size={14} className="text-neutral-500" />{new Set(citas.map((c) => c.cita.fecha)).size > 1 ? 'Citas' : 'Citas del día'} ({citas.length})
           </p>
         </div>
         <div className="relative">
@@ -127,7 +129,7 @@ export default function ListaCitasReagendar({
             placeholder="Nombre, cédula o pasaporte..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-none focus:ring-1 focus:ring-primary-400"
+            className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-hidden focus:ring-1 focus:ring-primary-400"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600">
@@ -143,7 +145,7 @@ export default function ListaCitasReagendar({
               className={cn(
                 'flex-1 py-1 rounded-md text-[10px] font-medium transition-all',
                 filtroHora === f
-                  ? 'bg-primary-600 text-white'
+                  ? 'bg-primary-800 text-white'
                   : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200',
               )}
             >
@@ -158,7 +160,7 @@ export default function ListaCitasReagendar({
           </p>
         )}
         {selectedCitaId && (
-          <p className="text-[10px] text-blue-600 mt-1.5">
+          <p className="text-[10px] text-info-600 mt-1.5">
             Cita seleccionada. Haga clic en un horario del calendario para asignarla.
           </p>
         )}
@@ -170,7 +172,7 @@ export default function ListaCitasReagendar({
           const visual = visualMap.get(c.cita.especialistaId) || { color: '#6b7280', badge: '?' };
           const isClickable = c.estadoReagendamiento === 'pendiente' && c.cita.id !== selectedCitaId;
           const isEditing = editandoCitaId === c.cita.id;
-          const disponibles = especialistasDisponibles;
+          const disponibles = especialistasDisponibles.filter((e) => !mismaEspecialidad || (!c.cita.consultaEnBorrador && e.especialidad === c.cita.especialidad) || e.id === c.cita.especialistaId);
 
           return (
             <div key={c.cita.id}>
@@ -189,7 +191,7 @@ export default function ListaCitasReagendar({
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-neutral-900 truncate text-[11px]">{c.cita.paciente}</p>
                   <div className="flex items-center gap-1.5 text-[10px] text-neutral-500">
-                    <span>{horaLabel(c.cita.horaInicio)} – {horaLabel(c.cita.horaFin)}</span>
+                    <span>{c.cita.fecha.substring(5)} · {horaLabel(c.cita.horaInicio)} – {horaLabel(c.cita.horaFin)}</span>
                     <span className="text-neutral-300">·</span>
                     <span
                       className="px-1 py-0.5 rounded text-[9px] font-bold text-white shrink-0"
@@ -220,7 +222,7 @@ export default function ListaCitasReagendar({
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); onRemoverSlot(c.cita.id); }}
-                        className="text-[9px] text-red-600 hover:underline"
+                        className="text-[9px] text-danger-600 hover:underline"
                       >
                         Quitar
                       </button>
@@ -239,7 +241,7 @@ export default function ListaCitasReagendar({
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); onToggleCancelar(c.cita.id); }}
-                      className="text-[10px] text-red-500 hover:text-red-700 hover:bg-red-50 px-1.5 py-0.5 rounded"
+                      className="text-[10px] text-danger-600 hover:text-danger-700 hover:bg-danger-50 px-1.5 py-0.5 rounded"
                       title="Cancelar esta cita"
                     >
                       <XCircle size={13} />
@@ -256,7 +258,7 @@ export default function ListaCitasReagendar({
                     >
                       <Pencil size={11} />
                     </button>
-                    <span className="text-[9px] text-blue-700 bg-blue-100 px-1 py-0.5 rounded font-medium">
+                    <span className="text-[9px] text-info-700 bg-info-100 px-1 py-0.5 rounded font-medium">
                       Selecc.
                     </span>
                   </div>
@@ -273,7 +275,7 @@ export default function ListaCitasReagendar({
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); onToggleCancelar(c.cita.id); }}
-                      className="text-[10px] text-green-600 hover:text-green-700 hover:bg-green-50 px-1.5 py-0.5 rounded"
+                      className="text-[10px] text-success-600 hover:text-success-700 hover:bg-success-50 px-1.5 py-0.5 rounded"
                       title="Restaurar cita"
                     >
                       <CheckCircle2 size={13} />
@@ -333,13 +335,13 @@ export default function ListaCitasReagendar({
               <span className="w-2 h-2 rounded-full bg-purple-400" /> Reag: {reagendadas}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-red-400" /> Canc: {canceladas}
+              <span className="w-2 h-2 rounded-full bg-danger-400" /> Canc: {canceladas}
             </span>
           </div>
-          <span className="text-neutral-500">
-            <span className="text-neutral-300">⚠️</span> Pendiente{' '}
-            <span className="text-purple-500">❓</span> Reagendada{' '}
-            <span className="text-red-500">❌</span> Cancelada
+          <span className="inline-flex flex-wrap items-center gap-x-2 text-neutral-500">
+            <span className="inline-flex items-center gap-1"><AlertTriangle size={12} aria-hidden="true" className="text-neutral-400" /> Pendiente</span>
+            <span className="inline-flex items-center gap-1"><HelpCircle size={12} aria-hidden="true" className="text-purple-600" /> Reagendada</span>
+            <span className="inline-flex items-center gap-1"><XCircle size={12} aria-hidden="true" className="text-danger-600" /> Cancelada</span>
           </span>
         </div>
       </div>

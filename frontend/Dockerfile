@@ -1,11 +1,11 @@
-FROM node:20-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit
 
-COPY next.config.js tsconfig.json postcss.config.js tailwind.config.ts ./
+COPY next.config.js tsconfig.json postcss.config.js ./
 COPY src ./src
 COPY public ./public
 

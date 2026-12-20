@@ -1,20 +1,21 @@
 import Link from 'next/link';
 import { CalendarDays, Droplet, Eye, FileText, MapPin, Phone, Shield, Stethoscope, UserRound } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
+import { cantidadConUnidad, etiquetaDatoPaciente, etiquetaEstadoCita } from '@/lib/utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 const estadoColor: Record<string, string> = {
-  EN_ATENCION: 'bg-green-100 text-green-800',
-  ATENDIDA: 'bg-green-100 text-green-800',
-  PENDIENTE: 'bg-amber-100 text-amber-900',
+  EN_ATENCION: 'bg-success-100 text-success-800',
+  ATENDIDA: 'bg-success-100 text-success-800',
+  PENDIENTE: 'bg-warning-100 text-warning-900',
   EN_ESPERA: 'bg-purple-100 text-purple-800',
   CONFIRMADA: 'bg-primary-100 text-primary-800',
-  CANCELADA: 'bg-red-100 text-red-800',
+  CANCELADA: 'bg-danger-100 text-danger-800',
 };
 
-export function EstadoAtencion({ estado }: { estado: string }) {
-  const texto = estado.toLocaleLowerCase('es').replace(/_/g, ' ').replace('atencion', 'atención');
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${estadoColor[estado] ?? 'bg-neutral-100 text-neutral-700'}`}>
-    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{texto}
+function EstadoAtencion({ estado }: { estado: string }) {
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${estadoColor[estado] ?? 'bg-neutral-100 text-neutral-700'}`}>
+    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{etiquetaEstadoCita(estado)}
   </span>;
 }
 
@@ -23,9 +24,7 @@ interface CitaHistorial {
   fecha?: string;
   horaInicio?: string;
   especialidad?: string;
-  motivo?: string;
   estado?: string;
-  especialista?: { nombres?: string; apellidos?: string };
 }
 
 interface PacienteResumen {
@@ -49,17 +48,17 @@ export function ResumenAtencion({ paciente, hora, estado }: {
   hora?: string;
   estado: string;
 }) {
-  const nombre = paciente ? `${paciente.nombres} ${paciente.apellidos}` : 'Paciente';
+  const nombre = paciente ? nombreVisible(paciente) : 'Paciente';
   const nacimiento = paciente?.fechaNacimiento?.slice(0, 10);
   const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
   const edad = nacimiento ? Number(hoy.slice(0, 4)) - Number(nacimiento.slice(0, 4)) - Number(hoy.slice(5) < nacimiento.slice(5)) : null;
   const datos = [
-    { icono: CalendarDays, titulo: 'Edad', valor: edad === null ? undefined : `${edad} años · ${fechaCivil(nacimiento)}` },
+    { icono: CalendarDays, titulo: 'Edad', valor: edad === null ? undefined : `${cantidadConUnidad(edad, 'año', 'años')} · ${fechaCivil(nacimiento)}` },
     { icono: UserRound, titulo: 'Sexo', valor: paciente?.genero?.toLowerCase() },
-    { icono: Droplet, titulo: 'Tipo de sangre', valor: paciente?.grupoSanguineo?.replace('_POSITIVO', '+').replace('_NEGATIVO', '−') },
+    { icono: Droplet, titulo: 'Tipo de sangre', valor: paciente?.grupoSanguineo && etiquetaDatoPaciente(paciente.grupoSanguineo) },
     { icono: Phone, titulo: 'Teléfono', valor: paciente?.telefono },
     { icono: MapPin, titulo: 'Dirección', valor: paciente?.direccion },
-    { icono: Shield, titulo: 'Seguro', valor: paciente?.tipoSeguro },
+    { icono: Shield, titulo: 'Seguro', valor: paciente?.tipoSeguro && etiquetaDatoPaciente(paciente.tipoSeguro) },
   ];
   const citas = paciente?.citas ?? [];
 
@@ -77,7 +76,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
           <div className="flex items-center gap-3 lg:border-r lg:border-neutral-200 lg:pr-4">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-700"><UserRound size={24} aria-hidden="true" /></span>
             <div className="min-w-0">
-              <p className="break-words font-bold text-neutral-900">{nombre}</p>
+              <p className="wrap-break-word font-bold text-neutral-900">{nombre}</p>
               <p className="text-sm text-neutral-600">{paciente?.numeroIdentificacion ? `ID: ${paciente.numeroIdentificacion}` : 'Identificación no disponible'}</p>
             </div>
           </div>
@@ -85,7 +84,7 @@ export function ResumenAtencion({ paciente, hora, estado }: {
             {datos.map(({ icono: Icono, titulo, valor }) => (
               <div key={titulo} className="flex min-w-0 items-center gap-2 text-sm">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-50 text-primary-700"><Icono size={16} aria-hidden="true" /></span>
-                <div className="min-w-0 break-words"><dt className="inline font-semibold">{titulo}: </dt><dd className="inline text-neutral-700">{valor || '—'}</dd></div>
+                <div className="min-w-0 wrap-break-word"><dt className="inline font-semibold">{titulo}: </dt><dd className="inline text-neutral-700">{valor || '—'}</dd></div>
               </div>
             ))}
           </dl>
@@ -98,12 +97,11 @@ export function ResumenAtencion({ paciente, hora, estado }: {
         </div>
         {citas.length ? (
           <div tabIndex={0} role="region" aria-label="Tabla de citas del paciente" className="max-h-48 overflow-auto rounded-lg border border-neutral-100">
-            <table className="w-full min-w-[40rem] text-left text-sm">
-              <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Profesional', 'Especialidad', 'Motivo', 'Estado'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-primary-50 text-neutral-800"><tr>{['Fecha', 'Especialidad', 'Estado'].map((titulo) => <th key={titulo} scope="col" className="px-3 py-2 font-semibold">{titulo}</th>)}</tr></thead>
               <tbody>{citas.map((cita) => <tr key={cita.id} className="border-t border-neutral-100 even:bg-neutral-50">
                 <td className="whitespace-nowrap px-3 py-2">{fechaCivil(cita.fecha)} {cita.horaInicio?.slice(0, 5)}</td>
-                <td className="px-3 py-2">{cita.especialista ? [cita.especialista.nombres, cita.especialista.apellidos].filter(Boolean).join(' ') : '—'}</td>
-                <td className="px-3 py-2">{cita.especialidad || '—'}</td><td className="px-3 py-2">{cita.motivo || '—'}</td>
+                <td className="px-3 py-2">{cita.especialidad || '—'}</td>
                 <td className="px-3 py-2">{cita.estado ? <EstadoAtencion estado={cita.estado} /> : '—'}</td>
               </tr>)}</tbody>
             </table>

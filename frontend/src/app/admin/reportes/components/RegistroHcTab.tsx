@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { ClipboardList, Download, FileText, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
@@ -12,6 +13,7 @@ import type { RegistroHcFiltros, RegistroHcReporte } from '@/types/reportes';
 import { ReportPagination } from './ReportPagination';
 import { fieldClass, formatFechaEc } from './reportes.utils';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 type FilterState = Omit<RegistroHcFiltros, 'page' | 'limit' | 'pacienteId'>;
 
@@ -26,11 +28,15 @@ const EMPTY_FILTERS: FilterState = {
 export function RegistroHcTab() {
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<FilterState>(EMPTY_FILTERS);
-  const [items, setItems] = useState<RegistroHcReporte[]>([]);
   const [page, setPage] = useState(1);
   const [limit] = useState(50);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const consulta = { ...appliedFilters, page, limit };
+  // Mientras se busca, la tabla conserva los registros anteriores.
+  const { datos, cargando: loading, recargar } = useCarga(JSON.stringify(consulta),
+    (senal) => reportesApi.getRegistroHistoriasClinicas(consulta, senal),
+    { conservarAnteriores: true, alError: (error) => toast.error(error.message) });
+  const items: RegistroHcReporte[] = datos?.items ?? [];
+  const total = datos?.total ?? 0;
   const [exporting, setExporting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -47,25 +53,11 @@ export function RegistroHcTab() {
     return () => clearTimeout(timer);
   }, [q, cambioPendiente]);
 
-  useEffect(() => {
-    if (cambioPendiente) return;
-    const controller = new AbortController();
-    setLoading(true);
-    reportesApi.getRegistroHistoriasClinicas({ ...appliedFilters, page, limit }, controller.signal)
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setItems(data.items);
-        setTotal(data.total);
-      })
-      .catch((error) => { if (!controller.signal.aborted) toast.error(error.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [appliedFilters, page, limit, cambioPendiente]);
-
   const filtrar = (event: FormEvent) => {
     event.preventDefault();
     setPage(1);
     setAppliedFilters({ ...filters, q });
+    recargar();
   };
 
   const exportar = async () => {
@@ -142,9 +134,9 @@ export function RegistroHcTab() {
               <label className="mb-1 block text-xs font-medium text-neutral-600">Hasta</label>
               <input type="date" value={filters.fechaFin || ''} onChange={(event) => setFilters({ ...filters, fechaFin: event.target.value })} className={fieldClass} />
             </div>
-            <div className="flex items-end gap-2">
-              <Button type="submit" icon={<Filter size={14} />} size="sm">Filtrar</Button>
-              <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline" size="sm">CSV</Button>
+            <div className="flex flex-wrap items-end gap-2">
+              <Button type="submit" icon={<Filter size={14} />}>Filtrar</Button>
+              <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
             </div>
           </div>
         </Card>
@@ -154,31 +146,31 @@ export function RegistroHcTab() {
         {buscando && <><span aria-hidden="true" className="size-4 rounded-full border-2 border-primary-500 border-t-transparent motion-safe:animate-spin" />Buscando registros…</>}
       </p>
       <Card padding="none">
-        <div className="overflow-x-auto">
-          <table aria-busy={buscando} className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
+        <div>
+          <table aria-busy={buscando} role="table" className="responsive-list-table w-full text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Paciente</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Identificación</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Total HC</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Firmadas</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Pendientes</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Última atención</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
+                <th className="px-4 py-3 text-right xl:w-48 text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {!buscando && items.length === 0 ? (
-                <tr><td colSpan={7} className="p-12"><EmptyState icon={<ClipboardList size={22} />} title="Sin historias clínicas" description="No hay registros que coincidan con los filtros." /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={7} className="p-12"><EmptyState icon={<ClipboardList size={22} />} title="Sin historias clínicas" description="No hay registros que coincidan con los filtros." /></td></tr>
               ) : items.map((item) => (
-                <tr key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                  <td className="px-4 py-3 font-medium text-neutral-900">{item.paciente.nombres} {item.paciente.apellidos}</td>
-                  <td className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
-                  <td className="px-4 py-3 font-medium text-neutral-700">{item.totalHc}</td>
-                  <td className="px-4 py-3"><Badge variant="success">{item.firmadas}</Badge></td>
-                  <td className="px-4 py-3"><Badge variant={item.pendientes > 0 ? 'warning' : 'neutral'}>{item.pendientes}</Badge></td>
-                  <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaFecha)}</td>
-                  <td className="px-4 py-3 text-right">
+                <tr role="row" key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
+                  <td role="cell" data-label="Paciente" data-wide="" className="px-4 py-3 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
+                  <td role="cell" data-label="Identificación" className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
+                  <td role="cell" data-label="Total HC" className="px-4 py-3 font-medium text-neutral-700">{item.totalHc}</td>
+                  <td role="cell" data-label="Firmadas" className="px-4 py-3"><Badge variant="success">{item.firmadas}</Badge></td>
+                  <td role="cell" data-label="Pendientes" className="px-4 py-3"><Badge variant={item.pendientes > 0 ? 'warning' : 'neutral'}>{item.pendientes}</Badge></td>
+                  <td role="cell" data-label="Última atención" className="px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaFecha)}</td>
+                  <td role="cell" data-wide="" className="px-4 py-3 text-right">
                     <Button
                       type="button"
                       size="sm"

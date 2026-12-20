@@ -26,7 +26,7 @@ export function HistorialEnfermedadActual({ versiones, heredada }: {
                 <p className="mb-1 text-xs text-neutral-600">
                   Reemplazada el <time dateTime={reemplazadaEn}>{formatoFecha.format(new Date(reemplazadaEn))}</time>
                 </p>
-                <p className="whitespace-pre-wrap break-words">{texto}</p>
+                <p className="whitespace-pre-wrap wrap-break-word">{texto}</p>
               </li>
             ))}
           </ol>

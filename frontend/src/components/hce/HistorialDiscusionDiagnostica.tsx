@@ -22,12 +22,12 @@ export function HistorialDiscusionDiagnostica({ pacienteId, consultaId }: { paci
   if (anteriores.length === 0) return null;
   return (
     <div className="space-y-1 border-t border-neutral-200 pt-2">
-      <h4 className="hce-subtitulo">Discusión diagnóstica de consultas anteriores</h4>
+      <h4 className="hce-subtitulo">Discusión diagnóstica compartida · consultas anteriores</h4>
       <ul className="divide-y divide-neutral-200">
         {anteriores.map((discusion) => (
           <li key={discusion.consultaId} className="py-1.5">
             <p className="text-xs text-neutral-600">{formatDate(discusion.fecha)} · {discusion.especialidad}</p>
-            <p className="whitespace-pre-wrap break-words text-sm text-neutral-800">{discusion.texto}</p>
+            <p className="whitespace-pre-wrap wrap-break-word text-sm text-neutral-800">{discusion.texto}</p>
           </li>
         ))}
       </ul>

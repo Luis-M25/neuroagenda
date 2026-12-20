@@ -3,43 +3,47 @@ import { FiltroFechasDashboard } from './FiltroFechasDashboard';
 
 const rango = { fechaInicio: '2026-01-01', fechaFin: '2026-01-01' };
 
-function cambiar(label: string, value: string) {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
-}
-
 function pulsar(nombre: string) {
   fireEvent.click(screen.getByRole('button', { name: nombre }));
 }
 
-it('permite filtrar por días e impide un rango invertido', () => {
+it('permite seleccionar un rango de inicio a fin en un solo calendario', () => {
   const onChange = jest.fn();
-  render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
-  cambiar('Fecha desde', '2026-01-12');
-  pulsar('Filtrar');
-  expect(screen.getByRole('alert')).toHaveTextContent(/posterior a Desde/);
-  expect(onChange).not.toHaveBeenCalled();
+  render(<FiltroFechasDashboard rango={{ fechaInicio: '2026-01-10', fechaFin: '2026-01-16' }} onChange={onChange} />);
 
-  cambiar('Fecha hasta', '2026-01-17');
-  pulsar('Filtrar');
+  pulsar('Esta semana');
+  pulsar('Seleccionar rango de fechas');
+  fireEvent.click(screen.getByRole('button', { name: '12' }));
+  fireEvent.click(screen.getByRole('button', { name: '17' }));
   expect(onChange).toHaveBeenCalledWith({ fechaInicio: '2026-01-12', fechaFin: '2026-01-17' });
 });
 
-it('convierte semanas ISO a lunes y domingo, incluso al cambiar de año', () => {
+it('permite seleccionar un solo día en el mismo calendario', () => {
   const onChange = jest.fn();
   render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
-  pulsar('Semana');
-  expect(screen.getByLabelText('Semana desde')).toHaveValue('2026-W01');
-  cambiar('Semana hasta', '2026-W02');
-  pulsar('Filtrar');
-  expect(onChange).toHaveBeenCalledWith({ fechaInicio: '2025-12-29', fechaFin: '2026-01-11' });
+
+  pulsar('Seleccionar rango de fechas');
+  fireEvent.click(screen.getByRole('button', { name: '15' }));
+  fireEvent.click(screen.getByRole('button', { name: '15' }));
+  expect(onChange).toHaveBeenCalledWith({ fechaInicio: '2026-01-15', fechaFin: '2026-01-15' });
 });
 
-it('incluye el último día del mes, también en febrero bisiesto', () => {
-  const onChange = jest.fn();
-  render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
-  pulsar('Mes');
-  cambiar('Mes desde', '2023-12');
-  cambiar('Mes hasta', '2024-02');
-  pulsar('Filtrar');
-  expect(onChange).toHaveBeenCalledWith({ fechaInicio: '2023-12-01', fechaFin: '2024-02-29' });
+it('aplica los atajos de hoy, semana y mes con fechas estándar', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-01-14T15:00:00Z'));
+  try {
+    const onChange = jest.fn();
+    render(<FiltroFechasDashboard rango={rango} onChange={onChange} />);
+
+    pulsar('Hoy');
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-14', fechaFin: '2026-01-14' });
+
+    pulsar('Esta semana');
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2026-01-08', fechaFin: '2026-01-14' });
+
+    pulsar('Este mes');
+    expect(onChange).toHaveBeenLastCalledWith({ fechaInicio: '2025-12-16', fechaFin: '2026-01-14' });
+  } finally {
+    jest.useRealTimers();
+  }
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from './sidebar';
 import { NotificationBell } from './notification-bell';
@@ -9,7 +9,20 @@ import { ROUTES } from '@/lib/routes';
 
 import { PageSkeleton } from '@/components/ui/skeleton';
 
-const contentClass = 'w-full min-w-0 px-3 py-4 sm:px-6 sm:py-6 xl:px-8';
+const contentClass = 'mx-auto w-full max-w-[100rem] min-w-0 px-3 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-5 lg:pt-6 xl:px-8';
+/** Barra superior (móvil y tableta): aloja el botón de menú y las notificaciones sin tapar el contenido. */
+const barraClass = 'sticky top-0 z-30 flex h-14 shrink-0 items-center justify-end border-b border-neutral-100 bg-white/90 px-3 backdrop-blur-sm sm:px-6 lg:hidden';
+
+/** En escritorio la campana va en el menú lateral; se monta una sola vez para no duplicar la conexión de avisos. */
+const ESCRITORIO = '(min-width: 1024px)';
+function useEscritorio() {
+  const consulta = () => (typeof window.matchMedia === 'function' ? window.matchMedia(ESCRITORIO) : null);
+  return useSyncExternalStore(
+    (avisar) => { const media = consulta(); media?.addEventListener('change', avisar); return () => media?.removeEventListener('change', avisar); },
+    () => consulta()?.matches ?? false,
+    () => false,
+  );
+}
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -19,6 +32,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps) {
   const router = useRouter();
   const { loading, user } = useAuth();
+  const escritorio = useEscritorio();
   const hasAccess = !!user && (!allowedRoles ||
     allowedRoles.some((role) => user.rol === role || user.roles?.includes(role)));
 
@@ -37,8 +51,9 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
             ))}
           </div>
         </div>
-        <main className={`flex-1 ${contentClass}`}>
-          <PageSkeleton />
+        <main className="flex-1 min-w-0">
+          <div className={barraClass} />
+          <div className={contentClass}><PageSkeleton /></div>
         </main>
       </div>
     );
@@ -46,11 +61,11 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
 
   return (
     <div className="min-h-dvh flex bg-surface">
-      <Sidebar />
+      <Sidebar campana={escritorio ? <NotificationBell alinear="izquierda" /> : undefined} />
       <main className="flex-1 flex flex-col min-w-0">
-        <div className="sticky top-0 z-30 flex min-h-14 items-center justify-end border-b border-neutral-100 bg-surface/95 px-3 sm:px-6 xl:px-8">
+        {!escritorio && <header className={barraClass}>
           <NotificationBell />
-        </div>
+        </header>}
         <div key={user.id} className={`flex-1 ${contentClass}`}>{children}</div>
       </main>
     </div>

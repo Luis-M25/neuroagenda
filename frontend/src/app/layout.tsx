@@ -18,8 +18,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Agendamiento Médico',
-  description: 'Sistema de Agendamiento de Citas Médicas',
+  title: 'Agendamiento médico',
+  description: 'Sistema de agendamiento de citas médicas',
   icons: {
     icon: '/favicon.png',
     apple: '/images/logo-color.png',

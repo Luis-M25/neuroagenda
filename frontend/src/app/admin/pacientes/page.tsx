@@ -1,23 +1,28 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { pacientesApi, citasApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, getSeverityColor, formatDate, getEstadoCitaColor } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { cantidadConUnidad, cn, etiquetaDatoPaciente, etiquetaEstadoCita, getSeverityColor, formatDate, getEstadoCitaColor, fechaCivil } from '@/lib/utils'; import { confirmar } from '@/components/ui/confirmar';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
+import { DialogoModal } from '@/components/ui/dialogo-modal';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
+import { BuscarFiltro, PanelFiltrosCompacto, SelectorFiltro } from '../components/PanelFiltrosCompacto';
+import { accionTabla, MasAccionesTabla } from '../components/MasAccionesTabla';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { requirePermission } from '@/lib/use-permission';
 import { usePacienteForm, TIPOS_IDENTIFICACION, GENEROS, ESTADOS_CIVIL, TIPOS_SEGURO, GRUPOS_SANGUINEOS, FIELD_SECTION } from './hooks/usePacienteForm';
 import { ChipsInput } from './components/ChipsInput';
+import { AlergiasFicha } from './components/AlergiasFicha';
+import { FieldInput, FieldSelect } from './components/CamposPaciente';
+import { CampoIdentificacionValidada } from '@/components/validacion/CamposValidados';
 import {
-  Plus, Pencil, Search, X, User, Phone, Stethoscope,
-  AlertTriangle, Ban, CheckCircle, Eye, FileText, Calendar, AlertCircle,
+  Pencil, X, User, Phone, Stethoscope,
+  AlertTriangle, CheckCircle, Eye, FileText, Calendar, AlertCircle,
 } from 'lucide-react';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
@@ -25,27 +30,33 @@ import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { limiteIdentificacion } from '@/components/forms/limites-texto';
 const CONVENIO_OPTS = ['PUBLICA', 'PRIVADA'];
 
-function FieldErrorIcon() {
-  return (
-    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-      <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-      </svg>
-    </div>
-  );
+type ProximaCita = { fecha: string; especialidad?: string } | null;
+
+async function cargarPacientes() {
+  const [pacientes, citas] = await Promise.all([pacientesApi.getAll(), citasApi.getAll({ estado: 'CONFIRMADA' }).catch(() => [])]);
+  const now = new Date().toISOString();
+  const proximasCitas: Record<string, ProximaCita> = {};
+  for (const p of pacientes) {
+    const pacienteCitas = citas
+      .filter((c: any) => c.pacienteId === p.id && c.fecha >= now)
+      .sort((a: any, b: any) => a.fecha.localeCompare(b.fecha));
+    proximasCitas[p.id] = pacienteCitas.length > 0 ? { fecha: pacienteCitas[0].fecha, especialidad: pacienteCitas[0].especialidad } : null;
+  }
+  return { pacientes: pacientes as any[], proximasCitas };
 }
+
 export default function PacientesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pacienteIdFromUrl = searchParams.get('pacienteId');
   const accionFromUrl = searchParams.get('accion');
 
-  const [pacientes, setPacientes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos: listado, cargando, recargar: loadList } = useCarga('pacientes', cargarPacientes, { alError: (e) => toast.error(e.message) });
+  const pacientes = listado?.pacientes ?? [];
+  const proximasCitas = listado?.proximasCitas ?? {};
   const [search, setSearch] = useState('');
   const [estadoFilter, setEstadoFilter] = useState('TODOS');
   const [citaFilter, setCitaFilter] = useState('TODOS');
-  const [proximasCitas, setProximasCitas] = useState<Record<string, { fecha: string; especialidad?: string } | null>>({});
   const [section, setSection] = useState(0);
   const [showDetail, setShowDetail] = useState<any>(null);
   const [historial, setHistorial] = useState<any[]>([]);
@@ -55,7 +66,6 @@ export default function PacientesPage() {
   const [bloqueoMotivo, setBloqueoMotivo] = useState('');
   const [bloqueoEspecialidad, setBloqueoEspecialidad] = useState('');
   const [bloqueoSaving, setBloqueoSaving] = useState(false);
-  const idCheckRef = useRef(0);
   const user = getUser();
 
   const {
@@ -63,97 +73,52 @@ export default function PacientesPage() {
     saving, touched, setTouched, fieldErrors,
     handleChange, handleBlur, validateField,
     openCreate: hookOpenCreate, openEdit: hookOpenEdit, handleSave,
-    idChecking, setIdChecking, idError, setIdError,
+    idChecking, idError,
     saveError, setSaveError,
     setAlergias, setEnfermedades,
     csvToArray, arrayToCsv,
   } = usePacienteForm();
 
-  const formatLabel = (val?: string) => {
-    if (!val) return '-';
-    return val.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  };
-
-  const checkIdentificacionExists = useCallback(async (numero: string) => {
-    if (!numero || editingId) return;
-    const seq = ++idCheckRef.current;
-    setIdError('');
-    setIdChecking(true);
-    try {
-      const result = await pacientesApi.findByIdentificacion(numero);
-      if (seq !== idCheckRef.current) return;
-      if (result) setIdError('Ya existe un paciente registrado con esta cédula');
-    } catch {
-      if (seq === idCheckRef.current) setIdError('');
-    } finally {
-      if (seq === idCheckRef.current) setIdChecking(false);
-    }
-  }, [editingId, setIdError, setIdChecking]);
-
   const calcEdad = (fechaNac?: string) => {
     if (!fechaNac) return '-';
-    const nac = new Date(fechaNac);
+    const nac = fechaCivil(fechaNac);
     const hoy = new Date();
     let edad = hoy.getFullYear() - nac.getFullYear();
     const m = hoy.getMonth() - nac.getMonth();
     if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-    return `${edad} años`;
+    return cantidadConUnidad(edad, 'año', 'años');
   };
 
   const sections = [
-    { label: 'Datos Personales', icon: User },
+    { label: 'Datos personales', icon: User },
     { label: 'Contacto', icon: Phone },
-    { label: 'Info Médica', icon: Stethoscope },
+    { label: 'Información médica', icon: Stethoscope },
     { label: 'Emergencia', icon: AlertTriangle },
     { label: 'Laboral', icon: FileText },
   ];
 
-  const loadList = useCallback(() => {
-    Promise.all([
-      pacientesApi.getAll(),
-      citasApi.getAll({ estado: 'CONFIRMADA' }).catch(() => []),
-    ])
-      .then(([pacientes, citas]) => {
-        setPacientes(pacientes);
-        const now = new Date().toISOString();
-        const map: Record<string, { fecha: string; especialidad?: string } | null> = {};
-        for (const p of pacientes) {
-          const pacienteCitas = citas
-            .filter((c: any) => c.pacienteId === p.id && c.fecha >= now)
-            .sort((a: any, b: any) => a.fecha.localeCompare(b.fecha));
-          map[p.id] = pacienteCitas.length > 0 ? { fecha: pacienteCitas[0].fecha, especialidad: pacienteCitas[0].especialidad } : null;
-        }
-        setProximasCitas(map);
-      })
-      .catch((e) => toast.error(e.message));
-  }, []);
+  // Abre la ficha o el formulario que pide la URL (p. ej., desde una notificación).
+  const abrirDesdeUrl = useEffectEvent((p: any, accion: string | null) => {
+    if (accion === 'editar') return hookOpenEdit(p);
+    setShowDetail(p);
+    pacientesApi.getHistorial(p.id).then(setHistorial).catch(() => setHistorial([]));
+  });
 
   useEffect(() => {
-    loadList();
-    setLoading(false);
-    if (pacienteIdFromUrl) {
-      pacientesApi.getById(pacienteIdFromUrl)
-        .then((p: any) => {
-          if (accionFromUrl === 'editar') {
-            hookOpenEdit(p);
-          } else {
-            setShowDetail(p);
-            pacientesApi.getHistorial(p.id).then(setHistorial).catch(() => setHistorial([]));
-          }
-        })
-        .catch(() => toast.error('Paciente no encontrado'));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hookOpenEdit no es estable pero no requiere refetch
-  }, [loadList, accionFromUrl, pacienteIdFromUrl]);
+    if (!pacienteIdFromUrl) return;
+    pacientesApi.getById(pacienteIdFromUrl)
+      .then((p: any) => abrirDesdeUrl(p, accionFromUrl))
+      .catch(() => toast.error('Paciente no encontrado'));
+  }, [accionFromUrl, pacienteIdFromUrl]);
 
   const openCreate = () => {
-    if (!requirePermission('crearPaciente')) return;
+    if (!requirePermission('crear_paciente')) return;
     setSection(0);
     hookOpenCreate();
   };
 
   const openEdit = (p: any) => {
-    if (!requirePermission('editarPaciente')) return;
+    if (!requirePermission('editar_paciente')) return;
     setSection(0);
     hookOpenEdit(p);
   };
@@ -180,7 +145,7 @@ export default function PacientesPage() {
   }
 
   const handleDesbloquear = async (p: any) => {
-    if (!window.confirm('¿Desbloquear este paciente?')) return;
+    if (!await confirmar({ titulo: '¿Desbloquear a este paciente?', mensaje: 'Podrá volver a agendar citas.', confirmar: 'Desbloquear' })) return;
     try {
       await pacientesApi.desbloquear(p.id);
       toast.success('Paciente desbloqueado');
@@ -244,125 +209,97 @@ export default function PacientesPage() {
       return citaA.fecha.localeCompare(citaB.fecha);
     });
 
-  if (loading) {
+  if (cargando && !listado) {
     return <PageSkeleton />;
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Pacientes" description="Gestión de pacientes" actions={
-        <Button onClick={openCreate} icon={<Plus size={18} />}>Nuevo Paciente</Button>
-      } />
-
-      <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-3 sm:p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="relative lg:col-span-2">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-            <TextoInput
-              type="text"
-              placeholder="Buscar por nombre, identificación, teléfono..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-            />
-          </div>
-          <div>
-            <select
-              value={estadoFilter}
-              onChange={(e) => setEstadoFilter(e.target.value)}
-              className="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm text-neutral-700"
-            >
-              <option value="TODOS">Todos los estados</option>
-              <option value="ACTIVO">Activo</option>
-              <option value="BLOQUEADO">Bloqueado</option>
-            </select>
-          </div>
-          <div>
-            <select
-              value={citaFilter}
-              onChange={(e) => setCitaFilter(e.target.value)}
-              className="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm text-neutral-700"
-            >
-              <option value="TODOS">Todas las citas</option>
-              <option value="CON_CITA">Con próxima cita</option>
-              <option value="SIN_CITA">Sin próxima cita</option>
-            </select>
-          </div>
+    <PaginaAdminCompacta titulo="Pacientes" descripcion="Gestión de pacientes" accion={{ etiqueta: 'Nuevo paciente', onClick: openCreate }}>
+      <PanelFiltrosCompacto>
+        <div className="grid gap-x-3 gap-y-2 [@container(min-width:19rem)]:grid-cols-2 [@container(min-width:38rem)]:grid-cols-4">
+          <BuscarFiltro etiqueta="Buscar paciente" value={search} onChange={setSearch}
+            placeholder="Nombre, identificación o teléfono" className="col-span-full [@container(min-width:38rem)]:col-span-2" />
+          <SelectorFiltro etiqueta="Estado" value={estadoFilter} onChange={setEstadoFilter}>
+            <option value="TODOS">Todos los estados</option>
+            <option value="ACTIVO">Activo</option>
+            <option value="BLOQUEADO">Bloqueado</option>
+          </SelectorFiltro>
+          <SelectorFiltro etiqueta="Próxima cita" value={citaFilter} onChange={setCitaFilter}>
+            <option value="TODOS">Todas las citas</option>
+            <option value="CON_CITA">Con próxima cita</option>
+            <option value="SIN_CITA">Sin próxima cita</option>
+          </SelectorFiltro>
         </div>
-      </div>
+      </PanelFiltrosCompacto>
 
-      <div className="bg-white rounded-xl shadow-sm border border-neutral-100 overflow-hidden">
+      <section aria-label="Resultados de pacientes" className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="responsive-list-table w-full text-sm table-fixed" role="table" aria-label="Pacientes">
             <colgroup>
-              <col className="w-[27%]" />
+              <col className="w-[29%]" />
               <col className="w-[16%]" />
-              <col className="w-[15%]" />
-              <col className="w-[14%]" />
-              <col className="w-[10%]" />
-              <col style={{ width: '160px' }} />
+              <col className="w-[20%]" />
+              <col className="w-[13%]" />
+              <col className="w-[22%]" />
             </colgroup>
             <thead role="rowgroup">
-              <tr role="row" className="text-left text-neutral-600 border-b bg-neutral-50/50">
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Nombre</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Identificación</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Teléfono</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Próxima Cita</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider">Estado</th>
-                <th className="p-3.5 font-medium text-xs uppercase tracking-wider text-right">Acciones</th>
+              <tr role="row" className="border-b border-neutral-200 bg-neutral-50 text-left text-neutral-900">
+                {['Paciente', 'Teléfono', 'Próxima cita', 'Estado', 'Acciones'].map((columna) => (
+                  <th key={columna} scope="col" className="px-3 py-2 text-xs font-semibold first:rounded-tl-xl last:rounded-tr-xl last:text-right">{columna}</th>
+                ))}
               </tr>
             </thead>
             <tbody role="rowgroup">
               {filtered.map((p) => (
-                <tr role="row" key={p.id} className="border-b last:border-0 hover:bg-neutral-50/60 transition-colors">
-                  <td role="cell" data-label="Nombre" data-wide="" className="p-3.5 font-medium text-neutral-900">
-                    <button onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="block w-full text-left hover:underline">
-                      {p.nombres} {p.apellidos}
+                <tr role="row" key={p.id} className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50">
+                  <td role="cell" data-label="Paciente" data-wide="" className="px-3 py-1.5">
+                    <button type="button" onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="text-left font-medium text-neutral-900 hover:underline">
+                      {nombreVisible(p)}
                     </button>
+                    <p className="text-xs tabular-nums text-neutral-700">{p.numeroIdentificacion}</p>
                   </td>
-                  <td role="cell" data-label="Identificación" className="p-3.5 text-neutral-600 font-mono text-xs">{p.numeroIdentificacion}</td>
-                  <td role="cell" data-label="Teléfono" className="p-3.5 text-neutral-600">{p.telefono}</td>
-                  <td role="cell" data-label="Próxima cita" className="p-3.5 whitespace-nowrap">
+                  <td role="cell" data-label="Teléfono" className="px-3 py-1.5 tabular-nums text-neutral-700">{p.telefono || '—'}</td>
+                  <td role="cell" data-label="Próxima cita" className="px-3 py-1.5">
                     {proximasCitas[p.id] ? (
                       <span className="text-xs text-neutral-600">{formatDate(proximasCitas[p.id]!.fecha)}</span>
                     ) : (
                       <span className="text-xs text-neutral-400">-</span>
                     )}
                   </td>
-                  <td role="cell" data-label="Estado" className="p-3.5 whitespace-nowrap">
+                  <td role="cell" data-label="Estado" className="px-3 py-1.5">
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', p.bloqueado ? 'bg-danger-50 text-danger-700 border border-danger-200' : 'bg-success-50 text-success-700 border border-success-200')}>
                       {p.bloqueado ? 'Bloqueado' : 'Activo'}
                     </span>
                   </td>
-                  <td role="cell" data-wide="" className="p-3.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => router.push(`/admin/pacientes/${p.id}`)} className="p-1.5 text-primary-600 hover:bg-primary-50 rounded-lg" title="Ver detalle"><Eye size={16} /></button>
-                      <button onClick={() => openEdit(p)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded-lg" title="Editar"><Pencil size={16} /></button>
-                      {p.bloqueado ? (
-                        <button onClick={() => handleDesbloquear(p)} className="p-1.5 text-success-600 hover:bg-success-50 rounded-lg" title="Desbloquear"><CheckCircle size={16} /></button>
-                      ) : (
-                        <button onClick={() => handleBloquear(p)} className="p-1.5 text-danger-600 hover:bg-danger-50 rounded-lg" title="Bloquear"><Ban size={16} /></button>
-                      )}
-                      <button onClick={() => openInasistencias(p)} className="p-1.5 text-warning-600 hover:bg-warning-50 rounded-lg" title="Inasistencias"><AlertTriangle size={16} /></button>
+                  <td role="cell" data-wide="" className="px-3 py-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      <Button type="button" variant="outline" size="sm" icon={<Eye size={13} aria-hidden="true" />} className={accionTabla}
+                        onClick={() => router.push(`/admin/pacientes/${p.id}`)}>Ver</Button>
+                      <Button type="button" variant="outline" size="sm" icon={<Pencil size={13} aria-hidden="true" />} className={accionTabla}
+                        onClick={() => openEdit(p)}>Editar</Button>
+                      <MasAccionesTabla opciones={[
+                        { etiqueta: 'Inasistencias', onClick: () => openInasistencias(p) },
+                        p.bloqueado ? { etiqueta: 'Desbloquear', onClick: () => handleDesbloquear(p) }
+                          : { etiqueta: 'Bloquear', onClick: () => handleBloquear(p), peligrosa: true },
+                      ]} /><BotonRegistro entidad="Paciente" id={p.id} titulo={`paciente ${nombreVisible(p)}`} datos={p} />
                     </div>
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr role="row"><td role="cell" data-wide="" colSpan={6} className="p-8 text-center text-gray-500">No se encontraron pacientes</td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={5} className="p-4 text-center text-neutral-700">No se encontraron pacientes</td></tr>
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6">
-          <div className="w-full max-w-5xl rounded-xl bg-white shadow-2xl">
+        <DialogoModal tituloId="paciente-form-titulo" onClose={() => setShowForm(false)} className="max-w-5xl">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">{editingId ? 'Editar Paciente' : 'Nuevo Paciente'}</h2>
-              <button onClick={() => setShowForm(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+               <h2 id="paciente-form-titulo" className="text-lg font-bold">{editingId ? 'Editar paciente' : 'Nuevo paciente'}</h2>
+              <button type="button" aria-label="Cerrar formulario de paciente" onClick={() => setShowForm(false)} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
 
             <div className="flex border-b overflow-x-auto">
@@ -370,9 +307,10 @@ export default function PacientesPage() {
                 <button
                   key={s.label}
                   onClick={() => setSection(i)}
+                  aria-pressed={section === i}
                   className={cn(
                     'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap',
-                    section === i ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+                    section === i ? 'border-primary-800 text-primary-800' : 'border-transparent text-neutral-600 hover:text-neutral-700'
                   )}
                 >
                   <s.icon size={16} /> {s.label}
@@ -383,7 +321,7 @@ export default function PacientesPage() {
             {saveError && (
               <div
                 role="alert"
-                className="mx-6 mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                className="aviso aviso-error mx-6 mt-4 flex items-start gap-2"
               >
                 <AlertCircle size={18} className="mt-0.5 shrink-0" />
                 <span>{saveError}</span>
@@ -413,58 +351,39 @@ export default function PacientesPage() {
                   />
                   <FieldSelect
                     label="Tipo ID" required name="tipoIdentificacion" value={form.tipoIdentificacion}
-                    onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: o }))}
+                     onChange={handleChange} options={TIPOS_IDENTIFICACION.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
-                  <div>
-                    <label className={cn('block text-sm font-medium text-gray-700 mb-1', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'text-red-700' : '')}>
-                      Número ID <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <TextoInput
-                        name="numeroIdentificacion" maxLength={limiteIdentificacion(form.tipoIdentificacion)}
-                        value={form.numeroIdentificacion}
-                        onChange={(e) => { handleChange(e); checkIdentificacionExists(e.target.value); }}
-                        onBlur={() => { handleBlur('numeroIdentificacion', form.numeroIdentificacion); checkIdentificacionExists(form.numeroIdentificacion); }}
-                        className={cn('w-full border rounded-lg px-3 py-2 pr-10', (touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError ? 'border-red-400 bg-red-50' : '')}
-                      />
-                      {(touched.numeroIdentificacion && fieldErrors.numeroIdentificacion) || idError
-                        ? <FieldErrorIcon />
-                        : idChecking
-                          ? <div className="absolute inset-y-0 right-0 flex items-center pr-3"><svg className="animate-spin h-4 w-4 text-primary-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg></div>
-                          : null}
-                    </div>
-                    {touched.numeroIdentificacion && fieldErrors.numeroIdentificacion && <p role="alert" className="text-xs text-red-500 mt-1">{fieldErrors.numeroIdentificacion}</p>}
-                    {idError && <p role="alert" className="text-xs text-red-500 mt-1">{idError}</p>}
-                    {idChecking && <p className="text-xs text-primary-500 mt-1">Verificando cédula...</p>}
-                  </div>
+                  <CampoIdentificacionValidada
+                    label="Número ID" name="numeroIdentificacion" tipo={form.tipoIdentificacion}
+                    maxLength={limiteIdentificacion(form.tipoIdentificacion)} value={form.numeroIdentificacion}
+                    tocado={!!touched.numeroIdentificacion} onChange={handleChange}
+                    onBlur={() => handleBlur('numeroIdentificacion', form.numeroIdentificacion)}
+                    errorExterno={idError || fieldErrors.numeroIdentificacion} consultando={idChecking}
+                  />
                   <FieldSelect
                     label="Género" required name="genero" value={form.genero}
-                    onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: o }))}
+                     onChange={handleChange} options={GENEROS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                   <FieldInput
-                    label="Fecha Nacimiento" required type="date" name="fechaNacimiento" value={form.fechaNacimiento}
+                     label="Fecha de nacimiento" required type="date" name="fechaNacimiento" value={form.fechaNacimiento}
                     onChange={handleChange} onBlur={() => handleBlur('fechaNacimiento', form.fechaNacimiento)}
                     error={fieldErrors.fechaNacimiento} touched={touched.fechaNacimiento}
                   />
                   <FieldSelect
-                    label="Estado Civil" required name="estadoCivil" value={form.estadoCivil}
-                    onChange={handleChange} options={ESTADOS_CIVIL.map(o => ({ value: o, label: o.replace(/_/g, ' ') }))}
+                     label="Estado civil" required name="estadoCivil" value={form.estadoCivil}
+                     onChange={handleChange} options={ESTADOS_CIVIL.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))}
                   />
                 </div>
               )}
 
               {section === 1 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FieldInput
-                    label="Teléfono" required name="telefono" value={form.telefono}
-                    onChange={handleChange} onBlur={() => handleBlur('telefono', form.telefono)}
-                    error={fieldErrors.telefono} touched={touched.telefono}
-                  />
-                  <FieldInput
-                    label="Teléfono Secundario" name="telefonoSecundario" value={form.telefonoSecundario}
-                    onChange={handleChange} onBlur={() => handleBlur('telefonoSecundario', form.telefonoSecundario)}
-                    error={fieldErrors.telefonoSecundario} touched={touched.telefonoSecundario}
-                  />
+                  <FieldInput label="Teléfono" required name="telefono" value={form.telefono} onChange={handleChange}
+                    onBlur={() => handleBlur('telefono', form.telefono)} error={fieldErrors.telefono} touched={touched.telefono} />
+                  <FieldInput label="Teléfono Secundario" name="telefonoSecundario" value={form.telefonoSecundario} onChange={handleChange}
+                    onBlur={() => handleBlur('telefonoSecundario', form.telefonoSecundario)} error={fieldErrors.telefonoSecundario} touched={touched.telefonoSecundario} />
+                  <FieldInput type="email" label="Correo electrónico" name="email" value={form.email} onChange={handleChange}
+                    onBlur={() => handleBlur('email', form.email)} error={fieldErrors.email} touched={touched.email} />
                   <div className="md:col-span-2">
                     <FieldInput
                       label="Dirección" required name="direccion" value={form.direccion}
@@ -487,41 +406,29 @@ export default function PacientesPage() {
 
               {section === 2 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FieldSelect
-                    label="Grupo Sanguíneo" required name="grupoSanguineo" value={form.grupoSanguineo}
-                    onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: o.replace(/_/g, ' ') }))}
-                  />
-                  <FieldSelect
-                    label="Tipo Seguro" required name="tipoSeguro" value={form.tipoSeguro}
-                    onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: o }))}
-                  />
-                  <FieldSelect
-                    label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
-                    onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))}
-                  />
-                  <ChipsInput
-                    label="Alergias"
-                    placeholder="Escribe una alergia y presiona Enter"
-                    values={form.alergias ? csvToArray(form.alergias) : []}
-                    onChange={(arr) => setAlergias(arr)}
-                    helpText="Usa Enter o coma para separar"
-                  />
-                  <div className="md:col-span-2">
-                    <ChipsInput
-                      label="Enfermedades Preexistentes"
-                      placeholder="Escribe una enfermedad y presiona Enter"
-                      values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
-                      onChange={(arr) => setEnfermedades(arr)}
-                      helpText="Usa Enter o coma para separar"
-                    />
+                  <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
+                    <FieldSelect label="Grupo Sanguíneo" required name="grupoSanguineo" value={form.grupoSanguineo}
+                      onChange={handleChange} options={GRUPOS_SANGUINEOS.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+                    <FieldSelect label="Tipo de seguro" required name="tipoSeguro" value={form.tipoSeguro}
+                      onChange={handleChange} options={TIPOS_SEGURO.map(o => ({ value: o, label: etiquetaDatoPaciente(o) }))} />
+                    <FieldSelect label="Convenio" name="nombreConvenio" value={form.nombreConvenio}
+                      onChange={handleChange} options={CONVENIO_OPTS.map(o => ({ value: o, label: o.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))} />
                   </div>
+                  <AlergiasFicha nombres={form.alergias ? csvToArray(form.alergias) : []} nuevas={form.alergiasNuevas} onChange={setAlergias} />
+                  <ChipsInput
+                    label="Enfermedades preexistentes"
+                    placeholder="Escriba una enfermedad y presione Enter"
+                    values={form.enfermedadesPreexistentes ? csvToArray(form.enfermedadesPreexistentes) : []}
+                    onChange={(arr) => setEnfermedades(arr)}
+                    helpText="Use Enter o coma para separar"
+                  />
                 </div>
               )}
 
               {section === 3 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FieldInput
-                    label="Nombre Contacto" required name="emergenciaNombre" value={form.emergenciaNombre}
+                     label="Nombre del contacto" required name="emergenciaNombre" value={form.emergenciaNombre}
                     onChange={handleChange} onBlur={() => handleBlur('emergenciaNombre', form.emergenciaNombre)}
                     error={fieldErrors.emergenciaNombre} touched={touched.emergenciaNombre}
                   />
@@ -544,7 +451,7 @@ export default function PacientesPage() {
                   <FieldInput label="Cargo" name="laboralCargo" value={form.laboralCargo} onChange={handleChange} />
                   <FieldInput label="Dirección Trabajo" name="laboralDireccion" value={form.laboralDireccion} onChange={handleChange} />
                   <FieldInput
-                    label="Teléfono Trabajo" name="laboralTelefono" value={form.laboralTelefono}
+                     label="Teléfono del trabajo" name="laboralTelefono" value={form.laboralTelefono}
                     onChange={handleChange} onBlur={() => handleBlur('laboralTelefono', form.laboralTelefono)}
                     error={fieldErrors.laboralTelefono} touched={touched.laboralTelefono}
                   />
@@ -554,18 +461,17 @@ export default function PacientesPage() {
 
             <div className="flex items-center justify-between p-6 border-t">
               <div className="flex gap-2">
-                {section > 0 && <button onClick={() => setSection(section - 1)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Anterior</button>}
-                {section < sections.length - 1 && <button onClick={() => setSection(section + 1)} className="px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">Siguiente</button>}
+                {section > 0 && <button onClick={() => setSection(section - 1)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Anterior</button>}
+                {section < sections.length - 1 && <button onClick={() => setSection(section + 1)} className="px-4 py-2 bg-neutral-100 rounded-lg hover:bg-neutral-200">Siguiente</button>}
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancelar</button>
-                <button onClick={onSave} disabled={saving} className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50">
+                <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cancelar</button>
+                <button onClick={onSave} disabled={saving} className="px-6 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-900 disabled:opacity-50">
                   {saving ? 'Guardando...' : editingId ? 'Actualizar' : 'Crear'}
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </DialogoModal>
       )}
 
       {/* Detalle Modal */}
@@ -573,94 +479,94 @@ export default function PacientesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white z-10">
-              <h2 className="text-lg font-bold">{showDetail.nombres} {showDetail.apellidos}</h2>
-              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <h2 className="text-lg font-bold">{nombreVisible(showDetail)}</h2>
+              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6 space-y-6">
               <div>
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><User size={16} className="text-primary-600" /> Datos Personales</h3>
+                 <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><User size={16} className="text-primary-600" /> Datos personales</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Tipo Identificación</span><span className="font-medium">{formatLabel(showDetail.tipoIdentificacion)}</span></div>
-                  <div><span className="text-gray-500 block">Número Identificación</span><span className="font-medium">{showDetail.numeroIdentificacion}</span></div>
-                  <div><span className="text-gray-500 block">Género</span><span className="font-medium">{formatLabel(showDetail.genero)}</span></div>
-                  <div><span className="text-gray-500 block">Fecha de Nacimiento</span><span className="font-medium">{showDetail.fechaNacimiento ? formatDate(showDetail.fechaNacimiento) : '-'}</span></div>
-                  <div><span className="text-gray-500 block">Edad</span><span className="font-medium">{calcEdad(showDetail.fechaNacimiento)}</span></div>
-                  <div><span className="text-gray-500 block">Estado Civil</span><span className="font-medium">{formatLabel(showDetail.estadoCivil)}</span></div>
+                   <div><span className="text-neutral-500 block">Tipo de identificación</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoIdentificacion)}</span></div>
+                   <div><span className="text-neutral-500 block">Número de identificación</span><span className="font-medium">{showDetail.numeroIdentificacion}</span></div>
+                   <div><span className="text-neutral-500 block">Género</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.genero)}</span></div>
+                   <div><span className="text-neutral-500 block">Fecha de nacimiento</span><span className="font-medium">{showDetail.fechaNacimiento ? formatDate(showDetail.fechaNacimiento) : '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Edad</span><span className="font-medium">{calcEdad(showDetail.fechaNacimiento)}</span></div>
+                   <div><span className="text-neutral-500 block">Estado civil</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.estadoCivil)}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Phone size={16} className="text-primary-600" /> Contacto y Dirección</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><Phone size={16} className="text-primary-600" /> Contacto y Dirección</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Teléfono</span><span className="font-medium">{showDetail.telefono || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Teléfono Secundario</span><span className="font-medium">{showDetail.telefonoSecundario || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Dirección</span><span className="font-medium">{showDetail.direccion || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Provincia</span><span className="font-medium">{showDetail.provincia || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Cantón</span><span className="font-medium">{showDetail.canton || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Parroquia</span><span className="font-medium">{showDetail.parroquia || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Zona</span><span className="font-medium">{showDetail.zona || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono</span><span className="font-medium">{showDetail.telefono || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono Secundario</span><span className="font-medium">{showDetail.telefonoSecundario || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Dirección</span><span className="font-medium">{showDetail.direccion || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Provincia</span><span className="font-medium">{showDetail.provincia || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Cantón</span><span className="font-medium">{showDetail.canton || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Parroquia</span><span className="font-medium">{showDetail.parroquia || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Zona</span><span className="font-medium">{showDetail.zona || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Stethoscope size={16} className="text-primary-600" /> Información Médica</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><Stethoscope size={16} className="text-primary-600" /> Información Médica</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Grupo Sanguíneo</span><span className="font-medium">{formatLabel(showDetail.grupoSanguineo)}</span></div>
-                  <div><span className="text-gray-500 block">Tipo Seguro</span><span className="font-medium">{showDetail.tipoSeguro || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Convenio</span><span className="font-medium">{showDetail.nombreConvenio || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Alergias</span><span className="font-medium">{showDetail.alergias || '-'}</span></div>
-                  <div className="md:col-span-2"><span className="text-gray-500 block">Enfermedades Preexistentes</span><span className="font-medium">{showDetail.enfermedadesPreexistentes || '-'}</span></div>
+                   <div><span className="text-neutral-500 block">Grupo sanguíneo</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.grupoSanguineo)}</span></div>
+                   <div><span className="text-neutral-500 block">Tipo de seguro</span><span className="font-medium">{etiquetaDatoPaciente(showDetail.tipoSeguro)}</span></div>
+                  <div><span className="text-neutral-500 block">Convenio</span><span className="font-medium">{showDetail.nombreConvenio || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Alergias</span><span className="font-medium">{showDetail.alergias || '-'}</span></div>
+                   <div className="md:col-span-2"><span className="text-neutral-500 block">Enfermedades preexistentes</span><span className="font-medium">{showDetail.enfermedadesPreexistentes || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-primary-600" /> Contacto de Emergencia</h3>
+                 <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><AlertTriangle size={16} className="text-primary-600" /> Contacto de emergencia</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Nombre</span><span className="font-medium">{showDetail.emergenciaNombre || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Teléfono</span><span className="font-medium">{showDetail.emergenciaTelefono || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Parentesco</span><span className="font-medium">{showDetail.emergenciaParentesco || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Nombre</span><span className="font-medium">{showDetail.emergenciaNombre || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono</span><span className="font-medium">{showDetail.emergenciaTelefono || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Parentesco</span><span className="font-medium">{showDetail.emergenciaParentesco || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Información Laboral</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Información Laboral</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                  <div><span className="text-gray-500 block">Empresa</span><span className="font-medium">{showDetail.laboralEmpresa || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Cargo</span><span className="font-medium">{showDetail.laboralCargo || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Dirección</span><span className="font-medium">{showDetail.laboralDireccion || '-'}</span></div>
-                  <div><span className="text-gray-500 block">Teléfono</span><span className="font-medium">{showDetail.laboralTelefono || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Empresa</span><span className="font-medium">{showDetail.laboralEmpresa || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Cargo</span><span className="font-medium">{showDetail.laboralCargo || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Dirección</span><span className="font-medium">{showDetail.laboralDireccion || '-'}</span></div>
+                  <div><span className="text-neutral-500 block">Teléfono</span><span className="font-medium">{showDetail.laboralTelefono || '-'}</span></div>
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><CheckCircle size={16} className="text-primary-600" /> Estado de Cuenta</h3>
+                 <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><CheckCircle size={16} className="text-primary-600" /> Estado de la cuenta</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-500 block">Estado</span>
-                    <span className={cn('inline-block px-2 py-1 rounded-full text-xs font-medium', showDetail.bloqueado ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800')}>
+                    <span className="text-neutral-500 block">Estado</span>
+                    <span className={cn('inline-block px-2 py-1 rounded-full text-xs font-medium', showDetail.bloqueado ? 'bg-danger-100 text-danger-800' : 'bg-success-100 text-success-800')}>
                       {showDetail.bloqueado ? 'Bloqueado' : 'Activo'}
                     </span>
                   </div>
                   {showDetail.bloqueado && (
                     <>
-                      <div><span className="text-gray-500 block">Motivo</span><span className="font-medium">{showDetail.motivoBloqueo || '-'}</span></div>
-                      <div><span className="text-gray-500 block">Fecha Bloqueo</span><span className="font-medium">{showDetail.fechaBloqueo ? formatDate(showDetail.fechaBloqueo) : '-'}</span></div>
-                      {showDetail.fechaDesbloqueo && <div><span className="text-gray-500 block">Fecha Desbloqueo</span><span className="font-medium">{formatDate(showDetail.fechaDesbloqueo)}</span></div>}
+                      <div><span className="text-neutral-500 block">Motivo</span><span className="font-medium">{showDetail.motivoBloqueo || '-'}</span></div>
+                       <div><span className="text-neutral-500 block">Fecha de bloqueo</span><span className="font-medium">{showDetail.fechaBloqueo ? formatDate(showDetail.fechaBloqueo) : '-'}</span></div>
+                       {showDetail.fechaDesbloqueo && <div><span className="text-neutral-500 block">Fecha de desbloqueo</span><span className="font-medium">{formatDate(showDetail.fechaDesbloqueo)}</span></div>}
                     </>
                   )}
                 </div>
               </div>
 
               <div className="border-t pt-4">
-                <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Historial Clínico por Especialidad</h3>
+                <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><FileText size={16} className="text-primary-600" /> Historial Clínico por Especialidad</h3>
                 {historial.length === 0 ? (
-                  <p className="text-sm text-gray-500">Sin historial registrado</p>
+                  <p className="text-sm text-neutral-500">Sin historial registrado</p>
                 ) : (
                   <div className="space-y-3">
                     {historial.map((h: any, i: number) => (
-                      <div key={i} className="bg-gray-50 rounded-lg p-4 flex items-center justify-between">
+                      <div key={i} className="bg-neutral-50 rounded-lg p-4 flex items-center justify-between">
                         <p className="font-medium text-sm">{h.especialidad}</p>
-                        <span className="text-xs text-gray-500">{h.citas.length} {h.citas.length === 1 ? 'cita' : 'citas'}</span>
+                        <span className="text-xs text-neutral-500">{h.citas.length} {h.citas.length === 1 ? 'cita' : 'citas'}</span>
                       </div>
                     ))}
                   </div>
@@ -669,11 +575,11 @@ export default function PacientesPage() {
 
               {showDetail.citas && showDetail.citas.length > 0 && (
                 <div className="border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Calendar size={16} className="text-primary-600" /> Últimas Citas</h3>
+                  <h3 className="font-semibold text-neutral-900 mb-3 flex items-center gap-2"><Calendar size={16} className="text-primary-600" /> Últimas Citas</h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="text-left text-gray-500 border-b">
+                        <tr className="text-left text-neutral-500 border-b">
                           <th className="pb-2 pr-4 font-medium">Fecha</th>
                           <th className="pb-2 pr-4 font-medium">Hora</th>
                           <th className="pb-2 pr-4 font-medium">Especialidad</th>
@@ -689,10 +595,10 @@ export default function PacientesPage() {
                             <td className="py-2 pr-4">{c.especialidad || '-'}</td>
                             <td className="py-2 pr-4">
                               <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                                {formatLabel(c.estado)}
+                                 {etiquetaEstadoCita(c.estado)}
                               </span>
                             </td>
-                            <td className="py-2">{c.especialista ? `${c.especialista.nombres} ${c.especialista.apellidos}` : '-'}</td>
+                            <td className="py-2">{c.especialista ? nombreVisible(c.especialista) : '-'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -702,7 +608,7 @@ export default function PacientesPage() {
               )}
             </div>
             <div className="p-6 border-t flex justify-end">
-              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cerrar</button>
+              <button onClick={() => { setShowDetail(null); setHistorial([]); }} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cerrar</button>
             </div>
           </div>
         </div>
@@ -712,20 +618,20 @@ export default function PacientesPage() {
       {bloqueoTarget && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setBloqueoTarget(null)}>
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold">Bloquear Paciente</h2>
-            <p className="text-sm text-neutral-500">{bloqueoTarget.nombres} {bloqueoTarget.apellidos} · {bloqueoTarget.numeroIdentificacion}</p>
+             <h2 className="text-lg font-bold">Bloquear paciente</h2>
+            <p className="text-sm text-neutral-500">{nombreVisible(bloqueoTarget)} · {bloqueoTarget.numeroIdentificacion}</p>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Motivo <span className="text-danger-600">*</span></label>
                 <TextoArea value={bloqueoMotivo} onChange={(e) => setBloqueoMotivo(e.target.value)}
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 min-h-[80px]"
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 min-h-[80px]"
                   placeholder="Motivo del bloqueo..." />
               </div>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Especialidad (opcional)</label>
                 <TextoInput type="text" value={bloqueoEspecialidad} onChange={(e) => setBloqueoEspecialidad(e.target.value)}
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
-                  placeholder="Ej: NEUROLOGIA" />
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500"
+                   placeholder="Ej.: Neurología" />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -743,19 +649,19 @@ export default function PacientesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">Inasistencias - {showInasistencias.nombres} {showInasistencias.apellidos}</h2>
-              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+              <h2 className="text-lg font-bold">Inasistencias - {nombreVisible(showInasistencias)}</h2>
+              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="p-6">
               {inasistenciasData.length === 0 ? (
-                <p className="text-sm text-gray-500">Sin inasistencias registradas</p>
+                <p className="text-sm text-neutral-500">Sin inasistencias registradas</p>
               ) : (
                 <div className="space-y-3">
                   {inasistenciasData.map((i: any) => (
-                    <div key={i.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
+                    <div key={i.id} className="flex items-center justify-between bg-neutral-50 rounded-lg p-4">
                       <div>
                         <p className="font-medium text-sm">{i.especialidad}</p>
-                        <p className="text-xs text-gray-500">Última: {i.ultimaInasistencia ? formatDate(i.ultimaInasistencia) : 'N/A'}</p>
+                        <p className="text-xs text-neutral-500">Última: {i.ultimaInasistencia ? formatDate(i.ultimaInasistencia) : 'N/A'}</p>
                       </div>
                       <span className={cn('px-3 py-1 rounded-full text-xs font-medium', getSeverityColor(i.contador))}>
                         {i.contador} {i.contador === 1 ? 'vez' : 'veces'}
@@ -766,51 +672,11 @@ export default function PacientesPage() {
               )}
             </div>
             <div className="p-6 border-t flex justify-end">
-              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cerrar</button>
+              <button onClick={() => { setShowInasistencias(null); setInasistenciasData([]); }} className="px-4 py-2 border rounded-lg hover:bg-neutral-50">Cerrar</button>
             </div>
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function FieldInput({ type = 'text', label, required, name, value, onChange, onBlur, error, touched }: {
-  type?: string; label: string; required?: boolean; name: string; value: any;
-  onChange: (e: any) => void; onBlur?: () => void; error?: string; touched?: boolean;
-}) {
-  return (
-    <div>
-      <label className={cn('block text-sm font-medium text-gray-700 mb-1', touched && error ? 'text-red-700' : '')}>
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-      <div className="relative">
-        <TextoInput
-          type={type} name={name} value={value ?? ''} onChange={onChange} onBlur={onBlur}
-          className={cn('w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500', touched && error ? 'border-red-400 bg-red-50 pr-10' : '')}
-        />
-        {touched && error && <FieldErrorIcon />}
-      </div>
-      {touched && error && <p role="alert" className="text-xs text-red-500 mt-1">{error}</p>}
-    </div>
-  );
-}
-
-function FieldSelect({ label, required, name, value, onChange, options }: {
-  label: string; required?: boolean; name: string; value: any; onChange: (e: any) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-      <select
-        name={name} value={value} onChange={onChange}
-        className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500"
-      >
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </div>
+    </PaginaAdminCompacta>
   );
 }

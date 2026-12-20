@@ -1,4 +1,4 @@
-import { Expose, Type } from 'class-transformer';
+import { Expose } from 'class-transformer';
 
 /**
  * DTO para respuesta de usuario
@@ -28,25 +28,6 @@ export class UserResponseDto {
 
   @Expose()
   updatedAt?: Date;
-}
-
-/**
- * DTO para respuesta de login
- * Incluye tokens y datos del usuario
- */
-export class LoginResponseDto {
-  @Expose()
-  accessToken: string;
-
-  @Expose()
-  refreshToken: string;
-
-  @Expose()
-  expiresIn: number;
-
-  @Expose()
-  @Type(() => UserResponseDto)
-  user: UserResponseDto;
 }
 
 /**

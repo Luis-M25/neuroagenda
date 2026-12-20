@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { SearchableSelect } from '@/components/shared/SearchableSelect';
+import { useCarga } from '@/hooks/useCarga';
 import {
   medicamentosCatalogoApi, type CatalogoEspecialista, type MedicamentoCatalogo,
 } from '@/lib/api/medicamentos-catalogo.api';
@@ -11,21 +11,8 @@ import { TextoInput } from '@/components/forms/CampoConContador';
 const MANUAL = 'manual';
 
 export function useCatalogoReceta(habilitado: boolean) {
-  const [catalogo, setCatalogo] = useState<CatalogoEspecialista | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    setCatalogo(null);
-    setError(false);
-    if (!habilitado) return;
-    let vigente = true;
-    medicamentosCatalogoApi.propios()
-      .then((data) => { if (vigente) setCatalogo(data); })
-      .catch(() => { if (vigente) setError(true); });
-    return () => { vigente = false; };
-  }, [habilitado]);
-
-  return { catalogo, error };
+  const { datos, error } = useCarga<CatalogoEspecialista>(habilitado ? 'catalogo-receta' : null, () => medicamentosCatalogoApi.propios());
+  return { catalogo: datos ?? null, error: !!error };
 }
 
 export function MedicamentoSelect({ items, nombre, id, seleccionado, onElegir, onNombre }: {
@@ -53,7 +40,7 @@ export function MedicamentoSelect({ items, nombre, id, seleccionado, onElegir, o
       {textoLibre && <label className="block text-xs font-medium text-neutral-700">
         <span className="mb-0.5 block">Medicamento <span aria-hidden="true">*</span></span>
         <TextoInput aria-label="Nombre del medicamento (DCI)" maxLength={LIMITE_MEDICAMENTO.medicamento} value={nombre}
-          onChange={(event) => onNombre(event.target.value)} autoComplete="off" placeholder="Escribe el nombre del medicamento"
+          onChange={(event) => onNombre(event.target.value)} autoComplete="off" placeholder="Escriba el nombre del medicamento"
           className="w-full" />
       </label>}
     </div>

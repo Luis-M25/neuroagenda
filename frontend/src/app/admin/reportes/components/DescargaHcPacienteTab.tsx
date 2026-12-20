@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,60 +13,31 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
+import { cantidadConUnidad } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { PacienteConHc, ResumenHcPaciente } from '@/types/reportes';
 import { fieldClass, formatFechaEc } from './reportes.utils';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export function DescargaHcPacienteTab() {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<PacienteConHc[]>([]);
-  const [searching, setSearching] = useState(false);
   const [summary, setSummary] = useState<ResumenHcPaciente | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-
-  useEffect(() => {
-    const value = query.trim();
-    if (summary || loadingSummary) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
-    if (value.length < 2) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    setSearching(true);
-    const timer = setTimeout(async () => {
-      try {
-        const data = await reportesApi.buscarPacientesConHc(value, 15, controller.signal);
-        if (!controller.signal.aborted) setResults(data);
-      } catch (error: any) {
-        if (!controller.signal.aborted) {
-          setResults([]);
-          toast.error(error.message);
-        }
-      } finally {
-        if (!controller.signal.aborted) setSearching(false);
-      }
-    }, 180);
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [query, summary, loadingSummary]);
+  // Mientras se busca se mantienen los resultados anteriores; un fallo los vacía.
+  const termino = query.trim();
+  const { datos, error, cargando: searching } = useCarga<PacienteConHc[]>(
+    summary || loadingSummary || termino.length < 2 ? null : termino,
+    (senal) => reportesApi.buscarPacientesConHc(termino, 15, senal),
+    { retraso: 180, conservarAnteriores: true, alError: (e) => toast.error(e.message) });
+  const results = (!error && datos) || [];
 
   const seleccionar = async (paciente: PacienteConHc) => {
-    setQuery(`${paciente.nombres} ${paciente.apellidos} — ${paciente.numeroIdentificacion}`);
-    setResults([]);
+    setQuery(`${nombreVisible(paciente)} — ${paciente.numeroIdentificacion}`);
     setSummary(null);
     setLoadingSummary(true);
     try {
@@ -81,14 +53,15 @@ export function DescargaHcPacienteTab() {
     formato: 'ZIP' | 'PDF unificado',
     result: { incluidas: number; excluidas: number; noDisponibles: number },
   ) => {
+    const incluidas = cantidadConUnidad(result.incluidas, 'documento clínico', 'documentos clínicos');
     if (result.excluidas > 0 || result.noDisponibles > 0) {
       const detalles = [
-        result.excluidas > 0 ? `${result.excluidas} sin firmar` : '',
-        result.noDisponibles > 0 ? `${result.noDisponibles} PDF no disponibles` : '',
+        result.excluidas > 0 ? cantidadConUnidad(result.excluidas, 'consulta sin firmar', 'consultas sin firmar') : '',
+        result.noDisponibles > 0 ? cantidadConUnidad(result.noDisponibles, 'PDF no disponible', 'PDF no disponibles') : '',
       ].filter(Boolean).join(' y ');
-      toast.warning(`${formato} descargado con ${result.incluidas} HC; se excluyeron ${detalles}.`);
+      toast.warning(`${formato} descargado con ${incluidas}. Exclusiones: ${detalles}.`);
     } else {
-      toast.success(`${formato} descargado con ${result.incluidas} HC en orden cronológico.`);
+      toast.success(`${formato} descargado con ${incluidas} en orden cronológico.`);
     }
   };
 
@@ -164,7 +137,7 @@ export function DescargaHcPacienteTab() {
                     <UserRound size={17} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-neutral-900">{paciente.nombres} {paciente.apellidos}</p>
+                    <p className="truncate text-sm font-semibold text-neutral-900">{nombreVisible(paciente)}</p>
                     <p className="text-xs text-neutral-500">{paciente.numeroIdentificacion}</p>
                   </div>
                   <div className="shrink-0 text-right text-xs text-neutral-500">
@@ -195,7 +168,7 @@ export function DescargaHcPacienteTab() {
                   <UserRound size={22} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-neutral-900">{summary.paciente.nombres} {summary.paciente.apellidos}</h3>
+                  <h3 className="font-semibold text-neutral-900">{nombreVisible(summary.paciente)}</h3>
                   <p className="text-sm text-neutral-500">{summary.paciente.numeroIdentificacion}</p>
                 </div>
               </div>
@@ -215,18 +188,18 @@ export function DescargaHcPacienteTab() {
               <div className="space-y-2 text-sm">
                 <p className="flex items-start gap-2 text-neutral-600">
                   <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success-600" />
-                  El ZIP o PDF unificado incluirá únicamente documentos firmados, en orden cronológico de la HC más antigua a la más reciente.
+                  El ZIP o PDF unificado incluirá únicamente documentos firmados, del más antiguo al más reciente.
                 </p>
                 {summary.pendientes > 0 && (
                   <p className="flex items-start gap-2 text-warning-700">
                     <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                    {summary.pendientes} HC sin firmar no se incluirán.
+                    Consultas sin firmar que se excluirán: {summary.pendientes}.
                   </p>
                 )}
                 {summary.pdfNoDisponible > 0 && (
                   <p className="flex items-start gap-2 text-neutral-600">
                     <ShieldCheck size={16} className="mt-0.5 shrink-0 text-primary-600" />
-                    Se regenerarán {summary.pdfNoDisponible} PDF firmados que no están en disco.
+                    Se intentará recuperar {cantidadConUnidad(summary.pdfNoDisponible, 'PDF firmado no disponible', 'PDF firmados no disponibles')}.
                   </p>
                 )}
               </div>

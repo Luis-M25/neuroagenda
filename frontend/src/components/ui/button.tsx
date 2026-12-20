@@ -9,17 +9,18 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles = {
-  primary: 'bg-primary-600 text-white hover:bg-primary-700 shadow-sm',
+  primary: 'bg-primary-800 text-white hover:bg-primary-900 shadow-sm',
   secondary: 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200',
   outline: 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300',
   ghost: 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-800',
-  danger: 'bg-danger-500 text-white hover:bg-danger-600 shadow-sm',
+  danger: 'bg-danger-600 text-white hover:bg-danger-700 shadow-sm',
 };
 
 const sizeStyles = {
-  sm: 'px-3 py-1.5 text-xs rounded-lg gap-1.5',
-  md: 'px-4 py-2 text-sm rounded-lg gap-2',
-  lg: 'px-5 py-2.5 text-sm rounded-xl gap-2',
+  // Alturas comunes del sistema: 32, 40 y 44 px, iguales a las de los campos para que filas de filtros y acciones alineen.
+  sm: 'min-h-8 px-3 py-1 text-xs rounded-lg gap-1.5',
+  md: 'min-h-10 px-4 py-2 text-sm rounded-lg gap-2',
+  lg: 'min-h-11 px-5 py-2.5 text-sm rounded-xl gap-2',
 };
 
 export function Button({

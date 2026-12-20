@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -128,7 +129,7 @@ export function EditorCatalogoMedicamentos({ items, puedeCambiarEstado, onGuarda
       <ul className="max-h-96 divide-y divide-neutral-100 overflow-auto">
         {visibles.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-            <span className="min-w-0 flex-[1_1_16rem] break-words font-medium text-neutral-800">{nombreMedicamento(item)}
+            <span className="min-w-0 flex-[1_1_16rem] wrap-break-word font-medium text-neutral-800">{nombreMedicamento(item)}
               {item.cantidad ? ` · ${item.cantidad} (${item.cantidadLetras})` : ' · Falta registrar la cantidad'}
               {!item.activo && ' (inactivo)'}
             </span>
@@ -137,6 +138,7 @@ export function EditorCatalogoMedicamentos({ items, puedeCambiarEstado, onGuarda
                 setError('');
                 setEdicion({ id: item.id, datos: datosCatalogo(item) });
               }}>Editar</Button>
+              <BotonRegistro entidad="MedicamentoCatalogo" id={item.id} titulo={`medicamento ${item.medicamento}`} datos={item} />
               {puedeCambiarEstado && (
                 <Button type="button" variant="outline" size="sm" disabled={ocupado}
                   onClick={() => ejecutar(() => medicamentosCatalogoApi.estado(item.id, !item.activo))}>
@@ -148,7 +150,7 @@ export function EditorCatalogoMedicamentos({ items, puedeCambiarEstado, onGuarda
         ))}
       </ul>
       {!visibles.length && <p className="rounded-xl border border-dashed border-neutral-300 px-4 py-8 text-center text-sm text-neutral-600">
-        {filtro.trim() ? 'No hay medicamentos que coincidan con la búsqueda.' : 'El catálogo está vacío. Agrega el primer medicamento.'}
+        {filtro.trim() ? 'No hay medicamentos que coincidan con la búsqueda.' : 'El catálogo está vacío. Agregue el primer medicamento.'}
       </p>}
     </div>
   );

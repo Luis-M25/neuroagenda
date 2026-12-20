@@ -1,5 +1,7 @@
+import { ETIQUETAS_ESTADO_CITA } from '@/lib/utils';
+
 export const fieldClass =
-  'w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100';
+  'h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-hidden focus:border-primary-400 focus:ring-2 focus:ring-primary-100';
 
 export function formatFechaEc(value?: string | null): string {
   if (!value) return '-';
@@ -12,10 +14,12 @@ export function formatFechaEc(value?: string | null): string {
 }
 
 export function estadoLabel(value: string): string {
-  return value.replace(/_/g, ' ');
+  if (value in ETIQUETAS_ESTADO_CITA) return ETIQUETAS_ESTADO_CITA[value as keyof typeof ETIQUETAS_ESTADO_CITA];
+  const texto = value.replace(/_/g, ' ').toLocaleLowerCase('es-EC');
+  return texto.charAt(0).toLocaleUpperCase('es-EC') + texto.slice(1);
 }
 
-export function estadoVariant(
+function estadoVariant(
   estado: string,
 ): 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'purple' | 'orange' {
   if (estado === 'ATENDIDA' || estado === 'FIRMADA') return 'success';

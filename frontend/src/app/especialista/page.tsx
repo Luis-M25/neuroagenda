@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { ROUTES } from '@/lib/routes';
-import { getEstadoCitaColor, cn, todayStr, formatDate, formatDateEs } from '@/lib/utils';
+import { getEstadoCitaColor, etiquetaEstadoCita, cn, hoyEcuador, formatDate, formatDateEs } from '@/lib/utils';
 import { useEspecialistaDashboard } from '@/hooks/useEspecialistaDashboard';
 import Link from 'next/link';
 import {
@@ -15,10 +16,11 @@ import {
   Eye,
 } from 'lucide-react';
 import { FiltroFechasDashboard, type RangoDashboard } from '@/components/shared/FiltroFechasDashboard';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 export default function EspecialistaDashboard() {
   const [rango, setRango] = useState<RangoDashboard>(() => {
-    const hoy = todayStr();
+    const hoy = hoyEcuador();
     return { fechaInicio: hoy, fechaFin: hoy };
   });
   const [revision, setRevision] = useState(0);
@@ -58,16 +60,16 @@ export default function EspecialistaDashboard() {
   ];
 
   const estadoCards = [
-    { label: 'Confirmadas', valueKey: 'confirmadas' as const, color: 'text-blue-600', estado: 'CONFIRMADA' },
+    { label: 'Confirmadas', valueKey: 'confirmadas' as const, color: 'text-info-600', estado: 'CONFIRMADA' },
     { label: 'En espera', valueKey: 'enEspera' as const, color: 'text-purple-600', estado: 'EN_ESPERA' },
-    { label: 'En atención', valueKey: 'enAtencion' as const, color: 'text-green-600', estado: 'EN_ATENCION' },
-    { label: 'Canceladas', valueKey: 'canceladas' as const, color: 'text-red-600', estado: 'CANCELADA' },
+    { label: 'En atención', valueKey: 'enAtencion' as const, color: 'text-success-600', estado: 'EN_ATENCION' },
+    { label: 'Canceladas', valueKey: 'canceladas' as const, color: 'text-danger-600', estado: 'CANCELADA' },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">Mis citas</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">Panel principal</h1>
         <p className="text-sm text-neutral-500 mt-1">
           {formatDateEs(fechaInicio)}{variosDias && ` – ${formatDateEs(fechaFin)}`}
         </p>
@@ -81,7 +83,7 @@ export default function EspecialistaDashboard() {
           <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary-500" />
         </div>
       ) : error ? (
-        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulsa Filtrar para reintentar.</p>
+        <p role="alert" className="text-sm text-danger-700">No se pudieron cargar las citas. Pulse Filtrar para reintentar.</p>
       ) : <>
 
       {/* KPI Cards */}
@@ -132,7 +134,7 @@ export default function EspecialistaDashboard() {
         <div className="bg-white rounded-xl border border-neutral-100 shadow-sm p-6 border-l-4 border-primary-500 hover:shadow-md transition-shadow duration-200">
           <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">Próxima cita</p>
           <p className="text-lg font-semibold text-neutral-900">
-            {data.proxima.paciente.nombres} {data.proxima.paciente.apellidos}
+            {nombreVisible(data.proxima.paciente)}
           </p>
           <div className="flex items-center gap-3 mt-2 text-sm text-neutral-600">
             <div className="flex items-center gap-1.5">
@@ -151,7 +153,7 @@ export default function EspecialistaDashboard() {
           <div className="w-14 h-14 rounded-2xl bg-neutral-50 flex items-center justify-center mx-auto mb-4">
             <CalendarDays className="w-7 h-7 text-neutral-300" />
           </div>
-          <p className="text-neutral-600 font-medium">No tienes citas programadas en el período seleccionado</p>
+          <p className="text-neutral-600 font-medium">No tiene citas programadas en el período seleccionado</p>
         </div>
       ) : variosDias ? (
         <CitasSection title="Citas del período" icon={CalendarDays} citas={citasPeriodo} mostrarFecha />
@@ -235,11 +237,11 @@ function CitasSection({
                   {mostrarFecha && <span className="block">{formatDate(cita.fecha)}</span>}{cita.horaInicio}
                 </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5 text-neutral-800">
-                  {cita.paciente?.nombres} {cita.paciente?.apellidos}
+                  {nombreVisible(cita.paciente ?? {})}
                 </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${getEstadoCitaColor(cita.estado)}`}>
-                    {cita.estado}
+                     {etiquetaEstadoCita(cita.estado)}
                   </span>
                 </td>
                 <td className="px-4 sm:px-6 py-3 sm:py-3.5 text-neutral-500">{cita.motivo || '-'}</td>
@@ -251,6 +253,7 @@ function CitasSection({
                     <Eye size={14} />
                     Ver
                   </Link>
+                  <BotonRegistro entidad="Cita" id={cita.id} titulo={`cita de las ${cita.horaInicio}`} datos={{ ...cita, notaAdmin: undefined }} />
                 </td>
               </tr>
             ))}

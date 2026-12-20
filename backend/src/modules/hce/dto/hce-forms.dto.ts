@@ -1,5 +1,4 @@
-import { IsString, IsOptional, IsBoolean, IsArray, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsBoolean } from 'class-validator';
 
 export class SaveFormConfigDto {
   @IsOptional()
@@ -75,7 +74,6 @@ export class HistoriaFamiliarDto {
   @IsOptional() @IsString() edadEstadoSaludFamiliares?: string;
   @IsOptional() @IsString() logrosEducativos?: string;
   @IsOptional() @IsString() logrosOcupacionales?: string;
-  @IsOptional() @IsString() historialPerdidaVisualAuditiva?: string;
   @IsOptional() @IsString() historialPsiquiatricoFamiliar?: string;
   @IsOptional() @IsString() historialMedicoNeurologico?: string;
   @IsOptional() @IsString() trasfondoCultural?: string;

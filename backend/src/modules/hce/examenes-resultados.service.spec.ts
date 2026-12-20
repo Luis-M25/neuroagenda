@@ -1,27 +1,28 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException, ValidationPipe, type ExecutionContext } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import type { PrismaService } from '../../common/prisma.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { SanitizePipe } from '../../common/pipes/sanitize.pipe';
+import { crearValidacionGlobal } from '../../common/pipes/validacion-global';
 import { ExamenesResultadosService } from './examenes-resultados.service';
 import { HceExamenesController } from './hce-examenes.controller';
 import { HcePatientGuard } from './hce-patient.guard';
 import { HceService } from './hce.service';
 
-jest.mock('isomorphic-dompurify', () => ({ sanitize: (texto: string) => texto }));
-
 describe('Resultados de exámenes de la consulta', () => {
   const dto = { id: 'test-id', nombre: 'Examen de prueba', resultado: 'Resultado de prueba' };
-  const consultaHCE = { findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), updateMany: jest.fn() };
+  const consultaHCE = { findUnique: jest.fn(), findUniqueOrThrow: jest.fn() };
+  const executeRaw = jest.fn();
   const examenes = { findUnique: jest.fn(), create: jest.fn(), findFirst: jest.fn() };
   const prisma = {
     consultaHCE, examenComplementario: examenes,
-    $transaction: (operacion: (tx: unknown) => unknown) => operacion({ consultaHCE, examenComplementario: examenes, auditoria: { create: jest.fn() } }),
+    $transaction: (operacion: (tx: unknown) => unknown) => operacion({
+      consultaHCE, examenComplementario: examenes, auditoria: { create: jest.fn() }, $executeRaw: executeRaw,
+    }),
   } as unknown as PrismaService;
   let bucket: string;
   let servicio: ExamenesResultadosService;
@@ -40,7 +41,7 @@ describe('Resultados de exámenes de la consulta', () => {
     }
     consultaHCE.findUnique.mockResolvedValue({ especialista: { usuarioId: 'titular' } });
     consultaHCE.findUniqueOrThrow.mockResolvedValue({ pacienteId: 'paciente-prueba' });
-    consultaHCE.updateMany.mockResolvedValue({ count: 1 });
+    executeRaw.mockResolvedValue(1);
     examenes.findUnique.mockResolvedValue(null);
     examenes.create.mockImplementation(async ({ data }) => data);
     const pdf = await PDFDocument.create();
@@ -56,9 +57,12 @@ describe('Resultados de exámenes de la consulta', () => {
     });
     const examen = await servicio.guardar('consulta', 'titular', dto, archivo);
     expect(await readdir(bucket)).toHaveLength(1);
-    examenes.findFirst.mockResolvedValue({ storageKey: examen.storageKey });
+    examenes.findFirst.mockResolvedValue({ storageKey: examen.storageKey, checksum: examen.checksum });
     await expect(servicio.descargar('consulta', dto.id, 'titular', 'ESPECIALISTA')).resolves.toEqual(archivo.buffer);
-    expect(examenes.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: dto.id, consultaId: 'consulta', mimeType: 'application/pdf' } }));
+    expect(examenes.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: dto.id, consultaId: 'consulta' } }));
+    const [nombre] = await readdir(bucket);
+    await writeFile(join(bucket, nombre), Buffer.from('daño sintético'));
+    await expect(servicio.descargar('consulta', dto.id, 'titular', 'ESPECIALISTA')).rejects.toThrow(/no coincide/);
   });
 
   it('rechaza un resultado vacío, un PDF falso, otro especialista y una nueva escritura después de firmar', async () => {
@@ -66,7 +70,7 @@ describe('Resultados de exámenes de la consulta', () => {
     await expect(servicio.guardar('consulta', 'titular', dto, { ...archivo, buffer: Buffer.from('no PDF') })).rejects.toBeInstanceOf(BadRequestException);
     await expect(servicio.guardar('consulta', 'otro', dto, archivo)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(servicio.descargar('consulta', dto.id, 'otro', 'ESPECIALISTA')).rejects.toBeInstanceOf(ForbiddenException);
-    consultaHCE.updateMany.mockResolvedValue({ count: 0 });
+    executeRaw.mockResolvedValue(0);
     await expect(servicio.guardar('consulta', 'titular', dto, archivo)).rejects.toBeInstanceOf(ConflictException);
     expect(await readdir(bucket)).toEqual([]);
     expect(examenes.create).not.toHaveBeenCalled();
@@ -86,7 +90,7 @@ describe('Resultados de exámenes de la consulta', () => {
   it('no escribe adjuntos antiguos cuando la consulta está firmada o el paciente no coincide', async () => {
     const datos = { pacienteId: 'otro-paciente', nombre: dto.nombre };
     await expect(servicio.guardarAdjunto('consulta', 'titular', datos, archivo)).rejects.toBeInstanceOf(BadRequestException);
-    consultaHCE.updateMany.mockResolvedValue({ count: 0 });
+    executeRaw.mockResolvedValue(0);
     await expect(servicio.guardarAdjunto('consulta', 'titular', { ...datos, pacienteId: 'paciente-prueba' }, archivo))
       .rejects.toBeInstanceOf(ConflictException);
     expect(examenes.create).not.toHaveBeenCalled();
@@ -110,7 +114,7 @@ describe('Resultados de exámenes de la consulta', () => {
         },
       }).compile();
     const app = modulo.createNestApplication({ logger: false });
-    app.useGlobalPipes(new SanitizePipe(), new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    app.useGlobalPipes(crearValidacionGlobal());
     try {
       await app.listen(0, '127.0.0.1');
       const base = `${await app.getUrl()}/hce/consulta/consulta/examenes`;

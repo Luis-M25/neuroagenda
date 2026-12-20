@@ -1,14 +1,12 @@
 import { apiClient, authenticatedFetch } from './client';
 import type {
-  AnaliticaDiagnosticos, DimensionDemografica, FiltrosAnalitica, OpcionDiagnostico, OpcionesAnalitica, PestañaDiagnostica, RegistroAnalitica,
+  AnaliticaDiagnosticos, DimensionDemografica, FiltrosAnalitica, OpcionesAnalitica, PestañaDiagnostica, RegistroAnalitica,
 } from '@/types/diagnosticos-analitica';
 import type { DashboardData } from '@/types/api';
 import type {
   AsistenciaPacienteReporte,
   AsistenciasFiltros,
   CitasPorEspecialistaReporte,
-  FiltrosDiagnosticosReporte,
-  OpcionesDiagnosticosReporte,
   DiagnosticoPacienteReporte,
   PacienteConHc,
   PacientesPorDiagnosticoReporte,
@@ -16,7 +14,6 @@ import type {
   RegistroHcReporte,
   ReporteNoAsistidos,
   ReportePaginado,
-  ResumenDiagnosticosReporte,
   ResumenHcPaciente,
   TipoCsvReporte,
 } from '@/types/reportes';
@@ -114,23 +111,13 @@ export const reportesApi = {
     `/reportes/diagnosticos-por-paciente/${encodeURIComponent(pacienteId)}?${buildQuery(params)}`, { signal, cache: 'no-store' },
   ),
 
-  getOpcionesDiagnosticos: (params: Pick<FiltrosDiagnosticosReporte, 'fechaInicio' | 'fechaFin'>, signal?: AbortSignal) =>
-    apiClient<OpcionesDiagnosticosReporte>(`/reportes/diagnosticos/opciones?${buildQuery(params)}`, { signal, cache: 'no-store' }),
 
-  getResumenDiagnosticos: (params: FiltrosDiagnosticosReporte, signal?: AbortSignal) =>
-    apiClient<ResumenDiagnosticosReporte>(`/reportes/diagnosticos/resumen?${buildQuery(params)}`, { signal, cache: 'no-store' }),
 
   getAnaliticaDiagnosticos: (filtros: FiltrosAnalitica, signal?: AbortSignal) =>
     apiClient<AnaliticaDiagnosticos>(`/reportes/diagnosticos/resumen?${buildQuery({ ...filtros, modo: 'analitica' })}`, { signal, cache: 'no-store' }),
 
   getFiltrosAnalitica: (rango: Pick<FiltrosAnalitica, 'fechaInicio' | 'fechaFin'>, signal?: AbortSignal) =>
     apiClient<OpcionesAnalitica>(`/reportes/diagnosticos/opciones?${buildQuery({ ...rango, vista: 'filtros' })}`, { signal, cache: 'no-store' }),
-
-  buscarDiagnosticosReporte: (
-    filtros: Pick<FiltrosAnalitica, 'fechaInicio' | 'fechaFin' | 'sistemaFiltro'>, q: string, signal?: AbortSignal,
-  ) => apiClient<OpcionDiagnostico[]>(
-    `/reportes/diagnosticos/opciones?${buildQuery({ ...filtros, q, vista: 'buscar' })}`, { signal, cache: 'no-store' },
-  ),
 
   getRegistrosAnalitica: (filtros: FiltrosAnalitica & { page: number; limit: number }, signal?: AbortSignal) =>
     apiClient<ReportePaginado<RegistroAnalitica>>(
@@ -150,12 +137,6 @@ export const reportesApi = {
       `Diagnosticos_${filtros.fechaInicio}_${filtros.fechaFin}.${formato}`,
     ),
 
-  getPacientesPorDiagnostico: (
-    params: FiltrosDiagnosticosReporte & { page: number },
-    signal?: AbortSignal,
-  ) => apiClient<PacientesPorDiagnosticoReporte>(
-    `/reportes/diagnosticos/pacientes?${buildQuery(params)}`, { signal, cache: 'no-store' },
-  ),
 
   descargarDiagnosticosPdf: (params: { fechaInicio: string; fechaFin: string; pacienteId?: string }) =>
     fetchAuthenticatedFile(

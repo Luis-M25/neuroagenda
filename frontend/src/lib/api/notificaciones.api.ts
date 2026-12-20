@@ -6,7 +6,7 @@ export interface Notificacion {
   titulo: string;
   mensaje: string;
   refId?: string;
-  refTipo?: string; // "cita" | "consulta" | "paciente"
+  refTipo?: string; // "cita" | "paciente" | "derivacion"
   leida: boolean;
   createdAt: string;
 }

@@ -1,9 +1,11 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import { citasApi, pacientesApi } from '@/lib/api-client';
-import { cn, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { useCarga } from '@/hooks/useCarga';
+import { cn, etiquetaEstadoCita, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,44 +17,34 @@ import {
   AlertTriangle, Users, Stethoscope, X,
 } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import CancelarCitaModal from '@/components/calendario/CancelarCitaModal';
+import { useCitaCancel } from '../hooks/useCitaCancel';
 
 export default function AdmisionPage() {
-  const [citas, setCitas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterEspecialidad, setFilterEspecialidad] = useState('');
   const [filterEstado, setFilterEstado] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [stats, setStats] = useState({ hoy: 0, enEspera: 0, enAtencion: 0, pendientes: 0, atendidas: 0 });
 
+  const citaCancel = useCitaCancel();
   const today = todayStr();
+  const { datos, cargando: loading, recargar: loadCitas } = useCarga(`admision:${today}`,
+    () => citasApi.getAll({ fechaInicio: today, fechaFin: today }), { alError: (e) => toast.error(e.message) });
+  const citas: any[] = Array.isArray(datos) ? datos : [];
   const especialidades = Array.from(new Set(citas.map((c: any) => c.especialidad).filter(Boolean))) as string[];
-
-  const loadCitas = useCallback(() => {
-    setLoading(true);
-    citasApi.getAll({ fechaInicio: today, fechaFin: today })
-      .then((res: any) => {
-        const list = Array.isArray(res) ? res : [];
-        setCitas(list);
-        setStats({
-          hoy: list.length,
-          enEspera: list.filter((c: any) => c.estado === 'EN_ESPERA').length,
-          enAtencion: list.filter((c: any) => c.estado === 'EN_ATENCION').length,
-          pendientes: list.filter((c: any) => c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA').length,
-          atendidas: list.filter((c: any) => c.estado === 'ATENDIDA').length,
-        });
-      })
-      .catch((e: any) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, [today]);
-
-  useEffect(() => { loadCitas(); }, [loadCitas]);
+  const stats = {
+    hoy: citas.length,
+    enEspera: citas.filter((c: any) => c.estado === 'EN_ESPERA').length,
+    enAtencion: citas.filter((c: any) => c.estado === 'EN_ATENCION').length,
+    pendientes: citas.filter((c: any) => c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA').length,
+    atendidas: citas.filter((c: any) => c.estado === 'ATENDIDA').length,
+  };
 
   const handleEstado = async (citaId: string, estado: string) => {
     setUpdatingId(citaId);
     try {
       await citasApi.updateEstado(citaId, { estado } as any);
-      toast.success(`Cita marcada como ${estado.replace(/_/g, ' ')}`);
+      toast.success(`Estado de la cita: ${etiquetaEstadoCita(estado)}`);
       loadCitas();
     } catch (e: any) {
       toast.error(e.message);
@@ -79,7 +71,7 @@ export default function AdmisionPage() {
           <p className="text-xs text-neutral-500">Citas hoy</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-amber-600">{stats.pendientes}</p>
+          <p className="text-2xl font-bold text-warning-600">{stats.pendientes}</p>
           <p className="text-xs text-neutral-500">Pendientes</p>
         </Card>
         <Card className="p-4 text-center">
@@ -87,7 +79,7 @@ export default function AdmisionPage() {
           <p className="text-xs text-neutral-500">En espera</p>
         </Card>
         <Card className="p-4 text-center">
-          <p className="text-2xl font-bold text-green-600">{stats.enAtencion}</p>
+          <p className="text-2xl font-bold text-success-600">{stats.enAtencion}</p>
           <p className="text-xs text-neutral-500">En atención</p>
         </Card>
         <Card className="p-4 text-center">
@@ -136,7 +128,7 @@ export default function AdmisionPage() {
             {filtered.map((c: any) => (
               <div key={c.id} className={cn(
                 'p-4 flex items-start gap-4 hover:bg-neutral-50 transition-colors',
-                c.estado === 'EN_ATENCION' && 'bg-green-50/50',
+                c.estado === 'EN_ATENCION' && 'bg-success-50/50',
                 c.estado === 'EN_ESPERA' && 'bg-purple-50/50',
               )}>
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold shrink-0">
@@ -145,17 +137,17 @@ export default function AdmisionPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-sm text-neutral-900">
-                      {c.paciente?.nombres} {c.paciente?.apellidos}
+                      {nombreVisible(c.paciente ?? {})}
                     </span>
                     <span className="text-xs text-neutral-400">{c.paciente?.numeroIdentificacion}</span>
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                      {c.estado?.replace(/_/g, ' ')}
+                      {etiquetaEstadoCita(c.estado)}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 mt-1 text-xs text-neutral-500">
                     <span className="flex items-center gap-1"><Clock size={12} /> {c.horaInicio?.slice(0, 5)} - {c.horaFin?.slice(0, 5)}</span>
                     <span className="flex items-center gap-1"><Stethoscope size={12} /> {c.especialidad}</span>
-                    <span className="flex items-center gap-1"><User size={12} /> {c.especialista?.nombres} {c.especialista?.apellidos}</span>
+                    <span className="flex items-center gap-1"><User size={12} /> {nombreVisible(c.especialista ?? {})}</span>
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
@@ -178,17 +170,22 @@ export default function AdmisionPage() {
                     </Button>
                   )}
                   {(c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') && (
-                    <Button onClick={() => handleEstado(c.id, 'CANCELADA')} disabled={updatingId === c.id}
+                    <Button onClick={() => citaCancel.openCancel(c)} disabled={updatingId === c.id}
                       size="sm" variant="danger">
                       {updatingId === c.id ? '...' : 'Cancelar'}
                     </Button>
                   )}
+                  <BotonRegistro entidad="Cita" id={c.id} titulo={`cita de las ${c.horaInicio}`} datos={c} />
                 </div>
               </div>
             ))}
           </div>
         )}
       </Card>
+      {citaCancel.showCancel && (
+        <CancelarCitaModal citaId={citaCancel.showCancel.id} onClose={citaCancel.closeCancel}
+          onConfirm={(motivo) => citaCancel.handleCancel(motivo, loadCitas)} />
+      )}
     </div>
   );
 }

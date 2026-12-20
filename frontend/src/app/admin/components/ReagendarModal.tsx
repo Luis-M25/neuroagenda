@@ -7,6 +7,7 @@ import { formatDateEs, toDateInputValue } from '@/lib/utils';
 import { CitaCalendarPicker } from './CitaCalendarPicker';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 interface ReagendarModalProps {
   cita: any;
@@ -22,7 +23,7 @@ export function ReagendarModal({ cita, onClose, onSuccess }: ReagendarModalProps
 
   const submit = async () => {
     if (!horaInicio || !horaFin) {
-      toast.error('Selecciona un horario disponible');
+      toast.error('Seleccione un horario disponible');
       return;
     }
     setSaving(true);
@@ -39,14 +40,14 @@ export function ReagendarModal({ cita, onClose, onSuccess }: ReagendarModalProps
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" />
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs animate-fade-in" />
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 animate-scale-in" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-neutral-900">Reagendar Cita</h3>
+            <h3 className="text-lg font-bold text-neutral-900">Reagendar cita</h3>
             <p className="text-sm text-neutral-500">
-              {cita.paciente?.nombres} {cita.paciente?.apellidos} · {cita.horaInicio} - {cita.horaFin}
+              {nombreVisible(cita.paciente ?? {})} · {cita.horaInicio} - {cita.horaFin}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600">

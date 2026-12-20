@@ -75,7 +75,7 @@ export function PageSkeleton() {
 /**
  * Skeleton específico para tablas con columnas homogéneas
  */
-export function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
+function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
   return (
     <div className="bg-white rounded-xl border border-neutral-100 shadow-xs overflow-hidden w-full">
       <div className="overflow-x-auto">

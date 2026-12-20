@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
+import { verificarDisenoAdaptable } from './diseno-admin';
 const { withMedicamentosFixture } = require('../../backend/test/medicamentos-e2e-fixture.cjs');
 type Cuenta = { email: string; password: string };
 type Fixture = {
@@ -8,6 +9,7 @@ type Fixture = {
 const test = base.extend<{ datos: Fixture }>({
   datos: async ({}, use) => { await withMedicamentosFixture(use); },
 });
+test.use({ timezoneId: 'America/Guayaquil' });
 
 async function entrar(page: Page, cuenta: Cuenta, destino: RegExp) {
   await page.goto('/login');
@@ -15,46 +17,13 @@ async function entrar(page: Page, cuenta: Cuenta, destino: RegExp) {
   await page.getByLabel(/^Contraseña\b/).fill(cuenta.password);
   const login = page.waitForResponse((response) =>
     response.request().method() === 'POST' && response.url().endsWith('/auth/login'));
-  await page.getByRole('button', { name: /iniciar sesion/i }).click();
+  await page.getByRole('button', { name: /iniciar sesión/i }).click();
   const response = await login;
   expect(response.ok()).toBe(true);
   await expect(page).toHaveURL(destino, { timeout: 25_000 });
   return { accessToken: (await response.json()).accessToken as string, api: response.url().replace('/auth/login', '') };
 }
 
-async function verificarDisenoAdaptable(page: Page) {
-  const original = page.viewportSize();
-  await page.setViewportSize({ width: 360, height: 520 });
-  const menu = page.getByRole('button', { name: 'Abrir menú' });
-  await menu.click();
-  await expect(page.locator('#navegacion-principal')).toBeVisible();
-  await page.getByRole('button', { name: 'Cerrar menú' }).click();
-  await expect(page.locator('#navegacion-principal')).toBeHidden();
-
-  for (const path of ['/admin', '/admin/pacientes', '/admin/citas']) {
-    await page.goto(path);
-    const table = page.getByRole('table').first();
-    for (const width of [360, 768, 1920]) {
-      await page.setViewportSize({ width, height: 800 });
-      await expect(table.getByRole('cell').first()).toBeVisible();
-      await expect(table.locator('tbody tr').first()).toHaveCSS('display', width < 1280 ? 'grid' : 'table-row');
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      if (width === 1920) {
-        expect((await table.boundingBox())?.width).toBeGreaterThan(1350);
-      }
-    }
-  }
-
-  await page.setViewportSize({ width: 360, height: 520 });
-  await page.getByRole('button', { name: 'Nueva Cita', exact: true }).click();
-  const wizard = page.getByRole('dialog', { name: 'Nueva Cita' });
-  await expect(wizard.getByRole('button', { name: 'Siguiente' })).toBeInViewport();
-  await expect(wizard.getByRole('button', { name: 'Cerrar nueva cita' })).toBeInViewport();
-  expect((await wizard.boundingBox())?.width).toBe(360);
-  await wizard.getByRole('button', { name: 'Cerrar nueva cita' }).click();
-  await expect(wizard).toBeHidden();
-  if (original) await page.setViewportSize(original);
-}
 test('admisión gestiona el catálogo y el especialista escribe la cantidad de la receta', async ({ page, browser, datos }) => {
   test.setTimeout(120_000);
   await entrar(page, datos.admision, /\/admin$/);
@@ -117,7 +86,7 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
   await page.getByRole('button', { name: 'Guardar medicamento' }).click();
   const fila = page.getByRole('listitem').filter({ hasText: datos.nombreMedicamento });
   await expect(fila).toContainText('2 (dos)');
-  const contexto = await browser.newContext();
+  const contexto = await browser.newContext({ timezoneId: 'America/Guayaquil' });
   try {
     const especialista = await contexto.newPage();
     const { accessToken, api } = await entrar(especialista, datos.especialista, /\/especialista$/);
@@ -166,29 +135,29 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(atencion.getByRole('option', { name: 'A domicilio' })).toBeEnabled();
     });
     await test.step('los módulos funcionales aparecen una sola vez y conservan el registro', async () => {
-      const ocupacion = especialista.getByRole('button', { name: /^\d+\. Historial ocupacional$/i });
-      const historialOcupacional = especialista.locator('section').filter({ has: ocupacion });
+      const ocupacion = especialista.getByRole('button', { name: /^\d+\. Historial ocupacional — Escritura$/i });
+      const escritura = especialista.locator('section').filter({ has: ocupacion });
+      const publicado = especialista.getByRole('button', { name: /^\d+\. Historial ocupacional — Visualización$/i });
+      const visualizacion = especialista.locator('section').filter({ has: publicado });
       await expect(ocupacion).toBeVisible();
       await ocupacion.click();
-      await historialOcupacional.getByRole('button', { name: 'Agregar registro', exact: true }).click();
-      await historialOcupacional.getByRole('textbox', { name: 'Historial ocupacional', exact: true }).fill('Historial sintético');
-      await historialOcupacional.getByRole('textbox', { name: 'Perfil ocupacional', exact: true }).fill('Perfil sintético');
-      await historialOcupacional.getByRole('button', { name: 'Guardar registro', exact: true }).click();
-      const registro = historialOcupacional.locator('details').filter({ has: especialista.getByText(/^Registro 1 ·/) });
+      await escritura.getByRole('textbox', { name: '1. Historial ocupacional', exact: true }).fill('Historial sintético');
+      await escritura.getByRole('textbox', { name: '2. Perfil ocupacional', exact: true }).fill('Perfil sintético');
+      await escritura.getByRole('button', { name: 'Guardar registro', exact: true }).click();
+      await publicado.click();
+      const registro = visualizacion.getByRole('listitem').filter({ has: especialista.getByText(/^Registro 1 ·/) });
       await expect(registro).toBeVisible();
       const actividad = especialista.getByRole('button', { name: /^\d+\. Actividad y funcionalidad$/i });
       await expect(actividad).toHaveCount(1);
       await actividad.click();
-      const texto = especialista.getByRole('textbox', { name: 'Actividad y funcionalidad', exact: true });
+      const texto = especialista.getByRole('textbox', { name: 'Actividades diarias, autonomía y participación', exact: true });
       await texto.fill('Nota funcional sintética');
       const guardada = especialista.waitForResponse((res) => res.request().method() === 'PUT' && res.url().endsWith('/actividad-funcional-unificada'));
       await especialista.getByRole('button', { name: 'Guardar actividad y funcionalidad' }).click();
       expect((await guardada).ok()).toBe(true);
       await expect(especialista.getByRole('button', { name: 'Editar actividad y funcionalidad' })).toBeVisible();
-      await expect(especialista.getByText('Adulto', { exact: true })).toHaveCount(2);
       await especialista.reload();
-      await ocupacion.click();
-      await registro.locator('summary').click();
+      await publicado.click();
       await expect(registro.getByText('Historial sintético', { exact: true })).toBeVisible();
       await expect(registro.getByText('Perfil sintético', { exact: true })).toBeVisible();
       await actividad.click();
@@ -236,21 +205,21 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
       await expect(enfermedad).toHaveValue('Enfermedad actual de prueba');
       await expect(tipo).toBeDisabled();
     });
-    await test.step('el examen físico se puede reabrir después de guardarlo', async () => {
+    await test.step('el examen físico se puede corregir después de recargar', async () => {
       const examenFisico = especialista.getByRole('button', { name: /^\d+\. Examen Físico$/i });
-      const general = especialista.getByRole('combobox', { name: 'General', exact: true });
-      const nota = especialista.getByRole('textbox', { name: 'Observación: General', exact: true });
+      const region = especialista.getByRole('combobox', { name: 'Región', exact: true });
+      const seccion = especialista.locator('section').filter({ has: region });
+      const corregir = seccion.getByRole('button', { name: 'Corregir Abdomen', exact: true });
       await examenFisico.click();
-      await general.selectOption('NORMAL');
-      await nota.fill('Examen sintético');
-      await especialista.locator('section').filter({ has: nota }).getByRole('button', { name: 'Guardar examen', exact: true }).click();
-      const editar = especialista.getByRole('button', { name: 'Editar examen', exact: true });
+      await region.selectOption('Abdomen');
+      await seccion.getByRole('radio', { name: 'Sin patología', exact: true }).check();
+      await seccion.getByRole('textbox', { name: 'Descripción', exact: true }).fill('Examen sintético');
+      await seccion.getByRole('button', { name: 'Agregar región', exact: true }).click();
+      await expect(corregir).toBeVisible();
       await especialista.reload();
       await examenFisico.click();
-      await expect(nota).toHaveValue('Examen sintético');
-      await expect(nota).not.toBeEditable();
-      await editar.click();
-      await expect(nota).toBeEditable();
+      await corregir.click();
+      await expect(seccion.getByRole('textbox', { name: 'Descripción', exact: true })).toHaveValue('Examen sintético');
     });
     await test.step('el examen y sus resultados reaparecen al recargar', async () => {
       const formulario = especialista.getByRole('form', { name: 'Registrar examen' });
@@ -263,7 +232,7 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
     });
     await especialista.getByRole('button', { name: /^\d+\. Receta$/ }).click();
     const selector = especialista.getByRole('button', { name: 'Buscar medicamento del catálogo' });
-    const agregarReceta = especialista.getByRole('button', { name: 'Agregar Medicamento', exact: true });
+    const agregarReceta = especialista.getByRole('button', { name: 'Agregar medicamento', exact: true });
     await expect(agregarReceta).toBeDisabled();
     await especialista.setViewportSize({ width: 360, height: 720 });
     expect(await selector.evaluate((element) => {
@@ -297,11 +266,11 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
     await expect(cantidadReceta).toHaveValue('');
     await expect(agregarReceta).toBeDisabled();
     await expect(especialista.getByText('Posología de prueba')).toHaveCount(0);
-    const dosis = especialista.getByPlaceholder('Ej: 1 tableta, 5 ml');
+    const dosis = especialista.getByRole('textbox', { name: /^Dosis/ });
     await expect(dosis).toBeVisible();
     await dosis.fill('Posología de prueba');
-    await especialista.getByPlaceholder('Ej: cada 12 horas, cada 24 horas').fill('Frecuencia de prueba');
-    await especialista.getByPlaceholder('Ej: 30 días, 7 días').fill('Duración de prueba');
+    await especialista.getByRole('textbox', { name: /^Frecuencia/ }).fill('Frecuencia de prueba');
+    await especialista.getByRole('textbox', { name: /^Duración/ }).fill('Duración de prueba');
     await expect(agregarReceta).toBeDisabled();
     await cantidadReceta.fill('7');
     await expect(especialista.getByText('En letras: siete', { exact: true })).toBeVisible();
@@ -328,7 +297,6 @@ test('admisión gestiona el catálogo y el especialista escribe la cantidad de l
     const pdf = await especialista.request.get(`${api}/hce/receta/${receta.id}/pdf`, { headers });
     expect(pdf.ok()).toBe(true);
     expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
-
     await fila.getByRole('button', { name: 'Editar', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Editar medicamento' });
     await editor.getByLabel('Cantidad en números').fill('3');

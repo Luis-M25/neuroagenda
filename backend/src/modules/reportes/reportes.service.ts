@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import * as fs from 'fs';
 import { PrismaService } from '../../common/prisma.service';
 import { ecDateRange, ecStartOfDay, parseEcDate } from '../../common/utils/date-ec.utils';
@@ -23,14 +23,8 @@ import {
   ExportarReporteQueryDto,
   RegistroHcQueryDto,
 } from './dto/reportes-query.dto';
+import { CSV_HEADERS, etiquetaEstadoCita } from './reportes-csv';
 
-const CSV_HEADERS: Record<string, string[]> = {
-  'no-asistidos': ['Paciente', 'Identificacion', 'Telefono', 'Especialidad', 'Total Inasistencias', 'Fecha', 'Hora', 'Especialista'],
-  'citas-por-especialista': ['Especialista', 'Especialidad', 'Total', 'Pendientes', 'Confirmadas', 'Atendidas', 'Canceladas', 'No Asistieron'],
-  dashboard: ['Indicador', 'Valor'],
-  'asistencias-por-paciente': ['Paciente', 'Identificacion', 'Fecha', 'Hora Inicio', 'Hora Fin', 'Especialidad', 'Especialista', 'Estado', 'Lugar'],
-  'registro-hc': ['Fecha', 'Hora', 'Paciente', 'Identificacion', 'Numero Consulta', 'Especialidad', 'Especialista', 'Estado HC', 'PDF Disponible'],
-};
 
 @Injectable()
 export class ReportesService {
@@ -542,16 +536,16 @@ export class ReportesService {
     } else if (filters.tipo === 'dashboard') {
       const data = await this.getDashboard(filters.fechaInicio, filters.fechaFin);
       const indicators = [
-        ['Total Citas', String(data.total)],
+        ['Total de citas', String(data.total)],
         ['Atendidas', String(data.atendidas)],
         ['Pendientes', String(data.pendientes)],
         ['Confirmadas', String(data.confirmadas)],
         ['Canceladas', String(data.canceladas)],
-        ['No Asistieron', String(data.noAsistieron)],
-        ['Especialistas con Citas', String(data.especialistasConCitas)],
-        ['Total Especialistas', String(data.totalEspecialistas)],
-        ['Pacientes con Citas', String(data.pacientesConCitas)],
-        ['Total Pacientes', String(data.totalPacientes)],
+        ['No asistieron', String(data.noAsistieron)],
+        ['Especialistas con citas', String(data.especialistasConCitas)],
+        ['Total de especialistas', String(data.totalEspecialistas)],
+        ['Pacientes con citas', String(data.pacientesConCitas)],
+        ['Total de pacientes', String(data.totalPacientes)],
       ];
       rows.push(...indicators);
     } else if (filters.tipo === 'asistencias-por-paciente') {
@@ -570,7 +564,7 @@ export class ReportesService {
           cita.horaFin,
           cita.especialidad,
           `${cita.especialista.nombres} ${cita.especialista.apellidos}`,
-          cita.estado,
+          etiquetaEstadoCita(cita.estado),
           cita.lugar,
         ]);
       }
@@ -590,8 +584,8 @@ export class ReportesService {
           consulta.numeroConsulta ? String(consulta.numeroConsulta).padStart(3, '0') : '',
           consulta.especialista.especialidad,
           `${consulta.especialista.nombres} ${consulta.especialista.apellidos}`,
-          consulta.firmada ? 'FIRMADA' : 'PENDIENTE',
-          consulta.firmada && consulta.archivoPdfUrl ? 'SI' : 'NO',
+          consulta.firmada ? 'Firmada' : 'Pendiente',
+          consulta.firmada && consulta.archivoPdfUrl ? 'Sí' : 'No',
         ]);
       }
     }

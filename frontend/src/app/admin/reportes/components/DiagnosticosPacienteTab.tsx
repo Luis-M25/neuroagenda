@@ -10,6 +10,7 @@ import { reportesApi } from '@/lib/api/reportes.api';
 import { isValidDate } from '@/lib/utils';
 import type { DiagnosticoPacienteReporte, PacienteReporte, ReportePaginado } from '@/types/reportes';
 import { estadoLabel, fieldClass, formatFechaEc } from './reportes.utils';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 type Filtro = { pacienteId: string; fechaInicio: string; fechaFin: string; page: number };
 type Resultado = ReportePaginado<DiagnosticoPacienteReporte>;
@@ -53,7 +54,7 @@ export function DiagnosticosPacienteTab() {
   }, [filtro]);
 
   function validarFechas() {
-    const mensaje = !isValidDate(fechaInicio) || !isValidDate(fechaFin) ? 'Selecciona las fechas Desde y Hasta.'
+    const mensaje = !isValidDate(fechaInicio) || !isValidDate(fechaFin) ? 'Seleccione las fechas Desde y Hasta.'
       : fechaFin < fechaInicio ? 'La fecha Hasta debe ser igual o posterior a la fecha Desde.' : '';
     setError(mensaje);
     return !mensaje;
@@ -61,7 +62,7 @@ export function DiagnosticosPacienteTab() {
 
   function filtrar(event: FormEvent) {
     event.preventDefault();
-    if (!paciente) return setError('Selecciona un paciente de los resultados.');
+    if (!paciente) return setError('Seleccione un paciente de los resultados.');
     if (!validarFechas()) return;
     setFiltro({ pacienteId: paciente.id, fechaInicio, fechaFin, page: 1 });
   }
@@ -103,8 +104,8 @@ export function DiagnosticosPacienteTab() {
             {!paciente && q.length >= 2 && (
               <>
                 <p role="status" className="text-xs text-neutral-600">
-                  {!sugerencias ? 'Buscando pacientes…' : sugerencias.pacientes === null ? 'No se pudo buscar. Vuelve a escribir para reintentar.'
-                    : sugerencias.pacientes.length ? 'Selecciona un paciente de la lista.' : 'No se encontraron pacientes con historia clínica.'}
+                  {!sugerencias ? 'Buscando pacientes…' : sugerencias.pacientes === null ? 'No se pudo buscar. Vuelva a escribir para reintentar.'
+                    : sugerencias.pacientes.length ? 'Seleccione un paciente de la lista.' : 'No se encontraron pacientes con historia clínica.'}
                 </p>
                 {!!sugerencias?.pacientes?.length && (
                   <ul aria-label="Pacientes encontrados" className="max-h-56 divide-y divide-neutral-100 overflow-y-auto rounded-lg border border-neutral-200">
@@ -112,9 +113,9 @@ export function DiagnosticosPacienteTab() {
                       <li key={item.id}>
                         <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-primary-50 focus-visible:outline-primary-600" onClick={() => {
                           setPaciente(item);
-                          setTexto(`${item.nombres} ${item.apellidos} — ${item.numeroIdentificacion}`);
+                          setTexto(`${nombreVisible(item)} — ${item.numeroIdentificacion}`);
                           setError('');
-                        }}>{item.nombres} {item.apellidos} · {item.numeroIdentificacion}</button>
+                        }}>{nombreVisible(item)} · {item.numeroIdentificacion}</button>
                       </li>
                     ))}
                   </ul>
@@ -141,7 +142,7 @@ export function DiagnosticosPacienteTab() {
         </form>
       </Card>
       {filtro && !respuesta && <p role="status" className="text-sm text-neutral-600">Cargando diagnósticos…</p>}
-      {respuesta?.datos === null && <p role="alert" className="text-sm text-danger-700">No se pudieron cargar los diagnósticos. Pulsa Filtrar diagnósticos para reintentar.</p>}
+      {respuesta?.datos === null && <p role="alert" className="text-sm text-danger-700">No se pudieron cargar los diagnósticos. Pulse Filtrar diagnósticos para reintentar.</p>}
       {respuesta?.datos && filtro && (
         <Resultados datos={respuesta.datos} filtro={filtro} cambiarPagina={(page) => setFiltro({ ...filtro, page })} />
       )}
@@ -157,23 +158,23 @@ function Resultados({ datos, filtro, cambiarPagina }: { datos: Resultado; filtro
         <strong>{datos.total}</strong> diagnósticos · {formatFechaEc(`${filtro.fechaInicio}T12:00:00Z`)} al {formatFechaEc(`${filtro.fechaFin}T12:00:00Z`)}
       </p>
       {datos.items.length ? (
-        <div className="overflow-x-auto">
-          <table aria-label="Diagnósticos del paciente en el período" className="w-full text-left text-sm">
-            <thead className="border-b border-neutral-200 bg-neutral-50">
-              <tr>
+        <div>
+          <table aria-label="Diagnósticos del paciente en el período" role="table" className="responsive-list-table w-full text-left text-sm">
+            <thead role="rowgroup" className="border-b border-neutral-200 bg-neutral-50">
+              <tr role="row">
                 {['Fecha', 'Código y sistema', 'Diagnóstico', 'Especialidad y especialista', 'Estado'].map((campo) => (
-                  <th key={campo} scope="col" className="px-3 py-2 font-semibold">{campo}</th>
+                  <th key={campo} scope="col" className={`px-3 py-2 font-semibold ${campo === 'Diagnóstico' ? 'xl:w-2/5' : ''}`}>{campo}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody role="rowgroup" className="divide-y divide-neutral-100">
               {datos.items.map((item) => (
-                <tr key={item.id} className="align-top">
-                  <td className="whitespace-nowrap px-3 py-2">{formatFechaEc(item.fecha)}</td>
-                  <td className="px-3 py-2"><strong>{item.codigo}</strong><div className="text-xs text-neutral-600">{item.sistema}</div></td>
-                  <td className="min-w-48 whitespace-pre-wrap break-words px-3 py-2">{item.descripcion}</td>
-                  <td className="px-3 py-2">{item.especialidad}<div className="text-xs text-neutral-600">{item.especialista}</div></td>
-                  <td className="space-y-1 px-3 py-2">
+                <tr role="row" key={item.id} className="align-top">
+                  <td role="cell" data-label="Fecha" className="px-3 py-2">{formatFechaEc(item.fecha)}</td>
+                  <td role="cell" data-label="Código y sistema" className="px-3 py-2"><strong>{item.codigo}</strong><div className="text-xs text-neutral-600">{item.sistema}</div></td>
+                  <td role="cell" data-label="Diagnóstico" data-wide="" className="whitespace-pre-wrap wrap-break-word px-3 py-2">{item.descripcion}</td>
+                  <td role="cell" data-label="Especialidad y especialista" data-wide="" className="px-3 py-2">{item.especialidad}<div className="text-xs text-neutral-600">{item.especialista}</div></td>
+                  <td role="cell" data-label="Estado" data-wide="" className="space-y-1 px-3 py-2">
                     <Badge variant="neutral">{estadoLabel(item.estado)}</Badge>
                     <div className="text-xs text-neutral-600">{estadoLabel(item.tipo)} · {item.firmada ? 'HC firmada' : 'HC sin firmar'}</div>
                   </td>

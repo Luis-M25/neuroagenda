@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../common/prisma.service';
 import { PlantillaModulosHceService } from './plantilla-modulos-hce.service';
 

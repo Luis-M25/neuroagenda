@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, UseInterceptors } from '@nestjs/common';
+import { DiagnosticoPrivadoInterceptor } from '../hce/diagnostico-privado.interceptor';
 import { AuditorService } from './auditor.service';
 import { RevisarHcDto } from './dto/revision.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -8,7 +9,9 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
 @Controller('auditor')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('AUDITOR', 'ADMISION_PRINCIPAL')
+// La revisión de historias clínicas es tarea exclusiva del auditor.
+@Roles('AUDITOR')
+@UseInterceptors(DiagnosticoPrivadoInterceptor)
 export class AuditorController {
   constructor(private auditorService: AuditorService) {}
 

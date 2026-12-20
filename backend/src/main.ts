@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger, BadRequestException } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded, raw } from 'express';
 import helmet from 'helmet';
@@ -10,7 +10,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { WinstonModule } from 'nest-winston';
 import { AppModule } from './app.module';
 import { validateRequiredEnv } from './common/env.validation';
-import { SanitizePipe } from './common/pipes/sanitize.pipe';
+import { crearValidacionGlobal } from './common/pipes/validacion-global';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { winstonLogger } from './common/winston.logger';
 
@@ -33,8 +33,18 @@ async function bootstrap() {
   app.use(json({ limit: '10mb' }));
   app.use(urlencoded({ limit: '10mb', extended: true }));
 
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  if (trustProxy) {
+    if (/^\d+$/.test(trustProxy)) app.set('trust proxy', Number(trustProxy));
+    else if (trustProxy === 'true' || trustProxy === 'false') app.set('trust proxy', trustProxy === 'true');
+    else app.set('trust proxy', trustProxy);
+  } else if (process.env.NODE_ENV === 'production') {
+    // Por defecto se asume un solo proxy (Nginx). Si hay otro salto delante
+    // (p. ej. un túnel cloudflared), define TRUST_PROXY con el total de saltos.
+    app.set('trust proxy', 1);
+  }
+
   if (process.env.NODE_ENV === 'production') {
-    app.enable('trust proxy');
     app.use((_req: any, res: any, next: any) => {
       if (!_req.secure) {
         const host = _req.get('host') || 'localhost';
@@ -46,27 +56,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  app.useGlobalPipes(
-    new SanitizePipe(),
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      // Mensajes legibles y estructurados por campo. El frontend usa `errors`
-      // para pintar el error debajo del input correspondiente.
-      exceptionFactory: (errors) => {
-        const fieldErrors = errors.map((e) => ({
-          field: e.property,
-          messages: e.constraints ? Object.values(e.constraints) : [`${e.property} inválido`],
-        }));
-        const messages = fieldErrors.flatMap((e) => e.messages);
-        return new BadRequestException({
-          message: messages.join('; ') || 'Datos inválidos',
-          errors: fieldErrors,
-        });
-      },
-    }),
-  );
+  app.useGlobalPipes(crearValidacionGlobal());
 
   app.setGlobalPrefix('api/v1');
   const frontendOrigin = process.env.FRONTEND_URL || '';
@@ -84,6 +74,7 @@ async function bootstrap() {
     origin: origins.length > 0 ? origins : false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id'],
+    exposedHeaders: ['Retry-After'],
     credentials: true,
     maxAge: 86400,
   });

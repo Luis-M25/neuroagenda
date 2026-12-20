@@ -45,7 +45,7 @@ export class RolesGuard implements CanActivate {
         ...(user.rol ? [user.rol] : []),
       ]);
       const ok = requiredRoles.some((r) => userRoles.has(r));
-      if (!ok) throw new ForbiddenException('No tienes el rol requerido');
+      if (!ok) throw new ForbiddenException('No tiene el rol requerido');
     }
 
     if (requiredPermisos?.length) {

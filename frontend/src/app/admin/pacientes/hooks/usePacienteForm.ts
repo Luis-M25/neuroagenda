@@ -3,7 +3,10 @@
 import { useState, useCallback } from 'react';
 import { pacientesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
-import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePhoneOptional, validatePastDate } from '@/lib/validators';
+import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePhoneOptional, validatePastDate, validateEmail } from '@/lib/validators';
+import { apellidosDeRegistro, formatearNombrePropio, joinFirst, nombresDeRegistro } from '@/lib/nombres-persona';
+import { arrayToCsv, construirPayloadPaciente, csvToArray } from './payload-paciente';
+import { useDuplicadoPaciente } from './use-duplicado-paciente';
 
 export interface PacienteForm {
   nombres: string;
@@ -20,6 +23,7 @@ export interface PacienteForm {
 
   telefono: string;
   telefonoSecundario: string;
+  email: string;
   direccion: string;
   provincia: string;
   canton: string;
@@ -29,7 +33,7 @@ export interface PacienteForm {
   grupoSanguineo: string;
   tipoSeguro: string;
   nombreConvenio: string;
-  alergias: string;
+  alergias: string; alergiasNuevas?: import('../components/AlergiasFicha').AlergiaFicha[];
   enfermedadesPreexistentes: string;
 
   emergenciaNombre: string;
@@ -45,46 +49,18 @@ export interface PacienteForm {
 const empty: PacienteForm = {
   nombres: '', apellidos: '', primerNombre: '', segundoNombre: '', primerApellido: '', segundoApellido: '',
   tipoIdentificacion: 'CEDULA', numeroIdentificacion: '', genero: 'MASCULINO', fechaNacimiento: '', estadoCivil: 'SOLTERO',
-  telefono: '', telefonoSecundario: '', direccion: '', provincia: '', canton: '', parroquia: '', zona: '',
-  grupoSanguineo: 'O_POSITIVO', tipoSeguro: 'PARTICULAR', nombreConvenio: '',
+  telefono: '', telefonoSecundario: '', email: '', direccion: '', provincia: '', canton: '', parroquia: '', zona: '',
+  grupoSanguineo: 'DESCONOCIDO', tipoSeguro: 'PARTICULAR', nombreConvenio: '',
   alergias: '', enfermedadesPreexistentes: '',
   emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
   laboralEmpresa: '', laboralCargo: '', laboralDireccion: '', laboralTelefono: '',
 };
 
-function splitFirstFull(value?: string | null): { primerNombre: string; segundoNombre: string; nombres: string } {
-  if (!value) return { primerNombre: '', segundoNombre: '', nombres: '' };
-  const parts = value.trim().split(/\s+/);
-  return {
-    primerNombre: parts[0] ?? '',
-    segundoNombre: parts.slice(1).join(' '),
-    nombres: value.trim(),
-  };
-}
-function splitApellido(value?: string | null): { primerApellido: string; segundoApellido: string; apellidos: string } {
-  if (!value) return { primerApellido: '', segundoApellido: '', apellidos: '' };
-  const parts = value.trim().split(/\s+/);
-  return {
-    primerApellido: parts[0] ?? '',
-    segundoApellido: parts.slice(1).join(' '),
-    apellidos: value.trim(),
-  };
-}
-function joinFirst(...parts: Array<string | undefined | null>): string {
-  return parts.filter((p) => !!p && String(p).trim().length > 0).map((p) => String(p).trim()).join(' ');
-}
-function csvToArray(value: string): string[] {
-  return value.split(/,|;/).map((s) => s.trim()).filter(Boolean);
-}
-function arrayToCsv(arr: string[]): string {
-  return arr.join(', ');
-}
-
 /** Sección del formulario (wizard) a la que pertenece cada campo. */
 export const FIELD_SECTION: Record<string, number> = {
   primerNombre: 0, segundoNombre: 0, primerApellido: 0, segundoApellido: 0,
   tipoIdentificacion: 0, numeroIdentificacion: 0, genero: 0, fechaNacimiento: 0, estadoCivil: 0,
-  telefono: 1, telefonoSecundario: 1, direccion: 1, provincia: 1, canton: 1, parroquia: 1, zona: 1,
+  telefono: 1, telefonoSecundario: 1, email: 1, direccion: 1, provincia: 1, canton: 1, parroquia: 1, zona: 1,
   grupoSanguineo: 2, tipoSeguro: 2, nombreConvenio: 2, alergias: 2, enfermedadesPreexistentes: 2,
   emergenciaNombre: 3, emergenciaTelefono: 3, emergenciaParentesco: 3,
   laboralEmpresa: 4, laboralCargo: 4, laboralDireccion: 4, laboralTelefono: 4,
@@ -160,7 +136,7 @@ export const ESTADOS_CIVIL = ['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'UNION
 export const TIPOS_SEGURO = ['PARTICULAR', 'PUBLICO', 'CONVENIO'] as const;
 export const GRUPOS_SANGUINEOS = [
   'O_POSITIVO', 'O_NEGATIVO', 'A_POSITIVO', 'A_NEGATIVO',
-  'B_POSITIVO', 'B_NEGATIVO', 'AB_POSITIVO', 'AB_NEGATIVO',
+  'B_POSITIVO', 'B_NEGATIVO', 'AB_POSITIVO', 'AB_NEGATIVO', 'DESCONOCIDO',
 ] as const;
 
 export function usePacienteForm() {
@@ -170,9 +146,8 @@ export function usePacienteForm() {
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [idChecking, setIdChecking] = useState(false);
-  const [idError, setIdError] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const { error: idError, consultando: idChecking } = useDuplicadoPaciente(form.tipoIdentificacion, form.numeroIdentificacion, showForm && !editingId);
 
   const getFieldError = useCallback((name: string, value: string) => {
     switch (name) {
@@ -188,6 +163,8 @@ export function usePacienteForm() {
         return validatePhoneEcuador(value, 'Teléfono').message;
       case 'telefonoSecundario':
         return validatePhoneOptional(value).message;
+      case 'email':
+        return value.trim() ? validateEmail(value).message : '';
       case 'fechaNacimiento':
         return validatePastDate(value, 'Fecha de Nacimiento').message;
       case 'emergenciaTelefono':
@@ -230,48 +207,12 @@ export function usePacienteForm() {
     }
     setForm(newForm);
     setSaveError(null);
-    if (touched[name]) {
+    if (name === 'tipoIdentificacion' || name === 'numeroIdentificacion') {
+      // El formato se juzga al mostrar el campo; aquí solo se descarta el error anterior.
+      setFieldErrors(({ numeroIdentificacion: _anterior, ...resto }) => resto);
+    } else if (touched[name]) {
       validateField(name, value);
     }
-  };
-
-  const buildPayload = (current: PacienteForm) => {
-    const alergiasArr = current.alergias ? csvToArray(current.alergias) : [];
-    const enfArr = current.enfermedadesPreexistentes ? csvToArray(current.enfermedadesPreexistentes) : [];
-    const omitIfEmpty = <T extends string | undefined>(v: T): T | undefined => (v && v.trim().length > 0 ? v : undefined);
-    const normalizePhone = (v: string) => v.replace(/[\s-]/g, '');
-    return {
-      primerNombre: current.primerNombre,
-      segundoNombre: omitIfEmpty(current.segundoNombre),
-      primerApellido: current.primerApellido,
-      segundoApellido: omitIfEmpty(current.segundoApellido),
-      nombres: current.nombres,
-      apellidos: current.apellidos,
-      tipoIdentificacion: current.tipoIdentificacion,
-      numeroIdentificacion: current.numeroIdentificacion,
-      genero: current.genero,
-      fechaNacimiento: current.fechaNacimiento,
-      estadoCivil: current.estadoCivil,
-      telefono: normalizePhone(current.telefono),
-      telefonoSecundario: omitIfEmpty(normalizePhone(current.telefonoSecundario)),
-      direccion: current.direccion,
-      provincia: current.provincia,
-      canton: current.canton,
-      parroquia: omitIfEmpty(current.parroquia),
-      zona: current.zona,
-      grupoSanguineo: current.grupoSanguineo,
-      tipoSeguro: current.tipoSeguro,
-      nombreConvenio: omitIfEmpty(current.nombreConvenio),
-      alergias: alergiasArr,
-      enfermedadesPreexistentes: enfArr,
-      emergenciaNombre: current.emergenciaNombre,
-      emergenciaTelefono: normalizePhone(current.emergenciaTelefono),
-      emergenciaParentesco: current.emergenciaParentesco,
-      laboralEmpresa: omitIfEmpty(current.laboralEmpresa),
-      laboralCargo: omitIfEmpty(current.laboralCargo),
-      laboralDireccion: omitIfEmpty(current.laboralDireccion),
-      laboralTelefono: omitIfEmpty(normalizePhone(current.laboralTelefono)),
-    };
   };
 
   const openCreate = () => {
@@ -279,16 +220,14 @@ export function usePacienteForm() {
     setForm(empty);
     setTouched({});
     setFieldErrors({});
-    setIdError('');
-    setIdChecking(false);
     setSaveError(null);
     setShowForm(true);
   };
 
   const openEdit = (record: any) => {
     const p = record;
-    const nombresSplit = splitFirstFull(p.primerNombre ?? p.nombres);
-    const apellidosSplit = splitApellido(p.primerApellido ?? p.apellidos);
+    const nombresSplit = nombresDeRegistro(p);
+    const apellidosSplit = apellidosDeRegistro(p);
     const alergiasCsv = Array.isArray(p.alergias)
       ? arrayToCsv(p.alergias)
       : (p.alergias || '');
@@ -310,17 +249,18 @@ export function usePacienteForm() {
       estadoCivil: p.estadoCivil || 'SOLTERO',
       telefono: p.telefono || '',
       telefonoSecundario: p.telefonoSecundario || '',
+      email: p.email || '',
       direccion: p.direccion || '',
       provincia: p.provincia || '',
       canton: p.canton || '',
       parroquia: p.parroquia || '',
       zona: p.zona || '',
-      grupoSanguineo: p.grupoSanguineo || 'O_POSITIVO',
+      grupoSanguineo: p.grupoSanguineo || 'DESCONOCIDO',
       tipoSeguro: p.tipoSeguro || 'PARTICULAR',
       nombreConvenio: p.nombreConvenio || '',
       alergias: alergiasCsv,
       enfermedadesPreexistentes: enfCsv,
-      emergenciaNombre: p.emergenciaNombre || '',
+      emergenciaNombre: formatearNombrePropio(p.emergenciaNombre),
       emergenciaTelefono: p.emergenciaTelefono || '',
       emergenciaParentesco: p.emergenciaParentesco || '',
       laboralEmpresa: p.laboralEmpresa || '',
@@ -330,12 +270,11 @@ export function usePacienteForm() {
     });
     setTouched({});
     setFieldErrors({});
-    setIdError('');
     setSaveError(null);
     setShowForm(true);
   };
 
-  const setAlergias = (lista: string[]) => setForm((p) => ({ ...p, alergias: arrayToCsv(lista) }));
+  const setAlergias = (lista: string[], alergiasNuevas?: PacienteForm['alergiasNuevas']) => setForm((p) => ({ ...p, alergias: arrayToCsv(lista), alergiasNuevas }));
   const setEnfermedades = (lista: string[]) => setForm((p) => ({ ...p, enfermedadesPreexistentes: arrayToCsv(lista) }));
 
   const handleSave = async (onSuccess: () => void, onFieldError?: (field: string) => void) => {
@@ -374,7 +313,7 @@ export function usePacienteForm() {
     setSaving(true);
     setSaveError(null);
     try {
-      const payload = buildPayload(form);
+      const payload = construirPayloadPaciente(form, !!editingId);
       if (editingId) {
         await pacientesApi.update(editingId, payload as any);
         toast.success('Paciente actualizado');
@@ -420,7 +359,7 @@ export function usePacienteForm() {
     saving, touched, setTouched, fieldErrors, setFieldErrors,
     handleChange, handleBlur, validateField,
     openCreate, openEdit, handleSave,
-    idChecking, setIdChecking, idError, setIdError,
+    idChecking, idError,
     saveError, setSaveError,
     setAlergias, setEnfermedades,
     parseList: (s: string) => csvToArray(s),

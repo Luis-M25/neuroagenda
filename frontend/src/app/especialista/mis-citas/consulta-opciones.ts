@@ -24,14 +24,14 @@ export const tiposAtencion = [
 const guiaPorCondicion = {
   'Primera vez': {
     proposito: 'Evaluación inicial',
-    motivo: 'Describe el síntoma o problema que trae al paciente y desde cuándo lo presenta.',
+    motivo: 'Describa el síntoma o problema que trae al paciente y desde cuándo lo presenta.',
     diagnostico: 'Identificar la condición con base en la evaluación.',
     historia: 'Registrar los antecedentes y hallazgos iniciales de la condición.',
     tratamiento: 'Establecer el plan de tratamiento inicial, si corresponde.',
   },
   Subsecuente: {
     proposito: 'Seguimiento y control',
-    motivo: 'Indica la condición en seguimiento y describe qué cambió desde la última consulta.',
+    motivo: 'Indique la condición en seguimiento y describa qué cambió desde la última consulta.',
     diagnostico: 'Revisar y actualizar el diagnóstico según la evolución.',
     historia: 'Actualizar la historia clínica con cambios y hallazgos nuevos.',
     tratamiento: 'Registrar si se continúa, modifica o finaliza el tratamiento.',

@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { CalendarCheck, Download, FileText, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
@@ -10,8 +11,10 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { AsistenciaPacienteReporte, AsistenciasFiltros } from '@/types/reportes';
 import { ReportPagination } from './ReportPagination';
-import { estadoLabel, fieldClass, formatFechaEc } from './reportes.utils';
+import { etiquetaEstadoCita } from '@/lib/utils';
+import { fieldClass, formatFechaEc } from './reportes.utils';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { nombreVisible } from '@/lib/nombres-persona';
 
 type FilterState = Omit<AsistenciasFiltros, 'page' | 'limit' | 'pacienteId'>;
 
@@ -35,39 +38,22 @@ const ESTADOS = [
 export function AsistenciasPacienteTab() {
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<FilterState>(EMPTY_FILTERS);
-  const [items, setItems] = useState<AsistenciaPacienteReporte[]>([]);
   const [page, setPage] = useState(1);
   const [limit] = useState(50);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const consulta = { ...appliedFilters, page, limit };
+  const { datos, cargando: loading, recargar } = useCarga(JSON.stringify(consulta),
+    () => reportesApi.getAsistenciasPorPaciente(consulta),
+    { conservarAnteriores: true, alError: (error) => toast.error(error.message) });
+  const items: AsistenciaPacienteReporte[] = datos?.items ?? [];
+  const total = datos?.total ?? 0;
   const [exporting, setExporting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await reportesApi.getAsistenciasPorPaciente({
-        ...appliedFilters,
-        page,
-        limit,
-      });
-      setItems(data.items);
-      setTotal(data.total);
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [appliedFilters, page, limit]);
-
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
 
   const filtrar = (event: FormEvent) => {
     event.preventDefault();
     setPage(1);
     setAppliedFilters({ ...filters });
+    recargar();
   };
 
   const exportar = async () => {
@@ -115,7 +101,7 @@ export function AsistenciasPacienteTab() {
               <label className="mb-1 block text-xs font-medium text-neutral-600">Estado</label>
               <select value={filters.estado || ''} onChange={(event) => setFilters({ ...filters, estado: event.target.value })} className={fieldClass}>
                 <option value="">Todos</option>
-                {ESTADOS.map((estado) => <option key={estado} value={estado}>{estadoLabel(estado)}</option>)}
+                {ESTADOS.map((estado) => <option key={estado} value={estado}>{etiquetaEstadoCita(estado)}</option>)}
               </select>
             </div>
             <div>
@@ -126,42 +112,42 @@ export function AsistenciasPacienteTab() {
               <label className="mb-1 block text-xs font-medium text-neutral-600">Hasta</label>
               <input type="date" value={filters.fechaFin || ''} onChange={(event) => setFilters({ ...filters, fechaFin: event.target.value })} className={fieldClass} />
             </div>
-            <div className="flex items-end gap-2">
-              <Button type="submit" loading={loading} icon={<Filter size={14} />} size="sm">Filtrar</Button>
-              <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline" size="sm">CSV</Button>
+            <div className="flex flex-wrap items-end gap-2">
+              <Button type="submit" loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
+              <Button type="button" onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
             </div>
           </div>
         </Card>
       </form>
 
       <Card padding="none">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
+        <div>
+          <table role="table" className="responsive-list-table w-full text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Paciente</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Identificación</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Total citas</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Atendidas</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">No asistió</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Última cita</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
+                <th className="px-4 py-3 text-right xl:w-48 text-xs font-semibold uppercase tracking-wider text-neutral-500">PDF</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {loading ? (
-                <tr><td colSpan={7} className="p-10 text-center"><div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={7} className="p-10 text-center"><div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" /></td></tr>
               ) : items.length === 0 ? (
-                <tr><td colSpan={7} className="p-12"><EmptyState icon={<CalendarCheck size={22} />} title="Sin registros de asistencia" description="No hay citas que coincidan con los filtros." /></td></tr>
+                <tr role="row"><td role="cell" data-wide="" colSpan={7} className="p-12"><EmptyState icon={<CalendarCheck size={22} />} title="Sin registros de asistencia" description="No hay citas que coincidan con los filtros." /></td></tr>
               ) : items.map((item) => (
-                <tr key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                  <td className="px-4 py-3 font-medium text-neutral-900">{item.paciente.nombres} {item.paciente.apellidos}</td>
-                  <td className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
-                  <td className="px-4 py-3 font-medium text-neutral-700">{item.totalCitas}</td>
-                  <td className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
-                  <td className="px-4 py-3"><Badge variant={item.noAsistieron > 0 ? 'warning' : 'neutral'}>{item.noAsistieron}</Badge></td>
-                  <td className="whitespace-nowrap px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaCita)}</td>
-                  <td className="px-4 py-3 text-right">
+                <tr role="row" key={item.id} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
+                  <td role="cell" data-label="Paciente" data-wide="" className="px-4 py-3 font-medium text-neutral-900">{nombreVisible(item.paciente)}</td>
+                  <td role="cell" data-label="Identificación" className="px-4 py-3 text-neutral-600">{item.paciente.numeroIdentificacion}</td>
+                  <td role="cell" data-label="Total citas" className="px-4 py-3 font-medium text-neutral-700">{item.totalCitas}</td>
+                  <td role="cell" data-label="Atendidas" className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
+                  <td role="cell" data-label="No asistió" className="px-4 py-3"><Badge variant={item.noAsistieron > 0 ? 'warning' : 'neutral'}>{item.noAsistieron}</Badge></td>
+                  <td role="cell" data-label="Última cita" className="px-4 py-3 text-neutral-600">{formatFechaEc(item.ultimaCita)}</td>
+                  <td role="cell" data-wide="" className="px-4 py-3 text-right">
                     <Button
                       type="button"
                       size="sm"

@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFFont, StandardFonts, rgb } from '@cantoo/pdf-lib';
 import { LAYOUT, resolveAsset } from './optometry-pdf.utils';
 import { dibujarTablaReceta, lineasReceta, TAMANO_TEXTO_RECETA } from './receta-pdf.tabla';
+import { publicarPdfOriginal } from './pdf-file';
 
 export interface RecetaPdfData {
   numeroReceta: number;
@@ -93,14 +94,14 @@ function formatDateOnly(value?: Date | string | null): string {
   return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 }
 
-function calculateAge(birthDate?: Date | string | null): { years: string; months: string } {
+function calculateAge(fechaReceta: Date | string, birthDate?: Date | string | null): { years: string; months: string } {
   if (!birthDate) return { years: '', months: '' };
   const birth = new Date(birthDate);
   if (Number.isNaN(birth.getTime())) return { years: '', months: '' };
-  const today = new Date();
-  let years = today.getFullYear() - birth.getFullYear();
-  let months = today.getMonth() - birth.getMonth();
-  if (months < 0 || (months === 0 && today.getDate() < birth.getDate())) {
+  const today = new Date(fechaReceta);
+  let years = today.getUTCFullYear() - birth.getUTCFullYear();
+  let months = today.getUTCMonth() - birth.getUTCMonth();
+  if (months < 0 || (months === 0 && today.getUTCDate() < birth.getUTCDate())) {
     years -= 1;
     months = (months + 12) % 12;
   }
@@ -192,7 +193,7 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
     : sexoRaw.startsWith('M') || sexoRaw.startsWith('HOMBRE') || sexoRaw.startsWith('MASCUL') ? 'M'
     : '';
   const fechaNacimiento = formatDateOnly(data.paciente.fechaNacimiento);
-  const edad = calculateAge(data.paciente.fechaNacimiento);
+  const edad = calculateAge(data.fecha, data.paciente.fechaNacimiento);
 
   drawFitted(pacienteNombre, 31.92, 711.94, 525);
   drawFitted(pacienteDocumento, 302, 717.94, 145);
@@ -214,7 +215,7 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
   const alergiaTexto = clean(data.alergias);
   const tieneAlergias = Boolean(
     alergiaTexto &&
-      !/^(no|ninguna|ninguno|sin alergias|no refiere|no refiere alergias)/.test(normalize(alergiaTexto)),
+      !/^(no|ninguna|ninguno|sin alergias|no refiere|no refiere alergias)\b/.test(normalize(alergiaTexto)),
   );
   draw('X', tieneAlergias ? 94 : 131.5, 649.9);
   drawFitted(tieneAlergias ? alergiaTexto : 'No refiere', 203, 649.9, 350);
@@ -279,6 +280,5 @@ export async function buildRecetaPdf(data: RecetaPdfData, outputPath: string): P
     }
   }
   const bytes = await pdf.save();
-  await fs.promises.writeFile(outputPath, bytes);
-  return outputPath;
+  return publicarPdfOriginal(outputPath, (ruta) => fs.promises.writeFile(ruta, bytes, { mode: 0o600 }));
 }

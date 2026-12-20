@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { useCarga } from '@/hooks/useCarga';
 // Escala en vertical (filas), columnas horizontales: Escala | Objetivo | Observación.
 // La observación es por cada nivel de escala, no general.
 const ESCALA = [2, 1, 0, -1, -2];
@@ -72,7 +73,6 @@ export default function PlanTratamientoForm({
   editable: boolean;
 }) {
   const [plan, setPlan] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [numeroCitas, setNumeroCitas] = useState('');
   const [objetivos, setObjetivos] = useState<ObjetivoDraft[]>([emptyObjetivo(1)]);
   const [saving, setSaving] = useState(false);
@@ -84,25 +84,18 @@ export default function PlanTratamientoForm({
   const [finishing, setFinishing] = useState(false);
   const [validar, setValidar] = useState(false);
 
-  useEffect(() => {
-    if (!consultaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    apiClient<any>(`/hce/consulta/${consultaId}/plan-tratamiento`)
-      .then((p) => {
+  const { cargando: loading } = useCarga(consultaId ? `plan-tratamiento:${consultaId}` : null,
+    () => apiClient<any>(`/hce/consulta/${consultaId}/plan-tratamiento`), {
+      alCargar: (p) => {
         setPlan(p);
-        if (p) {
-          setNumeroCitas(String(p.numeroCitas ?? ''));
-          if (p.objetivos?.length > 0) {
-            setObjetivos(p.objetivos.map((o: any, i: number) => planToDraft(o, i)));
-          }
+        if (!p) return;
+        setNumeroCitas(String(p.numeroCitas ?? ''));
+        if (p.objetivos?.length > 0) {
+          setObjetivos(p.objetivos.map((o: any, i: number) => planToDraft(o, i)));
         }
-      })
-      .catch(() => setPlan(null))
-      .finally(() => setLoading(false));
-  }, [consultaId]);
+      },
+      alError: () => setPlan(null),
+    });
 
   const finalizado = plan?.estado === 'FINALIZADO';
 
@@ -235,7 +228,7 @@ export default function PlanTratamientoForm({
     const nums = (plan.objetivos || []).map((o: any) => o.numero);
     const missing = nums.filter((n: number) => resultados[n] === undefined || resultados[n] === '');
     if (missing.length > 0) {
-      toast.error('Seleccione un valor de la escala (+2 a -2) por cada objetivo para finalizar');
+      toast.error('Para finalizar, seleccione un valor de la escala (de −2 a +2) para cada objetivo.');
       return;
     }
     setFinishing(true);
@@ -255,7 +248,7 @@ export default function PlanTratamientoForm({
     }
   };
 
-  if (loading) return <p className="text-xs text-gray-400">Cargando plan de tratamiento...</p>;
+  if (loading) return <p className="text-xs text-neutral-400">Cargando plan de tratamiento...</p>;
 
   // ── Finalizado: solo lectura, muestra solo la escala ──
   if (plan && finalizado) {
@@ -264,9 +257,9 @@ export default function PlanTratamientoForm({
         <div className="flex items-center gap-2 text-sm flex-wrap">
           <span className="font-medium">Citas asignadas: {plan.numeroCitas}</span>
           {plan.citasExtension ? (
-            <span className="text-xs text-gray-500">(+{plan.citasExtension} extensión)</span>
+            <span className="text-xs text-neutral-500">(+{plan.citasExtension} extensión)</span>
           ) : null}
-          <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">Finalizado</span>
+          <span className="text-xs bg-success-100 text-success-700 px-2 py-0.5 rounded-full font-semibold">Finalizado</span>
         </div>
         {(plan.objetivos || []).map((o: any) => {
           const d = planToDraft(o, 0);
@@ -275,7 +268,7 @@ export default function PlanTratamientoForm({
               <p className="text-sm font-semibold">Objetivo {o.numero}: {o.descripcion}</p>
               <TablaEscala draft={d} readOnly resultado={o.resultadoFinal} />
               <p className="text-xs mt-1.5">
-                Resultado: <strong className="text-green-700">{fmtEscala(o.resultadoFinal)}</strong>
+                Resultado: <strong className="text-success-700">{fmtEscala(o.resultadoFinal)}</strong>
               </p>
             </div>
           );
@@ -294,13 +287,13 @@ export default function PlanTratamientoForm({
           value={numeroCitas}
           onChange={(e) => setNumeroCitas(e.target.value)}
           disabled={!editable || !!plan}
-          placeholder="Ej: 8"
-          className="w-40 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
+          placeholder="Ej.: 8"
+          className="w-40 border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50"
         />
         {plan && (
-          <span className="ml-2 text-xs text-gray-500">
+          <span className="ml-2 text-xs text-neutral-500">
             Estado: <strong>{plan.estado === 'EXTENDIDO' ? `Extendido (+${plan.citasExtension})` : plan.estado}</strong>
-            <span className="ml-2 text-gray-400">(n.º de citas fijado al crear, no modificable)</span>
+            <span className="ml-2 text-neutral-400">(n.º de citas fijado al crear, no modificable)</span>
           </span>
         )}
       </div>
@@ -311,9 +304,9 @@ export default function PlanTratamientoForm({
           {objetivos.map((o, idx) => (
             <div key={idx} className="hce-grupo space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-gray-500">Objetivo {idx + 1}</span>
+                <span className="text-xs font-bold text-neutral-500">Objetivo {idx + 1}</span>
                 {editable && objetivos.length > 1 && (
-                  <button onClick={() => removeObjetivo(idx)} className="text-red-400 hover:text-red-600">
+                  <button onClick={() => removeObjetivo(idx)} className="text-danger-400 hover:text-danger-600">
                     <Trash2 size={14} />
                   </button>
                 )}
@@ -323,7 +316,7 @@ export default function PlanTratamientoForm({
                 onChange={(e) => setDesc(idx, e.target.value)}
                 disabled={!editable}
                 placeholder="Descripción del objetivo general... (obligatoria)"
-                className={`w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50 ${validar && !o.descripcion.trim() ? 'border-red-400 bg-red-50/50' : ''}`}
+                className={`w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50 ${validar && !o.descripcion.trim() ? 'border-danger-400 bg-danger-50/50' : ''}`}
               />
               <TablaEscala
                 draft={o}
@@ -352,7 +345,7 @@ export default function PlanTratamientoForm({
             <button
               onClick={handleCreate}
               disabled={saving}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700 disabled:opacity-50"
+              className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm hover:bg-primary-900 disabled:opacity-50"
             >
               {saving ? 'Guardando...' : 'Guardar plan (sin finalizar)'}
             </button>
@@ -361,14 +354,14 @@ export default function PlanTratamientoForm({
               <button
                 onClick={handleUpdate}
                 disabled={saving}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700 disabled:opacity-50"
+                className="px-4 py-2 bg-primary-800 text-white rounded-lg text-sm hover:bg-primary-900 disabled:opacity-50"
               >
                 {saving ? 'Guardando...' : 'Guardar cambios (sin finalizar)'}
               </button>
               {!plan.extensionUsada && (
                 <button
                   onClick={() => setShowExtension(!showExtension)}
-                  className="px-4 py-2 border border-amber-400 text-amber-700 rounded-lg text-sm hover:bg-amber-50"
+                  className="px-4 py-2 border border-warning-400 text-warning-700 rounded-lg text-sm hover:bg-warning-50"
                 >
                   Extender plazo (+5 citas, única vez)
                 </button>
@@ -376,7 +369,7 @@ export default function PlanTratamientoForm({
               <button
                 onClick={handleFinish}
                 disabled={finishing}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 disabled:opacity-50"
+                className="px-4 py-2 bg-success-600 text-white rounded-lg text-sm hover:bg-success-700 disabled:opacity-50"
               >
                 {finishing ? 'Finalizando...' : 'Finalizar plan'}
               </button>
@@ -386,33 +379,33 @@ export default function PlanTratamientoForm({
       )}
 
       {showExtension && editable && plan && !plan.extensionUsada && (
-        <div className="border border-amber-300 bg-amber-50 rounded-lg p-3 space-y-2">
-          <p className="text-sm font-semibold text-amber-800">Extensión del plazo (por única vez, hasta 5 citas)</p>
+        <div className="aviso aviso-advertencia p-3 space-y-2">
+          <p className="text-sm font-semibold text-warning-800">Extensión del plazo (por única vez, hasta 5 citas)</p>
           <div className="flex gap-2 items-end flex-wrap">
             <div>
-              <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Citas adicionales (1–5)</label>
+              <label className="block text-[11px] font-medium text-neutral-500 mb-0.5">Citas adicionales (1–5)</label>
               <input
                 type="number"
                 min={1}
                 max={5}
                 value={citasExtension}
                 onChange={(e) => setCitasExtension(e.target.value)}
-                className="w-28 border rounded-lg px-3 py-2 text-sm outline-none"
+                className="w-28 border rounded-lg px-3 py-2 text-sm outline-hidden"
               />
             </div>
             <div className="flex-1 min-w-[200px]">
-              <label className="block text-[11px] font-medium text-gray-500 mb-0.5">¿Por qué se extiende el plazo?</label>
+              <label className="block text-[11px] font-medium text-neutral-500 mb-0.5">¿Por qué se extiende el plazo?</label>
               <TextoInput
                 value={motivoExtension}
                 onChange={(e) => setMotivoExtension(e.target.value)}
                 placeholder="Motivo de la extensión..."
-                className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
+                className="w-full border rounded-lg px-3 py-2 text-sm outline-hidden"
               />
             </div>
             <button
               onClick={handleExtend}
               disabled={extending}
-              className="px-4 py-2 bg-amber-600 text-white rounded-lg text-sm hover:bg-amber-700 disabled:opacity-50"
+              className="px-4 py-2 bg-warning-600 text-white rounded-lg text-sm hover:bg-warning-700 disabled:opacity-50"
             >
               {extending ? 'Guardando...' : 'Guardar extensión'}
             </button>
@@ -421,7 +414,7 @@ export default function PlanTratamientoForm({
       )}
 
       {plan?.extensionUsada && plan?.motivoExtension && (
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+        <p className="aviso aviso-advertencia text-xs px-3 py-2">
           Plazo extendido (+{plan.citasExtension} citas). Motivo: {plan.motivoExtension}
         </p>
       )}
@@ -449,7 +442,7 @@ export function TablaEscala({
     <div className="overflow-x-auto">
       <table className="w-full text-xs border-collapse">
         <thead>
-          <tr className="bg-gray-50">
+          <tr className="bg-neutral-50">
             <th className="border px-2 py-1 w-14">Escala</th>
             <th className="border px-2 py-1">Objetivo</th>
             <th className="border px-2 py-1">Observación</th>
@@ -460,8 +453,8 @@ export function TablaEscala({
             const niv = draft.niveles[v] || emptyNivel();
             const selected = resultado === v;
             return (
-              <tr key={v} className={selected ? 'bg-green-50' : undefined}>
-                <td className={`border px-2 py-1 text-center font-bold ${selected ? 'text-green-700' : 'text-gray-600'}`}>
+              <tr key={v} className={selected ? 'bg-success-50' : undefined}>
+                <td className={`border px-2 py-1 text-center font-bold ${selected ? 'text-success-700' : 'text-neutral-600'}`}>
                   {fmtEscala(v)}
                 </td>
                 <td className="border px-1 py-1">
@@ -473,7 +466,7 @@ export function TablaEscala({
                       onChange={(e) => onChange?.(v, 'objetivo', e.target.value)}
                       rows={2}
                       placeholder="Obligatorio"
-                      className={`w-full text-xs outline-none resize-y min-w-[140px] px-1 py-1 rounded border ${marcarVacios && !niv.objetivo.trim() ? 'border-red-400 bg-red-50/50' : 'border-transparent'}`}
+                      className={`w-full text-xs outline-hidden resize-y min-w-[140px] px-1 py-1 rounded border ${marcarVacios && !niv.objetivo.trim() ? 'border-danger-400 bg-danger-50/50' : 'border-transparent'}`}
                     />
                   )}
                 </td>
@@ -485,7 +478,7 @@ export function TablaEscala({
                       value={niv.observacion}
                       onChange={(e) => onChange?.(v, 'observacion', e.target.value)}
                       rows={2}
-                      className="w-full text-xs outline-none resize-y min-w-[140px] px-1 py-1"
+                      className="w-full text-xs outline-hidden resize-y min-w-[140px] px-1 py-1"
                     />
                   )}
                 </td>
@@ -496,15 +489,15 @@ export function TablaEscala({
       </table>
       {onSelectResultado && (
         <div className="flex gap-1.5 items-center flex-wrap mt-1.5">
-          <span className="text-[11px] text-gray-500 mr-1">Resultado final (seleccione escala):</span>
+          <span className="text-[11px] text-neutral-500 mr-1">Resultado final en la escala:</span>
           {ESCALA.map((v) => (
             <button
               key={v}
               onClick={() => onSelectResultado(v)}
               className={`px-2.5 py-1 rounded text-xs font-bold border ${
                 resultado === v
-                  ? 'bg-green-600 text-white border-green-600'
-                  : 'bg-white text-gray-600 hover:border-green-400'
+                  ? 'bg-success-600 text-white border-success-600'
+                  : 'bg-white text-neutral-600 hover:border-success-400'
               }`}
             >
               {fmtEscala(v)}

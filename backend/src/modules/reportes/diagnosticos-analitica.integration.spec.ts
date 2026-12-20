@@ -1,6 +1,6 @@
 import { ExecutionContext, UnauthorizedException, ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { randomUUID } from 'node:crypto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PrismaService } from '../../common/prisma.service';
@@ -126,6 +126,22 @@ describe('Analítica de diagnósticos — PostgreSQL y permisos HTTP', () => {
     expect(resumen.demografia.porEdad).toContainEqual(expect.objectContaining({ nombre: '6-11', pacientes: 1 }));
     expect(resumen.demografia.edadPromedio).toBe(24.9);
     expect(JSON.stringify(resumen)).not.toContain('Ficticio');
+  });
+
+  it('filtra todas las vistas por los diagnósticos elegidos y cuenta cada paciente una vez', async () => {
+    const todos = await servicio.resumen(rango);
+    const soloCie = await servicio.resumen({ ...rango, diagnosticos: JSON.stringify([['CIE10', 'Z00', '']]) });
+    const ambos = await servicio.resumen({ ...rango, diagnosticos: JSON.stringify([['CIE10', 'Z00', ''], ['DSM5', 'Z00', '']]) });
+    expect(soloCie.basePacientes).toBe(10);
+    expect(soloCie.total).toEqual({ pacientes: 2, registros: 3, confirmados: 2, presuntivos: 1 });
+    expect(soloCie.opciones).toHaveLength(todos.opciones.length);
+    expect(ambos.total.registros).toBe(4);
+    expect(ambos.total.pacientes).toBeGreaterThanOrEqual(2);
+    expect(ambos.total.pacientes).toBeLessThanOrEqual(3);
+    expect(ambos.demografia.porGenero.reduce((suma, { pacientes }) => suma + pacientes, 0)).toBe(ambos.total.pacientes);
+    const registros = await servicio.listar({ ...rango, diagnosticos: JSON.stringify([['CIE10', 'Z00', '']]), page: 1, limit: 50 });
+    expect(registros.total).toBe(3);
+    await expect(servicio.resumen({ ...rango, diagnosticos: '[["CIE10"]]' })).rejects.toThrow('selección de diagnósticos');
   });
 
   it('mantiene 10 en la base al elegir un código y separa las coincidencias de los filtros generales', async () => {

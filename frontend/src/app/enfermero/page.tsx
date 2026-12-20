@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { useRouter } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { enfermeroApi } from '@/lib/api-client';
 import { getUser } from '@/lib/auth';
-import { cn, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { cn, etiquetaDatoPaciente, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import {
   AlertTriangle, CheckCircle, X,
 } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { AlergiasPanel } from '@/components/hce/AlergiasPanel';
 type CitaTriaje = {
   id: string;
   fecha: string;
@@ -41,32 +43,19 @@ type CitaTriaje = {
 export default function EnfermeroDashboard() {
   const router = useRouter();
   const user = getUser();
-  const [citas, setCitas] = useState<CitaTriaje[]>([]);
-  const [loading, setLoading] = useState(true);
+  const autorizado = user?.rol === 'ENFERMERO' || user?.rol === 'ADMISION_PRINCIPAL';
+  const { datos, error, cargando, recargar: loadCitas } = useCarga(autorizado ? 'enfermeria-citas-hoy' : null,
+    () => enfermeroApi.getCitasHoy(), { alError: (e) => toast.error(e.message) });
+  const citas: CitaTriaje[] = !error && Array.isArray(datos) ? datos : [];
+  // Sin permiso se mantiene el indicador mientras se redirige al inicio de sesión.
+  const loading = !autorizado || cargando;
   const [selectedCita, setSelectedCita] = useState<CitaTriaje | null>(null);
   const [step, setStep] = useState<'list' | 'triaje'>('list');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (user?.rol !== 'ENFERMERO' && user?.rol !== 'ADMISION_PRINCIPAL') {
-      router.replace('/login');
-      return;
-    }
-    loadCitas();
-  }, [user?.rol, router]);
-
-  const loadCitas = async () => {
-    setLoading(true);
-    try {
-      const data = await enfermeroApi.getCitasHoy();
-      setCitas(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      toast.error(e.message);
-      setCitas([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    if (!autorizado) router.replace('/login');
+  }, [autorizado, router]);
 
   const handleSelectCita = (cita: CitaTriaje) => {
     setSelectedCita(cita);
@@ -94,7 +83,7 @@ export default function EnfermeroDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Triaje del Día"
+        title="Triaje del día"
         description="Pacientes con citas programadas para hoy"
       />
 
@@ -141,8 +130,8 @@ export default function EnfermeroDashboard() {
               className={cn(
                 'bg-white rounded-xl border border-neutral-100 p-4 hover:shadow-md transition-shadow cursor-pointer border-l-4',
                 cita.estado === 'EN_ESPERA' ? 'border-l-purple-500' :
-                cita.estado === 'CONFIRMADA' ? 'border-l-blue-500' :
-                'border-l-amber-500',
+                cita.estado === 'CONFIRMADA' ? 'border-l-info-500' :
+                'border-l-warning-500',
               )}
               onClick={() => handleSelectCita(cita)}
             >
@@ -151,10 +140,10 @@ export default function EnfermeroDashboard() {
                   <div className="flex items-center gap-2 mb-1">
                     <User size={16} className="text-neutral-400 shrink-0" />
                     <p className="font-semibold text-neutral-900 truncate">
-                      {cita.paciente.nombres} {cita.paciente.apellidos}
+                      {nombreVisible(cita.paciente)}
                     </p>
                     <Badge variant={cita.estado === 'EN_ESPERA' ? 'info' : cita.estado === 'CONFIRMADA' ? 'success' : 'warning'}>
-                      {cita.estado}
+                       {etiquetaEstadoCita(cita.estado)}
                     </Badge>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
@@ -164,7 +153,7 @@ export default function EnfermeroDashboard() {
                   </div>
                   <div className="flex items-center gap-2 mt-1 text-sm text-neutral-500">
                     <Stethoscope size={14} className="text-neutral-400" />
-                    <span>{cita.especialista.nombres} {cita.especialista.apellidos}</span>
+                    <span>{nombreVisible(cita.especialista)}</span>
                     <span className="text-neutral-300">|</span>
                     <span>{cita.especialista.especialidad}</span>
                     {cita.lugar && (
@@ -180,8 +169,8 @@ export default function EnfermeroDashboard() {
                   variant={cita.triajeCompletado ? 'outline' : 'primary'}
                   onClick={(e) => { e.stopPropagation(); handleSelectCita(cita); }}
                 >
-                  {cita.triajeCompletado ? 'Editar Triaje' : 'Iniciar Triaje'}
-                </Button>
+                  {cita.triajeCompletado ? 'Editar triaje' : 'Iniciar triaje'}
+                </Button><BotonRegistro entidad="Cita" id={cita.id} titulo={`cita de las ${cita.horaInicio}`} datos={cita} />
               </div>
             </div>
           ))}
@@ -213,7 +202,6 @@ function TriajeWizard({
     dolorEVA: '', observaciones: '',
   });
 
-  const [alergiaForm, setAlergiaForm] = useState({ tipo: 'MEDICAMENTO', descripcion: '', gravedad: 'LEVE' });
   const [alergiasList, setAlergiasList] = useState<any[]>([]);
 
   const [antecedenteForm, setAntecedenteForm] = useState({ tipo: '', descripcion: '', categoria: '' });
@@ -281,21 +269,6 @@ function TriajeWizard({
     }
   };
 
-  const handleAgregarAlergia = async () => {
-    if (!alergiaForm.descripcion.trim()) { toast.error('Descripción requerida'); return; }
-    setSaving(true);
-    try {
-      await enfermeroApi.guardarAlergia(cita.id, alergiaForm);
-      setAlergiasList([...alergiasList, { ...alergiaForm, id: Date.now().toString() }]);
-      setAlergiaForm({ tipo: 'MEDICAMENTO', descripcion: '', gravedad: 'LEVE' });
-      toast.success('Alergia registrada');
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleAgregarAntecedente = async () => {
     if (!antecedenteForm.tipo.trim() || !antecedenteForm.descripcion.trim()) {
       toast.error('Tipo y descripción requeridos');
@@ -328,7 +301,7 @@ function TriajeWizard({
   };
 
   const tabs = [
-    { key: 'signos' as const, label: 'Signos Vitales', icon: Activity },
+     { key: 'signos' as const, label: 'Signos vitales', icon: Activity },
     { key: 'alergias' as const, label: 'Alergias', icon: AlertTriangle },
     { key: 'antecedentes' as const, label: 'Antecedentes', icon: ClipboardList },
   ];
@@ -341,9 +314,9 @@ function TriajeWizard({
             <X size={18} />
           </Button>
           <div>
-            <h1 className="text-xl font-bold text-neutral-900">Triaje de Paciente</h1>
+             <h1 className="text-xl font-bold text-neutral-900">Triaje del paciente</h1>
             <p className="text-sm text-neutral-500">
-              {cita.paciente.nombres} {cita.paciente.apellidos} — {cita.horaInicio} | {cita.especialista.especialidad}
+              {nombreVisible(cita.paciente)} — {cita.horaInicio} | {cita.especialista.especialidad}
             </p>
           </div>
         </div>
@@ -384,7 +357,7 @@ function TriajeWizard({
           <div className="lg:col-span-2">
             {tab === 'signos' && (
               <Card className="p-6">
-                <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos Vitales</h2>
+                 <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos vitales</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-1">Presión Arterial</label>
@@ -393,7 +366,7 @@ function TriajeWizard({
                       placeholder="ej: 120/80"
                       value={signosForm.presionArterial}
                       onChange={(e) => handleSignosChange('presionArterial', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -403,7 +376,7 @@ function TriajeWizard({
                       placeholder="lpm"
                       value={signosForm.frecuenciaCardiaca}
                       onChange={(e) => handleSignosChange('frecuenciaCardiaca', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -414,7 +387,7 @@ function TriajeWizard({
                       placeholder="36.5"
                       value={signosForm.temperatura}
                       onChange={(e) => handleSignosChange('temperatura', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -424,7 +397,7 @@ function TriajeWizard({
                       placeholder="98"
                       value={signosForm.saturacionOxigeno}
                       onChange={(e) => handleSignosChange('saturacionOxigeno', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -435,7 +408,7 @@ function TriajeWizard({
                       placeholder="70.0"
                       value={signosForm.peso}
                       onChange={(e) => handleSignosChange('peso', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -446,7 +419,7 @@ function TriajeWizard({
                       placeholder="170"
                       value={signosForm.talla}
                       onChange={(e) => handleSignosChange('talla', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -466,7 +439,7 @@ function TriajeWizard({
                       max="10"
                       value={signosForm.dolorEVA}
                       onChange={(e) => handleSignosChange('dolorEVA', e.target.value)}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                 </div>
@@ -476,12 +449,12 @@ function TriajeWizard({
                     value={signosForm.observaciones}
                     onChange={(e) => handleSignosChange('observaciones', e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                   />
                 </div>
                 <div className="mt-4 flex justify-end">
                   <Button onClick={handleGuardarSignos} disabled={saving}>
-                    {saving ? 'Guardando...' : 'Guardar Signos Vitales'}
+                     {saving ? 'Guardando…' : 'Guardar signos vitales'}
                   </Button>
                 </div>
               </Card>
@@ -489,68 +462,13 @@ function TriajeWizard({
 
             {tab === 'alergias' && (
               <Card className="p-6">
-                <h2 className="text-lg font-semibold text-neutral-900 mb-4">Registro de Alergias</h2>
-                <div className="space-y-3 mb-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-1">Tipo</label>
-                      <select
-                        value={alergiaForm.tipo}
-                        onChange={(e) => setAlergiaForm({ ...alergiaForm, tipo: e.target.value })}
-                        className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm"
-                      >
-                        <option value="MEDICAMENTO">Medicamento</option>
-                        <option value="ALIMENTO">Alimento</option>
-                        <option value="AMBIENTAL">Ambiental</option>
-                        <option value="OTRO">Otro</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-1">Gravedad</label>
-                      <select
-                        value={alergiaForm.gravedad}
-                        onChange={(e) => setAlergiaForm({ ...alergiaForm, gravedad: e.target.value })}
-                        className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm"
-                      >
-                        <option value="LEVE">Leve</option>
-                        <option value="MODERADA">Moderada</option>
-                        <option value="GRAVE">Grave</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Descripción</label>
-                    <TextoInput
-                      type="text"
-                      placeholder="ej: Penicilina, Frutos secos..."
-                      value={alergiaForm.descripcion}
-                      onChange={(e) => setAlergiaForm({ ...alergiaForm, descripcion: e.target.value })}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-                  <Button onClick={handleAgregarAlergia} disabled={saving} size="sm">
-                    + Agregar Alergia
-                  </Button>
-                </div>
-
-                {alergiasList.length > 0 && (
-                  <div className="border-t pt-4">
-                    <h3 className="text-sm font-semibold text-neutral-700 mb-2">Alergias Registradas</h3>
-                    <div className="space-y-2">
-                      {alergiasList.map((a, i) => (
-                        <div key={i} className="flex items-center justify-between p-2 bg-neutral-50 rounded-lg">
-                          <div>
-                            <span className="text-sm font-medium text-neutral-800">{a.descripcion}</span>
-                            <span className="text-xs text-neutral-500 ml-2">({a.tipo} - {a.gravedad})</span>
-                          </div>
-                          <Badge variant={a.gravedad === 'GRAVE' ? 'danger' : a.gravedad === 'MODERADA' ? 'warning' : 'info'}>
-                            {a.gravedad}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                 <h2 className="text-lg font-semibold text-neutral-900 mb-4">Registro de alergias</h2>
+                <AlergiasPanel alergias={alergiasList} editable
+                  onAgregar={async (datos) => {
+                    const creada = await enfermeroApi.guardarAlergia(cita.id, datos);
+                    setAlergiasList((previas) => [...previas, creada]);
+                    toast.success('Alergia registrada');
+                  }} />
               </Card>
             )}
 
@@ -587,7 +505,7 @@ function TriajeWizard({
                         <option value="HIPERTENSION">Hipertensión</option>
                         <option value="CANCER">Cáncer</option>
                         <option value="TUBERCULOSIS">Tuberculosis</option>
-                        <option value="ENFERMEDAD_MENTAL">Enfermedad Mental</option>
+                         <option value="ENFERMEDAD_MENTAL">Enfermedad mental</option>
                         <option value="INFECCIOSA">Infecciosa</option>
                         <option value="MALFORMACION">Malformación</option>
                         <option value="OTRO">Otro</option>
@@ -601,7 +519,7 @@ function TriajeWizard({
                       value={antecedenteForm.descripcion}
                       onChange={(e) => setAntecedenteForm({ ...antecedenteForm, descripcion: e.target.value })}
                       rows={2}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                   </div>
                   <Button onClick={handleAgregarAntecedente} disabled={saving} size="sm">
@@ -611,7 +529,7 @@ function TriajeWizard({
 
                 {antecedentesList.length > 0 && (
                   <div className="border-t pt-4">
-                    <h3 className="text-sm font-semibold text-neutral-700 mb-2">Antecedentes Registrados</h3>
+                     <h3 className="text-sm font-semibold text-neutral-700 mb-2">Antecedentes registrados</h3>
                     <div className="space-y-2">
                       {antecedentesList.map((a, i) => (
                         <div key={i} className="p-2 bg-neutral-50 rounded-lg">
@@ -619,7 +537,7 @@ function TriajeWizard({
                             <span className="text-sm font-medium text-neutral-800">{a.tipo}</span>
                             {a.categoria && <Badge>{a.categoria}</Badge>}
                           </div>
-                          <p className="text-sm text-neutral-600 mt-1">{a.descripcion}</p>
+                          <p className="text-sm text-neutral-600 mt-1">{a.descripcion}</p><BotonRegistro entidad="Antecedente" id={(a as { id?: string }).id} titulo={`antecedente ${a.descripcion}`} datos={a} />
                         </div>
                       ))}
                     </div>
@@ -634,12 +552,12 @@ function TriajeWizard({
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Paciente</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {cita.paciente.nombres} {cita.paciente.apellidos}
+                  {nombreVisible(cita.paciente)}
                 </p>
                 <p className="text-neutral-500">{cita.paciente.tipoIdentificacion}: {cita.paciente.numeroIdentificacion}</p>
                 <p className="text-neutral-500">Tel: {cita.paciente.telefono}</p>
-                <p className="text-neutral-500">Grupo: {cita.paciente.grupoSanguineo}</p>
-                <p className="text-neutral-500">Seguro: {cita.paciente.tipoSeguro}</p>
+                <p className="text-neutral-500">Grupo: {etiquetaDatoPaciente(cita.paciente.grupoSanguineo)}</p>
+                <p className="text-neutral-500">Seguro: {etiquetaDatoPaciente(cita.paciente.tipoSeguro)}</p>
               </div>
             </Card>
 
@@ -647,7 +565,7 @@ function TriajeWizard({
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Especialista</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {cita.especialista.nombres} {cita.especialista.apellidos}
+                  {nombreVisible(cita.especialista)}
                 </p>
                 <p className="text-neutral-500">{cita.especialista.especialidad}</p>
                 {cita.especialista.consultorioPredeterminado && (
@@ -664,7 +582,7 @@ function TriajeWizard({
                     <p key={sv.id}>
                       {sv.presionArterial && `PA: ${sv.presionArterial}`}
                       {sv.frecuenciaCardiaca && ` | FC: ${sv.frecuenciaCardiaca}`}
-                      {sv.temperatura && ` | T: ${sv.temperatura}°C`}
+                      {sv.temperatura && ` | T: ${sv.temperatura}°C`}<BotonRegistro entidad="SignoVital" id={sv.id} titulo={'signos vitales'} datos={sv} />
                     </p>
                   ))}
                 </div>

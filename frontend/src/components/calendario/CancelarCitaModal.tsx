@@ -54,8 +54,8 @@ export default function CancelarCitaModal({ citaId, onClose, onConfirm }: Props)
       >
         <div className="flex items-center justify-between p-4 border-b bg-neutral-50">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-100 flex items-center justify-center">
-              <AlertTriangle size={18} className="text-red-600" />
+            <div className="w-9 h-9 rounded-xl bg-danger-100 flex items-center justify-center">
+              <AlertTriangle size={18} className="text-danger-600" />
             </div>
             <h3 className="text-base font-semibold text-neutral-900">Cancelar cita</h3>
           </div>
@@ -71,7 +71,7 @@ export default function CancelarCitaModal({ citaId, onClose, onConfirm }: Props)
         <div className="p-4 space-y-4">
           <div>
             <label htmlFor="motivo-cancelacion" className="block text-sm font-medium text-neutral-700 mb-1">
-              Motivo de cancelación <span className="text-red-500">*</span>
+              Motivo de cancelación <span className="text-danger-600">*</span>
             </label>
             <TextoArea
               ref={textareaRef}
@@ -85,7 +85,7 @@ export default function CancelarCitaModal({ citaId, onClose, onConfirm }: Props)
               aria-required="true"
             />
             {motivo.length > 0 && motivo.trim().length < 3 && (
-              <p className="text-xs text-red-500 mt-1">Debe escribir al menos 3 caracteres</p>
+              <p className="text-xs text-danger-600 mt-1">Debe escribir al menos 3 caracteres</p>
             )}
           </div>
 
@@ -100,7 +100,7 @@ export default function CancelarCitaModal({ citaId, onClose, onConfirm }: Props)
             <button
               onClick={handleConfirm}
               disabled={motivo.trim().length < 3 || guardando}
-              className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+              className="px-4 py-2 bg-danger-600 text-white text-sm font-medium rounded-lg hover:bg-danger-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
             >
               {guardando ? 'Cancelando...' : 'Cancelar cita'}
             </button>

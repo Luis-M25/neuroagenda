@@ -30,7 +30,7 @@ export class DashboardQueryDto {
   fechaFin?: string;
 }
 
-export class PaginacionReporteDto {
+class PaginacionReporteDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -69,6 +69,12 @@ export class FiltrosDiagnosticosDto extends RangoDiagnosticosDto {
   @IsOptional()
   @IsIn(['analitica'])
   modo?: 'analitica';
+
+  /** JSON con los diagnósticos elegidos: [[sistema, código, variante], ...]. Filtra todas las vistas del reporte. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20000)
+  diagnosticos?: string;
 
   @IsOptional()
   @IsString()
@@ -173,8 +179,8 @@ export class DiagnosticosPdfQueryDto extends FiltrosDiagnosticosDto {
   formato?: 'pdf' | 'csv';
 
   @IsOptional()
-  @IsIn(['resumen', 'clinico', 'demografia', 'registros'])
-  contexto?: 'resumen' | 'clinico' | 'demografia' | 'registros';
+  @IsIn(['resumen', 'demografia', 'registros'])
+  contexto?: 'resumen' | 'demografia' | 'registros';
 
   @IsOptional()
   @IsIn(['edad', 'genero'])

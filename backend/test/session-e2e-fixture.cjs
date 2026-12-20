@@ -1,11 +1,11 @@
 const { randomUUID } = require('node:crypto');
-const { PrismaClient } = require('@prisma/client');
+const { crearClienteE2e } = require('./prisma-e2e.cjs');
 const { hash } = require('bcryptjs');
 const { assertTestDatabaseUrl } = require('./assert-test-db.js');
 
 async function withSessionUsers(use) {
   const url = assertTestDatabaseUrl(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL);
-  const db = new PrismaClient({ datasourceUrl: url });
+  const db = crearClienteE2e(url);
   const userIds = [];
 
   try {

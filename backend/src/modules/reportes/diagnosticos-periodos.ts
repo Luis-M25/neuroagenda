@@ -16,7 +16,7 @@ export function periodosDiagnosticos(desde: string, hasta: string, solicitada?: 
   if (agrupacion === 'anio') cursor.setUTCMonth(0);
   const periodos: Array<{ clave: string; desde: string; hasta: string }> = [];
   while (cursor <= limite) {
-    if (periodos.length === 2000) throw new BadRequestException('Para este rango, selecciona una agrupación temporal más amplia');
+    if (periodos.length === 2000) throw new BadRequestException('Para este rango, seleccione una agrupación temporal más amplia');
     const clave = fechaIso(cursor);
     if (agrupacion === 'anio') cursor.setUTCFullYear(cursor.getUTCFullYear() + 1);
     else if (agrupacion === 'mes') cursor.setUTCMonth(cursor.getUTCMonth() + 1);

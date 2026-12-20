@@ -1,15 +1,18 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsString,
+  IsNotEmpty,
   IsOptional,
   IsBoolean,
   IsDateString,
+  IsEmail,
   IsInt,
   Min,
   Max,
   IsArray,
   ValidateNested,
   Matches,
+  MaxLength,
 } from 'class-validator';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -72,16 +75,15 @@ export class CreateCitaDto {
   notificarWhatsapp?: boolean;
 
   @IsOptional()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+  @IsEmail()
+  @MaxLength(254)
+  correoConfirmacion?: string;
+
+  @IsOptional()
   @IsString()
+  @IsNotEmpty()
   atendidaPorId?: string;
-
-  @IsOptional()
-  @IsString()
-  atendidoPorNombre?: string;
-
-  @IsOptional()
-  @IsString()
-  atendidoPorCedula?: string;
 
   @IsOptional()
   @IsString()

@@ -4,8 +4,10 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreateHorarioDto, BatchHorariosDto } from './dto/create-horario.dto';
 import { timeToMinutes, normalizeTime } from '../../common/utils/time.utils';
 import { DURACION_CITA_MINUTOS, exigirDuracionCita } from '../../common/utils/duracion-cita';
-import { ecDateRange } from '../../common/utils/date-ec.utils';
-import type { Prisma } from '@prisma/client';
+import { fechaHoyEc, fechaIsoValida, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
+import { motivoBloqueoAgenda } from '../citas/services/domain/cita-bloqueo-dia';
+import { comprobarPasanteAsignable } from '../pasantes/pasante-asignable';
+import type { Prisma } from '../../generated/prisma/client';
 
 function validarBloque(horaInicio: string, horaFin: string) {
   if (!(timeToMinutes(horaFin) - timeToMinutes(horaInicio) >= DURACION_CITA_MINUTOS)) {
@@ -147,8 +149,10 @@ export class HorariosService {
     return { message: 'Horario eliminado' };
   }
 
-  async getAvailableSlots(especialistaId: string, fechaStr: string, pacienteId?: string, tienePasantes?: boolean, pasanteCedula?: string) {
-    const rango = ecDateRange(fechaStr);
+  async getAvailableSlots(especialistaId: string, fechaStr: string, pacienteId?: string, pasanteId?: string) {
+    if (!fechaIsoValida(fechaStr)) throw new BadRequestException('Fecha de horario inválida');
+    if (fechaStr < fechaHoyEc()) return [];
+    const rango = rangoDiasAgenda(fechaStr);
     const fecha = rango.gte;
     const diaSemana = fecha.getUTCDay();
     const citaOcupante: Prisma.CitaWhereInput = {
@@ -156,26 +160,14 @@ export class HorariosService {
       estado: { not: 'REAGENDADA' },
       NOT: { estado: 'CANCELADA', slotLiberado: true },
     };
-    const feriado = await this.prisma.feriado.findUnique({
-      where: { fecha: new Date(fechaStr) },
-    });
-    if (feriado?.activo) return [];
-
-    // Check BloqueoGrupal
-    const bloqueos = await this.prisma.bloqueoGrupal.findMany({
-      where: {
-        fechaInicio: { lte: fecha },
-        AND: [{ OR: [{ fechaFin: { gte: fecha } }, { fechaFin: null }] }],
-        especialistas: { some: { especialistaId } },
-      },
-    });
-    if (bloqueos.length > 0) return [];
+    if (await motivoBloqueoAgenda(this.prisma, especialistaId, fechaStr)) return [];
 
     // Check suspension temporal individual con fechas
     const esp = await this.prisma.especialista.findUnique({ where: { id: especialistaId } });
+    if (!esp || esp.estado === 'DESHABILITADO') return [];
     if (esp?.estado === 'SUSPENDIDO_TEMPORAL' && esp.fechaInicioSuspension) {
       const fin = esp.fechaFinSuspension || new Date(8640000000000000);
-      if (fecha >= esp.fechaInicioSuspension && fecha <= fin) return [];
+      if (esp.fechaInicioSuspension < rango.lt && fin >= rango.gte) return [];
     }
 
     const horarios = await this.prisma.horarioEspecialista.findMany({
@@ -187,36 +179,14 @@ export class HorariosService {
       orderBy: { horaInicio: 'asc' },
     });
 
-    // Citas propias del especialista (sin pasante)
-    const citasDelDia = await this.prisma.cita.findMany({
+    if (pasanteId) await comprobarPasanteAsignable(this.prisma, especialistaId, pasanteId);
+    const citasDelProfesional = await this.prisma.cita.findMany({
       where: {
-        especialistaId,
-        atendidaPorId: null,
+        ...(pasanteId ? { atendidaPorId: pasanteId } : { especialistaId, atendidaPorId: null }),
         ...citaOcupante,
       },
       select: { horaInicio: true, horaFin: true },
     });
-
-    // Buscar citas del pasante si viene cédula
-    let citasDelPasante: { start: number; end: number }[] = [];
-    if (pasanteCedula) {
-      const pasante = await this.prisma.pasante.findFirst({
-        where: { especialistaId, numeroIdentificacion: pasanteCedula.trim(), activo: true },
-      });
-      if (pasante) {
-        const citasPasante = await this.prisma.cita.findMany({
-          where: {
-            atendidaPorId: pasante.id,
-            ...citaOcupante,
-          },
-          select: { horaInicio: true, horaFin: true },
-        });
-        citasDelPasante = citasPasante.map((c) => ({
-          start: timeToMinutes(c.horaInicio),
-          end: timeToMinutes(c.horaFin),
-        }));
-      }
-    }
 
     const citasPaciente = pacienteId ? await this.prisma.cita.findMany({
       where: {
@@ -226,7 +196,7 @@ export class HorariosService {
       select: { horaInicio: true, horaFin: true },
     }) : [];
 
-    const citasOcupadas = citasDelDia.map((c) => ({
+    const citasOcupadas = citasDelProfesional.map((c) => ({
       start: timeToMinutes(c.horaInicio),
       end: timeToMinutes(c.horaFin),
     }));
@@ -250,24 +220,11 @@ export class HorariosService {
         const slotStartMin = m;
         const slotEndMin = m + slotDuration;
 
-        // Si viene cédula de pasante, filtrar solo por ese pasante, no por especialista
-        if (pasanteCedula) {
-          const pasanteConflict = citasDelPasante.some(
-            (c) => c.start < slotEndMin && c.end > slotStartMin,
-          );
-          if (pasanteConflict) {
-            slots.push({ horaInicio: slotStart, horaFin: slotEnd, duracionMinutos: slotDuration, estado: 'OCUPADO_PASANTE' });
-            continue;
-          }
-        } else {
-          // Siempre verificar citas propias del especialista
-          const isOccupied = citasOcupadas.some(
-            (c) => c.start < slotEndMin && c.end > slotStartMin,
-          );
-          if (isOccupied) {
-            slots.push({ horaInicio: slotStart, horaFin: slotEnd, duracionMinutos: slotDuration, estado: 'OCUPADO_ESPECIALISTA' });
-            continue;
-          }
+        const ocupado = citasOcupadas.some((c) => c.start < slotEndMin && c.end > slotStartMin);
+        if (ocupado) {
+          const estado = pasanteId ? 'OCUPADO_PASANTE' : 'OCUPADO_ESPECIALISTA';
+          slots.push({ horaInicio: slotStart, horaFin: slotEnd, duracionMinutos: slotDuration, estado });
+          continue;
         }
 
         const pacienteConflict = citasDelPaciente.some(

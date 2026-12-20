@@ -1,7 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { Notificacion } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
+import { fechaHoyEc, rangoDiasAgenda } from '../../common/utils/date-ec.utils';
+import { admisionResponsable, ESTADOS_PROTOCOLO_PENDIENTE, LIMITE_INASISTENCIAS } from '../citas/services/domain/inasistencias';
 import { NotificacionesGateway } from './websocket/notificaciones.gateway';
-import { NotificationDispatcher } from './dispatcher/notification-dispatcher.service';
 
 export const TIPO_NOTIFICACION = {
   HCE_PENDIENTE: 'HCE_PENDIENTE',
@@ -17,7 +19,7 @@ export interface CrearNotificacionParams {
   titulo: string;
   mensaje: string;
   refId?: string;
-  refTipo?: string; // "cita" | "consulta" | "paciente"
+  refTipo?: string; // "cita" | "paciente" | "derivacion"
 }
 
 @Injectable()
@@ -27,7 +29,6 @@ export class NotificacionesService {
   constructor(
     private prisma: PrismaService,
     private gateway: NotificacionesGateway,
-    private dispatcher: NotificationDispatcher,
   ) {}
 
   /** Crea una notificación persistente y la emite por WebSocket al usuario. */
@@ -42,12 +43,71 @@ export class NotificacionesService {
         refTipo: params.refTipo,
       },
     });
-    try {
-      this.gateway.emitToUser(params.usuarioId, 'notificacion:nueva', notificacion);
-    } catch (e) {
-      this.logger.warn('No se pudo emitir WS notificacion:nueva', e as any);
-    }
+    this.emitir(notificacion);
     return notificacion;
+  }
+
+  private emitir(notificacion: Notificacion) {
+    try {
+      this.gateway.emitToUser(notificacion.usuarioId, 'notificacion:nueva', notificacion);
+    } catch {
+      this.logger.warn('No se pudo emitir WS notificacion:nueva');
+    }
+  }
+
+  async avisarProtocoloCritico(id: string, especialistaActual?: string): Promise<boolean> {
+    const avisos = await this.prisma.$transaction(async (tx) => {
+      const falta = await tx.inasistenciaPorEspecialidad.findUnique({
+        where: { id },
+        include: { paciente: { select: { nombres: true, apellidos: true } } },
+      });
+      if (!falta || falta.contador < LIMITE_INASISTENCIAS || falta.notificacionEnviada) return [];
+
+      const pacienteYEspecialidad = { pacienteId: falta.pacienteId, especialidad: falta.especialidad };
+      const faltasDelCiclo = await tx.cita.findMany({
+        where: { ...pacienteYEspecialidad, estado: 'NO_ASISTIO' },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        take: falta.contador,
+        select: { especialista: { select: { usuarioId: true } } },
+      });
+      const especialistas = faltasDelCiclo.map((cita) => cita.especialista.usuarioId);
+      if (especialistaActual) especialistas.push(especialistaActual);
+      const destinatarios = await tx.usuario.findMany({
+        where: {
+          activo: true,
+          OR: [
+            admisionResponsable,
+            { id: { in: especialistas } },
+            { especialista: { citas: { some: {
+              ...pacienteYEspecialidad,
+              estado: { in: ESTADOS_PROTOCOLO_PENDIENTE },
+              fecha: { gte: rangoDiasAgenda(fechaHoyEc()).gte },
+            } } } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (!destinatarios.length) return [];
+
+      // La cancelación solo se habilita si los avisos quedaron guardados en esta transacción.
+      const marcada = await tx.inasistenciaPorEspecialidad.updateMany({
+        where: { id, contador: falta.contador, ultimaInasistencia: falta.ultimaInasistencia, notificacionEnviada: false },
+        data: { notificacionEnviada: true },
+      });
+      if (!marcada.count) return [];
+      const nombre = `${falta.paciente.nombres} ${falta.paciente.apellidos}`;
+      return tx.notificacion.createManyAndReturn({
+        data: destinatarios.map((usuario) => ({
+          usuarioId: usuario.id, tipo: TIPO_NOTIFICACION.PROTOCOLO_CRITICO,
+          titulo: 'Revisar continuidad del protocolo',
+          mensaje: `${nombre} acumula ${falta.contador} inasistencias en ${falta.especialidad}.`,
+          refId: falta.pacienteId, refTipo: 'paciente',
+        })),
+      });
+    });
+
+    for (const aviso of avisos) this.emitir(aviso);
+    return avisos.length > 0;
   }
 
   /** Crea la notificación para todos los usuarios de admisión (ADMISION_PRINCIPAL + ADMISION). */

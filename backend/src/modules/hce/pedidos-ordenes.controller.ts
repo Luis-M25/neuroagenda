@@ -22,8 +22,9 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { ActualizarPedidoDto } from './dto/pedido-resultado.dto';
 import { PedidosOrdenesService } from './pedidos-ordenes.service';
+import { HcePatientGuard } from './hce-patient.guard';
 
-const ROLES_EDICION = ['ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA'];
+const ROLES_EDICION = ['ESPECIALISTA'];
 const ROLES_LECTURA = ['ADMISION_PRINCIPAL', 'ESPECIALISTA', 'AUDITOR', 'ADMIN'];
 
 const MIME_RESULTADO: Record<string, string> = {
@@ -38,7 +39,7 @@ const MIME_RESULTADO: Record<string, string> = {
 @ApiTags('HCE')
 @ApiBearerAuth()
 @Controller('hce')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HcePatientGuard)
 export class PedidosOrdenesController {
   constructor(private readonly pedidos: PedidosOrdenesService) {}
 

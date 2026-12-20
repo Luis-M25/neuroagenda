@@ -11,10 +11,14 @@ describe('emitirRecetaUnica', () => {
       receta: {
         findFirst: jest.fn().mockResolvedValue(null),
         aggregate: jest.fn().mockResolvedValue({ _max: { numeroReceta: 8 } }),
-        create: jest.fn().mockResolvedValue({ id: 'receta', items: [] }),
+        create: jest.fn().mockResolvedValue({
+          id: 'receta', items: [], paciente: { nombres: 'Ejemplo', apellidos: 'Ejemplo' },
+          especialista: { nombres: 'Prueba' }, fecha: new Date('2026-12-13T12:00:00Z'),
+        }),
         update: jest.fn().mockResolvedValue({ id: 'receta', firmada: true }),
       },
       firma: { create: jest.fn().mockResolvedValue({}) },
+      consultaVersion: { aggregate: jest.fn().mockResolvedValue({ _max: { version: 1 } }), create: jest.fn() },
     };
     const transaction = jest.fn((operacion) => operacion(tx));
     const prisma = { $transaction: transaction } as unknown as PrismaService;
@@ -42,5 +46,8 @@ describe('emitirRecetaUnica', () => {
     expect(tx.receta.update).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ firmada: true, archivoPdfUrl: '/receta.pdf' }),
     }));
+    expect(tx.consultaVersion.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      motivoCambio: 'RECETA_MEDICA:receta', snapshot: expect.stringContaining('"fecha":"2026-12-13"'),
+    }) });
   });
 });

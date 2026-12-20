@@ -1,4 +1,4 @@
-import { PDFDocument, PDFFont, rgb } from 'pdf-lib';
+import { PDFDocument, PDFFont, rgb } from '@cantoo/pdf-lib';
 import type { RecetaPdfData } from './receta-pdf.builder';
 
 export const TAMANO_TEXTO_RECETA = 9.96;

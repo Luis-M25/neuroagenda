@@ -1,20 +1,14 @@
 'use client';
 
-import { forwardRef, useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type Ref } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { admiteContador, limiteTexto } from './limites-texto';
 
-type TextoInputProps = ComponentPropsWithoutRef<'input'>;
-type TextoAreaProps = ComponentPropsWithoutRef<'textarea'>;
+type TextoInputProps = ComponentProps<'input'>;
+type TextoAreaProps = ComponentProps<'textarea'>;
 type Control = HTMLInputElement | HTMLTextAreaElement;
 
-function asignarRef<T>(ref: Ref<T>, elemento: T | null) {
-  if (typeof ref === 'function') ref(elemento);
-  else if (ref) (ref as { current: T | null }).current = elemento;
-}
-
-function useContador(props: TextoInputProps | TextoAreaProps, maximo: number, visible: boolean) {
+function useContador(props: TextoInputProps | TextoAreaProps, nodo: RefObject<Control | null>, visible: boolean) {
   const id = useId();
-  const nodo = useRef<Control | null>(null);
   const [longitudLocal, setLongitudLocal] = useState(() => String(props.defaultValue ?? '').length);
   const longitud = props.value == null ? longitudLocal : String(props.value).length;
   const descritoPor = visible ? [props['aria-describedby'], id].filter(Boolean).join(' ') : props['aria-describedby'];
@@ -25,15 +19,19 @@ function useContador(props: TextoInputProps | TextoAreaProps, maximo: number, vi
     const alRestablecer = () => queueMicrotask(() => setLongitudLocal(nodo.current?.value.length ?? 0));
     form.addEventListener('reset', alRestablecer);
     return () => form.removeEventListener('reset', alRestablecer);
-  }, [controlado, visible]);
-
-  return { id, longitud, maximo, descritoPor, nodo, setLongitudLocal };
+  }, [controlado, nodo, visible]);
+  return { id, longitud, descritoPor, setLongitudLocal };
 }
 
-function Contador({ id, longitud, maximo }: { id: string; longitud: number; maximo: number }) {
+/**
+ * En campos de una línea el contador visible aparece solo cerca del límite (80 %), para no
+ * descuadrar filas de filtros y botones; en áreas de texto se ve siempre. El lector de pantalla lo anuncia siempre.
+ */
+function Contador({ id, longitud, maximo, siempre = false }: { id: string; longitud: number; maximo: number; siempre?: boolean }) {
+  const mostrar = siempre || longitud >= maximo * 0.8;
   return (
     <>
-      <span aria-hidden="true" className={`campo-texto-contador ${longitud > maximo ? 'text-danger-700' : 'text-neutral-600'}`}>{longitud}/{maximo}</span>
+      {mostrar && <span aria-hidden="true" className={`campo-texto-contador ${longitud > maximo ? 'text-danger-700' : 'text-neutral-600'}`}>{longitud}/{maximo}</span>}
       <span id={id} hidden>{longitud} de {maximo} caracteres</span>
     </>
   );
@@ -49,36 +47,42 @@ function distribuirClases(className = '') {
   };
 }
 
-export const TextoInput = forwardRef<HTMLInputElement, TextoInputProps>((props, ref) => {
-  const admite = admiteContador(props.type);
-  const visible = admite && !props.readOnly && !props.disabled;
-  const contador = useContador(props, limiteTexto(props), visible);
-  if (!admite) return <input {...props} ref={ref} />;
+export function TextoInput(props: TextoInputProps) {
+  return admiteContador(props.type) ? <EntradaConContador {...props} /> : <input {...props} />;
+}
 
-  const clases = distribuirClases(props.className);
-  return (
-    <span className={clases.exterior}>
-      <input {...props} className={clases.interior} maxLength={contador.maximo} aria-describedby={contador.descritoPor}
-        ref={(elemento) => { contador.nodo.current = elemento; asignarRef(ref, elemento); }}
-        onChange={(event) => { if (props.value == null) contador.setLongitudLocal(event.currentTarget.value.length); props.onChange?.(event); }} />
-      {visible && <Contador {...contador} />}
-    </span>
-  );
-});
-TextoInput.displayName = 'TextoInput';
-
-export const TextoArea = forwardRef<HTMLTextAreaElement, TextoAreaProps>((props, ref) => {
+function EntradaConContador({ ref, ...props }: TextoInputProps) {
   const visible = !props.readOnly && !props.disabled;
-  const contador = useContador(props, limiteTexto(props, true), visible);
+  const controlRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => controlRef.current!, []);
+  const { id, longitud, descritoPor, setLongitudLocal } = useContador(props, controlRef, visible);
 
+  const maximo = limiteTexto(props);
   const clases = distribuirClases(props.className);
   return (
     <span className={clases.exterior}>
-      <textarea {...props} className={clases.interior} maxLength={contador.maximo} aria-describedby={contador.descritoPor}
-        ref={(elemento) => { contador.nodo.current = elemento; asignarRef(ref, elemento); }}
-        onChange={(event) => { if (props.value == null) contador.setLongitudLocal(event.currentTarget.value.length); props.onChange?.(event); }} />
-      {visible && <Contador {...contador} />}
+      <input {...props} className={clases.interior} maxLength={maximo} aria-describedby={descritoPor}
+        ref={controlRef}
+        onChange={(event) => { if (props.value == null) setLongitudLocal(event.currentTarget.value.length); props.onChange?.(event); }} />
+      {visible && <Contador id={id} longitud={longitud} maximo={maximo} />}
     </span>
   );
-});
-TextoArea.displayName = 'TextoArea';
+}
+
+export function TextoArea({ ref, ...props }: TextoAreaProps) {
+  const visible = !props.readOnly && !props.disabled;
+  const controlRef = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(ref, () => controlRef.current!, []);
+  const { id, longitud, descritoPor, setLongitudLocal } = useContador(props, controlRef, visible);
+
+  const maximo = limiteTexto(props, true);
+  const clases = distribuirClases(props.className);
+  return (
+    <span className={clases.exterior}>
+      <textarea {...props} className={clases.interior} maxLength={maximo} aria-describedby={descritoPor}
+        ref={controlRef}
+        onChange={(event) => { if (props.value == null) setLongitudLocal(event.currentTarget.value.length); props.onChange?.(event); }} />
+      {visible && <Contador id={id} longitud={longitud} maximo={maximo} siempre />}
+    </span>
+  );
+}

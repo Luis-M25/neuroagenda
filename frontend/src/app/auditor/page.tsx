@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback, useReducer } from 'react';
+import { useEffect, useState, useCallback, useReducer } from 'react'; import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 import { auditorApi } from '@/lib/api-client';
-import { cn, formatDate } from '@/lib/utils';
+import { cn, etiquetaDatoPaciente, formatDate } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -129,11 +129,11 @@ export default function AuditorDashboard() {
               <ChevronLeft size={18} />
             </Button>
             <div>
-              <h1 className="text-xl font-bold text-neutral-900">Detalle de Historia Clínica</h1>
+               <h1 className="text-xl font-bold text-neutral-900">Detalle de la historia clínica</h1>
               <p className="text-sm text-neutral-500">
-                {consultaActual.paciente?.nombres} {consultaActual.paciente?.apellidos}
+                {nombreVisible(consultaActual.paciente ?? {})}
                 {' — '}
-                {consultaActual.especialista?.nombres} {consultaActual.especialista?.apellidos}
+                {nombreVisible(consultaActual.especialista ?? {})}
               </p>
             </div>
           </div>
@@ -147,11 +147,11 @@ export default function AuditorDashboard() {
               <>
                 <Button onClick={() => { setRevisionEstado('REVISADO'); setShowRevisionModal(true); }}>
                   <ThumbsUp size={16} className="mr-1" />
-                  Marcar Revisado
+                   Marcar como revisada
                 </Button>
                 <Button variant="outline" onClick={() => { setRevisionEstado('REVISADO_CON_OBSERVACIONES'); setShowRevisionModal(true); }}>
                   <MessageSquare size={16} className="mr-1" />
-                  Con Observaciones
+                   Revisar con observaciones
                 </Button>
               </>
             )}
@@ -164,15 +164,15 @@ export default function AuditorDashboard() {
               <h2 className="text-lg font-semibold text-neutral-900 mb-4">Información de la Consulta</h2>
               <dl className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <dt className="text-neutral-500">Motivo de Consulta</dt>
+                   <dt className="text-neutral-500">Motivo de la consulta</dt>
                   <dd className="font-medium text-neutral-900">{consultaActual.motivoConsulta || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-neutral-500">Enfermedad Actual</dt>
+                   <dt className="text-neutral-500">Enfermedad actual</dt>
                   <dd className="font-medium text-neutral-900">{consultaActual.enfermedadActual || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-neutral-500">Tipo de Consulta</dt>
+                   <dt className="text-neutral-500">Tipo de consulta</dt>
                   <dd className="font-medium text-neutral-900">{consultaActual.tipoConsulta || '-'}</dd>
                 </div>
                 <div>
@@ -182,7 +182,7 @@ export default function AuditorDashboard() {
                 {consultaActual.cita && (
                   <>
                     <div>
-                      <dt className="text-neutral-500">Fecha de Cita</dt>
+                       <dt className="text-neutral-500">Fecha de la cita</dt>
                       <dd className="font-medium text-neutral-900">{formatDate(consultaActual.cita.fecha)}</dd>
                     </div>
                     <div>
@@ -202,7 +202,7 @@ export default function AuditorDashboard() {
                     <div key={d.id} className="flex items-center gap-2 p-2 bg-neutral-50 rounded-lg">
                       <Badge variant="info">{d.codigoCIE10}</Badge>
                       <span className="text-sm text-neutral-800">{d.descripcion}</span>
-                      {d.esPrincipal && <Badge variant="success">Principal</Badge>}
+                      {d.esPrincipal && <Badge variant="success">Principal</Badge>}<BotonRegistro entidad="Diagnostico" id={d.id} titulo={`diagnóstico ${d.codigoCIE10}`} datos={d} />
                     </div>
                   ))}
                 </div>
@@ -215,7 +215,7 @@ export default function AuditorDashboard() {
                 <div className="space-y-2">
                   {consultaActual.prescripciones.map((p: any) => (
                     <div key={p.id} className="p-3 bg-neutral-50 rounded-lg">
-                      <p className="font-medium text-neutral-900">{p.medicamento}</p>
+                      <p className="font-medium text-neutral-900">{p.medicamento}</p><BotonRegistro entidad="Prescripcion" id={p.id} titulo={`prescripción ${p.medicamento}`} datos={p} />
                       <p className="text-sm text-neutral-600">{p.dosis} — {p.frecuencia}{p.duracion ? ` por ${p.duracion}` : ''}</p>
                     </div>
                   ))}
@@ -225,7 +225,7 @@ export default function AuditorDashboard() {
 
             {consultaActual.signosVitales?.length > 0 && (
               <Card className="p-6">
-                <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos Vitales</h2>
+                 <h2 className="text-lg font-semibold text-neutral-900 mb-4">Signos vitales</h2>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -248,7 +248,7 @@ export default function AuditorDashboard() {
                           <td className="px-3 py-2">{sv.temperatura ? `${sv.temperatura}°C` : '-'}</td>
                           <td className="px-3 py-2">{sv.peso ? `${sv.peso}kg` : '-'}</td>
                           <td className="px-3 py-2">{sv.talla ? `${sv.talla}cm` : '-'}</td>
-                          <td className="px-3 py-2">{sv.imc || '-'}</td>
+                          <td className="px-3 py-2">{sv.imc || '-'} <BotonRegistro entidad="SignoVital" id={sv.id} titulo={'signos vitales'} datos={sv} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -265,7 +265,7 @@ export default function AuditorDashboard() {
                     {e.subjetivo && <p className="text-sm"><strong>Subjetivo:</strong> {e.subjetivo}</p>}
                     {e.objetivo && <p className="text-sm"><strong>Objetivo:</strong> {e.objetivo}</p>}
                     {e.analisis && <p className="text-sm"><strong>Análisis:</strong> {e.analisis}</p>}
-                    {e.plan && <p className="text-sm"><strong>Plan:</strong> {e.plan}</p>}
+                    {e.plan && <p className="text-sm"><strong>Plan:</strong> {e.plan}</p>}<BotonRegistro entidad="Evolucion" id={e.id} titulo={'evolución'} datos={e} />
                   </div>
                 ))}
               </Card>
@@ -277,7 +277,7 @@ export default function AuditorDashboard() {
                 <div className="space-y-2">
                   {consultaActual.examenes.map((ex: any) => (
                     <div key={ex.id} className="p-3 bg-neutral-50 rounded-lg">
-                      <p className="font-medium text-neutral-900">{ex.nombre}</p>
+                      <p className="font-medium text-neutral-900">{ex.nombre}</p><BotonRegistro entidad="ExamenComplementario" id={ex.id} titulo={`examen ${ex.nombre}`} datos={ex} />
                       <p className="text-sm text-neutral-600">Tipo: {ex.tipo} | Fase: {ex.fase || '-'}</p>
                       {ex.resultado && <p className="text-sm text-neutral-700 mt-1">{ex.resultado}</p>}
                     </div>
@@ -304,12 +304,12 @@ export default function AuditorDashboard() {
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Paciente</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {consultaActual.paciente?.nombres} {consultaActual.paciente?.apellidos}
+                  {nombreVisible(consultaActual.paciente ?? {})}
                 </p>
                 <p className="text-neutral-500">ID: {consultaActual.paciente?.numeroIdentificacion}</p>
                 <p className="text-neutral-500">Género: {consultaActual.paciente?.genero}</p>
-                <p className="text-neutral-500">Grupo: {consultaActual.paciente?.grupoSanguineo}</p>
-                <p className="text-neutral-500">Seguro: {consultaActual.paciente?.tipoSeguro}</p>
+                <p className="text-neutral-500">Grupo: {etiquetaDatoPaciente(consultaActual.paciente?.grupoSanguineo)}</p>
+                <p className="text-neutral-500">Seguro: {etiquetaDatoPaciente(consultaActual.paciente?.tipoSeguro)}</p>
               </div>
             </Card>
 
@@ -317,7 +317,7 @@ export default function AuditorDashboard() {
               <h3 className="text-sm font-semibold text-neutral-700 mb-3">Especialista</h3>
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-neutral-900">
-                  {consultaActual.especialista?.nombres} {consultaActual.especialista?.apellidos}
+                  {nombreVisible(consultaActual.especialista ?? {})}
                 </p>
                 <p className="text-neutral-500">{consultaActual.especialista?.especialidad}</p>
                 {consultaActual.especialista?.codigoMsp && (
@@ -330,7 +330,7 @@ export default function AuditorDashboard() {
               <Card className="p-4">
                 <h3 className="text-sm font-semibold text-neutral-700 mb-3 flex items-center gap-2">
                   <History size={14} />
-                  Historial de Revisiones
+                   Historial de revisiones
                 </h3>
                 <div className="space-y-3">
                   {consultaActual.revisiones.map((r: any) => (
@@ -339,13 +339,13 @@ export default function AuditorDashboard() {
                         <Badge variant={r.estado === 'REVISADO' ? 'success' : 'warning'}>
                           {r.estado === 'REVISADO' ? 'Aprobado' : 'Con observaciones'}
                         </Badge>
-                        <span className="text-xs text-neutral-400">{formatDate(r.createdAt)}</span>
+                        <span className="text-xs text-neutral-400">{formatDate(r.createdAt)}</span><BotonRegistro entidad="AuditoriaHCRevision" id={r.id} titulo={'revisión'} datos={r} />
                       </div>
                       {r.observacion && (
                         <p className="text-neutral-600 mt-1">{r.observacion}</p>
                       )}
                       <p className="text-xs text-neutral-400 mt-1">
-                        por {r.auditor?.nombres} {r.auditor?.apellidos} ({r.auditor?.email})
+                        por {nombreVisible(r.auditor ?? {})} ({r.auditor?.email})
                       </p>
                     </div>
                   ))}
@@ -370,22 +370,22 @@ export default function AuditorDashboard() {
           <div className="hce-modal hce-textos-compactos">
             <div className="hce-dialogo hce-dialogo-cuerpo" role="dialog" aria-label="Revisión de historia clínica">
               <h2 className="text-lg font-semibold text-neutral-900 mb-2">
-                {revisionEstado === 'REVISADO' ? 'Marcar como Revisado' : 'Marcar con Observaciones'}
+                 {revisionEstado === 'REVISADO' ? 'Marcar como revisada' : 'Marcar como revisada con observaciones'}
               </h2>
               <p className="text-sm text-neutral-500 mb-4">
                 {revisionEstado === 'REVISADO'
-                  ? 'Confirma que la historia clínica está completa y correcta.'
-                  : 'Indica que la historia clínica requiere correcciones.'}
+                  ? 'Confirme que la historia clínica está completa y correcta.'
+                  : 'Indique que la historia clínica requiere correcciones.'}
               </p>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-neutral-700 mb-1">
-                  Observaciones {revisionEstado === 'REVISADO_CON_OBSERVACIONES' ? '(requerido)' : '(opcional)'}
+                   Observaciones {revisionEstado === 'REVISADO_CON_OBSERVACIONES' ? '(obligatorias)' : '(opcionales)'}
                 </label>
                 <TextoArea
                   value={revisionObs}
                   onChange={(e) => setRevisionObs(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                   placeholder={revisionEstado === 'REVISADO_CON_OBSERVACIONES' ? 'Describa las correcciones necesarias...' : 'Observaciones adicionales...'}
                 />
               </div>
@@ -410,7 +410,7 @@ export default function AuditorDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Auditoría de Historias Clínicas"
+         title="Auditoría de historias clínicas"
         description="Revise y valide las historias clínicas del sistema"
       />
 
@@ -445,7 +445,7 @@ export default function AuditorDashboard() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-neutral-900">{estadisticas.revisiones.conObservaciones}</p>
-                <p className="text-xs text-neutral-500">Con Obs.</p>
+                 <p className="text-xs text-neutral-500">Con observaciones</p>
               </div>
             </div>
           </Card>
@@ -477,7 +477,7 @@ export default function AuditorDashboard() {
             >
               <option value="">Todos</option>
               {especialistas.map((e: any) => (
-                <option key={e.id} value={e.id}>{e.nombres} {e.apellidos} - {e.especialidad}</option>
+                <option key={e.id} value={e.id}>{nombreVisible(e)} - {e.especialidad}</option>
               ))}
             </select>
           </div>
@@ -507,7 +507,7 @@ export default function AuditorDashboard() {
               <option value="REVISADO_CON_OBSERVACIONES">Con observaciones</option>
             </select>
           </div>
-          <Button onClick={() => { setPagina(1); actualizarListaRevision(); }} size="sm">
+          <Button onClick={() => { setPagina(1); actualizarListaRevision(); }}>
             <Filter size={16} className="mr-1" />
             Filtrar
           </Button>
@@ -546,26 +546,26 @@ export default function AuditorDashboard() {
                       <div className="flex items-center gap-2 mb-1">
                         <User size={16} className="text-neutral-400 shrink-0" />
                         <p className="font-semibold text-neutral-900 truncate">
-                          {item.paciente?.nombres} {item.paciente?.apellidos}
+                          {nombreVisible(item.paciente ?? {})}
                         </p>
                         <Badge variant={
                           estadoRev === 'REVISADO' ? 'success' :
                           estadoRev === 'REVISADO_CON_OBSERVACIONES' ? 'warning' : 'info'
                         }>
                           {estadoRev === 'REVISADO' ? 'Revisado' :
-                           estadoRev === 'REVISADO_CON_OBSERVACIONES' ? 'Con Obs.' : 'Pendiente'}
+                            estadoRev === 'REVISADO_CON_OBSERVACIONES' ? 'Con observaciones' : 'Pendiente'}
                         </Badge>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
                         <Stethoscope size={14} className="text-neutral-400 inline mr-1" />
-                        {item.especialista?.nombres} {item.especialista?.apellidos}
+                        {nombreVisible(item.especialista ?? {})}
                         <span className="text-neutral-300">|</span>
                         <span>{item.especialista?.especialidad}</span>
                         <span className="text-neutral-300">|</span>
                         <span>{item.paciente?.numeroIdentificacion}</span>
                         <span className="text-neutral-300">|</span>
                         <Calendar size={14} className="text-neutral-400 inline mr-1" />
-                        {formatDate(item.createdAt)}
+                        {formatDate(item.createdAt)}<BotonRegistro entidad="ConsultaHCE" id={item.id} titulo={'consulta'} datos={item} />
                       </div>
                       {item.diagnosticos?.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">

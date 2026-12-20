@@ -4,19 +4,23 @@ import { DURACION_CITA_MINUTOS } from '@/lib/duracion-cita';
 
 import { useState, useEffect, useMemo } from 'react';
 import { cn, getEstadoCitaColor } from '@/lib/utils';
-import { citasApi, horariosApi } from '@/lib/api-client';
+import { horariosApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import {
   Zap, AlertTriangle, CheckCircle2, ArrowLeft, HelpCircle, XCircle, ArrowRight, Clock, Pencil,
 } from 'lucide-react';
 import BarraProgreso from './BarraProgreso';
 import DialogoResumen from './DialogoResumen';
+import { aplicarReagendamiento } from './aplicar-reagendamiento';
 import { WeeklySlotPicker, getWeekDates, type SlotCell } from '@/components/calendario/WeeklySlotPicker';
 import type { CitaItem, CitaConReagendamiento, EstadoReagendamiento } from './ListaCitasReagendar';
+import { cargarSemana, fmtDate, type Afecta } from './turnos-semana';
 
 interface CitaDia {
   id: string;
+  fecha: string;
   paciente: string;
+  consultaEnBorrador?: boolean;
   horaInicio: string;
   horaFin: string;
   duracionMinutos: number;
@@ -27,18 +31,12 @@ interface CitaDia {
 }
 
 interface Props {
-  fecha: string;
   allCitas: CitaDia[];
+  afecta?: Afecta;
+  motivo?: string;
+  onAplicadas?: (ids: Set<string>) => void;
   onBack: () => void;
   onComplete: () => void;
-}
-
-interface Slot {
-  fecha: string;
-  horaInicio: string;
-  horaFin: string;
-  duracionMinutos: number;
-  estado: 'DISPONIBLE' | 'OCUPADO' | 'NO_LABORAL' | 'FERIADO';
 }
 
 function addDays(fecha: string, dias: number): string {
@@ -46,10 +44,6 @@ function addDays(fecha: string, dias: number): string {
   const date = new Date(y, m - 1, d);
   date.setDate(date.getDate() + dias);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-function fmtDateStr(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function horaLabel(hora: string): string {
@@ -60,7 +54,7 @@ function fechaLabel(fecha: string): string {
   return new Date(`${fecha}T12:00:00`).toLocaleDateString('es-EC', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete }: Props) {
+export default function ReagendamientoAuto({ allCitas, afecta, motivo, onAplicadas, onBack, onComplete }: Props) {
   const [step, setStep] = useState<'config' | 'procesando' | 'resultados' | 'resumen'>('config');
   const [mismoDia, setMismoDia] = useState(true);
   const [mismaHora, setMismaHora] = useState(true);
@@ -80,24 +74,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
   const loadSlotsForEdicion = async (citaId: string, espId: string, weekOff: number) => {
     setLoadingEdicion(true);
     const dates = getWeekDates(weekOff);
-    const newSlots: Record<string, SlotCell[]> = {};
-    for (const d of dates) {
-      const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      try {
-        const slots = await horariosApi.getDisponibles(espId, dk);
-        newSlots[dk] = (slots || []).map((s: any) => ({
-          fecha: dk,
-          horaInicio: s.horaInicio,
-          horaFin: s.horaFin,
-          duracionMinutos: s.duracionMinutos,
-          estado: s.estado === 'DISPONIBLE' ? 'disponible' as const
-            : s.estado?.startsWith('OCUPADO') ? 'ocupado' as const
-            : s.estado === 'FERIADO' ? 'feriado' as const
-            : 'no_laboral' as const,
-        }));
-      } catch { newSlots[dk] = []; }
-    }
-    setSlotsEdicion(newSlots);
+    setSlotsEdicion(await cargarSemana(espId, dates, '', afecta));
     setLoadingEdicion(false);
   };
 
@@ -108,7 +85,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
       return;
     }
     setCitaEditandoId(c.cita.id);
-    const fechaRef = c.nuevaFecha || fecha;
+    const fechaRef = c.nuevaFecha || c.cita.fecha;
     const refDate = new Date(fechaRef + 'T00:00:00');
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -142,17 +119,21 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
     setSlotsEdicion({});
   };
 
-  const findSlot = async (espId: string, horaOriginal: string, fechaOriginal: string): Promise<{ fecha: string; horaInicio: string; horaFin: string } | null> => {
+  const findSlot = async ({ especialistaId: espId, horaInicio: horaOriginal, fecha }: CitaDia, asignadas: CitaConReagendamiento[]) => {
     const paso = mismoDia ? 7 : 1;
     const limite = mismoDia ? 13 * paso : 90;
-    const inicio = mismoDia ? fechaOriginal : fecha;
+    const hoy = fmtDate(new Date());
+    const inicio = fecha;
     for (let offset = paso; offset <= limite; offset += paso) {
       const candidata = addDays(inicio, offset);
       const dia = new Date(`${candidata}T12:00:00`).getDay();
       if (!mismoDia && (dia === 0 || dia === 6)) continue;
+      if (candidata < hoy || afecta?.(espId, candidata)) continue;
       const turnos = await horariosApi.getDisponibles(espId, candidata).catch(() => []);
-      const turno = (turnos as Slot[]).find((slot) =>
-        slot.estado === 'DISPONIBLE' && (!mismaHora || slot.horaInicio === horaOriginal));
+      const turno = turnos.find((slot) =>
+        slot.estado === 'DISPONIBLE' && (!mismaHora || slot.horaInicio === horaOriginal)
+        // Un turno ya propuesto a otra cita del mismo especialista no se repite.
+        && !asignadas.some((a) => a.cita.especialistaId === espId && a.nuevaFecha === candidata && a.nuevaHoraInicio === slot.horaInicio));
       if (turno) return { fecha: candidata, horaInicio: turno.horaInicio, horaFin: turno.horaFin };
     }
     return null;
@@ -170,10 +151,12 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
 
     for (let i = 0; i < citasOrdenadas.length; i++) {
       const cita = citasOrdenadas[i];
-      const slot = await findSlot(cita.especialistaId, cita.horaInicio, fecha);
+      const slot = await findSlot(cita, resultados);
 
       const citaItem: CitaItem = {
         id: cita.id,
+        fecha: cita.fecha,
+        consultaEnBorrador: cita.consultaEnBorrador,
         paciente: cita.paciente,
         horaInicio: cita.horaInicio,
         horaFin: cita.horaFin,
@@ -241,31 +224,10 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
   const handleAplicar = async () => {
     setProcesando(true);
     try {
-      const reagendar = citasResultado.filter((c) => c.estadoReagendamiento === 'reagendada' && c.nuevaFecha);
-      const cancelar = citasResultado.filter((c) => c.estadoReagendamiento === 'cancelada');
-
-      await Promise.all([
-        ...reagendar.map((p) =>
-          citasApi.update(p.cita.id, {
-            fecha: p.nuevaFecha,
-            horaInicio: p.nuevaHoraInicio,
-            horaFin: p.nuevaHoraFin,
-            notasModificacion: `Reagendada desde ${fecha}`,
-          }).catch((e: any) => toast.error(`Error en ${p.cita.paciente}: ${e.message}`)),
-        ),
-        ...cancelar.map((c) =>
-          citasApi.updateEstado(c.cita.id, {
-            estado: 'CANCELADA',
-            motivoCancelacion: 'Día no laborable',
-            canceladaPor: 'ADMIN',
-          }).catch((e) => console.error('Error cancelando cita:', e)),
-        ),
-      ]);
-
-      toast.success(`${reagendar.length} reagendadas, ${cancelar.length} canceladas`);
-      onComplete();
-    } catch (e: any) {
-      toast.error(e.message || 'Error al aplicar cambios');
+      const resultado = await aplicarReagendamiento(citasResultado, motivo);
+      onAplicadas?.(resultado.aplicadas);
+      if (resultado.completo) onComplete();
+      else setCitasResultado((previas) => previas.filter(({ cita }) => !resultado.aplicadas.has(cita.id)));
     } finally {
       setProcesando(false);
     }
@@ -292,11 +254,11 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
     <div className="space-y-4">
       {step === 'config' && (
         <>
-          <div className="bg-green-50 border border-green-100 rounded-xl p-4 flex items-start gap-3">
-            <Zap size={20} className="text-green-600 shrink-0 mt-0.5" />
+          <div className="aviso aviso-exito p-4 flex items-start gap-3">
+            <Zap size={20} className="text-success-600 shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-bold text-green-800">Reagendamiento automático</p>
-              <p className="text-xs text-green-600 mt-0.5">
+              <p className="text-sm font-bold text-success-800">Reagendamiento automático</p>
+              <p className="text-xs text-success-600 mt-0.5">
                 El sistema buscará automáticamente el siguiente día disponible para cada cita.
               </p>
             </div>
@@ -346,7 +308,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
             <button
               onClick={handleIniciar}
               disabled={allCitas.length === 0}
-              className="px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               <Zap size={16} /> Iniciar búsqueda automática
             </button>
@@ -356,11 +318,11 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
 
       {step === 'procesando' && (
         <div className="space-y-4">
-          <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-start gap-3">
-            <Zap size={20} className="text-blue-600 shrink-0 mt-0.5 animate-pulse" />
+          <div className="aviso aviso-info p-4 flex items-start gap-3">
+            <Zap size={20} className="text-info-600 shrink-0 mt-0.5 animate-pulse" />
             <div>
-              <p className="text-sm font-bold text-blue-800">Buscando horarios disponibles...</p>
-              <p className="text-xs text-blue-600 mt-0.5">
+              <p className="text-sm font-bold text-info-800">Buscando horarios disponibles...</p>
+              <p className="text-xs text-info-600 mt-0.5">
                 Procesando {citasOrdenadas.length} citas. Esto puede tomar unos segundos.
               </p>
             </div>
@@ -374,7 +336,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                 <span className="text-neutral-400 ml-auto shrink-0">
                   {horaLabel(c.horaInicio)}
                 </span>
-                <CheckCircle2 size={12} className="text-green-500 shrink-0" />
+                <CheckCircle2 size={12} className="text-success-500 shrink-0" />
               </div>
             ))}
           </div>
@@ -383,10 +345,11 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
 
       {step === 'resultados' && (
         <>
-          <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-start gap-2">
-            <AlertTriangle size={16} className="text-blue-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-blue-700">
-              {reagendadasFinal.length} de {citasResultado.length} citas encontraron horario.
+          <div className="aviso aviso-info p-3 flex items-start gap-2">
+            <AlertTriangle size={16} className="text-info-600 shrink-0 mt-0.5" />
+            <p className="text-xs text-info-700">
+              Citas con un horario disponible: {reagendadasFinal.length} de {citasResultado.length}.
+              {afecta && pendientesFinal.length > 0 && ' Para las que no tienen horario, elija arriba otro especialista.'}
             </p>
           </div>
 
@@ -397,11 +360,11 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                   <div className={cn(
                     'px-3 py-2 flex items-center gap-2 text-xs',
                     c.estadoReagendamiento === 'reagendada' ? 'bg-purple-50/30' :
-                    c.estadoReagendamiento === 'cancelada' ? 'bg-red-50/30 opacity-50' : 'bg-amber-50/30',
-                    citaEditandoId === c.cita.id && 'border-b-0 bg-blue-50/50',
+                    c.estadoReagendamiento === 'cancelada' ? 'bg-danger-50/30 opacity-50' : 'bg-warning-50/30',
+                    citaEditandoId === c.cita.id && 'border-b-0 bg-info-50/50',
                   )}>
                     <span className="font-medium text-neutral-800 min-w-[100px] truncate">{c.cita.paciente}</span>
-                    <span className="text-neutral-400">{fechaLabel(fecha)}</span>
+                    <span className="text-neutral-400">{fechaLabel(c.cita.fecha)}</span>
                     <span className="text-neutral-400">{c.cita.horaInicio}</span>
                     {c.estadoReagendamiento === 'reagendada' && c.nuevaFecha ? (
                       <>
@@ -413,53 +376,53 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                       </>
                     ) : c.estadoReagendamiento === 'cancelada' ? (
                       <>
-                        <ArrowRight size={12} className="text-red-400 shrink-0" />
-                        <span className="text-red-500 text-[10px]">Cancelada</span>
+                        <ArrowRight size={12} className="text-danger-400 shrink-0" />
+                        <span className="text-danger-600 text-[10px]">Cancelada</span>
                       </>
                     ) : (
                       <>
-                        <ArrowRight size={12} className="text-amber-400 shrink-0" />
-                        <span className="text-amber-500 text-[10px]">Sin horario</span>
+                        <ArrowRight size={12} className="text-warning-400 shrink-0" />
+                        <span className="text-warning-500 text-[10px]">Sin horario</span>
                       </>
                     )}
                     <span className="ml-auto shrink-0">{c.cita.especialista?.split(' ').map((n: string) => n[0]).join('')}</span>
                     {(c.estadoReagendamiento === 'reagendada' || c.estadoReagendamiento === 'pendiente') && (
                       <button onClick={() => handleAbrirEdicion(c)}
-                        className={cn('p-0.5 rounded shrink-0', citaEditandoId === c.cita.id ? 'bg-blue-200 text-blue-600' : 'hover:bg-neutral-200 text-neutral-400')}
+                        className={cn('p-0.5 rounded shrink-0', citaEditandoId === c.cita.id ? 'bg-info-200 text-info-600' : 'hover:bg-neutral-200 text-neutral-400')}
                         title="Editar horario">
                         <Pencil size={12} />
                       </button>
                     )}
                     {(c.estadoReagendamiento === 'reagendada' || c.estadoReagendamiento === 'pendiente') && (
                       <button onClick={() => handleToggleCancelar(c.cita.id)}
-                        className="p-0.5 rounded hover:bg-red-100 text-red-400 shrink-0" title="Cancelar">
+                        className="p-0.5 rounded hover:bg-danger-100 text-danger-400 shrink-0" title="Cancelar">
                         <XCircle size={12} />
                       </button>
                     )}
                     {(c.estadoReagendamiento === 'cancelada') && (
                       <button onClick={() => handleToggleCancelar(c.cita.id)}
-                        className="p-0.5 rounded hover:bg-green-100 text-green-500 shrink-0" title="Restaurar">
+                        className="p-0.5 rounded hover:bg-success-100 text-success-500 shrink-0" title="Restaurar">
                         <CheckCircle2 size={12} />
                       </button>
                     )}
                   </div>
                   {citaEditandoId === c.cita.id && (
-                    <div className="bg-white border-t border-blue-200 p-3 space-y-3">
+                    <div className="bg-white border-t border-info-200 p-3 space-y-3">
                       <div className="flex items-center justify-between text-xs">
                         <div className="text-neutral-500">
                           <span className="text-neutral-400">Antes: </span>
-                          <span className="font-medium text-neutral-700">{fechaLabel(fecha)} {c.cita.horaInicio}</span>
+                          <span className="font-medium text-neutral-700">{fechaLabel(c.cita.fecha)} {c.cita.horaInicio}</span>
                           {c.nuevaFecha && (
                             <>
-                              <ArrowRight size={12} className="inline mx-1 text-blue-400" />
-                              <span className="text-blue-600 font-medium">{fechaLabel(c.nuevaFecha)} {c.nuevaHoraInicio}</span>
+                              <ArrowRight size={12} className="inline mx-1 text-info-400" />
+                              <span className="text-info-600 font-medium">{fechaLabel(c.nuevaFecha)} {c.nuevaHoraInicio}</span>
                             </>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-neutral-400">{c.cita.especialista}</span>
                           <button onClick={() => { setCitaEditandoId(null); setSlotsEdicion({}); }}
-                            className="text-red-400 hover:text-red-600 text-[10px]">Cerrar</button>
+                            className="text-danger-400 hover:text-danger-600 text-[10px]">Cerrar</button>
                         </div>
                       </div>
                       {loadingEdicion ? (
@@ -480,7 +443,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
                               className="px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-600">
                               {'←'} Semana anterior
                             </button>
-                            <span className="text-neutral-400">Haz clic en un horario verde para cambiarlo</span>
+                            <span className="text-neutral-400">Haga clic en un horario verde para cambiarlo</span>
                             <button onClick={() => handleNavSemana(c.cita.id, c.cita.especialistaId, 1)}
                               className="px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-600">
                               Semana siguiente {'→'}
@@ -500,10 +463,10 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
               <HelpCircle size={10} className="text-purple-500" /> Reagendadas: {reagendadasFinal.length}
             </span>
             <span className="inline-flex items-center gap-1">
-              <XCircle size={10} className="text-red-500" /> Canceladas: {canceladasFinal.length}
+              <XCircle size={10} className="text-danger-600" /> Canceladas: {canceladasFinal.length}
             </span>
             <span className="inline-flex items-center gap-1">
-              <AlertTriangle size={10} className="text-amber-500" /> Sin horario: {pendientesFinal.length}
+              <AlertTriangle size={10} className="text-warning-500" /> Sin horario: {pendientesFinal.length}
             </span>
           </div>
 
@@ -516,7 +479,7 @@ export default function ReagendamientoAuto({ fecha, allCitas, onBack, onComplete
             </button>
             <button
               onClick={handleConfirmar}
-              className="px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 inline-flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 inline-flex items-center gap-1.5"
             >
               <CheckCircle2 size={16} /> Revisar y confirmar
             </button>

@@ -14,11 +14,18 @@ mkdir -p "$base/releases" "$base/rollback"
 exec 9>"$base/deploy.lock"
 flock -n 9 || exit 0
 
-approved=$(curl -fsS --retry 2 --max-time 12 \
-  "https://api.github.com/repos/$repo/actions/workflows/ci.yml/runs?branch=fix%2Fmvp-cierre&event=push&per_page=1" |
-  python3 -c '
+# Si GitHub no responde (p. ej. 502 o 504), se reintenta en el próximo ciclo del temporizador.
+if ! ci=$(curl -fsS --retry 3 --retry-delay 5 --max-time 12 \
+  "https://api.github.com/repos/$repo/actions/workflows/ci.yml/runs?branch=fix%2Fmvp-cierre&event=push&per_page=1"); then
+  echo 'GitHub no respondió; se reintentará en el próximo ciclo.' >&2
+  exit 0
+fi
+approved=$(printf '%s' "$ci" | python3 -c '
 import json, sys
-runs = json.load(sys.stdin)["workflow_runs"]
+try:
+    runs = json.load(sys.stdin)["workflow_runs"]
+except (ValueError, KeyError):
+    runs = []
 if runs:
     run = runs[0]
     if (run["status"], run["conclusion"], run["event"], run["head_branch"], run["head_repository"]["full_name"]) == (
@@ -103,7 +110,7 @@ fi
 cutover=true
 mv -Tf -- "$switch_link" "$live"
 restart backend
-probe https://127.0.0.1/api/v1/health
+probe https://127.0.0.1/api/v1/health/ready
 restart frontend
 probe https://127.0.0.1/login
 for app in backend frontend; do
@@ -119,3 +126,18 @@ printf '%s\n' "$sha" > "$base/deployed.sha.tmp"
 mv -T "$base/deployed.sha.tmp" "$base/deployed.sha"
 cutover=false
 printf 'Desplegado y verificado: %s\n' "$sha"
+
+# Cada versión ocupa cerca de 1,4 GB. Los archivos viven en UPLOADS_DIR, fuera de las versiones,
+# así que se conservan la activa, la anterior y las más recientes hasta completar $versiones_conservadas.
+versiones_conservadas=4
+podar_versiones() {
+  local anterior dir
+  anterior=$(readlink -f -- "$old" 2>/dev/null || true)
+  find "$base/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn |
+    tail -n +$((versiones_conservadas + 1)) | cut -d' ' -f2- |
+    while IFS= read -r dir; do
+      [[ "$dir" == "$release" || "$dir" == "$anterior" ]] && continue
+      rm -rf -- "$dir" && printf 'Versión antigua eliminada: %s\n' "${dir##*/}"
+    done
+}
+podar_versiones || echo 'No se pudieron borrar las versiones antiguas.' >&2

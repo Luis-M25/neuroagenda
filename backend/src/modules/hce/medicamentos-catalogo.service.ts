@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
+import { esConflictoDeEscritura, esDuplicado } from '../../common/errores-prisma';
 import { PrismaService } from '../../common/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { MedicamentoCatalogoDto } from './dto/medicamento-catalogo.dto';
@@ -100,10 +101,10 @@ export class MedicamentosCatalogoService {
     try {
       return await this.prisma.$transaction(operation, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === 'P2002') throw new ConflictException('Ya existe un medicamento con esos datos en el catálogo');
-        if (error.code === 'P2003' || error.code === 'P2025') throw new NotFoundException('Medicamento o especialidad no encontrados');
-        if (error.code === 'P2034') throw new ConflictException('El catálogo cambió. Vuelva a intentar.');
+      if (esDuplicado(error)) throw new ConflictException('Ya existe un medicamento con esos datos en el catálogo');
+      if (esConflictoDeEscritura(error)) throw new ConflictException('El catálogo cambió. Vuelva a intentar.');
+      if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2003' || error.code === 'P2025')) {
+        throw new NotFoundException('Medicamento o especialidad no encontrados');
       }
       throw error;
     }

@@ -1,5 +1,5 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona, contieneBusqueda } from '@/lib/busqueda-persona';
 
 import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
@@ -41,8 +41,7 @@ export default function FiltrosEspecialidadEspecialista({
 
   const especialidadesFiltradas = useMemo(() => {
     if (!searchEspecialidad) return especialidades;
-    const q = searchEspecialidad.toLowerCase();
-    return especialidades.filter((e) => e.toLowerCase().includes(q));
+    return especialidades.filter((e) => contieneBusqueda(e, searchEspecialidad));
   }, [especialidades, searchEspecialidad]);
 
   const especialistasFiltrados = useMemo(() => {
@@ -87,7 +86,7 @@ export default function FiltrosEspecialidadEspecialista({
               placeholder="Buscar especialidad..."
               value={searchEspecialidad}
               onChange={(e) => setSearchEspecialidad(e.target.value)}
-              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-none focus:ring-1 focus:ring-primary-400"
+              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-hidden focus:ring-1 focus:ring-primary-400"
             />
           </div>
           <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
@@ -143,7 +142,7 @@ export default function FiltrosEspecialidadEspecialista({
               placeholder="Buscar por nombre o cédula..."
               value={searchEsp}
               onChange={(e) => setSearchEsp(e.target.value)}
-              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-none focus:ring-1 focus:ring-primary-400"
+              className="w-full pl-7 pr-2 py-1.5 text-xs border border-neutral-200 rounded-lg outline-hidden focus:ring-1 focus:ring-primary-400"
             />
           </div>
         )}
@@ -191,7 +190,7 @@ export default function FiltrosEspecialidadEspecialista({
                     <td className="px-3 py-2 text-right">
                       <span className={cn(
                         'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium',
-                        e.citas > 0 ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-400',
+                        e.citas > 0 ? 'bg-primary-50 text-primary-700' : 'bg-neutral-100 text-neutral-400',
                       )}>
                         {e.citas}
                       </span>

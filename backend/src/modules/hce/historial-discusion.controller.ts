@@ -1,5 +1,4 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -11,12 +10,13 @@ import { HcePatientGuard } from './hce-patient.guard';
 export class HistorialDiscusionController {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Compartida: la leen todos los especialistas que atienden al paciente (HcePatientGuard lo exige). */
   @Get('paciente/:id/discusiones-diagnosticas')
   @Roles('ESPECIALISTA', 'ADMISION_PRINCIPAL', 'AUDITOR', 'ADMIN')
-  async consultar(@Param('id') pacienteId: string, @CurrentUser('sub') usuarioId: string, @CurrentUser('rol') rol: string) {
+  async consultar(@Param('id') pacienteId: string) {
     const registros = await this.prisma.discusionDiagnostica.findMany({
       where: {
-        consulta: { pacienteId, ...(rol === 'ESPECIALISTA' ? { especialista: { usuarioId } } : {}) },
+        consulta: { pacienteId },
         discusionGeneral: { not: null },
       },
       select: {

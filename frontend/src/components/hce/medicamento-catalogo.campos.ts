@@ -11,7 +11,7 @@ export const VIAS_ADMINISTRACION = [
   'Oftálmica', 'Ótica', 'Nasal', 'Inhalatoria', 'Rectal', 'Vaginal',
 ];
 
-export interface CampoMedicamento {
+interface CampoMedicamento {
   campo: keyof DatosMedicamento;
   etiqueta: string;
   max: number;
@@ -20,24 +20,24 @@ export interface CampoMedicamento {
   ayuda?: string;
 }
 
-export const CAMPOS_MEDICAMENTO: CampoMedicamento[] = [
-  { campo: 'medicamento', etiqueta: 'Medicamento (DCI)', max: 100, placeholder: 'Ej: Amoxicilina' },
-  { campo: 'presentacion', etiqueta: 'Presentación', max: 100, placeholder: 'Ej: caja con 30 comprimidos, frasco de 100 ml' },
+const CAMPOS_MEDICAMENTO: CampoMedicamento[] = [
+  { campo: 'medicamento', etiqueta: 'Medicamento (DCI)', max: 100, placeholder: 'Ej.: Amoxicilina' },
+  { campo: 'presentacion', etiqueta: 'Presentación', max: 100, placeholder: 'Ej.: Caja con 30 comprimidos o frasco de 100 ml' },
   {
     campo: 'formaFarmaceutica', etiqueta: 'Forma farmacéutica', max: 80,
     opciones: FORMAS_FARMACEUTICAS,
   },
   {
     campo: 'concentracion', etiqueta: 'Concentración', max: 80,
-    placeholder: 'Ej: 500 mg, 10 mg/ml, 250 mg/5 ml',
+    placeholder: 'Ej.: 500 mg, 10 mg/ml o 250 mg/5 ml',
     ayuda: 'Unidades habituales: mg, g, mcg, ml, UI, %, mg/ml.',
   },
   { campo: 'via', etiqueta: 'Vía de administración', max: 80, opciones: VIAS_ADMINISTRACION },
-  { campo: 'cantidad', etiqueta: 'Cantidad en números', max: 40, placeholder: 'Ej: 30' },
-  { campo: 'cantidadLetras', etiqueta: 'Cantidad en letras', max: 100, placeholder: 'Ej: treinta' },
-  { campo: 'dosis', etiqueta: 'Dosis / posología', max: 120, placeholder: 'Ej: 1 tableta, 5 ml' },
-  { campo: 'frecuencia', etiqueta: 'Frecuencia', max: 120, placeholder: 'Ej: cada 12 horas' },
-  { campo: 'duracion', etiqueta: 'Duración', max: 120, placeholder: 'Ej: 7 días' },
+  { campo: 'cantidad', etiqueta: 'Cantidad en números', max: 40, placeholder: 'Ej.: 30' },
+  { campo: 'cantidadLetras', etiqueta: 'Cantidad en letras', max: 100, placeholder: 'Ej.: treinta' },
+  { campo: 'dosis', etiqueta: 'Dosis / posología', max: 120, placeholder: 'Ej.: 1 tableta o 5 ml' },
+  { campo: 'frecuencia', etiqueta: 'Frecuencia', max: 120, placeholder: 'Ej.: Cada 12 horas' },
+  { campo: 'duracion', etiqueta: 'Duración', max: 120, placeholder: 'Ej.: 7 días' },
   { campo: 'indicaciones', etiqueta: 'Indicaciones del medicamento', max: 500 },
 ];
 

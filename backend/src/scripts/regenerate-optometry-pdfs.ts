@@ -1,17 +1,19 @@
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
+import { ConflictException } from '@nestjs/common';
+import { existsSync } from 'node:fs';
 import * as path from 'path';
+import { PrismaService } from '../common/prisma.service';
+import { rutaPdfConsulta } from '../common/utils/deposito-hce';
+import { cargarDocumentoFirmado, CIERRE_HC, DEVOLUCION_RESULTADOS } from '../modules/hce/hce-documento-firmado';
 import {
   buildDevolucionOptometriaPdf,
   buildHistoriaClinicaOptometriaPdf,
-  optometriaConsultaInclude,
 } from '../modules/hce/optometry-pdf.builder';
 import { esOptometria } from '../modules/hce/optometry-pdf.utils';
 
 /**
- * Regenera la Historia Clínica y la Devolución de Resultados de todas las
- * consultas de Optometría ya firmadas. Útil tras cambios en el formato PDF:
- * los archivos existentes en uploads/hce no se actualizan solos.
+ * Recupera los documentos faltantes de consultas de Optometría firmadas.
+ * Conserva los PDF ya emitidos.
  *
  * Uso:
  *   npm run regenerate:optometry-pdfs
@@ -19,7 +21,7 @@ import { esOptometria } from '../modules/hce/optometry-pdf.utils';
  */
 async function main() {
   const consultaId = process.argv[2]?.trim();
-  const prisma = new PrismaClient();
+  const prisma = new PrismaService();
 
   try {
     const consultas = await prisma.consultaHCE.findMany({
@@ -27,7 +29,7 @@ async function main() {
         firmada: true,
         ...(consultaId ? { id: consultaId } : {}),
       },
-      include: optometriaConsultaInclude,
+      select: { id: true, archivoPdfUrl: true, especialista: { select: { especialidad: true } } },
       orderBy: { createdAt: 'asc' },
     });
 
@@ -40,39 +42,44 @@ async function main() {
       return;
     }
 
-    const outputDir = path.join(process.cwd(), 'uploads', 'hce');
     let generados = 0;
+    let requierenRespaldo = 0;
 
     for (const consulta of optometrias) {
-      const hcPath = path.join(outputDir, `${consulta.id}.pdf`);
-      await buildHistoriaClinicaOptometriaPdf({ consulta }, hcPath);
-
-      const firmaDevolucion = await prisma.firma.findFirst({
-        where: { consultaId: consulta.id, tipo: 'DEVOLUCION_RESULTADOS' },
-        orderBy: { fechaFirma: 'desc' },
-      });
-
-      let devolucionPath = '';
-      if (consulta.optometriaInforme && firmaDevolucion) {
-        devolucionPath = path.join(outputDir, `devolucion-${consulta.id}.pdf`);
-        await buildDevolucionOptometriaPdf(
-          { consulta, hashDocumento: firmaDevolucion.hashDocumento || '' },
-          devolucionPath,
-        );
+      const hcPath = rutaPdfConsulta(consulta.id);
+      if (!existsSync(consulta.archivoPdfUrl ?? hcPath) && !existsSync(hcPath)) {
+        try {
+          const datos = await cargarDocumentoFirmado(prisma, consulta.id, CIERRE_HC);
+          await buildHistoriaClinicaOptometriaPdf({ consulta: datos }, hcPath);
+          generados++;
+        } catch (error) {
+          if (!(error instanceof ConflictException)) throw error;
+          requierenRespaldo++;
+        }
       }
-
-      generados += 1;
-      console.log(
-        `OK ${consulta.id} — HC: ${path.basename(hcPath)}` +
-          (devolucionPath
-            ? ` | Devolución: ${path.basename(devolucionPath)}`
-            : consulta.optometriaInforme
-              ? ' | Sin firma de devolución'
-              : ' | Sin informe de optometría'),
-      );
+      const devolucionPath = path.join(path.dirname(hcPath), `devolucion-${consulta.id}.pdf`);
+      if (existsSync(devolucionPath)) continue;
+      const firma = await prisma.firma.findFirst({
+        where: { consultaId: consulta.id, tipo: DEVOLUCION_RESULTADOS },
+      });
+      if (firma) {
+        try {
+          const datos = await cargarDocumentoFirmado(prisma, consulta.id, DEVOLUCION_RESULTADOS);
+          if (!datos.optometriaInforme) continue;
+          await buildDevolucionOptometriaPdf({ consulta: datos, hashDocumento: firma.hashDocumento }, devolucionPath);
+          generados++;
+        } catch (error) {
+          if (!(error instanceof ConflictException)) throw error;
+          requierenRespaldo++;
+        }
+      }
     }
 
-    console.log(`\nConsultas regeneradas: ${generados}`);
+    console.log(`PDF faltantes recuperados: ${generados}`);
+    if (requierenRespaldo) {
+      console.warn(`Documentos cuyo original debe recuperarse del respaldo: ${requierenRespaldo}`);
+      process.exitCode = 1;
+    }
   } finally {
     await prisma.$disconnect();
   }

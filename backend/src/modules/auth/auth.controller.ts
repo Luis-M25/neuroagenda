@@ -9,6 +9,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { LIMITE_INICIO_SESION } from '../../common/limite-solicitudes';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -32,10 +33,10 @@ export class AuthController {
 
   @Post('login')
   @Header('Cache-Control', 'no-store')
-  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @Throttle({ default: { ttl: 60_000, limit: LIMITE_INICIO_SESION } })
   @ApiOperation({
     summary: 'Login de usuario',
-    description: 'Autentica un usuario con email y contraseña. Máximo 5 intentos por minuto.',
+    description: `Autentica un usuario con email y contraseña. Máximo ${LIMITE_INICIO_SESION} solicitudes por minuto por IP.`,
   })
   @ApiResponse({
     status: 200,
@@ -43,8 +44,12 @@ export class AuthController {
   })
   @ApiUnauthorizedResponse({ description: 'Email o contraseña inválidos' })
   @ApiBadRequestResponse({ description: 'Campos requeridos faltantes' })
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.login(dto);
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(dto, req.ip ?? 'desconocida');
     res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
     const { refreshToken, ...safe } = result;
     return safe;
@@ -52,7 +57,7 @@ export class AuthController {
 
   @Post('refresh')
   @Header('Cache-Control', 'no-store')
-  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  // Sin límite propio: cada recarga de página renueva la sesión y aplica el general por IP.
   @ApiOperation({
     summary: 'Refrescar token de acceso',
     description: 'Genera un nuevo accessToken usando el refreshToken de la cookie',

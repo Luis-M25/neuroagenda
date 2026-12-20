@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, KeyboardEvent } from 'react';
+import { useId, useState, KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
 
@@ -23,7 +23,7 @@ function splitSeparator(value: string): string[] {
 
 export function ChipsInput({
   label,
-  placeholder = 'Escribe y presiona Enter o coma',
+  placeholder = 'Escriba y presione Enter o coma',
   values,
   onChange,
   error,
@@ -31,6 +31,8 @@ export function ChipsInput({
   helpText,
 }: ChipsInputProps) {
   const [input, setInput] = useState('');
+  const id = useId();
+  const mensaje = touched && error ? error : !error ? helpText : undefined;
 
   const commit = (raw: string) => {
     const parts = splitSeparator(raw);
@@ -67,24 +69,24 @@ export function ChipsInput({
 
   return (
     <div>
-      <label className="text-sm font-medium mb-1 block">
-        {label} {values.length > 0 && <span className="text-xs text-neutral-500">({values.length})</span>}
+      <label htmlFor={id} className="text-sm font-medium text-neutral-700 mb-1 block">
+        {label} {values.length > 0 && <span className="text-xs text-neutral-600">({values.length})</span>}
       </label>
       <div
-        className={`w-full border rounded-lg px-2 py-2 flex flex-wrap gap-1.5 items-center bg-white focus-within:ring-2 focus-within:ring-primary-500 ${
-          touched && error ? 'border-red-400 bg-red-50' : 'border-neutral-300'
+        className={`w-full min-h-[42px] border rounded-lg px-2 py-1 flex flex-wrap gap-1.5 items-center bg-white focus-within:ring-2 focus-within:ring-primary-500 ${
+          touched && error ? 'border-danger-400 bg-danger-50' : 'border-neutral-300'
         }`}
       >
         {values.map((v, idx) => (
           <span
             key={`${v}-${idx}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 ring-1 ring-primary-200"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-800 ring-1 ring-primary-200"
           >
             {v}
             <button
               type="button"
               onClick={() => remove(idx)}
-              className="ml-0.5 rounded-full hover:bg-primary-100 w-4 h-4 inline-flex items-center justify-center"
+              className="ml-0.5 rounded-full hover:bg-primary-100 w-6 h-6 inline-flex items-center justify-center"
               aria-label={`Quitar ${v}`}
             >
               <X size={12} />
@@ -92,6 +94,7 @@ export function ChipsInput({
           </span>
         ))}
         <TextoInput
+          id={id} aria-invalid={!!(touched && error)} aria-describedby={mensaje ? `${id}-mensaje` : undefined}
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -99,11 +102,11 @@ export function ChipsInput({
           onPaste={onPaste}
           onBlur={() => input && commit(input)}
           placeholder={values.length === 0 ? placeholder : undefined}
-          className="flex-1 min-w-[120px] outline-none text-sm px-1 py-1 bg-transparent"
+          className="flex-1 min-w-[120px] outline-hidden text-sm px-1 py-1 bg-transparent"
         />
       </div>
-      {touched && error && <p className="text-xs text-red-500 mt-1">{error}</p>}
-      {!error && helpText && <p className="text-xs text-neutral-500 mt-1">{helpText}</p>}
+      {mensaje && <p id={`${id}-mensaje`} role={touched && error ? 'alert' : undefined}
+        className={`mt-1 text-xs ${touched && error ? 'text-danger-700' : 'text-neutral-600'}`}>{mensaje}</p>}
     </div>
   );
 }

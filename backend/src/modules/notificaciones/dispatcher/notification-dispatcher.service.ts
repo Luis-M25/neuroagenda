@@ -4,6 +4,7 @@ import {
   CitaConfirmacionData,
   InasistenciaData,
   RecordatorioData,
+  RespuestaConfirmacion,
 } from '../interfaces/notification-channel.interface';
 
 @Injectable()
@@ -16,13 +17,20 @@ export class NotificationDispatcher {
     this.logger.log(`Channel registered: ${channel.name}`);
   }
 
-  async dispatchConfirmacion(contact: string, data: CitaConfirmacionData): Promise<void> {
-    for (const channel of this.channels) {
-      try {
-        await channel.enviarConfirmacionCita(contact, data);
-      } catch (err) {
-        this.logger.error(`Channel ${channel.name} failed for confirmacion`, err);
-      }
+  async enviarConfirmacion(
+    nombre: 'whatsapp' | 'email',
+    contacto: string | null,
+    data: CitaConfirmacionData,
+    referencia?: string,
+  ): Promise<RespuestaConfirmacion> {
+    if (!contacto) return { estado: 'SIN_CONTACTO' };
+    const canal = this.channels.find((item) => item.name === nombre);
+    if (!canal) return { estado: 'NO_ENVIADA' };
+    try {
+      return await canal.enviarConfirmacionCita(contacto, data, referencia);
+    } catch {
+      this.logger.warn(`El canal ${nombre} no aceptó una confirmación de cita`);
+      return { estado: 'NO_ENVIADA' };
     }
   }
 
@@ -33,6 +41,17 @@ export class NotificationDispatcher {
       } catch (err) {
         this.logger.error(`Channel ${channel.name} failed for inasistencia`, err);
       }
+    }
+  }
+
+  /** Envía el aviso de inasistencia solo por correo (el contacto es un email, no un teléfono). */
+  async enviarCorreoInasistencia(email: string, data: InasistenciaData): Promise<void> {
+    const emailChannel = this.channels.find((channel) => channel.name === 'email');
+    if (!emailChannel) return;
+    try {
+      await emailChannel.notificarInasistencia(email, data);
+    } catch (err) {
+      this.logger.error('Channel email failed for inasistencia', err);
     }
   }
 

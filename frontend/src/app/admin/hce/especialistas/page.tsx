@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { Search, Stethoscope } from 'lucide-react';
 import { TextoInput } from '@/components/forms/CampoConContador';
+import { contieneBusqueda } from '@/lib/busqueda-persona';
 
 export default function HceEspecialistasPage() {
   const [especialistas, setEspecialistas] = useState<any[]>([]);
@@ -26,8 +27,7 @@ export default function HceEspecialistasPage() {
   }, []);
 
   const filtered = especialistas.filter(e =>
-    e.nombre.toLowerCase().includes(search.toLowerCase()) ||
-    e.especialidad?.toLowerCase().includes(search.toLowerCase())
+    contieneBusqueda(e.nombre, search) || contieneBusqueda(e.especialidad, search)
   );
 
   return (
@@ -37,7 +37,7 @@ export default function HceEspecialistasPage() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
         <TextoInput type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar especialista..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+          placeholder="Buscar especialista..." className="w-full pl-10 pr-4 py-2.5 border rounded-xl text-sm outline-hidden focus:ring-2 focus:ring-primary-500" />
       </div>
 
       {loading ? (
@@ -51,15 +51,15 @@ export default function HceEspecialistasPage() {
                 <Stethoscope size={22} className="text-primary-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-900">{e.nombre}</p>
-                <p className="text-sm text-gray-500">{e.especialidad} · {e.sede}</p>
+                <p className="font-semibold text-neutral-900">{e.nombre}</p>
+                <p className="text-sm text-neutral-500">{e.especialidad} · {e.sede}</p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-xs text-gray-400">{e.totalConsultas} consultas</p>
+                <p className="text-xs text-neutral-400">{e.totalConsultas} consultas</p>
               </div>
             </Link>
           ))}
-          {filtered.length === 0 && <p className="text-center py-12 text-gray-500">No se encontraron especialistas</p>}
+          {filtered.length === 0 && <p className="text-center py-12 text-neutral-500">No se encontraron especialistas</p>}
         </div>
       )}
     </div>

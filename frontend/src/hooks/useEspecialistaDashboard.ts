@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { citasApi } from '@/lib/api-client';
 import { CitasDashboardData, Cita } from '@/types/api';
 import { todayStr, addDaysStr } from '@/lib/utils';
+import { useCarga } from '@/hooks/useCarga';
+
+const SIN_CITAS: Cita[] = [];
 
 /**
  * Custom hook que maneja toda la lógica del dashboard de especialista.
@@ -13,20 +16,12 @@ import { todayStr, addDaysStr } from '@/lib/utils';
  * @returns Estado del dashboard, datos procesados y funciones de navegación
  */
 export function useEspecialistaDashboard(selectedDate: string, fechaFin = selectedDate, revision = 0) {
-  const [citas, setCitas] = useState<Cita[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let vigente = true;
-    setLoading(true);
-    setError(false);
-    citasApi.getAll({ fechaInicio: selectedDate, fechaFin })
-      .then((lista) => { if (vigente) setCitas(lista); })
-      .catch(() => { if (vigente) setError(true); })
-      .finally(() => { if (vigente) setLoading(false); });
-    return () => { vigente = false; };
-  }, [selectedDate, fechaFin, revision]);
+  // Mientras llega otro período (o si falla) se conservan las citas anteriores.
+  const carga = useCarga<Cita[]>(`${selectedDate}|${fechaFin}|${revision}`,
+    () => citasApi.getAll({ fechaInicio: selectedDate, fechaFin }), { conservarAnteriores: true });
+  const citas = carga.datos ?? SIN_CITAS;
+  const { cargando: loading } = carga;
+  const error = !!carga.error;
 
   const data = useMemo<CitasDashboardData>(() => {
     if (!citas || citas.length === 0) {

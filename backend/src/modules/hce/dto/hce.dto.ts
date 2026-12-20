@@ -1,4 +1,7 @@
-import { IsString, IsOptional, IsBoolean, IsInt, IsNumber, IsDateString, IsArray, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsInt, IsNumber, IsDateString, IsArray, IsIn, ArrayUnique, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { RegionExamenDto } from './region-examen.dto';
+import type { RegionExamen } from '../examen-fisico';
 
 export class CreateConsultaDto {
   @IsString()
@@ -123,11 +126,9 @@ export class AddPedidoDto {
 }
 
 export class AddIndicacionDto {
-  @IsString()
-  tipo: string;
-
-  @IsString()
-  descripcion: string;
+  @IsOptional() @IsString() nombre?: string;
+  @IsOptional() @IsString() tipo?: string;
+  @IsOptional() @IsString() descripcion?: string;
 }
 
 export class AddSignoVitalDto {
@@ -186,30 +187,17 @@ export class AddVacunaDto {
   @IsOptional()
   @IsString()
   aplicadoPor?: string;
-}
-
-export class AddConsentimientoDto {
-  @IsString()
-  tipo: string;
-
-  @IsString()
-  titulo: string;
 
   @IsOptional()
-  @IsBoolean()
-  firmado?: boolean;
+  @IsString()
+  observacion?: string;
 }
 
 export class AddAlergiaDto {
-  @IsString()
-  tipo: string;
-
-  @IsString()
-  descripcion: string;
-
-  @IsOptional()
-  @IsString()
-  gravedad?: string;
+  @IsOptional() @IsString() nombre?: string;
+  @IsOptional() @IsString() descripcion?: string;
+  @IsOptional() @IsString() tipo?: string;
+  @IsOptional() @IsString() gravedad?: string;
 }
 
 export class AddHabitoDto {
@@ -233,17 +221,8 @@ export class AddHabitoDto {
   observacion?: string;
 }
 
-export class AddProblemaActivoDto {
-  @IsString()
-  descripcion: string;
-
-  @IsOptional()
-  @IsString()
-  estado?: string;
-}
-
 export class UpdateConsultaDto {
-  @IsOptional() @IsArray() @IsIn(['Cardiovascular', 'Respiratorio', 'Abdomen', 'Neurológico', 'Extremidades', 'Piel', 'Cabeza/Cuello'], { each: true }) efAreas?: string[];
+  @IsOptional() @IsArray() @ArrayUnique((fila: RegionExamen) => fila?.region) @ValidateNested({ each: true }) @Type(() => RegionExamenDto) efRegiones?: RegionExamen[];
   @IsOptional() @IsString() motivoConsulta?: string;
   @IsOptional() @IsString() enfermedadActual?: string;
   @IsOptional() @IsString() evaluacionClinica?: string;
@@ -254,23 +233,6 @@ export class UpdateConsultaDto {
   @IsOptional() @IsString() condicionConsulta?: string;
   @IsOptional() @IsString() formaConsulta?: string;
   @IsOptional() @IsString() tipoAtencion?: string;
-
-  @IsOptional() @IsString() efEstadoGeneral?: string;
-  @IsOptional() @IsString() efObsGeneral?: string;
-  @IsOptional() @IsString() efCardiovascular?: string;
-  @IsOptional() @IsString() efObsCardio?: string;
-  @IsOptional() @IsString() efRespiratorio?: string;
-  @IsOptional() @IsString() efObsResp?: string;
-  @IsOptional() @IsString() efAbdomen?: string;
-  @IsOptional() @IsString() efObsAbdomen?: string;
-  @IsOptional() @IsString() efNeurologico?: string;
-  @IsOptional() @IsString() efObsNeuro?: string;
-  @IsOptional() @IsString() efExtremidades?: string;
-  @IsOptional() @IsString() efObsExtrem?: string;
-  @IsOptional() @IsString() efPiel?: string;
-  @IsOptional() @IsString() efObsPiel?: string;
-  @IsOptional() @IsString() efCabezaCuello?: string;
-  @IsOptional() @IsString() efObsCabeza?: string;
 }
 
 export class UpdateModulosDto {

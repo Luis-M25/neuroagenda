@@ -10,7 +10,6 @@ import {
   fechaAtencion,
   flowEnsure,
   flowKeyValues,
-  flowNewPage,
   flowParagraph,
   flowSection,
   flowTable,
@@ -23,47 +22,21 @@ import {
   nombreEspecialista,
   nombreFirma,
   nombrePaciente,
-  siNo,
   toText,
   valueOrDash,
   type ModuloHcePdf,
 } from './optometry-pdf.utils';
-import type { Prisma } from '@prisma/client';
+import { filaAlergia, filaHabito, filaIndicacion } from './registros-clinicos';
 import { savePdf } from './pdf-file';
-import { seccionesAdicionales, seccionesAdicionalesInclude } from './historia-clinica-pdf.secciones';
+import { hcExamenFisicoSection } from './examen-fisico-pdf';
+import { seccionesAdicionales } from './historia-clinica-pdf.secciones';
 import { imprimirAntecedentes } from './evaluacion-especializada-pdf';
 
-export const optometriaConsultaInclude = {
-  ...seccionesAdicionalesInclude,
-  paciente: {
-    include: {
-      antecedentes: {
-        where: { activo: true },
-        orderBy: [{ ambito: 'asc' }, { fecha: 'desc' }],
-      },
-      historialAlergias: { where: { activa: true } },
-      habitos: true,
-      vacunas: { orderBy: { fecha: 'asc' } },
-    },
-  },
-  especialista: true,
-  cita: { select: { fecha: true, horaInicio: true, horaFin: true, lugar: true } },
-  diagnosticos: { orderBy: [{ esPrincipal: 'desc' }, { orden: 'asc' }] },
-  prescripciones: true,
-  pedidos: true,
-  examenes: true,
-  indicaciones: true,
-  evoluciones: true,
-  signosVitales: { orderBy: { createdAt: 'asc' } },
-  optometriaInforme: true,
-  firmas: { where: { tipo: 'CIERRE_HC' }, orderBy: { fechaFirma: 'desc' }, take: 1 },
-} satisfies Prisma.ConsultaHCEInclude;
+;
 
 export interface BuildOptometriaPdfInput {
   consulta: any;
   hashDocumento?: string | null;
-  /** Configuración de módulos HCE de la especialidad (opcional). */
-  modulosHce?: ModuloHcePdf[];
 }
 
 // ── Devolución de Resultados ──────────────────────────────────────
@@ -388,16 +361,7 @@ function hcAlergiasSection(flow: PdfFlow, consulta: any, modulos?: ModuloHcePdf[
     return;
   }
   if (alergias.length) {
-    flowTable(
-      flow,
-      [
-        { label: 'Tipo', width: 1.5 },
-        { label: 'Descripción', width: 3.7 },
-        { label: 'Gravedad', width: 1.3 },
-        { label: 'Estado', width: 1.2 },
-      ],
-      alergias.map((a) => [humanizarEnum(a.tipo), toText(a.descripcion), humanizarEnum(a.gravedad), a.activa ? 'Activa' : 'Inactiva']),
-    );
+    flowTable(flow, [{ label: 'Alergia', width: 2.5 }, { label: 'Descripción', width: 5.2 }], alergias.map(filaAlergia));
   }
   if (legacy) flowParagraph(flow, `Registro previo: ${legacy}`);
 }
@@ -410,17 +374,7 @@ function hcHabitosSection(flow: PdfFlow, consulta: any, modulos?: ModuloHcePdf[]
     flowParagraph(flow, 'Sin hábitos registrados.', { italic: true, color: '#6b7280' });
     return;
   }
-  flowTable(
-    flow,
-    [
-      { label: 'Tipo', width: 1.4 },
-      { label: 'Presente', width: 1.1 },
-      { label: 'Cantidad', width: 1.4 },
-      { label: 'Desde', width: 1.3 },
-      { label: 'Observación', width: 2.8 },
-    ],
-    habitos.map((h) => [humanizarEnum(h.tipo), siNo(h.afirmativo), toText(h.cantidad), toText(h.desde), toText(h.observacion)]),
-  );
+  flowTable(flow, [{ label: 'Hábito', width: 2.5 }, { label: 'Descripción', width: 5.5 }], habitos.map(filaHabito));
 }
 
 function hcSignosVitalesSection(flow: PdfFlow, consulta: any, modulos?: ModuloHcePdf[]): void {
@@ -461,35 +415,6 @@ function hcSignosVitalesSection(flow: PdfFlow, consulta: any, modulos?: ModuloHc
       s.dolorEVA != null ? `${s.dolorEVA}/10` : '',
       toText(s.observaciones),
     ]),
-  );
-}
-
-function hcExamenFisicoSection(flow: PdfFlow, consulta: any, modulos?: ModuloHcePdf[]): void {
-  const sistemas: Array<[string, string, string]> = [
-    ['Estado general', 'efEstadoGeneral', 'efObsGeneral'],
-    ['Cardiovascular', 'efCardiovascular', 'efObsCardio'],
-    ['Respiratorio', 'efRespiratorio', 'efObsResp'],
-    ['Abdomen', 'efAbdomen', 'efObsAbdomen'],
-    ['Neurológico', 'efNeurologico', 'efObsNeuro'],
-    ['Extremidades', 'efExtremidades', 'efObsExtrem'],
-    ['Piel', 'efPiel', 'efObsPiel'],
-    ['Cabeza y cuello', 'efCabezaCuello', 'efObsCabeza'],
-  ];
-  const evaluado = sistemas.some(([, key]) => toText(consulta[key]) && consulta[key] !== 'NO_EVALUADO');
-  if (!evaluado && !moduloHceActivo(modulos, 'examen_fisico')) return;
-  flowSection(flow, 'Examen físico');
-  if (!evaluado) {
-    flowParagraph(flow, 'Examen físico no evaluado.', { italic: true, color: '#6b7280' });
-    return;
-  }
-  flowTable(
-    flow,
-    [
-      { label: 'Sistema', width: 1.9 },
-      { label: 'Hallazgo', width: 1.5 },
-      { label: 'Observación', width: 4.1 },
-    ],
-    sistemas.map(([label, key, obsKey]) => [label, humanizarEnum(consulta[key]), toText(consulta[obsKey])]),
   );
 }
 
@@ -828,14 +753,7 @@ function hcIndicacionesSection(flow: PdfFlow, consulta: any, modulos?: ModuloHce
     flowParagraph(flow, 'Sin indicaciones registradas.', { italic: true, color: '#6b7280' });
     return;
   }
-  flowTable(
-    flow,
-    [
-      { label: 'Tipo', width: 1.6 },
-      { label: 'Descripción', width: 5.4 },
-    ],
-    indicaciones.map((i) => [humanizarEnum(i.tipo), toText(i.descripcion)]),
-  );
+  flowTable(flow, [{ label: 'Indicación', width: 2.5 }, { label: 'Descripción', width: 4.5 }], indicaciones.map(filaIndicacion));
 }
 
 function hcEvolucionSection(flow: PdfFlow, consulta: any, modulos?: ModuloHcePdf[]): void {
@@ -927,7 +845,7 @@ export async function buildHistoriaClinicaOptometriaPdf(input: BuildOptometriaPd
   return buildHistoriaClinicaPdf(input, outputPath);
 }
 
-export async function buildHistoriaClinicaPdf({ consulta, hashDocumento, modulosHce }: BuildOptometriaPdfInput, outputPath: string) {
+export async function buildHistoriaClinicaPdf({ consulta, hashDocumento }: BuildOptometriaPdfInput, outputPath: string) {
   const paciente = consulta.paciente ?? {};
   const especialista = consulta.especialista ?? {};
   const firma: any = (consulta.firmas ?? [])[0];

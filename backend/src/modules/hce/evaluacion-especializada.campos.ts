@@ -110,12 +110,16 @@ export const camposFamiliares = new Set([
   'historialMedicoNeurologico', 'estructuraDinamicaFamiliar', 'logrosEducativos', 'logrosOcupacionales', 'trasfondoCultural',
 ]);
 const camposPermitidos = new Set(bloquesEvaluacion.flatMap((bloque) => Object.keys(bloque.campos)));
+const camposSoloLectura = new Set(['perdidaVisualAuditiva', 'historialPerdidaVisualAuditiva']);
 
 export function validarCamposEvaluacion(datos: unknown): Record<string, string> {
   if (datos == null || typeof datos !== 'object' || Array.isArray(datos)) {
     throw new BadRequestException('Los datos de evaluación deben ser un objeto');
   }
   const entradas = Object.entries(datos);
+  if (entradas.some(([campo]) => camposSoloLectura.has(campo))) {
+    throw new BadRequestException('El historial de pérdida visual o auditiva es de solo lectura');
+  }
   if (entradas.some(([campo, valor]) => !camposPermitidos.has(campo)
     || typeof valor !== 'string' || valor.length > LIMITE_CAMPO_EVALUACION)) {
     throw new BadRequestException('Campo de evaluación inválido o demasiado largo');

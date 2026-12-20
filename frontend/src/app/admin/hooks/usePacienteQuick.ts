@@ -1,6 +1,8 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { pacientesApi } from '@/lib/api-client';
-import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePastDate } from '@/lib/validators';
+import { useCarga } from '@/hooks/useCarga';
+import { validateNombres, validateIdentificacion, validatePhoneEcuador, validatePastDate, validateEmail } from '@/lib/validators';
+import { formatearNombrePropio } from '@/lib/nombres-persona';
 import { toast } from 'sonner';
 
 interface QuickPacienteData {
@@ -12,6 +14,7 @@ interface QuickPacienteData {
   genero: string;
   estadoCivil: string;
   telefono: string;
+  email: string;
   emergenciaNombre: string;
   emergenciaTelefono: string;
   emergenciaParentesco: string;
@@ -24,68 +27,54 @@ interface QuickPacienteData {
   tipoSeguro: string;
 }
 
+// El grupo sanguíneo no se inventa: queda «No lo sabe» hasta que se registre el real.
+const PACIENTE_RAPIDO_VACIO: QuickPacienteData = {
+  tipoIdentificacion: 'CEDULA',
+  numeroIdentificacion: '',
+  nombres: '',
+  apellidos: '',
+  fechaNacimiento: '',
+  genero: 'MASCULINO',
+  estadoCivil: 'SOLTERO',
+  telefono: '',
+  email: '',
+  emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
+  direccion: '',
+  provincia: '',
+  canton: '',
+  parroquia: '',
+  zona: '',
+  grupoSanguineo: 'DESCONOCIDO',
+  tipoSeguro: 'PARTICULAR',
+};
+
 export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
   const [showQuickPaciente, setShowQuickPaciente] = useState(false);
-  const [quickPaciente, setQuickPaciente] = useState<QuickPacienteData>({
-    tipoIdentificacion: 'CEDULA',
-    numeroIdentificacion: '',
-    nombres: '',
-    apellidos: '',
-    fechaNacimiento: '',
-    genero: 'MASCULINO',
-    estadoCivil: 'SOLTERO',
-    telefono: '',
-    emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
-    direccion: '',
-    provincia: '',
-    canton: '',
-    parroquia: '',
-    zona: '',
-    grupoSanguineo: 'O_POSITIVO',
-    tipoSeguro: 'PARTICULAR',
-  });
+  const [quickPaciente, setQuickPaciente] = useState<QuickPacienteData>(PACIENTE_RAPIDO_VACIO);
   const [savingQuick, setSavingQuick] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState('');
   const [quickTouched, setQuickTouched] = useState<Record<string, boolean>>({});
-  const [consultaCedula, setConsultaCedula] = useState<{
-    numero: string;
-    estado: 'registrada' | 'disponible' | 'no-verificada';
-  } | null>(null);
   const errorFormato = validateIdentificacion(quickPaciente.tipoIdentificacion, quickPaciente.numeroIdentificacion).message;
   const cedula = showQuickPaciente && quickPaciente.tipoIdentificacion === 'CEDULA' && !errorFormato
     ? quickPaciente.numeroIdentificacion.trim()
     : '';
-  const estadoCedula = consultaCedula?.numero === cedula ? consultaCedula.estado : undefined;
-  const verificandoCedula = !!cedula && !estadoCedula;
+  // Se consulta tras una pausa al escribir; cada respuesta queda asociada a la cédula consultada.
+  const consultaCedula = useCarga(cedula || null,
+    (signal) => pacientesApi.findByIdentificacion(cedula, { signal, cache: 'no-store' }), { retraso: 180 });
+  const verificandoCedula = consultaCedula.cargando;
+  const estadoCedula = !cedula || verificandoCedula ? undefined
+    : consultaCedula.error ? 'no-verificada' : consultaCedula.datos ? 'registrada' : 'disponible';
   const cedulaRegistrada = estadoCedula === 'registrada';
   const avisoCedula = verificandoCedula ? 'Verificando si la cédula ya está registrada…'
     : estadoCedula === 'no-verificada' ? 'No se pudo verificar la cédula. Se comprobará al guardar.' : '';
-
-  useEffect(() => {
-    setConsultaCedula(null);
-    if (!cedula) return;
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const paciente = await pacientesApi.findByIdentificacion(cedula, { signal: controller.signal, cache: 'no-store' });
-        if (!controller.signal.aborted) {
-          setConsultaCedula({ numero: cedula, estado: paciente ? 'registrada' : 'disponible' });
-        }
-      } catch {
-        if (!controller.signal.aborted) setConsultaCedula({ numero: cedula, estado: 'no-verificada' });
-      }
-    }, 180);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [cedula]);
+  const { recargar: descartarConsultaCedula } = consultaCedula;
 
   const quickErrors: Record<string, string> = {
     numeroIdentificacion: cedulaRegistrada ? 'Ya existe un paciente registrado con esta cédula.' : errorFormato,
     nombres: validateNombres(quickPaciente.nombres, 'Nombres').message,
     apellidos: validateNombres(quickPaciente.apellidos, 'Apellidos').message,
     telefono: validatePhoneEcuador(quickPaciente.telefono, 'Teléfono').message,
+    email: quickPaciente.email.trim() ? validateEmail(quickPaciente.email).message : '',
     fechaNacimiento: validatePastDate(quickPaciente.fechaNacimiento, 'Fecha de nacimiento').message,
     emergenciaNombre: validateNombres(quickPaciente.emergenciaNombre, 'Nombre de contacto').message,
     emergenciaTelefono: validatePhoneEcuador(quickPaciente.emergenciaTelefono, 'Teléfono de emergencia').message,
@@ -106,47 +95,35 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
 
   const handleQuickSave = async () => {
     if (savingQuick || verificandoCedula || cedulaRegistrada) return;
+    setErrorGuardado('');
     setQuickTouched(Object.fromEntries(Object.keys(quickErrors).map((campo) => [campo, true])));
     const primerError = Object.values(quickErrors).find(Boolean);
     if (primerError) {
-      toast.error(primerError);
+      setErrorGuardado(primerError);
       return;
     }
 
     setSavingQuick(true);
     try {
-      const [primerNombre, ...nombres] = quickPaciente.nombres.trim().split(/\s+/);
-      const [primerApellido, ...apellidos] = quickPaciente.apellidos.trim().split(/\s+/);
+      const nombresPropios = formatearNombrePropio(quickPaciente.nombres);
+      const apellidosPropios = formatearNombrePropio(quickPaciente.apellidos);
+      const [primerNombre, ...nombres] = nombresPropios.split(' ');
+      const [primerApellido, ...apellidos] = apellidosPropios.split(' ');
       const datos = {
         ...quickPaciente,
+        nombres: nombresPropios, apellidos: apellidosPropios,
         numeroIdentificacion: quickPaciente.numeroIdentificacion.trim(),
+        email: quickPaciente.email.trim() || undefined,
         primerNombre, segundoNombre: nombres.join(' '), primerApellido, segundoApellido: apellidos.join(' '),
       };
       const p = await pacientesApi.create(datos);
       if (onPacienteCreated) onPacienteCreated(p);
       setShowQuickPaciente(false);
-      setQuickPaciente({
-        tipoIdentificacion: 'CEDULA',
-        numeroIdentificacion: '',
-        nombres: '',
-        apellidos: '',
-        fechaNacimiento: '',
-        genero: 'MASCULINO',
-        estadoCivil: 'SOLTERO',
-        telefono: '',
-        emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
-        direccion: '',
-        provincia: '',
-        canton: '',
-        parroquia: '',
-        zona: '',
-        grupoSanguineo: 'O_POSITIVO',
-        tipoSeguro: 'PARTICULAR',
-      });
+      setQuickPaciente(PACIENTE_RAPIDO_VACIO);
       setQuickTouched({});
       toast.success('Paciente creado rápidamente');
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (error) {
+      setErrorGuardado(error instanceof Error ? error.message : 'No se pudo guardar el paciente.');
     } finally {
       setSavingQuick(false);
     }
@@ -157,27 +134,13 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
   }, []);
 
   const openQuickPaciente = useCallback(() => {
-    setQuickPaciente({
-      tipoIdentificacion: 'CEDULA',
-      numeroIdentificacion: '',
-      nombres: '',
-      apellidos: '',
-      fechaNacimiento: '',
-      genero: 'MASCULINO',
-      estadoCivil: 'SOLTERO',
-      telefono: '',
-      emergenciaNombre: '', emergenciaTelefono: '', emergenciaParentesco: '',
-      direccion: '',
-      provincia: '',
-      canton: '',
-      parroquia: '',
-      zona: '',
-      grupoSanguineo: 'O_POSITIVO',
-      tipoSeguro: 'PARTICULAR',
-    });
+    setQuickPaciente(PACIENTE_RAPIDO_VACIO);
     setQuickTouched({});
+    setErrorGuardado('');
     setShowQuickPaciente(true);
-  }, []);
+    // Un registro nuevo vuelve a verificar la cédula aunque coincida con la consultada antes.
+    descartarConsultaCedula();
+  }, [descartarConsultaCedula]);
 
   return {
     showQuickPaciente,
@@ -185,6 +148,7 @@ export function usePacienteQuick(onPacienteCreated?: (p: any) => void) {
     quickPaciente,
     setQuickPaciente,
     savingQuick,
+    errorGuardado,
     setSavingQuick,
     quickTouched,
     setQuickTouched,

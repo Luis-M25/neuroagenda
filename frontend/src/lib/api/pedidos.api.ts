@@ -56,7 +56,7 @@ export const pedidosApi = {
     });
   },
 
-  descargarOrdenPdf: (id: string) => descargarArchivo(`/hce/pedido/${id}/orden/pdf`, `orden-${id}.pdf`),
+  descargarOrdenPdf: (id: string) => descargarArchivo(`/hce/pedido/${id}/orden/pdf`, `Orden_${id}.pdf`),
 
   descargarResultado: (id: string, nombre = 'resultado') =>
     descargarArchivo(`/hce/pedido/${id}/resultado`, nombre),

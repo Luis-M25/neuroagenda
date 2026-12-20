@@ -15,6 +15,8 @@ import { NotificacionesController } from './notificaciones.controller';
 import { HceCierreScheduler } from './scheduler/hce-cierre.scheduler';
 import { CitaVencidaScheduler } from './scheduler/cita-vencida.scheduler';
 import { ProtocoloCriticoScheduler } from './scheduler/protocolo-critico.scheduler';
+import { ConfirmacionesCitaService } from './confirmaciones/confirmaciones-cita.service';
+import { WhatsappEstadosService } from './whatsapp/whatsapp-estados.service';
 
 @Module({
   imports: [
@@ -37,6 +39,8 @@ import { ProtocoloCriticoScheduler } from './scheduler/protocolo-critico.schedul
     HceCierreScheduler,
     CitaVencidaScheduler,
     ProtocoloCriticoScheduler,
+    ConfirmacionesCitaService,
+    WhatsappEstadosService,
   ],
   exports: [
     WhatsappService,

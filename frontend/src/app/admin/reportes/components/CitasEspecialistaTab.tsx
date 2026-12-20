@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { Download, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportesApi } from '@/lib/api-client';
@@ -11,34 +12,25 @@ import { EmptyState } from '@/components/ui/empty-state';
 import type { CitasPorEspecialistaReporte } from '@/types/reportes';
 import { fieldClass } from './reportes.utils';
 
+const SIN_ITEMS: CitasPorEspecialistaReporte[] = [];
+
 export function CitasEspecialistaTab() {
-  const [items, setItems] = useState<CitasPorEspecialistaReporte[]>([]);
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
-  const [loading, setLoading] = useState(true);
+  // La consulta usa las fechas vigentes al pulsar «Filtrar»; la primera carga va sin filtros.
+  const [aplicados, setAplicados] = useState({ fechaInicio: '', fechaFin: '' });
+  const { datos, cargando: loading, recargar } = useCarga(JSON.stringify(aplicados), () => reportesApi.getCitasPorEspecialista({
+    ...(aplicados.fechaInicio ? { fechaInicio: aplicados.fechaInicio } : {}),
+    ...(aplicados.fechaFin ? { fechaFin: aplicados.fechaFin } : {}),
+  }), { conservarAnteriores: true, alError: (error) => toast.error(error.message) });
+  const items = datos ?? SIN_ITEMS;
   const [exporting, setExporting] = useState(false);
   const maxCitas = useMemo(() => Math.max(...items.map((item) => item.total), 1), [items]);
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const data = await reportesApi.getCitasPorEspecialista({
-        ...(fechaInicio ? { fechaInicio } : {}),
-        ...(fechaFin ? { fechaFin } : {}),
-      });
-      setItems(data);
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setLoading(false);
-    }
+  const filtrar = () => {
+    setAplicados({ fechaInicio, fechaFin });
+    recargar();
   };
-
-  useEffect(() => {
-    void loadData();
-    // La primera carga usa los filtros vacíos.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const exportar = async () => {
     setExporting(true);
@@ -63,8 +55,8 @@ export function CitasEspecialistaTab() {
             <label className="mb-1 block text-xs font-medium text-neutral-600">Hasta</label>
             <input type="date" value={fechaFin} onChange={(event) => setFechaFin(event.target.value)} className={fieldClass} />
           </div>
-          <div className="flex items-end gap-2">
-            <Button onClick={loadData} loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
+          <div className="flex flex-wrap items-end gap-2">
+            <Button onClick={filtrar} loading={loading} icon={<Filter size={14} />}>Filtrar</Button>
             <Button onClick={exportar} loading={exporting} icon={<Download size={14} />} variant="outline">CSV</Button>
           </div>
         </div>
@@ -91,10 +83,10 @@ export function CitasEspecialistaTab() {
                 </div>
               ))}
             </div>
-            <div className="mt-6 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-neutral-100 bg-neutral-50/50 text-left">
+            <div className="mt-6">
+              <table role="table" className="responsive-list-table w-full text-sm">
+                <thead role="rowgroup">
+                  <tr role="row" className="border-b border-neutral-100 bg-neutral-50/50 text-left">
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Especialista</th>
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Especialidad</th>
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Total</th>
@@ -104,16 +96,16 @@ export function CitasEspecialistaTab() {
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">No asistió</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {items.map((item) => (
-                    <tr key={item.especialistaId} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
-                      <td className="px-4 py-3 font-medium text-neutral-900">{item.especialista}</td>
-                      <td className="px-4 py-3 text-neutral-600">{item.especialidad}</td>
-                      <td className="px-4 py-3 font-bold text-primary-600">{item.total}</td>
-                      <td className="px-4 py-3"><Badge variant="warning">{item.pendientes}</Badge></td>
-                      <td className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
-                      <td className="px-4 py-3"><Badge variant="danger">{item.canceladas}</Badge></td>
-                      <td className="px-4 py-3"><Badge variant="danger">{item.noAsistieron}</Badge></td>
+                    <tr role="row" key={item.especialistaId} className="border-t border-neutral-50 transition-colors hover:bg-neutral-50/50">
+                      <td role="cell" data-label="Especialista" data-wide="" className="px-4 py-3 font-medium text-neutral-900">{item.especialista}</td>
+                      <td role="cell" data-label="Especialidad" data-wide="" className="px-4 py-3 text-neutral-600">{item.especialidad}</td>
+                      <td role="cell" data-label="Total" className="px-4 py-3 font-bold text-primary-600">{item.total}</td>
+                      <td role="cell" data-label="Pendientes" className="px-4 py-3"><Badge variant="warning">{item.pendientes}</Badge></td>
+                      <td role="cell" data-label="Atendidas" className="px-4 py-3"><Badge variant="success">{item.atendidas}</Badge></td>
+                      <td role="cell" data-label="Canceladas" className="px-4 py-3"><Badge variant="danger">{item.canceladas}</Badge></td>
+                      <td role="cell" data-label="No asistió" className="px-4 py-3"><Badge variant="danger">{item.noAsistieron}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

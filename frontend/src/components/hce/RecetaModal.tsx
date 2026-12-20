@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useCarga } from '@/hooks/useCarga';
 import { hceApi } from '@/lib/api-client';
 import { ApiError } from '@/lib/api/client';
 import type { RecetaMedica } from '@/lib/api/hce.api';
@@ -11,14 +12,14 @@ import { MedicamentoSelect, useCatalogoReceta } from './MedicamentoSelect';
 import { datosParaReceta, faltantesMedicamento, FORMAS_FARMACEUTICAS, LIMITE_MEDICAMENTO, MEDICAMENTO_VACIO as ITEM_VACIO, nombreMedicamento, VIAS_ADMINISTRACION } from './medicamento-catalogo.campos';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
 import { numeroALetras } from '@/lib/numero-a-letras';
+import { cantidadConUnidad, fechaCivil } from '@/lib/utils'; import { nombreVisible } from '@/lib/nombres-persona';
 import { FirmaDigitalModal } from './FirmaDigitalModal';
 interface RecetaModalProps {
   isOpen: boolean;
   consultaId: string | null;
   paciente?: any;
-  alergiasClinicas?: { descripcion?: string | null; activa?: boolean }[];
+  alergiasClinicas?: { nombre?: string | null; descripcion?: string | null; activa?: boolean }[];
   diagnosticos?: any[];
-  diagnosticoDiscusion?: string;
   signosVitales?: any;
   prescripciones?: any[];
   onClose: () => void;
@@ -26,12 +27,11 @@ interface RecetaModalProps {
   inline?: boolean;
   citaAtendida?: boolean;
 }
-
 type Item = DatosMedicamento & { catalogoId?: string; catalogoVersion?: string };
 
 function calcEdad(fechaNacimiento?: string | null) {
   if (!fechaNacimiento) return '';
-  const nacimiento = new Date(fechaNacimiento);
+  const nacimiento = fechaCivil(fechaNacimiento);
   if (Number.isNaN(nacimiento.getTime())) return '';
   const hoy = new Date();
   let años = hoy.getFullYear() - nacimiento.getFullYear();
@@ -40,7 +40,7 @@ function calcEdad(fechaNacimiento?: string | null) {
     años -= 1;
     meses += 12;
   }
-  return `${Math.max(0, años)} años ${meses} meses`;
+  return `${cantidadConUnidad(Math.max(0, años), 'año', 'años')} y ${cantidadConUnidad(meses, 'mes', 'meses')}`;
 }
 
 function sexoPaciente(paciente?: any) {
@@ -60,42 +60,55 @@ function sistemaDiagnostico(d: any) {
   return d?.sistema === 'DSM5' ? 'DSM-5' : 'CIE-10';
 }
 
-function buildDiagnosticoTexto(diagnosticos: any[], discusion?: string) {
-  const items = (diagnosticos || [])
+function buildDiagnosticoTexto(diagnosticos: any[]) {
+  return (diagnosticos || [])
     .map((d: any) => {
       const detalle = formatDiagnostico(d).trim();
       if (!detalle) return '';
       return `${sistemaDiagnostico(d)}${d?.esPrincipal ? ' (Principal)' : ''}: ${detalle}`;
     })
-    .filter(Boolean);
-
-  const textoDiscusion = (discusion || '').trim();
-  if (textoDiscusion) {
-    const normalizar = (value: string) =>
-      value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const yaIncluido = items.some((item) => normalizar(item).includes(normalizar(textoDiscusion)));
-    if (!yaIncluido) items.push(`Discusión diagnóstica: ${textoDiscusion}`);
-  }
-
-  return items.join('; ');
+    .filter(Boolean)
+    .join('; ');
 }
 
 function DatoReceta({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="min-w-0 break-words text-xs">
+    <div className="min-w-0 wrap-break-word text-xs">
       <dt className="inline text-neutral-600">{label}: </dt>
       <dd className="inline font-medium text-neutral-900">{value || '—'}</dd>
     </div>
   );
 }
 
-export function RecetaModal({
-  isOpen,
+/** Medicamentos iniciales: las prescripciones de la consulta (máximo 6) o uno vacío. */
+function itemsIniciales(prescripciones: any[]): Item[] {
+  const base = prescripciones.slice(0, 6).map((p: any) => ({
+    medicamento: p.medicamento || '',
+    presentacion: p.formaFarmaceutica ? p.presentacion || '' : '',
+    formaFarmaceutica: p.formaFarmaceutica || p.presentacion || 'Comprimidos',
+    concentracion: p.concentracion || '',
+    via: p.via || 'Oral',
+    cantidad: p.cantidad || '',
+    cantidadLetras: p.cantidadLetras || '',
+    dosis: p.dosis || '',
+    frecuencia: p.frecuencia || '',
+    duracion: p.duracion || '',
+    indicaciones: p.indicaciones || '',
+  }));
+  return base.length > 0 ? base : [{ ...ITEM_VACIO }];
+}
+
+/** Cada apertura, o cambio de consulta, empieza un formulario nuevo con los datos de la consulta. */
+export function RecetaModal(props: RecetaModalProps) {
+  if (!props.isOpen) return null;
+  return <FormularioReceta key={props.consultaId ?? ''} {...props} />;
+}
+
+function FormularioReceta({
   consultaId,
   paciente,
   alergiasClinicas,
   diagnosticos = [],
-  diagnosticoDiscusion = '',
   signosVitales,
   prescripciones = [],
   onClose,
@@ -103,12 +116,19 @@ export function RecetaModal({
   inline = false,
   citaAtendida = false,
 }: RecetaModalProps) {
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[]>(() => itemsIniciales(prescripciones));
   const [estadoEnfermedad, setEstadoEnfermedad] = useState<'AGUDO' | 'CRONICO'>('AGUDO');
-  const [diagnostico, setDiagnostico] = useState('');
+  // El diagnóstico es editable, pero se vuelve a proponer cuando cambian los de la consulta.
+  const textoDiagnosticos = buildDiagnosticoTexto(diagnosticos);
+  const [diagnosticosBase, setDiagnosticosBase] = useState(textoDiagnosticos);
+  const [diagnostico, setDiagnostico] = useState(textoDiagnosticos);
+  if (diagnosticosBase !== textoDiagnosticos) {
+    setDiagnosticosBase(textoDiagnosticos);
+    setDiagnostico(textoDiagnosticos);
+  }
   const [validezDias, setValidezDias] = useState<number>(3);
-  const [peso, setPeso] = useState('');
-  const [talla, setTalla] = useState('');
+  const [peso, setPeso] = useState(() => (signosVitales?.peso ? String(signosVitales.peso) : ''));
+  const [talla, setTalla] = useState(() => (signosVitales?.talla ? String(signosVitales.talla) : ''));
   const [signosAlarma, setSignosAlarma] = useState('');
   const [recomendacionesNoFarmacologicas, setRecomendacionesNoFarmacologicas] = useState('');
   const [indicacionesGenerales, setIndicacionesGenerales] = useState('');
@@ -116,78 +136,20 @@ export function RecetaModal({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const initialDataRef = useRef({ diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones });
-
-  useEffect(() => {
-    initialDataRef.current = { diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones };
-  }, [diagnosticos, diagnosticoDiscusion, signosVitales, prescripciones]);
-
   // Historial de recetas emitidas en esta consulta
   const [recetasPrevias, setRecetasPrevias] = useState<RecetaMedica[]>([]);
-  const [estadoHistorial, setEstadoHistorial] = useState<'cargando' | 'listo' | 'error'>('cargando');
+  const historial = useCarga(consultaId ? `recetas-consulta:${consultaId}` : null, () => hceApi.getRecetasConsulta(consultaId!),
+    { alCargar: (res) => setRecetasPrevias(res.filter((receta) => receta.firmada)) });
+  const estadoHistorial = !consultaId || historial.cargando ? 'cargando' : historial.error ? 'error' : 'listo';
+  const cargarRecetasPrevias = historial.recargar;
   const bloqueada = citaAtendida || recetasPrevias.length > 0;
-  const { catalogo, error: errorCatalogo } = useCatalogoReceta(isOpen && !bloqueada && estadoHistorial === 'listo');
+  const { catalogo, error: errorCatalogo } = useCatalogoReceta(!bloqueada && estadoHistorial === 'listo');
 
-  const cargarRecetasPrevias = useCallback(async () => {
-    if (!consultaId) return;
-    setEstadoHistorial('cargando');
-    try {
-      const res = await hceApi.getRecetasConsulta(consultaId);
-      setRecetasPrevias(res.filter((receta) => receta.firmada));
-      setEstadoHistorial('listo');
-    } catch {
-      setEstadoHistorial('error');
-    }
-  }, [consultaId]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const initial = initialDataRef.current;
-    setDiagnostico(buildDiagnosticoTexto(initial.diagnosticos || [], initial.diagnosticoDiscusion));
-
-    setPeso(initial.signosVitales?.peso ? String(initial.signosVitales.peso) : '');
-    setTalla(initial.signosVitales?.talla ? String(initial.signosVitales.talla) : '');
-
-    const base = (initial.prescripciones || []).slice(0, 6).map((p: any) => ({
-      medicamento: p.medicamento || '',
-      presentacion: p.formaFarmaceutica ? p.presentacion || '' : '',
-      formaFarmaceutica: p.formaFarmaceutica || p.presentacion || 'Comprimidos',
-      concentracion: p.concentracion || '',
-      via: p.via || 'Oral',
-      cantidad: p.cantidad || '',
-      cantidadLetras: p.cantidadLetras || '',
-      dosis: p.dosis || '',
-      frecuencia: p.frecuencia || '',
-      duracion: p.duracion || '',
-      indicaciones: p.indicaciones || '',
-    }));
-
-    setItems(base.length > 0 ? base : [{ ...ITEM_VACIO }]);
-    setEstadoEnfermedad('AGUDO');
-    setValidezDias(3);
-    setSignosAlarma('');
-    setRecomendacionesNoFarmacologicas('');
-    setIndicacionesGenerales('');
-    setMostrarFirma(false);
-    setRecetasPrevias([]);
-
-    cargarRecetasPrevias();
-  }, [isOpen, consultaId, cargarRecetasPrevias]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setDiagnostico(buildDiagnosticoTexto(diagnosticos, diagnosticoDiscusion));
-  }, [diagnosticos, diagnosticoDiscusion, isOpen]);
-
-  if (!isOpen) return null;
-
-  const diagDiscusion = (diagnosticoDiscusion || '').trim();
-  const tieneDiagnostico = diagnosticos.length > 0 || !!diagDiscusion;
+  const tieneDiagnostico = diagnosticos.length > 0;
 
   const historiaClinica = paciente?.numeroHistoriaClinica || '';
   const alergias = Array.from(new Set(alergiasClinicas?.filter((alergia) => alergia.activa !== false)
-    .map((alergia) => alergia.descripcion?.trim()).filter(Boolean))).join(', ')
+    .map((alergia) => alergia.nombre?.trim() || alergia.descripcion?.trim()).filter(Boolean))).join(', ')
     || (typeof paciente?.alergias === 'string' ? paciente.alergias.trim() : '');
   const edadPaciente = calcEdad(paciente?.fechaNacimiento);
   const hayIncompletos = items.some((item) => faltantesMedicamento(item).length > 0);
@@ -221,13 +183,13 @@ export function RecetaModal({
     const faltantes: string[] = [];
     const diagFinal = diagnostico.trim();
     if (diagFinal.length < 3) {
-      faltantes.push('diagnóstico válido (mínimo 3 caracteres, CIE-10/DSM-5 o discusión)');
+      faltantes.push('diagnóstico válido (mínimo 3 caracteres, CIE-10/DSM-5)');
     }
     faltantes.push(...items.flatMap((it, index) =>
       faltantesMedicamento(it).map((etiqueta) => `${etiqueta} (medicamento ${index + 1})`)));
     if (faltantes.length > 0) {
       const detalle = faltantes.slice(0, 4).join(', ');
-      const resto = faltantes.length > 4 ? ` y ${faltantes.length - 4} campo(s) más` : '';
+       const resto = faltantes.length > 4 ? ` y ${cantidadConUnidad(faltantes.length - 4, 'campo', 'campos')} más` : '';
       return `Complete la receta: ${detalle}${resto}`;
     }
 
@@ -270,7 +232,7 @@ export function RecetaModal({
       if (onRecetaGenerada) onRecetaGenerada();
        setFormError('');
     } catch (error) {
-      if (error instanceof ApiError && error.data.statusCode === 409) await cargarRecetasPrevias();
+      if (error instanceof ApiError && error.data.statusCode === 409) cargarRecetasPrevias();
       throw error;
     } finally {
       setSaving(false);
@@ -303,7 +265,7 @@ export function RecetaModal({
             <button type="button" onClick={cargarRecetasPrevias} className="rounded-lg border px-3 py-1.5 text-sm">No se pudieron cargar las recetas. Reintentar</button>
           )}
           <details open={bloqueada || undefined} className="border-b border-neutral-200 pb-1.5">
-            <summary className="w-fit cursor-pointer rounded text-sm font-medium text-primary-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">
+            <summary className="w-fit cursor-pointer rounded text-sm font-medium text-primary-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary-700">
               {estadoHistorial === 'cargando' ? <Loader2 size={14} aria-hidden="true" className="mx-1 inline animate-spin" /> : <History size={14} aria-hidden="true" className="mx-1 inline" />}
               Recetas emitidas ({recetasPrevias.length})
             </summary>
@@ -326,7 +288,7 @@ export function RecetaModal({
           </details>
 
           {bloqueada && <p role="status" className="rounded-md bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-800">
-            {recetasPrevias.length > 0 ? 'Esta cita ya tiene una receta emitida. Puedes descargarla arriba.' : 'La cita ya está atendida; no se pueden emitir recetas.'}
+            {recetasPrevias.length > 0 ? 'Esta cita ya tiene una receta emitida. Puede descargarla arriba.' : 'La cita ya está atendida; no se pueden emitir recetas.'}
           </p>}
 
           {!bloqueada && estadoHistorial === 'listo' && (
@@ -334,17 +296,17 @@ export function RecetaModal({
               {/* Sección 1: Datos del Paciente y Parámetros Clínicos */}
                <div className="space-y-2">
              <dl aria-label="Datos del paciente" className="flex flex-wrap gap-x-4 gap-y-0.5">
-               <DatoReceta label="Nombre completo" value={`${paciente?.nombres || ''} ${paciente?.apellidos || ''}`.trim()} />
+               <DatoReceta label="Nombre completo" value={nombreVisible(paciente ?? {})} />
                <DatoReceta label="Documento" value={paciente?.numeroIdentificacion} />
                <DatoReceta label="HC" value={historiaClinica} />
                <DatoReceta label="Sexo" value={sexoPaciente(paciente)} />
-               <DatoReceta label="Fecha de nacimiento" value={paciente?.fechaNacimiento ? new Date(paciente.fechaNacimiento).toLocaleDateString('es-EC') : ''} />
+               <DatoReceta label="Fecha de nacimiento" value={paciente?.fechaNacimiento ? fechaCivil(paciente.fechaNacimiento).toLocaleDateString('es-EC') : ''} />
                <DatoReceta label="Edad" value={edadPaciente} />
              </dl>
 
              <div className="grid grid-cols-2 items-start gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1.45fr)_repeat(3,minmax(0,1fr))]">
                <label className="min-w-0 space-y-0.5 text-xs font-medium text-neutral-700">
-                 <span className="block">Estado *</span>
+                  <span className="block">Curso de la enfermedad *</span>
                  <select value={estadoEnfermedad} onChange={(e) => setEstadoEnfermedad(e.target.value === 'CRONICO' ? 'CRONICO' : 'AGUDO')} className="w-full max-w-28">
                    <option value="AGUDO">Agudo</option>
                    <option value="CRONICO">Crónico</option>
@@ -369,7 +331,7 @@ export function RecetaModal({
                   type="text"
                   value={peso}
                   onChange={(e) => setPeso(e.target.value)}
-                  placeholder="Ej: 68"
+                   placeholder="Ej.: 68"
                    className="w-full"
                 />
                </label>
@@ -380,14 +342,14 @@ export function RecetaModal({
                   type="text"
                   value={talla}
                   onChange={(e) => setTalla(e.target.value)}
-                  placeholder="Ej: 170"
+                   placeholder="Ej.: 170"
                    className="w-full"
                 />
                </label>
             </div>
 
              {!tieneDiagnostico ? (
-               <div className="flex items-start gap-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+               <div className="flex items-start gap-2 rounded-md bg-warning-50 px-2.5 py-1.5 text-xs text-warning-900">
                  <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                  <div>
                    <p className="font-semibold">Diagnóstico pendiente</p>
@@ -397,8 +359,8 @@ export function RecetaModal({
              ) : (
                <div className="space-y-0.5 border-l-2 border-primary-200 pl-2 text-xs text-neutral-700">
                  <p className="font-semibold">Diagnóstico registrado</p>
-                 <ul className="break-words">
-                   {(diagnostico || `Discusión diagnóstica: ${diagDiscusion}`).split(/;\s*/).filter(Boolean).map((line, index) => (
+                 <ul className="wrap-break-word">
+                   {diagnostico.split(/;\s*/).filter(Boolean).map((line, index) => (
                      <li key={`${index}-${line}`}>{line}</li>
                    ))}
                  </ul>
@@ -406,7 +368,7 @@ export function RecetaModal({
              )}
              <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
                <dt className="font-medium text-neutral-700">Alergias en la HC</dt>
-               <dd className={alergias ? 'min-w-0 break-words text-neutral-900' : 'rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-700'}>
+               <dd className={alergias ? 'min-w-0 wrap-break-word text-neutral-900' : 'rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-700'}>
                  {alergias || 'Sin registro'}
                </dd>
              </dl>
@@ -428,7 +390,7 @@ export function RecetaModal({
                 disabled={!!avisoAgregar || saving}
                 className="flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-3 py-2 text-sm font-semibold text-primary-900 hover:bg-primary-50 disabled:opacity-50"
               >
-                <Plus size={14} /> Agregar Medicamento
+                 <Plus size={14} /> Agregar medicamento
               </button>
             </div>
 
@@ -442,7 +404,7 @@ export function RecetaModal({
                       <button
                         type="button"
                         onClick={() => setItems((prev) => prev.filter((_, i) => i !== index))}
-                        className="text-red-500 hover:text-red-700 p-1 rounded"
+                        className="text-danger-600 hover:text-danger-700 p-1 rounded"
                         title="Eliminar medicamento"
                       >
                         <Trash2 size={14} />
@@ -497,7 +459,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.concentracion} maxLength={LIMITE_MEDICAMENTO.concentracion}
                         onChange={(e) => updateItem(index, 'concentracion', e.target.value)}
-                        placeholder="Ej: 50 mg, 500 mg, 10 mg/ml"
+                         placeholder="Ej.: 50 mg, 500 mg o 10 mg/ml"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -529,17 +491,17 @@ export function RecetaModal({
                       <TextoInput
                         value={it.cantidad} maxLength={16} inputMode="decimal"
                         onChange={(e) => updateItem(index, 'cantidad', e.target.value)}
-                         placeholder="Ej: 30" autoComplete="off" className="w-full"
+                          placeholder="Ej.: 30" autoComplete="off" className="w-full"
                        />
                        </label>
-                       {it.cantidadLetras && <p className="break-words font-normal text-neutral-600">En letras: {it.cantidadLetras}</p>}
+                       {it.cantidadLetras && <p className="wrap-break-word font-normal text-neutral-600">En letras: {it.cantidadLetras}</p>}
                      </div>
                      <label className="min-w-0 text-xs font-medium text-neutral-700">
                        <span className="mb-0.5 block">Dosis / Posología *</span>
                       <TextoInput
                         value={it.dosis} maxLength={LIMITE_MEDICAMENTO.dosis}
                         onChange={(e) => updateItem(index, 'dosis', e.target.value)}
-                        placeholder="Ej: 1 tableta, 5 ml"
+                         placeholder="Ej.: 1 tableta o 5 ml"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -549,7 +511,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.frecuencia} maxLength={LIMITE_MEDICAMENTO.frecuencia}
                         onChange={(e) => updateItem(index, 'frecuencia', e.target.value)}
-                        placeholder="Ej: cada 12 horas, cada 24 horas"
+                         placeholder="Ej.: cada 12 horas o cada 24 horas"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -559,7 +521,7 @@ export function RecetaModal({
                       <TextoInput
                         value={it.duracion} maxLength={LIMITE_MEDICAMENTO.duracion}
                         onChange={(e) => updateItem(index, 'duracion', e.target.value)}
-                        placeholder="Ej: 30 días, 7 días"
+                         placeholder="Ej.: 30 días o 7 días"
                         autoComplete="off"
                         className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       />
@@ -573,7 +535,7 @@ export function RecetaModal({
                     <TextoInput
                       value={it.indicaciones} maxLength={LIMITE_MEDICAMENTO.indicaciones}
                       onChange={(e) => updateItem(index, 'indicaciones', e.target.value)}
-                      placeholder="Ej: Tomar por la mañana después de desayunar..."
+                       placeholder="Ej.: Tomar por la mañana después de desayunar"
                       className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                     />
                   </div>
@@ -587,7 +549,7 @@ export function RecetaModal({
           <div className="grid grid-cols-1 gap-2 border-t border-neutral-200 pt-2 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
               <label htmlFor="receta-signos-alarma" className="block text-xs font-semibold text-neutral-700">
-                Signos de Alarma
+                 Signos de alarma
               </label>
               <TextoArea
                 id="receta-signos-alarma"
@@ -620,7 +582,7 @@ export function RecetaModal({
         {!bloqueada && estadoHistorial === 'listo' && (
           <div className={`border-t border-neutral-200 ${inline ? 'mt-2 pt-2' : 'hce-dialogo-cuerpo'}`}>
             {formError && (
-              <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              <div role="alert" className="aviso aviso-error mb-3 px-3 py-2 text-xs font-medium">
                 {formError}
               </div>
             )}

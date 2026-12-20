@@ -1,0 +1,91 @@
+name: CD NeuroAgenda
+
+on:
+  workflow_run:
+    workflows: [CI NeuroAgenda]
+    branches: [fix/mvp-cierre]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: cd-neuroagenda-produccion
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'fix/mvp-cierre' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Conectar a Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+      - name: Solicitar el despliegue y verificar la versión activa
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.ZAMVERA_CD_SSH_KEY }}
+          SSH_HOST: ${{ secrets.ZAMVERA_HOST }}
+          SSH_USER: ${{ secrets.ZAMVERA_USER }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          remote_head() {
+            git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/fix/mvp-cierre | cut -f1
+          }
+
+          head_sha=$(remote_head)
+          if [[ "$head_sha" != "$DEPLOY_SHA" ]]; then
+            echo 'La rama avanzó. Se esperará la validación del último commit.'
+            exit 0
+          fi
+
+          if [[ -z "$SSH_KEY" || -z "$SSH_HOST" || -z "$SSH_USER" ]]; then
+            echo '::error::Falta configurar la conexión SSH de producción.'
+            exit 1
+          fi
+
+          umask 077
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/neuroagenda-ssh.XXXXXX")
+          trap 'rm -f -- "$ssh_dir/id_deploy" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$ssh_dir/id_deploy"
+          unset SSH_KEY
+          if ! ssh-keygen -y -P '' -f "$ssh_dir/id_deploy" >/dev/null 2>&1; then
+            echo '::error::ZAMVERA_CD_SSH_KEY debe contener la clave privada SSH completa, sin frase de paso.'
+            exit 1
+          fi
+
+          # Clave pública del servidor obtenida mediante la conexión SSH de confianza.
+          printf '%s\n' 'neuroagenda-zamvera ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBza1+B0IelfSY+hTHIzReJCPifIYhblcvvW4+QzvpGx' > "$ssh_dir/known_hosts"
+          solicitar_despliegue() {
+            ssh -F /dev/null -nT -i "$ssh_dir/id_deploy" \
+              -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=10 \
+              -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+              -o StrictHostKeyChecking=yes -o HostKeyAlias=neuroagenda-zamvera \
+              -o HostKeyAlgorithms=ssh-ed25519 -o GlobalKnownHostsFile=/dev/null \
+              -o UserKnownHostsFile="$ssh_dir/known_hosts" -l "$SSH_USER" -- "$SSH_HOST" desplegar
+          }
+
+          # El servidor puede estar ocupado con la ejecución del temporizador, o la API de GitHub puede
+          # tardar en reflejar el CI aprobado; en ambos casos la primera solicitud termina sin desplegar.
+          # Se reintenta mientras la rama siga en este commit, en vez de fallar y exigir reejecutar a mano.
+          deployed_sha=''
+          for intento in 1 2 3 4 5 6; do
+            deployed_sha=$(solicitar_despliegue || true)
+            if [[ "$deployed_sha" == "$DEPLOY_SHA" ]]; then
+              echo "Desplegado y verificado: $deployed_sha"
+              exit 0
+            fi
+            if [[ "$(remote_head)" != "$DEPLOY_SHA" ]]; then
+              echo 'La rama avanzó durante el despliegue. Se esperará la validación del último commit.'
+              exit 0
+            fi
+            echo "Intento $intento: el servidor aún no confirma $DEPLOY_SHA (activo: ${deployed_sha:-desconocido})."
+            sleep 20
+          done
+          echo "::error::El servidor no confirmó el despliegue de $DEPLOY_SHA."
+          exit 1

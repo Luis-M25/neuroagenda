@@ -1,14 +1,18 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useCarga } from '@/hooks/useCarga';
 import { citasApi } from '@/lib/api-client';
 import { ROUTES } from '@/lib/routes';
-import { ESTADOS_CITA, cn, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { ESTADOS_CITA, cn, etiquetaEstadoCita, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
+import { nombreVisible } from '@/lib/nombres-persona';
+
+const SIN_CITAS: any[] = [];
 
 const ESTADO_ORDEN: Record<string, number> = {
   PENDIENTE: 0, CONFIRMADA: 1, EN_ESPERA: 2, EN_ATENCION: 3, REAGENDADA: 4, NO_ASISTIO: 5, CANCELADA: 6, ATENDIDA: 7,
@@ -17,20 +21,10 @@ const ESTADO_ORDEN: Record<string, number> = {
 export default function MisCitasPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [citas, setCitas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { datos, cargando: loading } = useCarga<any[]>('mis-citas', () => citasApi.getAll(), { alError: (e) => toast.error(e.message) });
+  const citas = datos ?? SIN_CITAS;
   const [filtro, setFiltro] = useState(searchParams.get('estado') || '');
   const [filtroFecha, setFiltroFecha] = useState('');
-
-  const load = async () => {
-    try {
-      const data = await citasApi.getAll();
-      setCitas(data);
-    } catch (e: any) { toast.error(e.message); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { load(); }, []);
 
   const hoy = todayStr();
 
@@ -63,12 +57,12 @@ export default function MisCitasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Mis Citas" />
+      <PageHeader title="Mis citas" />
 
       <div className="flex gap-2 overflow-x-auto pb-2 flex-wrap items-center">
         {ESTADOS_FILTRO.map(e => (
           <button key={e.value} onClick={() => setFiltro(e.value)}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${filtro === e.value ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${filtro === e.value ? 'bg-primary-800 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'}`}>
             {e.label || 'Todas'}
           </button>
         ))}
@@ -93,11 +87,11 @@ export default function MisCitasPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-16">
-          <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-4">
-            <CalendarDays className="w-8 h-8 text-gray-300" />
+          <div className="w-16 h-16 rounded-2xl bg-neutral-50 flex items-center justify-center mx-auto mb-4">
+            <CalendarDays className="w-8 h-8 text-neutral-300" />
           </div>
-          <p className="text-gray-500 font-medium">No se encontraron citas</p>
-          <p className="text-sm text-gray-400 mt-1">Selecciona otro filtro o fecha</p>
+          <p className="text-neutral-500 font-medium">No se encontraron citas</p>
+          <p className="text-sm text-neutral-400 mt-1">Seleccione otro filtro o fecha</p>
         </div>
       ) : (
         <div className="grid gap-2">
@@ -107,30 +101,30 @@ export default function MisCitasPage() {
             return (
               <button key={cita.id} onClick={() => router.push(ROUTES.especialista.atencion(cita.id))}
                 className={cn(
-                  'bg-white rounded-xl border p-3 hover:shadow-md transition-shadow text-left flex items-center gap-3 w-full h-[68px]',
-                  cita.estado === 'PENDIENTE' ? 'border-l-4 border-l-yellow-400 bg-yellow-50/20' :
-                  cita.estado === 'CONFIRMADA' ? 'border-l-4 border-l-blue-400 bg-blue-50/20' :
+                  'bg-white rounded-xl border p-3 hover:shadow-md transition-shadow text-left flex items-center gap-3 w-full min-w-0 h-[68px]',
+                  cita.estado === 'PENDIENTE' ? 'border-l-4 border-l-warning-400 bg-warning-50/20' :
+                  cita.estado === 'CONFIRMADA' ? 'border-l-4 border-l-info-400 bg-info-50/20' :
                   cita.estado === 'EN_ESPERA' ? 'border-l-4 border-l-purple-400 bg-purple-50/20' :
-                  cita.estado === 'EN_ATENCION' ? 'border-l-4 border-l-green-400 bg-green-50/20' :
-                  cita.estado === 'ATENDIDA' ? 'border-l-4 border-l-gray-300 bg-gray-50/40' :
-                  cita.estado === 'CANCELADA' ? 'border-l-4 border-l-red-400 bg-red-50/20' :
+                  cita.estado === 'EN_ATENCION' ? 'border-l-4 border-l-success-400 bg-success-50/20' :
+                  cita.estado === 'ATENDIDA' ? 'border-l-4 border-l-neutral-300 bg-neutral-50/40' :
+                  cita.estado === 'CANCELADA' ? 'border-l-4 border-l-danger-400 bg-danger-50/20' :
                   cita.estado === 'NO_ASISTIO' ? 'border-l-4 border-l-orange-400 bg-orange-50/20' :
-                  'border-l-4 border-l-gray-200'
+                  'border-l-4 border-l-neutral-200'
                 )}>
                 <div className={cn('w-14 shrink-0 text-center rounded-lg py-1.5', esHoy ? 'bg-primary-50 ring-1 ring-primary-200' : 'bg-neutral-50')}>
-                  <span className={cn('text-sm font-bold font-mono', esHoy ? 'text-primary-600' : 'text-neutral-700')}>{cita.horaInicio?.slice(0, 5)}</span>
+                  <span className={cn('text-sm font-bold tabular-nums', esHoy ? 'text-primary-600' : 'text-neutral-700')}>{cita.horaInicio?.slice(0, 5)}</span>
                 </div>
-                <span className="text-xs font-medium text-neutral-500 w-[95px] shrink-0 truncate">{formatCitaFecha(cita.fecha)}</span>
+                <span className="hidden text-xs font-medium text-neutral-500 w-[95px] shrink-0 truncate sm:block">{formatCitaFecha(cita.fecha)}</span>
                 <div className="flex-1 min-w-0 pr-2">
-                  <p className="font-semibold text-sm text-neutral-900 truncate" title={`${cita.paciente?.nombres} ${cita.paciente?.apellidos}`}>
-                    {cita.paciente?.nombres} {cita.paciente?.apellidos}
+                  <p className="font-semibold text-sm text-neutral-900 truncate" title={nombreVisible(cita.paciente ?? {})}>
+                    {nombreVisible(cita.paciente ?? {})}
                   </p>
                   <p className="text-xs text-neutral-400 truncate mt-0.5" title={`${cita.especialidad} · ${cita.lugar || ''}${cita.motivo ? ` · ${cita.motivo}` : ''}`}>
-                    {cita.especialidad} · {cita.lugar || 'Consultorio'}{cita.motivo ? ` · ${cita.motivo}` : ''}
+                    <span className="sm:hidden">{formatCitaFecha(cita.fecha)} · </span>{cita.especialidad} · {cita.lugar || 'Consultorio'}{cita.motivo ? ` · ${cita.motivo}` : ''}
                   </p>
                 </div>
                 <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium shrink-0 whitespace-nowrap', getEstadoCitaColor(cita.estado))}>
-                  {ESTADOS_CITA.find(e => e.value === cita.estado)?.label || cita.estado}
+                   {etiquetaEstadoCita(cita.estado)}
                 </span>
               </button>
             );

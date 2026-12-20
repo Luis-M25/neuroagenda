@@ -1,58 +1,92 @@
-import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Pencil, Plus, Save } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { FieldArea } from './CamposAtencion';
+import { CampoClinico } from '@/components/hce/CampoClinico';
+import { ListaExamenFisico } from '@/components/hce/ListaExamenFisico';
+import { apiClient } from '@/lib/api-client';
+import { REGIONES_EXAMEN, type RegionExamen } from '@/types/examen-fisico';
 
-const areas = [
-  ['General', 'efEstadoGeneral', 'efObsGeneral'],
-  ['Cardiovascular', 'efCardiovascular', 'efObsCardio'],
-  ['Respiratorio', 'efRespiratorio', 'efObsResp'],
-  ['Abdomen', 'efAbdomen', 'efObsAbdomen'],
-  ['Neurológico', 'efNeurologico', 'efObsNeuro'],
-  ['Extremidades', 'efExtremidades', 'efObsExtrem'],
-  ['Piel', 'efPiel', 'efObsPiel'],
-  ['Cabeza/Cuello', 'efCabezaCuello', 'efObsCabeza'],
-] as const;
+const VACIO: RegionExamen = { region: '', conPatologia: null, descripcion: '' };
+const HALLAZGOS = [['Con patología', true], ['Sin patología', false]] as const;
 
-export function ExamenFisico({ datos, seleccionadas, editable, onAgregar, onChange }: {
-  datos: Record<string, string>;
-  seleccionadas: string[];
+export function ExamenFisico({ consultaId, regiones, editable, onGuardado }: {
+  consultaId: string | null;
+  regiones: RegionExamen[];
   editable: boolean;
-  onAgregar: (area: string) => void;
-  onChange: (campo: string, valor: string) => void;
+  onGuardado: (regiones: RegionExamen[]) => void;
 }) {
-  const [elegida, setElegida] = useState('');
-  const visibles = areas.filter(([area, estado, nota]) =>
-    area === 'General' || seleccionadas.includes(area) ||
-    (datos[estado] && datos[estado] !== 'NO_EVALUADO') || datos[nota]?.trim());
-  const disponibles = areas.filter((area) => !visibles.includes(area));
+  const id = useId();
+  const [borrador, setBorrador] = useState(VACIO);
+  const [corrigiendo, setCorrigiendo] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const disponibles = REGIONES_EXAMEN.filter((region) => !regiones.some((fila) => fila.region === region));
+
+  const limpiar = () => { setBorrador(VACIO); setCorrigiendo(false); };
+
+  async function guardar(nuevas: RegionExamen[], mensaje: string) {
+    setGuardando(true);
+    try {
+      const consulta = await apiClient<{ efRegiones: RegionExamen[] }>(`/hce/consulta/${consultaId}`, {
+        method: 'PATCH', body: JSON.stringify({ efRegiones: nuevas }),
+      });
+      onGuardado(consulta.efRegiones);
+      toast.success(mensaje);
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el examen físico.');
+      return false;
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function confirmar() {
+    const nuevas = corrigiendo
+      ? regiones.map((fila) => (fila.region === borrador.region ? borrador : fila))
+      : [...regiones, borrador];
+    if (await guardar(nuevas, corrigiendo ? 'Región corregida' : 'Región agregada')) limpiar();
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 md:grid-cols-2">
-        {visibles.map(([area, estado, nota]) => (
-          <div key={area} className="hce-grupo space-y-2">
-            <label className="hce-etiqueta">{area}
-              <select value={datos[estado] || 'NO_EVALUADO'} disabled={!editable} onChange={(e) => onChange(estado, e.target.value)}>
-                <option value="NO_EVALUADO">No evaluado</option>
-                <option value="NORMAL">Normal</option>
-                <option value="ALTERADO">Alterado</option>
-              </select>
-            </label>
-            <FieldArea label={`Observación: ${area}`} value={datos[nota] || ''} disabled={!editable} onChange={(valor) => onChange(nota, valor)} />
-          </div>
-        ))}
-      </div>
-      {editable && disponibles.length > 0 && <div className="flex flex-wrap items-end gap-2">
-          <label className="hce-etiqueta">Área del examen
-            <select value={elegida} onChange={(e) => setElegida(e.target.value)}>
-              <option value="">Seleccionar área</option>
-              {disponibles.map(([area]) => <option key={area}>{area}</option>)}
+    <div className="space-y-3">
+      {regiones.length === 0 && <p className="text-sm text-neutral-600">Aún no hay regiones registradas.</p>}
+      <ListaExamenFisico regiones={regiones} acciones={editable ? (fila) => (
+        <Button type="button" variant="outline" size="sm" icon={<Pencil size={14} />} disabled={guardando}
+          aria-label={`Corregir ${fila.region}`} onClick={() => { setBorrador(fila); setCorrigiendo(true); }}>Corregir</Button>
+      ) : undefined} />
+      {editable && (
+        <div className="space-y-3 border-t pt-3">
+          <div>
+            <label htmlFor={id} className="block text-sm font-medium mb-1">Región</label>
+            <select id={id} value={borrador.region} disabled={guardando || corrigiendo}
+              onChange={(e) => setBorrador({ ...borrador, region: e.target.value })}
+              className="block w-full border rounded-lg px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-neutral-50">
+              <option value="">Seleccione una región</option>
+              {(corrigiendo ? [borrador.region] : disponibles).map((region) => <option key={region}>{region}</option>)}
             </select>
-          </label>
-          <Button type="button" variant="outline" disabled={!elegida} icon={<Plus size={16} />}
-            onClick={() => { onAgregar(elegida); setElegida(''); }}>Agregar área</Button>
-      </div>}
+          </div>
+          <fieldset disabled={guardando} className="flex flex-wrap gap-x-5 gap-y-2">
+            <legend className="text-sm font-medium mb-1">Hallazgo</legend>
+            {HALLAZGOS.map(([etiqueta, valor]) => (
+              <label key={etiqueta} className="flex items-center gap-2 text-sm">
+                <input type="radio" name={`${id}-hallazgo`} checked={borrador.conPatologia === valor}
+                  onChange={() => setBorrador({ ...borrador, conPatologia: valor })} />
+                {etiqueta}
+              </label>
+            ))}
+          </fieldset>
+          <CampoClinico etiqueta="Descripción" value={borrador.descripcion} disabled={guardando}
+            onChange={(descripcion) => setBorrador({ ...borrador, descripcion })} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" loading={guardando} disabled={!borrador.region || borrador.conPatologia === null}
+              icon={corrigiendo ? <Save size={14} /> : <Plus size={14} />} onClick={confirmar}>
+              {corrigiendo ? 'Guardar corrección' : 'Agregar región'}
+            </Button>
+            {corrigiendo && <Button type="button" variant="outline" disabled={guardando} onClick={limpiar}>Cancelar</Button>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -23,7 +23,7 @@ export function ReportPagination({
   return (
     <div className="flex flex-col gap-3 border-t border-neutral-100 p-4 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-sm text-neutral-500">
-        Mostrando {from}-{to} de {total}
+        Resultados {from} a {to} de {total}
       </span>
       <div className="flex items-center gap-2">
         <button

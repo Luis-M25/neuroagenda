@@ -1,9 +1,11 @@
 'use client';
-import { coincidePersona } from '@/lib/busqueda-persona';
+import { coincidePersona } from '@/lib/busqueda-persona'; import { nombreVisible } from '@/lib/nombres-persona';
+import { BotonRegistro } from '@/components/auditoria/BotonRegistro';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import { citasApi } from '@/lib/api-client';
-import { cn, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
+import { useCarga } from '@/hooks/useCarga';
+import { cn, etiquetaEstadoCita, formatDate, getEstadoCitaColor, todayStr } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,33 +18,24 @@ import {
 import { TextoInput } from '@/components/forms/CampoConContador';
 
 export default function AdminPorteroPage() {
-  const [citas, setCitas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterEstado, setFilterEstado] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const today = todayStr();
-
-  const loadCitas = useCallback(() => {
-    setLoading(true);
-    citasApi.getAll({ fechaInicio: today, fechaFin: today })
-      .then((res: any) => setCitas(Array.isArray(res) ? res : []))
-      .catch((e: any) => toast.error(e.message))
-      .finally(() => setLoading(false));
-  }, [today]);
-
-  useEffect(() => { loadCitas(); }, [loadCitas]);
+  const { datos, cargando: loading, recargar: loadCitas } = useCarga(`porteria:${today}`,
+    () => citasApi.getAll({ fechaInicio: today, fechaFin: today }), { alError: (e) => toast.error(e.message) });
+  const citas: any[] = Array.isArray(datos) ? datos : [];
 
   const handleEspera = async (cita: any) => {
     if (cita.estado !== 'PENDIENTE' && cita.estado !== 'CONFIRMADA') {
-      toast.error('Solo puede marcar en espera citas pendientes o confirmadas');
+      toast.error('Solo puede poner en espera las citas pendientes o confirmadas.');
       return;
     }
     setUpdatingId(cita.id);
     try {
       await citasApi.updateEstado(cita.id, { estado: 'EN_ESPERA' } as any);
-      toast.success('Cita marcada como EN ESPERA');
+      toast.success('La cita quedó en espera.');
       loadCitas();
     } catch (e: any) {
       toast.error(e.message);
@@ -59,7 +52,7 @@ export default function AdminPorteroPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Control de Portero" description="Verificación de acceso de pacientes — citas del día" />
+      <PageHeader title="Control de portería" description="Verificación del acceso de pacientes con citas para hoy" />
 
       <Card className="p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -92,15 +85,15 @@ export default function AdminPorteroPage() {
           <div className="p-12 text-center text-neutral-500">
             <ShieldCheck size={40} className="mx-auto mb-3 text-neutral-300" />
             <p className="font-medium">Sin citas para hoy</p>
-            <p className="text-sm mt-1">No se encontraron citas para el día de hoy con los filtros seleccionados.</p>
+            <p className="text-sm mt-1">Ninguna cita de hoy coincide con los filtros seleccionados.</p>
           </div>
         ) : (
           <div className="divide-y">
             {filtered.map((c: any) => (
               <div key={c.id} className={cn(
                 'p-4 flex items-start gap-4 hover:bg-neutral-50 transition-colors',
-                c.estado === 'EN_ESPERA' && 'bg-green-50/50 border-l-4 border-l-green-400',
-                c.estado === 'EN_ATENCION' && 'bg-blue-50/50 border-l-4 border-l-blue-400',
+                c.estado === 'EN_ESPERA' && 'bg-success-50/50 border-l-4 border-l-success-400',
+                c.estado === 'EN_ATENCION' && 'bg-info-50/50 border-l-4 border-l-info-400',
                 (c.estado === 'CANCELADA' || c.estado === 'NO_ASISTIO') && 'opacity-60',
               )}>
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold shrink-0">
@@ -108,10 +101,10 @@ export default function AdminPorteroPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm">{c.paciente?.nombres} {c.paciente?.apellidos}</span>
+                    <span className="font-semibold text-sm">{nombreVisible(c.paciente ?? {})}</span>
                     <span className="text-xs text-neutral-400">{c.paciente?.numeroIdentificacion}</span>
                     <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', getEstadoCitaColor(c.estado))}>
-                      {c.estado?.replace(/_/g, ' ')}
+                      {etiquetaEstadoCita(c.estado)}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 mt-1 text-xs text-neutral-500">
@@ -121,12 +114,13 @@ export default function AdminPorteroPage() {
                 </div>
                 <div className="shrink-0">
                   {c.estado === 'EN_ESPERA' ? (
-                    <span className="text-xs font-medium text-green-700 bg-green-100 px-3 py-1.5 rounded-lg">En espera ✓</span>
+                    <span className="text-xs font-medium text-success-700 bg-success-100 px-3 py-1.5 rounded-lg">En espera ✓</span>
                   ) : (c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') ? (
                     <Button onClick={() => handleEspera(c)} disabled={updatingId === c.id} size="sm">
-                      {updatingId === c.id ? '...' : 'Marcar EN ESPERA'}
+                      {updatingId === c.id ? 'Guardando…' : 'Marcar en espera'}
                     </Button>
                   ) : null}
+                  <BotonRegistro entidad="Cita" id={c.id} titulo={`cita de las ${c.horaInicio}`} datos={c} />
                 </div>
               </div>
             ))}

@@ -46,13 +46,28 @@ describe('Sidebar role navigation', () => {
 
   it('filters Admisión navigation by explicit permissions', () => {
     mockGetUser.mockReturnValue({ email: 'admision@clinica.com', rol: 'ADMISION' });
-    mockHasPermission.mockImplementation((permission: string) => permission === 'verTodasCitas');
+    mockHasPermission.mockImplementation((permission: string) => permission === 'ver_todas_las_citas');
 
     render(<Sidebar />);
 
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/admin');
+    expect(screen.getByRole('link', { name: 'Panel principal' })).toHaveAttribute('href', '/admin');
     expect(screen.getByRole('link', { name: 'Citas' })).toHaveAttribute('href', '/admin/citas');
     expect(screen.queryByRole('link', { name: 'Seguros' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Auditoría' })).toHaveAttribute('href', '/admin/auditoria');
     expect(screen.getByRole('link', { name: 'Admisión' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Control de portería' })).toBeInTheDocument();
+  });
+
+  it.each(['ADMIN', 'ADMISION_PRINCIPAL'])('no muestra a %s las opciones propias de admisión, portería y auditoría', (rol) => {
+    mockGetUser.mockReturnValue({ email: 'admin@clinica.com', rol });
+    mockHasPermission.mockReturnValue(true);
+
+    render(<Sidebar />);
+
+    expect(screen.getByRole('link', { name: 'Pacientes' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reportes' })).toBeInTheDocument();
+    for (const nombre of ['Admisión', 'Control de portería', 'Auditoría HC']) {
+      expect(screen.queryByRole('link', { name: nombre })).not.toBeInTheDocument();
+    }
   });
 });

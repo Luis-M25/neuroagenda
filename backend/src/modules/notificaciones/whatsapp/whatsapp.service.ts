@@ -17,15 +17,16 @@ export class WhatsappService {
     this.retryIntervalMs = this.configService.notifications.whatsapp.retryIntervalMs;
   }
 
-  async sendTemplate(to: string, templateName: string, params: Record<string, string>) {
+  async sendTemplate(to: string, templateName: string, params: Record<string, string>, reintentos = this.maxRetries, referencia?: string) {
     if (!process.env.WHATSAPP_ACCESS_TOKEN) {
-      this.logger.log(`[WHATSAPP SIMULADO] template: ${templateName} to: ${to}`);
-      return { simulated: true, to, templateName, params };
+      this.logger.log(`[WHATSAPP SIMULADO] template: ${templateName}`);
+      return { simulated: true };
     }
 
     const body = {
       messaging_product: 'whatsapp',
-      to,
+      ...(referencia ? { biz_opaque_callback_data: referencia } : {}),
+      to: to.replace(/^\+/, ''),
       type: 'template',
       template: {
         name: templateName,
@@ -41,9 +42,10 @@ export class WhatsappService {
     };
 
     let lastError: Error | null = null;
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt <= reintentos; attempt++) {
       try {
         const response = await this.httpService.axiosRef.post(this.apiUrl, body, {
+          timeout: 8000,
           headers: {
             Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
             'Content-Type': 'application/json',
@@ -52,13 +54,13 @@ export class WhatsappService {
         return response.data;
       } catch (error) {
         lastError = error;
-        this.logger.warn(`WhatsApp attempt ${attempt + 1}/${this.maxRetries + 1} failed`);
-        if (attempt < this.maxRetries) {
+        this.logger.warn(`WhatsApp attempt ${attempt + 1}/${reintentos + 1} failed`);
+        if (attempt < reintentos) {
           await new Promise((r) => setTimeout(r, this.retryIntervalMs));
         }
       }
     }
-    this.logger.error('WhatsApp all attempts failed', lastError);
+    this.logger.warn('No se pudo entregar el mensaje a la API de WhatsApp');
     throw lastError;
   }
 
@@ -69,7 +71,7 @@ export class WhatsappService {
     fecha: string;
     hora: string;
     lugar: string;
-  }) {
+  }, referencia?: string) {
     return this.sendTemplate(pacienteTelefono, 'cita_confirmacion', {
       paciente: data.paciente,
       especialista: data.especialista,
@@ -77,7 +79,7 @@ export class WhatsappService {
       fecha: data.fecha,
       hora: data.hora,
       lugar: data.lugar,
-    });
+    }, 0, referencia);
   }
 
   async notificarInasistencia(adminTelefono: string, data: {

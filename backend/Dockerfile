@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
@@ -8,6 +8,7 @@ RUN npm ci
 RUN apk add --no-cache openssl libssl3
 
 COPY prisma ./prisma
+COPY prisma.config.ts ./
 COPY assets ./assets
 RUN npx prisma generate
 

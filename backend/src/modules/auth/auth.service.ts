@@ -1,6 +1,6 @@
-import { ConflictException, Injectable, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes, createHmac } from 'crypto';
 import { PrismaService } from '../../common/prisma.service';
@@ -8,11 +8,16 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { PermisosService } from '../permisos/permisos.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { LoginThrottleService } from './login-throttle.service';
+import { errorBloqueo, errorCredenciales } from './login-errors';
+import { actualizarCredenciales, bloquearCuenta, exigirSesionVigente, hashearNuevaClave } from './sesiones-cuenta';
 
 const REFRESH_TOKEN_BYTES = 48;
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
-const LOGIN_THROTTLE_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_MAX_FAILURES = 5;
+
+// Hash ficticio con el mismo costo que los reales: iguala el tiempo de
+// respuesta cuando el email no existe o la cuenta está inactiva.
+const HASH_FICTICIO = bcrypt.hashSync('neuroagenda-login-ficticio', 10);
 
 function computeRefreshHmac(token: string): string {
   const secret = process.env.JWT_REFRESH_SECRET;
@@ -54,47 +59,52 @@ function parseJwtExpiresIn(value: string | number | undefined): number {
 
 @Injectable()
 export class AuthService {
-  private loginFailures = new Map<string, { count: number; firstAttempt: number }>();
-
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private auditoriaService: AuditoriaService,
     private permisosService: PermisosService,
+    private loginThrottle: LoginThrottleService,
   ) {}
 
-  private async buildAuthPayload(userId: string, email: string, rol: string) {
-    const [roles, permisos] = await Promise.all([
-      this.permisosService.rolesEfectivos(userId),
-      this.permisosService.permisosEfectivos(userId),
-    ]);
-    return { sub: userId, email, rol, roles, permisos };
+  private async buildAuthPayload({ id: userId, email, rol, versionSesion }: {
+    id: string; email: string; rol: string; versionSesion: number;
+  }) {
+    const { roles, permisos } = await this.permisosService.efectivos(userId);
+    return { sub: userId, email, rol, roles, permisos, versionSesion };
   }
 
-  private recordLoginFailure(email: string, now: number) {
-    const fail = this.loginFailures.get(email);
-    if (!fail || (now - fail.firstAttempt) >= LOGIN_THROTTLE_WINDOW_MS) {
-      this.loginFailures.set(email, { count: 1, firstAttempt: now });
-    } else {
-      fail.count += 1;
+  private falloLogin(clave: string) {
+    const resultado = this.loginThrottle.registrarFallo(clave);
+    if (resultado.retryAfterSegundos !== undefined) {
+      return errorBloqueo({
+        retryAfterSegundos: resultado.retryAfterSegundos,
+        bloqueadoHasta: resultado.bloqueadoHasta,
+      });
     }
+    return errorCredenciales(resultado.intentosRestantes);
   }
 
-  private async issueTokens(userId: string, email: string, rol: string) {
-    const payload = await this.buildAuthPayload(userId, email, rol);
+  private async issueTokens(user: { id: string; email: string; rol: string; versionSesion: number }) {
+    const usuarioId = user.id;
+    const payload = await this.buildAuthPayload(user);
     const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '15m';
     const accessToken = this.jwtService.sign(payload, { expiresIn: jwtExpiresIn });
     const opaqueToken = generateOpaqueToken();
     const tokenHash = await bcrypt.hash(opaqueToken, 10);
     const family = randomBytes(16).toString('hex');
 
-    await this.prisma.refreshToken.create({
-      data: { usuarioId: userId, family, tokenHash, expiresAt: computeExpiry() },
-    });
-
     const refreshHmac = computeRefreshHmac(opaqueToken);
-    await this.prisma.sesion.create({
-      data: { usuarioId: userId, refreshHash: refreshHmac, expiresAt: computeExpiry() },
+    const expiresAt = computeExpiry();
+    await this.prisma.$transaction(async (tx) => {
+      exigirSesionVigente(await bloquearCuenta(tx, usuarioId), user.versionSesion);
+      await tx.refreshToken.create({ data: { usuarioId, family, tokenHash, expiresAt } });
+      await tx.sesion.create({ data: { usuarioId, refreshHash: refreshHmac, expiresAt } });
+      await tx.usuario.update({ where: { id: usuarioId }, data: { ultimoAcceso: new Date() } });
+      await this.auditoriaService.registrar({
+        usuarioId, accion: 'INICIO_SESION', entidad: 'Usuario', entidadId: usuarioId,
+        detalle: { email: user.email, rol: user.rol },
+      }, tx);
     });
 
     return {
@@ -105,52 +115,42 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
-    const now = Date.now();
-    const fail = this.loginFailures.get(dto.email);
-    if (fail && fail.count >= LOGIN_MAX_FAILURES && (now - fail.firstAttempt) < LOGIN_THROTTLE_WINDOW_MS) {
-      throw new HttpException('Demasiados intentos fallidos. Intente nuevamente en 15 minutos.', HttpStatus.TOO_MANY_REQUESTS);
-    }
+  async login(dto: LoginDto, ip = 'desconocida') {
+    const clave = this.loginThrottle.clave(dto.email, ip);
+    const reserva = this.loginThrottle.reservar(clave);
+    if (!reserva.permitida) throw errorBloqueo(reserva);
 
-    const user = await this.prisma.usuario.findUnique({
-      where: { email: dto.email },
-      include: { administracion: { include: { permisos: true } } },
-    });
-    if (!user || !user.activo) {
-      this.recordLoginFailure(dto.email, now);
-      throw new UnauthorizedException('Credenciales invalidas');
+    let resuelto = false;
+    try {
+      const user = await this.prisma.usuario.findUnique({
+        where: { email: dto.email },
+      });
+      if (!user || !user.activo) {
+        await bcrypt.compare(dto.password, HASH_FICTICIO);
+        resuelto = true;
+        throw this.falloLogin(clave);
+      }
+      const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
+      if (!passwordValid) {
+        resuelto = true;
+        throw this.falloLogin(clave);
+      }
+      this.loginThrottle.registrarExito(clave);
+      resuelto = true;
+      const tokens = await this.issueTokens(user);
+      return {
+        ...tokens,
+        user: {
+          id: user.id,
+          email: user.email,
+          rol: user.rol,
+          roles: tokens.payload.roles,
+          permisos: tokens.payload.permisos,
+        },
+      };
+    } finally {
+      if (!resuelto) this.loginThrottle.liberar(clave);
     }
-    const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!passwordValid) {
-      this.recordLoginFailure(dto.email, now);
-      throw new UnauthorizedException('Credenciales invalidas');
-    }
-    this.loginFailures.delete(dto.email);
-    await this.prisma.usuario.update({
-      where: { id: user.id },
-      data: { ultimoAcceso: new Date() },
-    });
-    await this.auditoriaService.registrar({
-      usuarioId: user.id,
-      accion: 'INICIO_SESION',
-      entidad: 'Usuario',
-      entidadId: user.id,
-      detalle: { email: user.email, rol: user.rol },
-    });
-    const tokens = await this.issueTokens(user.id, user.email, user.rol);
-    return {
-      ...tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        rol: user.rol,
-        roles: tokens.payload.roles,
-        permisos: tokens.payload.permisos,
-        administracion: user.administracion
-          ? { permisos: user.administracion.permisos }
-          : undefined,
-      },
-    };
   }
 
   // evita O(n) bcrypt scan: HMAC lookup via Sesion table (indexed refreshHash)
@@ -223,18 +223,18 @@ export class AuthService {
 
     const user = await this.prisma.usuario.findUnique({
       where: { id: matchedRecord.usuarioId },
-      include: { administracion: { include: { permisos: true } } },
     });
     if (!user || !user.activo) throw new UnauthorizedException('Usuario invalido');
 
     // Rotación en LA MISMA family — NO llamar issueTokens()
     const newOpaqueToken = generateOpaqueToken();
     const newTokenHash = await bcrypt.hash(newOpaqueToken, 10);
-    const payload = await this.buildAuthPayload(user.id, user.email, user.rol);
+    const payload = await this.buildAuthPayload(user);
     const jwtExpiresIn = (process.env.JWT_EXPIRES_IN as any) || '15m';
     const accessToken = this.jwtService.sign(payload, { expiresIn: jwtExpiresIn });
     const expiresAt = computeExpiry();
     await this.prisma.$transaction(async (tx) => {
+      exigirSesionVigente(await bloquearCuenta(tx, user.id), user.versionSesion);
       await lockRefreshFamily(tx, matchedRecord.family);
       const now = new Date();
       const claimed = await tx.sesion.updateMany({
@@ -269,7 +269,6 @@ export class AuthService {
         rol: user.rol,
         roles: payload.roles,
         permisos: payload.permisos,
-        administracion: user.administracion ? { permisos: user.administracion.permisos } : undefined,
       },
     };
   }
@@ -297,15 +296,10 @@ export class AuthService {
     if (!user) throw new UnauthorizedException('Usuario no encontrado');
     const passwordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!passwordValid) throw new UnauthorizedException('Contrasena actual incorrecta');
-    const newHash = await bcrypt.hash(dto.newPassword, 10);
-    await this.prisma.usuario.update({ where: { id: userId }, data: { passwordHash: newHash } });
-    await this.prisma.refreshToken.updateMany({
-      where: { usuarioId: userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    await this.prisma.sesion.updateMany({
-      where: { usuarioId: userId, revoked: false },
-      data: { revoked: true, revokedAt: new Date() },
+    const passwordHash = await hashearNuevaClave(dto.newPassword);
+    await this.prisma.$transaction(async (tx) => {
+      exigirSesionVigente(await bloquearCuenta(tx, userId), user.versionSesion);
+      await actualizarCredenciales(tx, userId, { passwordHash });
     });
     return { message: 'Contrasena actualizada exitosamente', success: true };
   }
@@ -313,14 +307,11 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.prisma.usuario.findUnique({
       where: { id: userId },
-      include: { administracion: { include: { permisos: true } }, especialista: true },
+      include: { administracion: true, especialista: true },
     });
     if (!user) throw new UnauthorizedException('Usuario no encontrado');
-    const [roles, permisos] = await Promise.all([
-      this.permisosService.rolesEfectivos(userId),
-      this.permisosService.permisosEfectivos(userId),
-    ]);
-    const { passwordHash, refreshTokens, sesiones, ...safe } = user as any;
+    const { roles, permisos } = await this.permisosService.efectivos(userId);
+    const { passwordHash, versionSesion, ...safe } = user;
     return { ...safe, roles, permisos };
   }
 }

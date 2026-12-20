@@ -3,6 +3,7 @@ import { SegurosService } from './seguros.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateSeguroDto, UpdateSeguroDto } from './dto/seguro.dto';
 
 @Controller('seguros')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -14,10 +15,10 @@ export class SegurosController {
   findAll() { return this.segurosService.findAll(); }
 
   @Post()
-  create(@Body() dto: { nombre: string; tipo: string; telefono?: string; direccion?: string }) { return this.segurosService.create(dto); }
+  create(@Body() dto: CreateSeguroDto) { return this.segurosService.create(dto); }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: { nombre?: string; tipo?: string; telefono?: string; direccion?: string; activo?: boolean }) { return this.segurosService.update(id, dto); }
+  update(@Param('id') id: string, @Body() dto: UpdateSeguroDto) { return this.segurosService.update(id, dto); }
 
   @Delete(':id')
   remove(@Param('id') id: string) { return this.segurosService.remove(id); }

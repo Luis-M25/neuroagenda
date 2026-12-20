@@ -33,7 +33,7 @@ describe('auth helpers', () => {
       email: 'test@test.com',
       rol: 'ENFERMERO',
       permisos: ['ver_citas'],
-      administracion: { permisos: {} },
+      administracion: { permisos: { ver_citas: true, editar_citas: true } },
     };
     setUser(user as any);
     expect(hasPermission('ver_citas')).toBe(true);

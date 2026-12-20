@@ -40,8 +40,10 @@ describe('HceService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         aggregate: jest.fn(),
       },
+      cita: { findUnique: jest.fn() },
       firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
-      diagnostico: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn() },
+      diagnostico: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
 
@@ -64,13 +66,21 @@ describe('HceService', () => {
   describe('createConsulta', () => {
     it('createConsulta con citaId existente devuelve la misma', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
-
-      const result = await service.createConsulta({ citaId: 'cita-1', pacienteId: 'pac-1', especialistaId: 'esp-1' } as any, 'user-1');
+      mockPrisma.cita.findUnique.mockResolvedValue({
+        pacienteId: 'pac-1', especialistaId: 'esp-1', especialista: { usuarioId: 'user-1' },
+      });
+      const dto = { citaId: 'cita-1', pacienteId: 'pac-1', especialistaId: 'esp-1' };
+      const result = await service.createConsulta(dto, 'user-1', 'ESPECIALISTA');
 
       expect(mockPrisma.consultaHCE.findUnique).toHaveBeenCalledWith(
         expect.objectContaining({ where: { citaId: 'cita-1' } }),
       );
       expect(result).toEqual({ id: 'consulta-1', tieneConsultaPrevia: false });
+      expect(service.getConsulta).toHaveBeenCalledWith('consulta-1', 'user-1', 'ESPECIALISTA');
+      await expect(service.createConsulta(dto, 'otro', 'ESPECIALISTA')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.createConsulta({ ...dto, pacienteId: 'otro' }, 'user-1', 'ESPECIALISTA'))
+        .rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.consultaHCE.create).not.toHaveBeenCalled();
     });
   });
 
@@ -80,7 +90,7 @@ describe('HceService', () => {
 
       await expect(service.updateConsulta('consulta-1', { motivoConsulta: 'Motivo registrado' })).resolves.not.toThrow();
       expect(mockPrisma.consultaHCE.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-        data: { motivoConsulta: 'Motivo registrado' },
+        data: { motivoConsulta: 'Motivo registrado', updatedAt: expect.any(Date) },
       }));
     });
 
@@ -91,13 +101,15 @@ describe('HceService', () => {
       expect(mockPrisma.consultaHCE.updateMany).not.toHaveBeenCalled();
     });
 
-    it('updateConsulta con efEstadoGeneral no lanza', async () => {
+    it('guarda las regiones del examen físico', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
-      mockPrisma.consultaHCE.update.mockResolvedValue({});
+      const efRegiones = [{ region: 'Boca', conPatologia: false, descripcion: 'Sin lesiones' }];
 
-      await expect(
-        service.updateConsulta('consulta-1', { efEstadoGeneral: 'NORMAL' } as any),
-      ).resolves.not.toThrow();
+      await service.updateConsulta('consulta-1', { efRegiones });
+
+      expect(mockPrisma.consultaHCE.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        data: { efRegiones, updatedAt: expect.any(Date) },
+      }));
     });
 
     it('rechaza una llamada telefónica con forma presencial', async () => {
@@ -154,16 +166,59 @@ describe('HceService', () => {
   describe('addDiagnostico', () => {
     it('addDiagnostico lanza HC_CERRADA si firmada', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue({ ...consultaMock, firmada: true });
+      mockPrisma.$executeRaw.mockResolvedValue(0);
 
       await expect(
-        service.addDiagnostico('consulta-1', { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' }),
+        service.addDiagnostico('consulta-1', { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' }, 'user-1', 'ESPECIALISTA'),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('solo el especialista titular puede agregar diagnosticos', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
+
+      await expect(
+        service.addDiagnostico(
+          'consulta-1',
+          { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' },
+          'otro-usuario',
+          'ESPECIALISTA',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.diagnostico.create).not.toHaveBeenCalled();
+    });
+
+    it('permite al titular agregar diagnosticos', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
+      mockPrisma.diagnostico.create.mockResolvedValue({ id: 'diag-1' });
+
+      await service.addDiagnostico(
+        'consulta-1',
+        { codigoCIE10: 'R51', descripcion: 'Cefalea', tipo: 'PRINCIPAL' },
+        'user-1',
+        'ESPECIALISTA',
+      );
+
+      expect(mockPrisma.diagnostico.create).toHaveBeenCalled();
+    });
+
+    it('rechaza a Admisión y bloquea la confirmación y eliminación después de firmar', async () => {
+      mockPrisma.consultaHCE.findUnique.mockResolvedValue(consultaMock);
+      mockPrisma.diagnostico.findUnique.mockResolvedValue({ consultaId: 'consulta-1' });
+      await expect(service.removeDiagnostico('diag-1', 'user-1', 'ADMISION')).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+
+      mockPrisma.$executeRaw.mockResolvedValue(0);
+      await expect(service.confirmarDiagnostico('diag-1', 'user-1', 'ESPECIALISTA')).rejects.toThrow(ConflictException);
+      await expect(service.removeDiagnostico('diag-1', 'user-1', 'ESPECIALISTA')).rejects.toThrow(ConflictException);
+      expect(mockPrisma.diagnostico.update).not.toHaveBeenCalled();
+      expect(mockPrisma.diagnostico.delete).not.toHaveBeenCalled();
     });
   });
 
   describe('addPedido', () => {
     it('addPedido lanza HC_CERRADA si firmada', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue({ ...consultaMock, firmada: true });
+      mockPrisma.$executeRaw.mockResolvedValue(0);
 
       await expect(
         service.addPedido('consulta-1', { tipo: 'LAB', descripcion: 'Hemograma' }),

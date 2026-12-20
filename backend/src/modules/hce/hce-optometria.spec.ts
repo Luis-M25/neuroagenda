@@ -34,6 +34,8 @@ describe('HceService - Optometría', () => {
       },
       optometriaInforme: { findUnique: jest.fn(), upsert: jest.fn() },
       firma: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
+      consultaVersion: { aggregate: jest.fn().mockResolvedValue({ _max: { version: null } }), create: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (cb: any) => cb(mockPrisma)),
     };
 
@@ -97,6 +99,7 @@ describe('HceService - Optometría', () => {
 
     it('lanza ConflictException si la consulta ya fue firmada (inmutable)', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue({ id: 'consulta-1', firmada: true });
+      mockPrisma.$executeRaw.mockResolvedValue(0);
 
       await expect(service.saveOptometria('consulta-1', { avOdVl: '20/20' })).rejects.toThrow(ConflictException);
       expect(mockPrisma.optometriaInforme.upsert).not.toHaveBeenCalled();
@@ -104,6 +107,7 @@ describe('HceService - Optometría', () => {
 
     it('lanza NotFoundException si la consulta no existe', async () => {
       mockPrisma.consultaHCE.findUnique.mockResolvedValue(null);
+      mockPrisma.$executeRaw.mockResolvedValue(0);
 
       await expect(service.saveOptometria('x', { avOdVl: '20/20' })).rejects.toThrow(NotFoundException);
       expect(mockPrisma.optometriaInforme.upsert).not.toHaveBeenCalled();

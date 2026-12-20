@@ -1,6 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import PDFDocument from 'pdfkit';
+import { formatDate } from './fechas-pdf';
+
+export { calcularEdad, formatDate } from './fechas-pdf';
 
 /**
  * Utilidades compartidas por los PDF de Optometría (Historia Clínica y
@@ -8,7 +11,6 @@ import PDFDocument from 'pdfkit';
  * institucionales usadas en la plantilla oficial.
  */
 
-export const PAGE = { width: 595.28, height: 841.89 };
 
 export const LAYOUT = {
   header: { x: 72, y: 19.8, width: 462, height: 44 },
@@ -33,7 +35,6 @@ export const LAYOUT = {
 
 const BODY_COLOR = '#111111';
 const MUTED_COLOR = '#4b5563';
-const RULE_COLOR = '#cbd5e1';
 const HEADER_FILL = '#eef2f7';
 
 /** Ruta de un recurso institucional, tolerante al directorio de ejecución. */
@@ -118,17 +119,6 @@ export function valueOrDash(value: unknown): string {
   return toText(value) || '—';
 }
 
-export function formatDate(value?: Date | string | null): string {
-  if (!value) return '—';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('es-EC', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
 export function formatLongDate(value?: Date | string | null): string {
   if (!value) return '—';
   const date = value instanceof Date ? value : new Date(value);
@@ -140,7 +130,7 @@ export function formatLongDate(value?: Date | string | null): string {
   });
 }
 
-export function formatTime(value?: Date | string | null): string {
+function formatTime(value?: Date | string | null): string {
   if (!value) return '';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
@@ -154,21 +144,6 @@ export function formatDateTime(value?: Date | string | null): string {
   const day = formatDate(date);
   const time = formatTime(date);
   return time ? `${day} ${time}` : day;
-}
-
-export function calcularEdad(
-  fechaNacimiento?: Date | string | null,
-  referencia?: Date | string | null,
-): string {
-  if (!fechaNacimiento) return '—';
-  const nac = fechaNacimiento instanceof Date ? fechaNacimiento : new Date(fechaNacimiento);
-  const ref = referencia ? (referencia instanceof Date ? referencia : new Date(referencia)) : new Date();
-  if (Number.isNaN(nac.getTime()) || Number.isNaN(ref.getTime())) return '—';
-
-  let edad = ref.getFullYear() - nac.getFullYear();
-  const mes = ref.getMonth() - nac.getMonth();
-  if (mes < 0 || (mes === 0 && ref.getDate() < nac.getDate())) edad -= 1;
-  return edad >= 0 ? `${edad} años` : '—';
 }
 
 export function nombrePaciente(paciente: any): string {
@@ -225,7 +200,7 @@ export function humanizarEnum(value: unknown): string {
     ACTIVO: 'Activo',
     INACTIVA: 'Inactiva',
     INACTIVO: 'Inactivo',
-    PENDIENTE: 'Pendiente',
+    PENDIENTE: 'Pendiente', NO_ASISTIO: 'No asistió', EN_ATENCION: 'En atención',
     COMPLETADO: 'Completado',
     REALIZADO: 'Realizado',
     LEVE: 'Leve',
@@ -251,7 +226,7 @@ export function humanizarEnum(value: unknown): string {
     O_POSITIVO: 'O positivo',
     O_NEGATIVO: 'O negativo',
     AB_POSITIVO: 'AB positivo',
-    AB_NEGATIVO: 'AB negativo',
+    AB_NEGATIVO: 'AB negativo', DESCONOCIDO: 'No lo sabe',
   };
   return map[raw.toUpperCase()] ?? raw.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }
@@ -322,17 +297,13 @@ export function createFlow(
   };
 }
 
-export function flowNewPage(flow: PdfFlow): void {
+function flowNewPage(flow: PdfFlow): void {
   flow.doc.addPage();
   flow.y = flow.top;
 }
 
 export function flowEnsure(flow: PdfFlow, height: number): void {
   if (flow.y + height > flow.bottom) flowNewPage(flow);
-}
-
-export function flowSpacer(flow: PdfFlow, height: number): void {
-  flow.y += height;
 }
 
 export function flowSection(flow: PdfFlow, title: string): void {

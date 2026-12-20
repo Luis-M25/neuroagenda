@@ -111,7 +111,7 @@ function Formulario({ registro, editable, guardar }: {
       <SeccionHce key={clave} titulo="Historial de pérdida visual y/o auditiva" subseccion="h6">
         <div className="space-y-2">
           {registroPrevio?.trim() && (
-            <p className="whitespace-pre-wrap break-words text-sm text-neutral-700">
+            <p className="whitespace-pre-wrap wrap-break-word text-sm text-neutral-700">
               <span className="font-semibold">Registro previo:</span> {registroPrevio}
             </p>
           )}
@@ -144,6 +144,11 @@ function Formulario({ registro, editable, guardar }: {
       const [clave] = campo;
       if (clave === 'estructuraDinamicaFamiliar' || clave === 'dispositivos') return null;
       if (clave === 'perdidaVisualAuditiva') return perdidaVisual(clave, entradaDispositivos);
+      if (clave === 'historialPerdidaVisualAuditiva') return datos[clave] && (
+        <p key={clave} className="whitespace-pre-wrap wrap-break-word text-sm">
+          <strong>{campo[1]}:</strong> {datos[clave]}
+        </p>
+      );
       if (clave === 'hitoMotorGrueso') return (
         <SeccionHce key={clave} titulo="Edad de alcance de logros referenciales" subseccion="h6">
           <fieldset aria-label="Edad de alcance de logros referenciales" className="space-y-1">
@@ -160,7 +165,7 @@ function Formulario({ registro, editable, guardar }: {
     <div className="space-y-4">
       <SeccionesAntecedentes etiqueta="Secciones de antecedentes de escritura" indice={indice} seleccionar={setIndice} />
       <p className="text-sm text-neutral-600">
-        {editable ? 'Puedes guardar y volver a editar el borrador. Aparecerá en Visualización al firmar la consulta.' : 'Esta consulta está en modo de solo lectura.'}
+        {editable ? 'Puede guardar y volver a editar el borrador. Aparecerá en Visualización al firmar la consulta.' : 'Esta consulta está en modo de solo lectura.'}
       </p>
       <PanelAntecedentes titulo={seccion.titulo}>
         <fieldset disabled={guardando} className="min-w-0 space-y-3">

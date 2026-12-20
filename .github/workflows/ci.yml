@@ -20,7 +20,9 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:18
+        # Imagen oficial de Docker, servida por su espejo en ECR Public: Docker Hub limita las descargas
+        # anónimas desde los runners compartidos (429 Too Many Requests). El resumen es el mismo en ambos.
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: neuroagenda_ci
           POSTGRES_PASSWORD: neuroagenda_ci
@@ -40,7 +42,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.22.1
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: |
             backend/package-lock.json
@@ -57,10 +59,10 @@ jobs:
           npm run typecheck --prefix backend
           npm run build --prefix backend
           npm test --prefix backend -- --runInBand
-          npm run lint --prefix frontend -- --quiet
+          npm run lint --prefix frontend -- --max-warnings=0
           npm run build --prefix frontend
           npm test --prefix frontend -- --runInBand --silent
-      - name: Verificar migraciones y pruebas de integración
+      - name: Verificar migraciones y pruebas de integraciÃ³n
         working-directory: backend
         run: |
           npm run prisma:migrate:test
@@ -70,7 +72,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
-      - name: Bloquear dependencias de producción con avisos críticos
+      - name: Bloquear dependencias de producciÃ³n con avisos altos o crÃ­ticos
         run: |
-          npm audit --prefix backend --omit=dev --audit-level=critical
-          npm audit --prefix frontend --omit=dev --audit-level=critical
+          npm audit --prefix backend --omit=dev --audit-level=high
+          npm audit --prefix frontend --omit=dev --audit-level=high

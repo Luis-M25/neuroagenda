@@ -34,3 +34,6 @@ backend/uploads/
 
 .DS_Store
 Thumbs.db
+
+# Cliente de Prisma generado (npm run prisma:generate)
+backend/src/generated/

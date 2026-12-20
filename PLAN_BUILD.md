@@ -36,7 +36,7 @@ Rama: `fix/mvp-cierre` | Fecha: 2026-07-20
 - **Types**: Agregados `colorCalendario` y `codigoAlfabetico` al type `Especialista`.
 
 ### Fase 6 — Stubs y limpieza
-- **Seeds**: `prisma:seed` ahora ejecuta `seed.ts && seed-permisos-roles.ts && seed-feriados-ecuador.ts`.
+- **Seeds**: `prisma:seed` ejecuta `seed.ts && seed-feriados-ecuador.ts`; los permisos por rol los administra la migración y el editor de roles.
 - **Dev scripts**: Movidos `clean-*.ts`, `verify-*.ts`, `debug-*.ts`, `apply-migration.ts` a `backend/scripts/dev/`.
 
 ## Fases pendientes

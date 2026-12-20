@@ -1,27 +1,8 @@
-export interface Provincia {
-  codigo: string;
-  nombre: string;
-}
-
-export interface Canton {
-  codigo: string;
-  nombre: string;
-  provinciaCodigo: string;
-}
-
-export interface Parroquia {
-  codigo: string;
-  nombre: string;
-  cantonCodigo: string;
-}
-
 export interface Slot {
-  fecha: string;
   horaInicio: string;
   horaFin: string;
   duracionMinutos: number;
-  estado: 'DISPONIBLE' | 'OCUPADO' | 'NO_LABORAL' | 'FERIADO';
-  ocupadoPor?: string;
+  estado: 'DISPONIBLE' | 'OCUPADO_ESPECIALISTA' | 'OCUPADO_PACIENTE' | 'OCUPADO_PASANTE';
 }
 
 export interface Horario {

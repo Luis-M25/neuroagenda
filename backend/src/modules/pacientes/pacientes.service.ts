@@ -1,27 +1,24 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
-import { contieneBusqueda, filtroNombrePaciente } from '../../common/utils/busqueda-paciente';
+import { buscarPacientePorDocumento, listarPacientes } from './pacientes-busqueda';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { CreatePacienteDto, UpdatePacienteDto } from './dto/create-paciente.dto';
 import { validateCedulaEcuador } from '../../common/utils/cedula-ec.utils';
-import { registrarCambioHce } from '../hce/trazabilidad-registro-hce';
-import type { Prisma } from '@prisma/client';
+import { sincronizarFichaClinica } from './ficha-clinica';
+import { cancelarProtocoloPorInasistencias } from './protocolo-cancelacion.service';
 
-const ALERGIA_CAT = 'ALERGIA';
-const ENFPREV_CAT = 'ENFERMEDAD_PREVIA';
+// Campos que se copian tal cual desde el DTO cuando vienen informados.
+const CAMPOS_ACTUALIZABLES = [
+  'primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido', 'nombres', 'apellidos', 'tipoIdentificacion',
+  'numeroIdentificacion', 'genero', 'estadoCivil', 'telefono', 'telefonoSecundario', 'email', 'direccion', 'provincia',
+  'canton', 'parroquia', 'zona', 'grupoSanguineo', 'tipoSeguro', 'nombreConvenio', 'emergenciaNombre', 'emergenciaTelefono',
+  'emergenciaParentesco', 'laboralEmpresa', 'laboralCargo', 'laboralDireccion', 'laboralTelefono',
+] as const;
 
 function joinList(arr?: string[]): string | null | undefined {
   if (arr === undefined) return undefined;
   if (arr.length === 0) return null;
   return arr.join(', ');
-}
-
-function splitList(text?: string | null): string[] {
-  if (!text) return [];
-  return text
-    .split(/,|;/)
-    .map((s) => s.trim())
-    .filter(Boolean);
 }
 
 @Injectable()
@@ -39,40 +36,6 @@ export class PacientesService {
         message: v.message ?? 'La cédula es inválida',
         field: 'numeroIdentificacion',
       });
-    }
-  }
-
-  private async syncAntecedentes(
-    tx: Prisma.TransactionClient,
-    pacienteId: string,
-    alergias: string[] | undefined,
-    enfermedades: string[] | undefined, usuarioId: string,
-  ) {
-    // No se eliminan registros clínicos previos: los que dejan de estar vigentes
-    // se desactivan y los nuevos se agregan como filas independientes.
-    const normalizar = (s: string) => s.trim().toLowerCase();
-    for (const { valores, categoria, tipo } of [
-      { valores: alergias, categoria: ALERGIA_CAT, tipo: 'ALERGIA' },
-      { valores: enfermedades, categoria: ENFPREV_CAT, tipo: 'ENFERMEDAD' },
-    ]) {
-      if (valores === undefined) continue;
-      const existentes = await tx.antecedente.findMany({
-        where: { pacienteId, categoria, activo: true },
-      });
-      for (const descripcion of valores) {
-        if (!existentes.some((e) => normalizar(e.descripcion) === normalizar(descripcion))) {
-          const registro = await tx.antecedente.create({
-            data: { pacienteId, tipo, descripcion, categoria, ambito: 'PERSONAL', activo: true, registradoPorId: usuarioId },
-          });
-          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId);
-        }
-      }
-      for (const anterior of existentes) {
-        if (!valores.some((valor) => normalizar(valor) === normalizar(anterior.descripcion))) {
-          const registro = await tx.antecedente.update({ where: { id: anterior.id }, data: { activo: false } });
-          await registrarCambioHce(tx, 'Antecedente', registro, usuarioId, 'ACTUALIZAR');
-        }
-      }
     }
   }
 
@@ -118,6 +81,7 @@ export class PacientesService {
           estadoCivil: dto.estadoCivil,
           telefono: dto.telefono,
           telefonoSecundario: dto.telefonoSecundario,
+          email: dto.email,
           direccion: dto.direccion,
           provincia: dto.provincia,
           canton: dto.canton,
@@ -137,7 +101,7 @@ export class PacientesService {
           laboralTelefono: dto.laboralTelefono,
         },
       });
-      await this.syncAntecedentes(tx, p.id, dto.alergias ?? [], dto.enfermedadesPreexistentes ?? [], creadoPorId);
+      await sincronizarFichaClinica(tx, p.id, { ...dto, alergias: dto.alergias ?? [], enfermedadesPreexistentes: dto.enfermedadesPreexistentes ?? [] }, creadoPorId);
       return p;
     });
 
@@ -156,21 +120,11 @@ export class PacientesService {
     return this.findOne(paciente.id);
   }
 
-  async findAll(filters?: { nombre?: string; identificacion?: string; bloqueado?: boolean; q?: string }) {
-    const identificacion = typeof filters?.identificacion === 'string' ? filters.identificacion.trim() : '';
-
-    return this.prisma.paciente.findMany({
-      where: {
-        AND: [filtroNombrePaciente(filters?.nombre), filtroNombrePaciente(filters?.q, true)]
-          .filter((filtro) => filtro !== undefined),
-        numeroIdentificacion: identificacion ? contieneBusqueda(identificacion) : undefined,
-        bloqueado: filters?.bloqueado,
-      },
-      orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
-    });
+  findAll(filters?: Parameters<typeof listarPacientes>[1], rol?: string) {
+    return listarPacientes(this.prisma, filters, rol);
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, rol?: string) {
     const paciente = await this.prisma.paciente.findUnique({
       where: { id },
       include: {
@@ -186,17 +140,14 @@ export class PacientesService {
       },
     });
     if (!paciente) throw new NotFoundException('Paciente no encontrado');
-    return paciente;
+    if (rol !== 'ESPECIALISTA') return paciente;
+    // Al atender, del historial de citas solo se entrega cuándo fue, de qué especialidad y su estado.
+    const citas = paciente.citas.map(({ id, fecha, horaInicio, especialidad, estado }) => ({ id, fecha, horaInicio, especialidad, estado }));
+    return { ...paciente, citas };
   }
 
-  async findByIdentificacion(numero: string) {
-    const documento = numero.trim();
-    const coincidencias = await this.prisma.paciente.findMany({
-      where: { numeroIdentificacion: { equals: documento, mode: 'insensitive' } },
-      include: { inasistencias: true, antecedentes: true },
-    });
-    return coincidencias.find((p) => p.numeroIdentificacion === documento)
-      ?? (coincidencias.length === 1 ? coincidencias[0] : null);
+  findByIdentificacion(numero: string, rol?: string) {
+    return buscarPacientePorDocumento(this.prisma, numero, rol);
   }
 
   async update(id: string, dto: UpdatePacienteDto, actualizadoPorId: string) {
@@ -210,27 +161,11 @@ export class PacientesService {
     }
 
     const data: any = {};
-    if (dto.primerNombre !== undefined) data.primerNombre = dto.primerNombre;
-    if (dto.segundoNombre !== undefined) data.segundoNombre = dto.segundoNombre;
-    if (dto.primerApellido !== undefined) data.primerApellido = dto.primerApellido;
-    if (dto.segundoApellido !== undefined) data.segundoApellido = dto.segundoApellido;
-    if (dto.nombres !== undefined) data.nombres = dto.nombres;
-    if (dto.apellidos !== undefined) data.apellidos = dto.apellidos;
-    if (dto.tipoIdentificacion !== undefined) data.tipoIdentificacion = dto.tipoIdentificacion;
-    if (dto.numeroIdentificacion !== undefined) data.numeroIdentificacion = dto.numeroIdentificacion;
-    if (dto.genero !== undefined) data.genero = dto.genero;
+    for (const campo of CAMPOS_ACTUALIZABLES) {
+      if (dto[campo] !== undefined) data[campo] = dto[campo];
+    }
     if (dto.fechaNacimiento) data.fechaNacimiento = new Date(dto.fechaNacimiento);
-    if (dto.estadoCivil !== undefined) data.estadoCivil = dto.estadoCivil;
-    if (dto.telefono !== undefined) data.telefono = dto.telefono;
-    if (dto.telefonoSecundario !== undefined) data.telefonoSecundario = dto.telefonoSecundario;
-    if (dto.direccion !== undefined) data.direccion = dto.direccion;
-    if (dto.provincia !== undefined) data.provincia = dto.provincia;
-    if (dto.canton !== undefined) data.canton = dto.canton;
-    if (dto.parroquia !== undefined) data.parroquia = dto.parroquia;
-    if (dto.zona !== undefined) data.zona = dto.zona;
-    if (dto.grupoSanguineo !== undefined) data.grupoSanguineo = dto.grupoSanguineo;
-    if (dto.tipoSeguro !== undefined) data.tipoSeguro = dto.tipoSeguro;
-    if (dto.nombreConvenio !== undefined) data.nombreConvenio = dto.nombreConvenio;
+    if (data.email === '') data.email = null;
 
     if (dto.alergias !== undefined) {
       data.alergias = joinList(dto.alergias) ?? null;
@@ -239,19 +174,11 @@ export class PacientesService {
       data.enfermedadesPreexistentes = joinList(dto.enfermedadesPreexistentes) ?? null;
     }
 
-    if (dto.emergenciaNombre !== undefined) data.emergenciaNombre = dto.emergenciaNombre;
-    if (dto.emergenciaTelefono !== undefined) data.emergenciaTelefono = dto.emergenciaTelefono;
-    if (dto.emergenciaParentesco !== undefined) data.emergenciaParentesco = dto.emergenciaParentesco;
-    if (dto.laboralEmpresa !== undefined) data.laboralEmpresa = dto.laboralEmpresa;
-    if (dto.laboralCargo !== undefined) data.laboralCargo = dto.laboralCargo;
-    if (dto.laboralDireccion !== undefined) data.laboralDireccion = dto.laboralDireccion;
-    if (dto.laboralTelefono !== undefined) data.laboralTelefono = dto.laboralTelefono;
-
     await this.prisma.$transaction(async (tx) => {
       if (Object.keys(data).length > 0) {
         await tx.paciente.update({ where: { id }, data });
       }
-      await this.syncAntecedentes(tx, id, dto.alergias, dto.enfermedadesPreexistentes, actualizadoPorId);
+      await sincronizarFichaClinica(tx, id, dto, actualizadoPorId);
     });
 
     await this.auditoriaService.registrar({
@@ -404,45 +331,6 @@ export class PacientesService {
   }
 
   async cancelarProtocolo(pacienteId: string, especialidad: string, motivo: string, userId: string) {
-    const inasistencia = await this.prisma.inasistenciaPorEspecialidad.findUnique({
-      where: { pacienteId_especialidad: { pacienteId, especialidad } },
-    });
-    if (!inasistencia) {
-      throw new NotFoundException(`No se encontró un registro de inasistencias para el paciente ${pacienteId} en la especialidad ${especialidad}`);
-    }
-
-    const hoy = new Date();
-    const citasActualizadas = await this.prisma.cita.updateMany({
-      where: {
-        pacienteId,
-        especialidad,
-        estado: { in: ['PENDIENTE', 'CONFIRMADA'] },
-        fecha: { gte: hoy },
-      },
-      data: { estado: 'CANCELADA' },
-    });
-
-    await this.prisma.inasistenciaPorEspecialidad.update({
-      where: { id: inasistencia.id },
-      data: {
-        contador: 0,
-        ultimaNotificacionSeveridad: 'PROTOCOLO_CANCELADO',
-      },
-    });
-
-    await this.auditoriaService.registrar({
-      usuarioId: userId,
-      accion: 'CANCELAR_PROTOCOLO',
-      entidad: 'Paciente',
-      entidadId: pacienteId,
-      motivo,
-    });
-
-    return {
-      ok: true,
-      especialidad,
-      citasCanceladas: citasActualizadas.count,
-      message: `Protocolo cancelado: se cancelaron ${citasActualizadas.count} citas futuras del paciente en la especialidad ${especialidad}.`,
-    };
+    return cancelarProtocoloPorInasistencias(this.prisma, this.auditoriaService, pacienteId, especialidad, motivo, userId);
   }
 }

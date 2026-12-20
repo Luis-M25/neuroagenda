@@ -1,8 +1,15 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import type { EstadoCita } from '@/types/cita';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+/** Fecha sin hora (nacimiento): se lee como día local para que en Ecuador no retroceda uno. */
+export function fechaCivil(valor: string): Date {
+  const [anio, mes, dia] = valor.slice(0, 10).split('-').map(Number);
+  return new Date(anio, mes - 1, dia);
 }
 
 export function formatDate(date: Date | string): string {
@@ -23,7 +30,7 @@ export function formatDate(date: Date | string): string {
   });
 }
 
-export function formatDateTime(date: Date | string, time: string): string {
+function formatDateTime(date: Date | string, time: string): string {
   return `${formatDate(date)} ${time}`;
 }
 
@@ -36,19 +43,19 @@ export function getSeverityColor(contador: number): string {
 
 export function getEstadoCitaColor(estado: string): string {
   const colores: Record<string, string> = {
-    PENDIENTE: 'bg-amber-100 text-amber-700',
-    CONFIRMADA: 'bg-blue-100 text-blue-700',
+    PENDIENTE: 'bg-warning-100 text-warning-700',
+    CONFIRMADA: 'bg-info-100 text-info-700',
     EN_ESPERA: 'bg-purple-100 text-purple-700',
-    EN_ATENCION: 'bg-green-100 text-green-700',
+    EN_ATENCION: 'bg-success-100 text-success-700',
     ATENDIDA: 'bg-neutral-200 text-neutral-700',
     NO_ASISTIO: 'bg-orange-100 text-orange-700',
-    CANCELADA: 'bg-red-100 text-red-700',
+    CANCELADA: 'bg-danger-100 text-danger-700',
     REAGENDADA: 'bg-purple-100 text-purple-700',
   };
   return colores[estado] || 'bg-neutral-100 text-neutral-600';
 }
 
-export const ESTADO_CITA_COLORS: Record<string, string> = {
+const ESTADO_CITA_COLORS: Record<string, string> = {
   PENDIENTE: '#F59E0B',
   CONFIRMADA: '#2563EB',
   EN_ESPERA: '#8B5CF6',
@@ -59,15 +66,15 @@ export const ESTADO_CITA_COLORS: Record<string, string> = {
     REAGENDADA: '#A855F7',
   };
 
-export function getEstadoCitaBorderColor(estado: string): string {
+function getEstadoCitaBorderColor(estado: string): string {
   const borders: Record<string, string> = {
-    PENDIENTE: 'border-l-4 border-l-amber-400',
-    CONFIRMADA: 'border-l-4 border-l-blue-400',
+    PENDIENTE: 'border-l-4 border-l-warning-400',
+    CONFIRMADA: 'border-l-4 border-l-info-400',
     EN_ESPERA: 'border-l-4 border-l-purple-400',
-    EN_ATENCION: 'border-l-4 border-l-green-400',
+    EN_ATENCION: 'border-l-4 border-l-success-400',
     ATENDIDA: 'border-l-4 border-l-neutral-300',
     NO_ASISTIO: 'border-l-4 border-l-orange-400',
-    CANCELADA: 'border-l-4 border-l-red-500',
+    CANCELADA: 'border-l-4 border-l-danger-500',
     REAGENDADA: 'border-l-4 border-l-purple-400',
   };
   return borders[estado] || '';
@@ -87,15 +94,46 @@ export const DIAS_SEMANA = [
   'Jueves', 'Viernes', 'Sábado',
 ];
 
-export const ESTADOS_CITA = [
-  { value: 'PENDIENTE', label: 'Pendiente' },
-  { value: 'CONFIRMADA', label: 'Confirmada' },
-  { value: 'EN_ESPERA', label: 'En espera' },
-  { value: 'EN_ATENCION', label: 'En atención' },
-  { value: 'ATENDIDA', label: 'Atendida' },
-  { value: 'NO_ASISTIO', label: 'No asistió' },
-  { value: 'CANCELADA', label: 'Cancelada' },
-];
+export const ETIQUETAS_ESTADO_CITA: Record<EstadoCita, string> = {
+  PENDIENTE: 'Pendiente',
+  CONFIRMADA: 'Confirmada',
+  EN_ESPERA: 'En espera',
+  EN_ATENCION: 'En atención',
+  ATENDIDA: 'Atendida',
+  NO_ASISTIO: 'No asistió',
+  CANCELADA: 'Cancelada',
+  REAGENDADA: 'Reagendada',
+  RESERVADO: 'Reservado',
+};
+
+export const ESTADOS_CITA: { value: EstadoCita; label: string }[] = ([
+  'PENDIENTE', 'CONFIRMADA', 'EN_ESPERA', 'EN_ATENCION', 'ATENDIDA', 'NO_ASISTIO', 'CANCELADA',
+] as const).map((value) => ({ value, label: ETIQUETAS_ESTADO_CITA[value] }));
+
+export function etiquetaEstadoCita(estado?: string): string {
+  return estado && Object.hasOwn(ETIQUETAS_ESTADO_CITA, estado)
+    ? ETIQUETAS_ESTADO_CITA[estado as EstadoCita]
+    : 'Estado sin identificar';
+}
+
+export function cantidadConUnidad(cantidad: number, singular: string, plural: string): string {
+  return `${cantidad} ${cantidad === 1 ? singular : plural}`;
+}
+
+const ETIQUETAS_DATOS_PACIENTE = new Map([
+  ['CEDULA', 'Cédula'], ['PASAPORTE', 'Pasaporte'],
+  ['MASCULINO', 'Masculino'], ['FEMENINO', 'Femenino'], ['OTRO', 'Otro'],
+  ['SOLTERO', 'Soltero'], ['CASADO', 'Casado'], ['DIVORCIADO', 'Divorciado'], ['VIUDO', 'Viudo'], ['UNION_LIBRE', 'Unión libre'],
+  ['PARTICULAR', 'Particular'], ['PUBLICO', 'Público'], ['CONVENIO', 'Convenio'],
+  ['O_POSITIVO', 'O positivo'], ['O_NEGATIVO', 'O negativo'],
+  ['A_POSITIVO', 'A positivo'], ['A_NEGATIVO', 'A negativo'],
+  ['B_POSITIVO', 'B positivo'], ['B_NEGATIVO', 'B negativo'],
+  ['AB_POSITIVO', 'AB positivo'], ['AB_NEGATIVO', 'AB negativo'], ['DESCONOCIDO', 'No lo sabe'],
+]);
+
+export function etiquetaDatoPaciente(valor?: string | null): string {
+  return valor ? ETIQUETAS_DATOS_PACIENTE.get(valor) ?? valor : '—';
+}
 
 /**
  * Retorna la fecha de hoy en formato YYYY-MM-DD
@@ -105,6 +143,10 @@ export const ESTADOS_CITA = [
 export function todayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function hoyEcuador(ahora = new Date()): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(ahora);
 }
 
 export function toDateInputValue(value: string | Date | null | undefined): string {
@@ -168,10 +210,9 @@ const PASSWORD_SYM = '!@#$%&*?_+-=';
 export function generatePassword(length = 14): string {
   const chars = PASSWORD_ALPHA + PASSWORD_NUM + PASSWORD_SYM;
   const generated = new Array(length);
-  generated[0] = PASSWORD_ALPHA[Math.floor(Math.random() * PASSWORD_ALPHA.length)];
-  generated[1] = PASSWORD_NUM[Math.floor(Math.random() * PASSWORD_NUM.length)];
-  generated[2] = PASSWORD_SYM[Math.floor(Math.random() * PASSWORD_SYM.length)];
-  for (let i = 3; i < length; i++) {
+  const obligatorios = [PASSWORD_ALPHA.replace(/[a-z]/g, ''), PASSWORD_ALPHA.replace(/[A-Z]/g, ''), PASSWORD_NUM, PASSWORD_SYM];
+  obligatorios.forEach((grupo, i) => { generated[i] = grupo[Math.floor(Math.random() * grupo.length)]; });
+  for (let i = obligatorios.length; i < length; i++) {
     generated[i] = chars[Math.floor(Math.random() * chars.length)];
   }
   for (let i = generated.length - 1; i > 0; i--) {

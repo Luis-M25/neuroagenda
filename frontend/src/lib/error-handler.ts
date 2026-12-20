@@ -17,12 +17,12 @@ export interface ErrorContext {
  * }
  */
 export function handleApiError(error: unknown, context: ErrorContext = {}): string {
-  const { action = 'performing action', fallback } = context;
+  const { action = 'realizar la operación', fallback } = context;
 
   // Si no es ApiError, convertir a mensaje genérico
   if (!(error instanceof ApiError)) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    const fullMessage = `Error ${action}: ${message}`;
+    const message = error instanceof Error ? error.message : 'Error desconocido';
+    const fullMessage = `Error al ${action}: ${message}`;
     console.error(fullMessage, error);
     return fallback || fullMessage;
   }
@@ -35,11 +35,11 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
   switch (statusCode) {
     case 401:
       // Token expirado o inválido - manejado en api-client
-      return 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.';
+      return 'Su sesión ha caducado. Vuelva a iniciar sesión.';
 
     case 403:
       // Forbidden - no tiene permisos
-      return 'No tienes permiso para realizar esta acción.';
+      return 'No tiene permiso para realizar esta acción.';
 
     case 404:
       // Not found
@@ -51,7 +51,7 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
 
     case 422:
       // Validation error
-      return `Datos inválidos: ${message || 'verifica los campos'}`;
+      return `Datos inválidos: ${message || 'verifique los campos'}`;
 
     case 500:
     case 502:
@@ -59,7 +59,7 @@ export function handleApiError(error: unknown, context: ErrorContext = {}): stri
     case 504:
       // Server error
       console.error(`Server error ${statusCode}:`, apiError);
-      return fallback || 'Error del servidor. Por favor intenta más tarde.';
+      return fallback || 'Error del servidor. Inténtelo más tarde.';
 
     default:
       console.error(`API Error ${statusCode}:`, apiError);
@@ -119,7 +119,7 @@ export function isRetryableError(error: ApiError): boolean {
  * @example
  * await retryWithBackoff(() => apiCall(), { maxRetries: 3 })
  */
-export async function retryWithBackoff<T>(
+async function retryWithBackoff<T>(
   fn: () => Promise<T>,
   options: { maxRetries?: number; initialDelayMs?: number } = {},
 ): Promise<T> {

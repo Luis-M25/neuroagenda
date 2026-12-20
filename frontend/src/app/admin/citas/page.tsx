@@ -1,47 +1,48 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import { EstadoConfirmacionesCita } from '@/components/calendario/EstadoConfirmacionesCita';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { citasApi, especialistasApi, pacientesApi } from '@/lib/api-client';
-import { cn, getEstadoCitaColor, formatDate, ESTADOS_CITA } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
+import { cantidadConUnidad, cn, etiquetaEstadoCita, getEstadoCitaColor, formatDate, fechaCivil } from '@/lib/utils';
 import { requirePermission } from '@/lib/use-permission';
 import { ROUTES } from '@/lib/routes';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { UbicacionSelector } from '@/components/shared/UbicacionSelector';
-import { Plus, X, ArrowRight } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
 import { usePacienteSearch } from '../hooks/usePacienteSearch';
 import { usePacienteQuick } from '../hooks/usePacienteQuick';
 import { useCitaDetail } from '../hooks/useCitaDetail';
 import { useCitaCancel } from '../hooks/useCitaCancel';
+import { useCitasPaginadas } from './hooks/useCitasPaginadas';
 
 import AppointmentFilters from './components/AppointmentFilters';
 import AppointmentTable from './components/AppointmentTable/AppointmentTable';
+import { PaginaAdminCompacta } from '../components/PaginaAdminCompacta';
+import { CitasPagination } from './components/CitasPagination';
 import { WizardModal } from './components/WizardModal';
 import { ModificarCitaModal } from './components/ModificarCitaModal';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { useAppointmentHce } from './hooks/useAppointmentHce';
-import { useAppointmentWizard } from './hooks/useAppointmentWizard';
-import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
-import { limiteIdentificacion } from '@/components/forms/limites-texto';
+import { useAppointmentWizard, CONFIRMACION_SIN_CORREO } from './hooks/useAppointmentWizard';
+import { nombreVisible } from '@/lib/nombres-persona';
+import { PacienteRapidoModal } from './components/PacienteRapidoModal';
+import CancelarCitaModal from '@/components/calendario/CancelarCitaModal';
+import type { UsuarioConEspecialista } from '@/types/especialista';
 
 export default function CitasPage() {
   const searchParams = useSearchParams();
-  const [citas, setCitas] = useState<any[]>([]);
-  const [especialistas, setEspecialistas] = useState<any[]>([]);
+  const [especialistas, setEspecialistas] = useState<UsuarioConEspecialista[]>([]);
   const [especialidades, setEspecialidades] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const calcEdadCita = (fechaNac?: string) => {
     if (!fechaNac) return '-';
-    const nac = new Date(fechaNac);
+    const nac = fechaCivil(fechaNac);
     const hoy = new Date();
     let edad = hoy.getFullYear() - nac.getFullYear();
     const m = hoy.getMonth() - nac.getMonth();
     if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-    return `${edad} años`;
+    return cantidadConUnidad(edad, 'año', 'años');
   };
 
   const [filtroFechaInicio, setFiltroFechaInicio] = useState(searchParams.get('fechaInicio') || '');
@@ -60,7 +61,7 @@ export default function CitasPage() {
   const pacienteSearch = usePacienteSearch();
   const pacienteQuick = usePacienteQuick((p: any) => {
     setWizard((prev) => ({
-      ...prev, pacienteId: p.id, pacienteNombre: `${p.nombres} ${p.apellidos}`, pacienteIdentificacion: p.numeroIdentificacion,
+      ...prev, pacienteId: p.id, pacienteNombre: nombreVisible(p), pacienteIdentificacion: p.numeroIdentificacion, ...CONFIRMACION_SIN_CORREO,
     }));
     setPacienteData(p);
     setWizardErrors({});
@@ -70,14 +71,14 @@ export default function CitasPage() {
   const citaCancel = useCitaCancel();
   const hce = useAppointmentHce();
 
-  useEffect(() => {
-    if (citaDetail.showDetail) {
-      hce.loadHceData(citaDetail.showDetail);
-      hce.setDetailTab('cita');
-      hce.setExpandedHce(new Set());
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- callbacks estables via useCallback en useAppointmentHce
-  }, [citaDetail.showDetail, hce.loadHceData, hce.setDetailTab, hce.setExpandedHce]);
+  // Cada detalle se abre en la pestaña de la cita, con la historia clínica plegada y recién cargada.
+  const abrirDetalle = async (cita: any) => {
+    const completa = await citaDetail.openDetail(cita);
+    if (!completa) return;
+    hce.loadHceData(completa);
+    hce.setDetailTab('cita');
+    hce.setExpandedHce(new Set());
+  };
 
   useEffect(() => {
     if (wizard.pacienteId) {
@@ -87,39 +88,28 @@ export default function CitasPage() {
     }
   }, [wizard.pacienteId]);
 
-  const loadCitas = useCallback(() => {
-    const params: Record<string, string> = {};
-    if (filtroFechaInicio) params.fechaInicio = filtroFechaInicio;
-    if (filtroFechaFin) params.fechaFin = filtroFechaFin;
-    if (filtroEspecialidad) params.especialidad = filtroEspecialidad;
-    if (filtroEspecialista) params.especialistaId = filtroEspecialista;
-    if (filtroEstado) params.estado = filtroEstado;
-    if (filtroPaciente.trim()) params.searchPaciente = filtroPaciente.trim();
-    citasApi.getAll(params).then(setCitas).catch((e) => toast.error(e.message));
-  }, [filtroFechaInicio, filtroFechaFin, filtroEspecialidad, filtroEspecialista, filtroEstado, filtroPaciente]);
+  const { citas, loading, pagina, limite, totalPaginas, totalCitas, cargarPagina, loadCitas } = useCitasPaginadas({
+    fechaInicio: filtroFechaInicio,
+    fechaFin: filtroFechaFin,
+    especialidad: filtroEspecialidad,
+    especialistaId: filtroEspecialista,
+    estado: filtroEstado,
+    searchPaciente: filtroPaciente,
+  });
 
   useEffect(() => {
-    const params: Record<string, string> = {};
-    if (filtroFechaInicio) params.fechaInicio = filtroFechaInicio;
-    if (filtroFechaFin) params.fechaFin = filtroFechaFin;
-    if (filtroEspecialidad) params.especialidad = filtroEspecialidad;
-    if (filtroEspecialista) params.especialistaId = filtroEspecialista;
-    if (filtroEstado) params.estado = filtroEstado;
-    if (filtroPaciente.trim()) params.searchPaciente = filtroPaciente.trim();
-    Promise.all([
-      citasApi.getAll(params),
-      especialistasApi.getAll({ activo: true }),
-      especialistasApi.getEspecialidades(),
-    ]).then(([c, esp, espcs]) => {
-      setCitas(c); setEspecialistas(esp); setEspecialidades(espcs);
-    }).catch((e) => toast.error(e.message)).finally(() => setLoading(false));
-  }, [filtroFechaInicio, filtroFechaFin, filtroEspecialidad, filtroEspecialista, filtroEstado, filtroPaciente]);
+    especialistasApi.getAll({ activo: true })
+      .then(setEspecialistas)
+      .catch((e) => toast.error(e.message));
+    especialistasApi.getEspecialidades()
+      .then(setEspecialidades)
+      .catch((e) => toast.error(e.message));
+  }, []);
 
   const openWizard = () => {
-    if (!requirePermission('crearCita')) return;
+    if (!requirePermission('crear_cita')) return;
     setWizard({ ...INITIAL_WIZARD });
     pacienteSearch.setBusquedaPaciente('');
-    pacienteSearch.setPacientesResult([]);
     setWizardErrors({});
     setPacienteData(null);
     setShowWizard(true);
@@ -130,8 +120,7 @@ export default function CitasPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Citas" description="Gestión de citas médicas" actions={<Button onClick={openWizard} icon={<Plus size={18} />}>Nueva Cita</Button>} />
+    <PaginaAdminCompacta titulo="Citas" descripcion="Gestión y control de citas médicas" accion={{ etiqueta: 'Nueva cita', onClick: openWizard }}>
 
       <AppointmentFilters
         filtroFechaInicio={filtroFechaInicio} filtroFechaFin={filtroFechaFin}
@@ -145,24 +134,26 @@ export default function CitasPage() {
           if (val) { const esp = especialistas.find(es => es.especialista?.id === val); if (esp?.especialista?.especialidad) setFiltroEspecialidad(esp.especialista.especialidad); }
           else setFiltroEspecialidad('');
         }}
-        onEstadoChange={setFiltroEstado} onPacienteChange={setFiltroPaciente} onFiltrar={loadCitas}
+        onEstadoChange={setFiltroEstado} onPacienteChange={setFiltroPaciente} onFiltrar={() => cargarPagina(1)}
         onLimpiar={() => {
           setFiltroFechaInicio(''); setFiltroFechaFin('');
           setFiltroEspecialidad(''); setFiltroEspecialista('');
           setFiltroEstado(''); setFiltroPaciente('');
-          citasApi.getAll({}).then(setCitas).catch((e) => toast.error(e.message));
         }}
       />
 
-      <AppointmentTable
-        citas={citas}
-        expandedRecurrente={expandedRecurrente}
-        onToggleExpand={(id) => { const s = new Set(expandedRecurrente); expandedRecurrente.has(id) ? s.delete(id) : s.add(id); setExpandedRecurrente(s); }}
-        onOpenDetail={(c) => citaDetail.openDetail(c)}
-        onOpenModify={(c) => setCitaModify(c)}
-        onOpenCancel={(c) => citaCancel.openCancel(c)}
-        onReload={loadCitas}
-      />
+      <section className="rounded-xl border border-neutral-200 bg-white shadow-sm" aria-label="Resultados de citas">
+        <AppointmentTable
+          citas={citas}
+          expandedRecurrente={expandedRecurrente}
+          onToggleExpand={(id) => { const s = new Set(expandedRecurrente); expandedRecurrente.has(id) ? s.delete(id) : s.add(id); setExpandedRecurrente(s); }}
+          onOpenDetail={abrirDetalle}
+          onOpenModify={setCitaModify}
+          onOpenCancel={citaCancel.openCancel}
+          onReload={loadCitas}
+        />
+        <CitasPagination total={totalCitas} pagina={pagina} limite={limite} visibles={citas.length} totalPaginas={totalPaginas} onCambiar={cargarPagina} />
+      </section>
 
       {/* --- Modals (keep inline for now to avoid massive refactor) --- */}
 
@@ -181,109 +172,39 @@ export default function CitasPage() {
         />
       )}
 
-      {/* Quick Paciente Modal */}
-      {pacienteQuick.showQuickPaciente && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-2 sm:p-6">
-          <div className="w-full max-w-4xl rounded-xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">Crear Paciente Rápido</h2>
-              <button onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Tipo Identificación</label>
-                  <select name="tipoIdentificacion" value={pacienteQuick.quickPaciente.tipoIdentificacion} onChange={pacienteQuick.handleQuickChange} className="w-full border rounded-lg px-3 py-2 text-sm">
-                    <option value="CEDULA">Cédula</option><option value="PASAPORTE">Pasaporte</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="paciente-rapido-identificacion" className="block text-sm font-medium text-gray-700 mb-1">Número <span className="text-red-500">*</span></label>
-                  <TextoInput id="paciente-rapido-identificacion" name="numeroIdentificacion"
-                    maxLength={limiteIdentificacion(pacienteQuick.quickPaciente.tipoIdentificacion)} value={pacienteQuick.quickPaciente.numeroIdentificacion}
-                    onChange={pacienteQuick.handleQuickChange} onBlur={() => pacienteQuick.handleQuickBlur('numeroIdentificacion')}
-                    aria-invalid={!!(pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion)}
-                    aria-describedby="paciente-rapido-identificacion-estado"
-                    className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion && 'border-red-400')} />
-                  <p id="paciente-rapido-identificacion-estado" role="status" className={cn('mt-1 min-h-4 text-xs', pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion ? 'text-red-700' : 'text-gray-600')}>
-                    {(pacienteQuick.quickTouched.numeroIdentificacion && pacienteQuick.quickErrors.numeroIdentificacion) || pacienteQuick.avisoCedula}
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nombres <span className="text-red-500">*</span></label>
-                  <TextoInput name="nombres" value={pacienteQuick.quickPaciente.nombres} onChange={pacienteQuick.handleQuickChange} onBlur={(e) => pacienteQuick.handleQuickBlur('nombres', e.target.value)} className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched?.nombres && pacienteQuick.quickErrors?.nombres && 'border-red-400')} />
-                  {pacienteQuick.quickTouched.nombres && pacienteQuick.quickErrors.nombres && <p className="mt-1 text-xs text-red-700">{pacienteQuick.quickErrors.nombres}</p>}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos <span className="text-red-500">*</span></label>
-                  <TextoInput name="apellidos" value={pacienteQuick.quickPaciente.apellidos} onChange={pacienteQuick.handleQuickChange} onBlur={(e) => pacienteQuick.handleQuickBlur('apellidos', e.target.value)} className={cn('w-full border rounded-lg px-3 py-2 text-sm outline-none', pacienteQuick.quickTouched?.apellidos && pacienteQuick.quickErrors?.apellidos && 'border-red-400')} />
-                  {pacienteQuick.quickTouched.apellidos && pacienteQuick.quickErrors.apellidos && <p className="mt-1 text-xs text-red-700">{pacienteQuick.quickErrors.apellidos}</p>}
-                </div>
-                {([
-                  ['fechaNacimiento', 'Fecha de nacimiento', 'date'],
-                  ['telefono', 'Teléfono', 'tel'],
-                  ['emergenciaNombre', 'Contacto de emergencia', 'text'],
-                  ['emergenciaTelefono', 'Teléfono de emergencia', 'tel'],
-                  ['emergenciaParentesco', 'Parentesco del contacto', 'text'],
-                ] as const).map(([campo, label, type]) => {
-                  const error = pacienteQuick.quickTouched[campo] && pacienteQuick.quickErrors[campo];
-                  return (
-                    <label key={campo} className="block text-sm font-medium text-gray-700">
-                      {label} <span className="text-red-500">*</span>
-                      <TextoInput type={type} name={campo} value={pacienteQuick.quickPaciente[campo]} onChange={pacienteQuick.handleQuickChange}
-                        onBlur={() => pacienteQuick.handleQuickBlur(campo)} aria-invalid={!!error}
-                        className={cn('mt-1 w-full rounded-lg border px-3 py-2 text-sm', error && 'border-red-400')} />
-                      {error && <span className="mt-1 block text-xs text-red-700">{error}</span>}
-                    </label>
-                  );
-                })}
-              </div>
-              <UbicacionSelector provincia={pacienteQuick.quickPaciente.provincia} canton={pacienteQuick.quickPaciente.canton} parroquia={pacienteQuick.quickPaciente.parroquia} zona={pacienteQuick.quickPaciente.zona} onChange={pacienteQuick.setQuickPacienteField} onBlur={pacienteQuick.handleQuickBlur} errors={pacienteQuick.quickErrors} touched={pacienteQuick.quickTouched} />
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
-                 <TextoArea name="direccion" value={pacienteQuick.quickPaciente.direccion} onChange={pacienteQuick.handleQuickChange} onBlur={() => pacienteQuick.handleQuickBlur('direccion')} rows={2} className="w-full border rounded-lg px-3 py-2 text-sm outline-none" />
-                 {pacienteQuick.quickTouched.direccion && pacienteQuick.quickErrors.direccion && <p className="mt-1 text-xs text-red-700">{pacienteQuick.quickErrors.direccion}</p>}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t p-4 sm:p-6">
-              <button onClick={() => pacienteQuick.setShowQuickPaciente(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={pacienteQuick.handleQuickSave} disabled={pacienteQuick.savingQuick || pacienteQuick.verificandoCedula || pacienteQuick.cedulaRegistrada} className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2">
-                {pacienteQuick.savingQuick ? <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> Guardando...</> : 'Guardar Paciente'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Registro rápido de paciente */}
+      {pacienteQuick.showQuickPaciente && <PacienteRapidoModal pacienteQuick={pacienteQuick} />}
 
       {/* Detail Modal */}
       {citaDetail.showDetail && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-xl mx-4">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold">Detalle de Cita</h2>
-              <button onClick={citaDetail.closeDetail} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
+               <h2 className="text-lg font-bold">Detalle de la cita</h2>
+              <button onClick={citaDetail.closeDetail} className="p-2 hover:bg-neutral-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="flex border-b">
-              <button onClick={() => hce.setDetailTab('cita')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'cita' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>Cita</button>
-              <button onClick={() => hce.setDetailTab('hce')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'hce' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700')}>Historia Clínica</button>
+              <button onClick={() => hce.setDetailTab('cita')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'cita' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>Cita</button>
+              <button onClick={() => hce.setDetailTab('hce')} className={cn('px-6 py-3 text-sm font-medium border-b-2 transition-colors', hce.detailTab === 'hce' ? 'border-primary-600 text-primary-600' : 'border-transparent text-neutral-500 hover:text-neutral-700')}>Historia Clínica</button>
             </div>
             {hce.detailTab === 'cita' ? (
               <div>
                 <div className="p-6 space-y-3">
                   <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div><span className="block text-gray-500 font-medium">Paciente</span><span className="text-gray-900">{citaDetail.showDetail.paciente?.nombres} {citaDetail.showDetail.paciente?.apellidos}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Identificación</span><span className="text-gray-900">{citaDetail.showDetail.paciente?.numeroIdentificacion}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Edad</span><span className="text-gray-900">{citaDetail.showDetail.paciente?.fechaNacimiento ? calcEdadCita(citaDetail.showDetail.paciente.fechaNacimiento) : '-'}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Especialista</span><span className="text-gray-900">{citaDetail.showDetail.especialista?.nombres} {citaDetail.showDetail.especialista?.apellidos}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Especialidad</span><span className="text-gray-900">{citaDetail.showDetail.especialidad}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Fecha</span><span className="text-gray-900">{formatDate(citaDetail.showDetail.fecha)}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Horario</span><span className="text-gray-900">{citaDetail.showDetail.horaInicio} - {citaDetail.showDetail.horaFin}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Estado</span><span className={cn('px-2 py-0.5 rounded-full text-xs font-medium inline-block', getEstadoCitaColor(citaDetail.showDetail.estado))}>{ESTADOS_CITA.find(e => e.value === citaDetail.showDetail.estado)?.label || citaDetail.showDetail.estado}</span></div>
-                    <div><span className="block text-gray-500 font-medium">Lugar</span><span className="text-gray-900">{citaDetail.showDetail.lugar || '-'}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Paciente</span><span className="text-neutral-900">{nombreVisible(citaDetail.showDetail.paciente ?? {})}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Identificación</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.numeroIdentificacion}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Edad</span><span className="text-neutral-900">{citaDetail.showDetail.paciente?.fechaNacimiento ? calcEdadCita(citaDetail.showDetail.paciente.fechaNacimiento) : '-'}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Especialista</span><span className="text-neutral-900">{nombreVisible(citaDetail.showDetail.especialista ?? {})}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Especialidad</span><span className="text-neutral-900">{citaDetail.showDetail.especialidad}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Fecha</span><span className="text-neutral-900">{formatDate(citaDetail.showDetail.fecha)}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Horario</span><span className="text-neutral-900">{citaDetail.showDetail.horaInicio} - {citaDetail.showDetail.horaFin}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Estado</span><span className={cn('px-2 py-0.5 rounded-full text-xs font-medium inline-block', getEstadoCitaColor(citaDetail.showDetail.estado))}>{etiquetaEstadoCita(citaDetail.showDetail.estado)}</span></div>
+                    <div><span className="block text-neutral-500 font-medium">Lugar</span><span className="text-neutral-900">{citaDetail.showDetail.lugar || '-'}</span></div>
                   </div>
+                  <EstadoConfirmacionesCita envios={citaDetail.showDetail.enviosConfirmacion} />
                 </div>
                 <div className="flex items-center justify-end p-6 border-t">
-                  <button onClick={citaDetail.closeDetail} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cerrar</button>
+                  <button onClick={citaDetail.closeDetail} className="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50">Cerrar</button>
                 </div>
               </div>
             ) : (
@@ -291,14 +212,14 @@ export default function CitasPage() {
                 {hce.hceLoading ? <div className="flex items-center justify-center py-12"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500" /></div>
                 : hce.hceData && hce.hceData.consultasHCE?.length > 0 ? (
                   <div className="space-y-4">
-                    <span className="text-sm font-medium text-gray-700">Total consultas: <strong>{hce.hceData.consultasHCE.length}</strong></span>
+                    <span className="block text-sm font-medium text-neutral-700">Total consultas: <strong>{hce.hceData.consultasHCE.length}</strong></span>
                     {hce.hceData.consultasHCE.map((c: any) => (
-                      <div key={c.id} className="bg-gray-50 rounded-lg p-4 border">
+                      <div key={c.id} className="bg-neutral-50 rounded-lg p-4 border">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-semibold text-gray-500">{formatDate(c.createdAt)}</span>
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">{c.especialista?.especialidad || '-'}</span>
+                          <span className="text-xs font-semibold text-neutral-500">{formatDate(c.createdAt)}</span>
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-info-50 text-info-700">{c.especialista?.especialidad || '-'}</span>
                         </div>
-                        <p className="text-sm font-medium text-gray-800 mt-1">{c.motivoConsulta || 'Consulta sin motivo especificado'}</p>
+                        <p className="text-sm font-medium text-neutral-800 mt-1">{c.motivoConsulta || 'Consulta sin motivo especificado'}</p>
                       </div>
                     ))}
                     <div className="pt-3 border-t">
@@ -308,7 +229,7 @@ export default function CitasPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="py-12 text-center"><p className="text-sm text-gray-500">Sin historial clínico disponible</p></div>
+                  <div className="py-12 text-center"><p className="text-sm text-neutral-500">Sin historial clínico disponible</p></div>
                 )}
               </div>
             )}
@@ -324,25 +245,10 @@ export default function CitasPage() {
         />
       )}
 
-      {/* Cancel Modal */}
       {citaCancel.showCancel && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
-            <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-lg font-bold text-red-600">Cancelar Cita</h2>
-              <button onClick={citaCancel.closeCancel} className="p-2 hover:bg-gray-100 rounded-lg"><X size={20} /></button>
-            </div>
-            <div className="p-6 space-y-4">
-              <p className="text-sm text-gray-600">¿Está seguro de cancelar la cita de <strong>{citaCancel.showCancel.paciente?.nombres} {citaCancel.showCancel.paciente?.apellidos}</strong> del {formatDate(citaCancel.showCancel.fecha)} a las {citaCancel.showCancel.horaInicio}?</p>
-              <div><label className="block text-sm font-medium text-gray-700 mb-1">Motivo de cancelación</label><TextoArea value={citaCancel.cancelMotivo} onChange={(e) => citaCancel.setCancelMotivo(e.target.value)} rows={3} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="Indique el motivo..." /></div>
-            </div>
-            <div className="flex items-center justify-end gap-3 p-6 border-t">
-              <button onClick={citaCancel.closeCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Volver</button>
-              <button onClick={() => citaCancel.handleCancel(loadCitas)} className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700">Confirmar Cancelación</button>
-            </div>
-          </div>
-        </div>
+        <CancelarCitaModal citaId={citaCancel.showCancel.id} onClose={citaCancel.closeCancel}
+          onConfirm={(motivo) => citaCancel.handleCancel(motivo, loadCitas)} />
       )}
-    </div>
+    </PaginaAdminCompacta>
   );
 }

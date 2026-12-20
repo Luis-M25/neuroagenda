@@ -4,6 +4,8 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { PrismaService } from '../../common/prisma.service';
+import { soloElegidos } from '../../common/valores-sin-elegir';
+import { consultasConVersiones } from './trazabilidad-consultas';
 import type { EntidadTrazableHce } from './trazabilidad-registro-hce';
 
 type Registro = { id: string; createdAt: Date; updatedAt: Date | null; registradoPorId?: string | null };
@@ -32,7 +34,7 @@ export class HceTrazabilidadController {
       const where = { pacienteId: id };
       const [alergias, antecedentes, examenes] = await Promise.all([
         tx.alergia.findMany({ where: { ...where, activa: true }, orderBy: { createdAt: 'desc' },
-          select: { ...fecha, gravedad: clinico, tipo: clinico, descripcion: clinico } }),
+          select: { ...fecha, nombre: clinico, gravedad: clinico, tipo: clinico, descripcion: clinico } }),
         tx.antecedente.findMany({ where, orderBy: { createdAt: 'desc' },
           select: { ...fecha, registradoPorId: true, activo: true, categoria: clinico, tipo: clinico, descripcion: clinico, ambito: clinico } }),
         tx.examenComplementario.findMany({ where, orderBy: { createdAt: 'desc' },
@@ -73,8 +75,8 @@ export class HceTrazabilidadController {
             : fechaEdicion ? { fecha: fechaEdicion, autor: null } : null,
         };
       });
-      return { clinico, alergias: presentar('Alergia', alergias), antecedentes: presentar('Antecedente', antecedentes),
-        examenes: presentar('ExamenComplementario', examenes) };
+      return { clinico, alergias: presentar('Alergia', alergias).map((fila) => soloElegidos('alergia', fila)), antecedentes: presentar('Antecedente', antecedentes),
+        examenes: presentar('ExamenComplementario', examenes), consultas: await consultasConVersiones(tx, id, clinico) };
     }, { isolationLevel: 'RepeatableRead' });
   }
 }

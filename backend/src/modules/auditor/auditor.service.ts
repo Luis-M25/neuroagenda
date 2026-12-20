@@ -110,7 +110,11 @@ export class AuditorService {
         examenMental: true,
         historiaFamiliar: true,
         firmas: { orderBy: { fechaFirma: 'desc' } },
-        versiones: { orderBy: { version: 'desc' }, take: 5 },
+        versiones: {
+          where: { OR: [{ motivoCambio: null }, { motivoCambio: { not: 'CIERRE_HC' } }] },
+          orderBy: { version: 'desc' },
+          take: 5,
+        },
       },
     });
 

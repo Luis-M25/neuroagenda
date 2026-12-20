@@ -12,7 +12,7 @@ import { CitaUpdateService } from './services/application/cita-update.service';
 import { CitaEstadosService } from './services/application/cita-estados.service';
 import { CitaReagendarService } from './services/application/cita-reagendar.service';
 import { NotificationDispatcher } from '../notificaciones/dispatcher/notification-dispatcher.service';
-import { NotificacionesService, TIPO_NOTIFICACION } from '../notificaciones/notificaciones.service';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
 
 describe('CitasService', () => {
   let citasService: CitasService;
@@ -31,7 +31,6 @@ describe('CitasService', () => {
       auditoria: { create: jest.fn() },
       citaModificacion: { create: jest.fn(), findFirst: jest.fn() },
       inasistenciaPorEspecialidad: { upsert: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
-      syncedChange: { create: jest.fn() },
       pasante: { findFirst: jest.fn(), create: jest.fn() },
     };
     mp.$transaction = jest.fn((cb: Function) => cb(mp));
@@ -67,16 +66,20 @@ describe('CitasService', () => {
   });
 
   describe('create', () => {
-    const dateToLocalISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const hoyEcuador = '2026-12-13';
 
-    it('debe lanzar BadRequestException si la fecha es pasada', async () => {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      const y = dateToLocalISO(yesterday);
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-12-14T01:00:00Z') });
+    });
 
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('debe lanzar BadRequestException si la fecha ya pasó en Ecuador', async () => {
       await expect(
         citasService.create({
-          fecha: y,
+          fecha: '2026-12-12',
           horaInicio: '09:00',
           horaFin: '10:00',
           duracionMinutos: 60,
@@ -90,15 +93,11 @@ describe('CitasService', () => {
     });
 
     it('debe lanzar NotFoundException si el especialista no existe', async () => {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const fecha = dateToLocalISO(tomorrow);
-
       mockPrisma.especialista.findUnique.mockResolvedValue(null);
 
       await expect(
         citasService.create({
-          fecha,
+          fecha: hoyEcuador,
           horaInicio: '09:00',
           horaFin: '10:00',
           duracionMinutos: 60,
@@ -112,10 +111,6 @@ describe('CitasService', () => {
     });
 
     it('debe lanzar ForbiddenException si el paciente esta bloqueado para esa especialidad', async () => {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const fecha = dateToLocalISO(tomorrow);
-
       mockPrisma.especialista.findUnique.mockResolvedValue({
         id: 'esp-1', estado: 'HABILITADO',
       });
@@ -127,7 +122,7 @@ describe('CitasService', () => {
 
       await expect(
         citasService.create({
-          fecha,
+          fecha: hoyEcuador,
           horaInicio: '09:00',
           horaFin: '10:00',
           duracionMinutos: 60,

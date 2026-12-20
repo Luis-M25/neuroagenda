@@ -1,7 +1,15 @@
 import { IsString, IsEmail, IsOptional, IsDateString, IsBoolean } from 'class-validator';
 import { IsStrongPassword } from '../../../common/validators/password-strength.validator';
 
-export class CreateEspecialistaDto {
+export class IdentificacionEspecialistaDto {
+  @IsString()
+  tipoIdentificacion: string;
+
+  @IsString()
+  numeroIdentificacion: string;
+}
+
+export class CreateEspecialistaDto extends IdentificacionEspecialistaDto {
   @IsEmail()
   email: string;
 
@@ -28,12 +36,6 @@ export class CreateEspecialistaDto {
 
   @IsString()
   apellidos: string;
-
-  @IsString()
-  tipoIdentificacion: string;
-
-  @IsString()
-  numeroIdentificacion: string;
 
   @IsString()
   genero: string;

@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, UseInterceptors, Res } from '@nestjs/common';
+import { DiagnosticoPrivadoInterceptor } from './diagnostico-privado.interceptor';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
@@ -13,7 +14,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   CreateConsultaDto, UpdateConsultaDto, AddDiagnosticoDto, AddPrescripcionDto,
   AddEvolucionDto, AddPedidoDto, AddIndicacionDto, AddSignoVitalDto, AddVacunaDto, UpdateModulosDto,
-  AddConsentimientoDto, AddAlergiaDto, AddHabitoDto, AddProblemaActivoDto,
+  AddAlergiaDto, AddHabitoDto,
 } from './dto/hce.dto';
 import {
   SaveFormConfigDto, CreateTemplateDto, UpdateTemplateDto,
@@ -24,7 +25,6 @@ import {
   CreatePlanTratamientoDto, UpdatePlanTratamientoDto, ExtenderPlanDto, FinalizarPlanDto,
 } from './dto/neuropsicologia.dto';
 import { FirmarConsultaDto } from './dto/firmar-consulta.dto';
-import { CertificadoAsistenciaDto } from './dto/certificado-asistencia.dto';
 import { SaveOptometriaDto } from './dto/optometria.dto';
 import {
   AddAntecedenteDto, GenerarRecetaDto, GenerarCertificadoDto,
@@ -41,6 +41,7 @@ import * as fs from 'fs';
 @ApiBearerAuth()
 @Controller('hce')
 @UseGuards(JwtAuthGuard, RolesGuard, HcePatientGuard)
+@UseInterceptors(DiagnosticoPrivadoInterceptor)
 export class HceController {
   constructor(
     private hceService: HceService,
@@ -137,8 +138,8 @@ export class HceController {
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
   @ApiOperation({ summary: 'Crear consulta', description: 'Crea una nueva consulta en la historia clínica' })
   @ApiResponse({ status: 201, description: 'Consulta creada exitosamente' })
-  createConsulta(@Body() dto: CreateConsultaDto, @CurrentUser('sub') userId: string) {
-    return this.hceService.createConsulta(dto, userId);
+  createConsulta(@Body() dto: CreateConsultaDto, @CurrentUser('sub') userId: string, @CurrentUser('rol') rol: string) {
+    return this.hceService.createConsulta(dto, userId, rol);
   }
 
   @Get('consulta/by-cita/:citaId')
@@ -194,30 +195,7 @@ export class HceController {
     await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.ensureConsultaPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="consulta-${id}.pdf"`);
-    const stream = fs.createReadStream(pdfPath);
-    stream.pipe(res);
-  }
-
-  @Post('consulta/:id/certificado-asistencia')
-  @Roles('ESPECIALISTA')
-  @ApiOperation({ summary: 'Generar certificado médico de asistencia', description: 'Genera un certificado de asistencia firmado digitalmente con verificación de contraseña' })
-  generarCertificado(
-    @Param('id') id: string,
-    @Body() dto: CertificadoAsistenciaDto,
-    @CurrentUser('sub') userId?: string,
-    @CurrentUser('rol') userRol?: string,
-  ) {
-    return this.hceService.generarCertificadoAsistencia(id, dto.password, dto.observaciones, userId, userRol);
-  }
-
-  @Get('consulta/:id/certificado-asistencia/pdf')
-  @Roles('ESPECIALISTA', 'ADMISION_PRINCIPAL', 'ADMISION', 'ENFERMERO', 'AUDITOR')
-  async descargarCertificadoPdf(@Param('id') id: string, @Res() res: Response, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
-    await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
-    const pdfPath = await this.hceService.getCertificadoPdfPath(id);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="certificado-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Consulta_${id}.pdf"`);
     const stream = fs.createReadStream(pdfPath);
     stream.pipe(res);
   }
@@ -228,20 +206,20 @@ export class HceController {
     await this.hceService.assertPuedeDescargarConsulta(id, userId, userRol);
     const pdfPath = await this.hceService.getDevolucionPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="devolucion-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Devolucion_${id}.pdf"`);
     const stream = fs.createReadStream(pdfPath);
     stream.pipe(res);
   }
 
   // ── Diagnósticos ──
   @Post('consulta/:id/diagnostico')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addDiagnostico(@Param('id') id: string, @Body() dto: AddDiagnosticoDto) {
-    return this.hceService.addDiagnostico(id, dto);
+  @Roles('ESPECIALISTA')
+  addDiagnostico(@Param('id') id: string, @Body() dto: AddDiagnosticoDto, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
+    return this.hceService.addDiagnostico(id, dto, userId, userRol);
   }
 
   @Patch('diagnostico/:id/confirmar')
-  @Roles('ADMISION_PRINCIPAL', 'ESPECIALISTA')
+  @Roles('ESPECIALISTA')
   @ApiOperation({ summary: 'Confirmar un diagnóstico presuntivo como definitivo' })
   confirmarDiagnostico(
     @Param('id') id: string,
@@ -252,9 +230,9 @@ export class HceController {
   }
 
   @Delete('diagnostico/:id')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  removeDiagnostico(@Param('id') id: string) {
-    return this.hceService.removeDiagnostico(id);
+  @Roles('ESPECIALISTA')
+  removeDiagnostico(@Param('id') id: string, @CurrentUser('sub') userId: string, @CurrentUser('rol') userRol: string) {
+    return this.hceService.removeDiagnostico(id, userId, userRol);
   }
 
   // ── Historial unificado de diagnósticos ──
@@ -350,12 +328,6 @@ export class HceController {
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
   getConsentimientos(@Param('id') id: string) {
     return this.hceService.getConsentimientos(id);
-  }
-
-  @Post('consulta/:id/consentimientos')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addConsentimiento(@Param('id') id: string, @Body() dto: AddConsentimientoDto) {
-    return this.hceService.addConsentimiento(id, dto);
   }
 
   @Delete('consentimiento/:id')
@@ -563,13 +535,6 @@ export class HceController {
     return this.hceService.getTratamientosPaciente(id);
   }
 
-  // ── CIE-10 Search (compatibilidad) ──
-  @Get('cie10/search')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  searchCIE10(@Query('q') query: string) {
-    return this.hceService.searchCIE10(query);
-  }
-
   // ── Historial clínico organizado ──
   @Get('paciente/:id/historial-clinico')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
@@ -703,8 +668,8 @@ export class HceController {
 
   @Get('paciente/:id/recetas')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
-  getRecetasPaciente(@Param('id') pacienteId: string) {
-    return this.hceService.getRecetasPaciente(pacienteId);
+  getRecetasPaciente(@Param('id') pacienteId: string, @CurrentUser('rol') rol: string, @CurrentUser('sub') userId: string) {
+    return this.hceService.getRecetasPaciente(pacienteId, rol === 'ESPECIALISTA' ? userId : undefined);
   }
 
   @Get('recetas')
@@ -733,7 +698,7 @@ export class HceController {
   async descargarRecetaPdf(@Param('id') id: string, @Res() res: Response) {
     const pdfPath = await this.hceService.getRecetaPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="receta-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Receta_${id}.pdf"`);
     fs.createReadStream(pdfPath).pipe(res);
   }
 
@@ -752,8 +717,8 @@ export class HceController {
 
   @Get('paciente/:id/certificados')
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA', 'ENFERMERO', 'AUDITOR')
-  getCertificadosPaciente(@Param('id') pacienteId: string) {
-    return this.hceService.getCertificadosPaciente(pacienteId);
+  getCertificadosPaciente(@Param('id') pacienteId: string, @CurrentUser('rol') rol: string, @CurrentUser('sub') userId: string) {
+    return this.hceService.getCertificadosPaciente(pacienteId, rol === 'ESPECIALISTA' ? userId : undefined);
   }
 
   @Get('certificado-medico/:id/pdf')
@@ -761,7 +726,7 @@ export class HceController {
   async descargarCertificadoMedicoPdf(@Param('id') id: string, @Res() res: Response) {
     const pdfPath = await this.hceService.getCertificadoMedicoPdfPath(id);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="certificado-${id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="Certificado_medico_${id}.pdf"`);
     fs.createReadStream(pdfPath).pipe(res);
   }
 
@@ -868,24 +833,5 @@ export class HceController {
   @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
   removeHabito(@Param('id') id: string) {
     return this.hceService.removeHabito(id);
-  }
-
-  // ── Problemas Activos ──
-  @Get('paciente/:id/problemas-activos')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  getProblemasActivos(@Param('id') id: string) {
-    return this.hceService.getProblemasActivos(id);
-  }
-
-  @Post('paciente/:id/problemas-activos')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  addProblemaActivo(@Param('id') id: string, @Body() dto: AddProblemaActivoDto) {
-    return this.hceService.addProblemaActivo(id, dto);
-  }
-
-  @Patch('problema-activo/:id/resolver')
-  @Roles('ADMISION_PRINCIPAL', 'ADMISION', 'ESPECIALISTA')
-  resolverProblemaActivo(@Param('id') id: string) {
-    return this.hceService.resolverProblemaActivo(id);
   }
 }

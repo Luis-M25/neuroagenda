@@ -1,8 +1,9 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 import type { GuardarHistorialOcupacionalDto } from './dto/modulos-funcionales-unificados.dto';
 import { grupoEtarioHce } from './grupo-etario-hce';
+import { prepararRegistro } from '../auditoria/contexto-auditoria';
 
 export type ModuloFuncional = 'ocupacion_escolaridad' | 'actividad_funcional';
 type Actor = { sub: string; rol: string };
@@ -93,20 +94,20 @@ export class ModulosFuncionalesUnificadosService {
     };
   }
 
-  async cargarParaPdf(pacienteId: string, especialidad: string) {
+  async cargarParaPdf(pacienteId: string, especialidad: string, db: Db = this.prisma) {
     if (!especialidad) return {};
-    const asignados = await this.prisma.especialidadModuloHCE.findMany({
+    const asignados = await db.especialidadModuloHCE.findMany({
       where: { especialidad, habilitado: true, modulo: { in: ['ocupacion_escolaridad', 'actividad_funcional'] } },
       select: { modulo: true },
     });
-    const guardados = await this.prisma.hceModuloFuncional.findMany({
+    const guardados = await db.hceModuloFuncional.findMany({
       where: { pacienteId, modulo: { in: asignados.map(({ modulo }) => modulo) } },
       select: { modulo: true, datos: true },
     });
     return Object.fromEntries(await Promise.all(asignados.map(async ({ modulo }) => [
       modulo,
       guardados.find((fila) => fila.modulo === modulo)?.datos
-        ?? await this.anteriores(this.prisma, pacienteId, modulo as ModuloFuncional),
+        ?? await this.anteriores(db, pacienteId, modulo as ModuloFuncional),
     ])));
   }
 
@@ -137,11 +138,11 @@ export class ModulosFuncionalesUnificadosService {
         ? await tx.hceModuloFuncional.createMany({ data: { pacienteId, modulo, datos: actualizados }, skipDuplicates: true })
         : await tx.hceModuloFuncional.updateMany({ where: { pacienteId, modulo, version }, data: { datos: actualizados, version: { increment: 1 } } });
       if (!cambio.count) throw new ConflictException('El registro cambió. Vuelva a cargarlo antes de guardar.');
-      await tx.auditoria.create({ data: {
+      await tx.auditoria.create({ data: prepararRegistro({
         usuarioId: actor.sub, accion: 'ACTUALIZAR_MODULO_HCE', entidad: 'Paciente', entidadId: pacienteId,
         detalle: JSON.stringify({ modulo, grupo }), motivo,
         antes: JSON.stringify(anterior), despues: JSON.stringify(entradaActual),
-      } });
+      }) });
       const fila = await tx.hceModuloFuncional.findUniqueOrThrow({ where });
       return {
         grupo, version: fila.version, updatedAt: fila.updatedAt, datos: entradaActual,
