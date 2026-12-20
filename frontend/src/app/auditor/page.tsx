@@ -40,7 +40,13 @@ export default function AuditorDashboard() {
   const [revisionObs, setRevisionObs] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const loadEstadisticas = useCallback(() => auditorApi.getEstadisticas().then(setEstadisticas).catch(() => {}), []);
+  const loadEstadisticas = useCallback(async () => {
+    try {
+      const data = await auditorApi.getEstadisticas();
+      setEstadisticas(data);
+    } catch {}
+  }, []);
+
   useEffect(() => {
     loadEstadisticas();
     auditorApi.listarEspecialistas().then((data) => setEspecialistas(data || [])).catch((error) => toast.error(error.message));
