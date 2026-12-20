@@ -56,7 +56,7 @@ export default function HceConfiguracionPage() {
 
   useEffect(() => {
     hceApi.getPrivacidadDiagnosticos()
-      .then((data) => setPrivacidad(data))
+      .then((data) => setPrivacidad(Array.isArray(data) ? data : []))
       .catch(() => { /* la privacidad se puede configurar luego */ });
   }, []);
 
@@ -74,7 +74,7 @@ export default function HceConfiguracionPage() {
     if (vista !== 'plantilla' || !puedeEditarPlantilla) return;
     let activa = true;
     plantillaModulosHceApi.consultar()
-      .then((lista) => { if (activa) setModulos(lista); })
+      .then((lista) => { if (activa) setModulos(Array.isArray(lista) ? lista : []); })
       .catch(() => { if (activa) toast.error('No se pudo cargar la plantilla HC'); });
     return () => { activa = false; };
   }, [vista, puedeEditarPlantilla]);
@@ -137,6 +137,7 @@ export default function HceConfiguracionPage() {
         toast.success('Plantilla HC actualizada');
         return;
       }
+      if (!selectedEsp) return;
       await hceApi.updateModulosEspecialidad(
         selectedEsp.especialidad,
         modulos.map((m) => ({ modulo: m.modulo, habilitado: m.habilitado, orden: m.orden })),

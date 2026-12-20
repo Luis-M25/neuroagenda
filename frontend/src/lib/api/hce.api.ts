@@ -1,27 +1,14 @@
-import { apiClient, authenticatedFetch } from './client';
+import { apiClient } from './client';
+import { descargarPdfAutenticado } from './pdf-download';
 import type { Paciente, Consulta, FormConfig } from '@/types/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
-// Descarga de PDFs autenticados (fetch → blob → object URL)
-async function descargarPdfAutenticado(path: string, filename: string) {
-  const res = await authenticatedFetch(path);
-  if (!res.ok) {
-    const error = await res.json().catch(() => null);
-    throw new Error(error?.message || 'No se pudo descargar el PDF');
-  }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
+type ModuloHceConfig = { modulo: string; label?: string; orden: number; habilitado: boolean;
+  obligatorio?: boolean; momento?: string; configurado?: boolean };
 
 interface ModuloEspecialidad {
   especialidad: string;
-  modulos: string[];
+  modulos: ModuloHceConfig[];
 }
 
 export interface PacienteConConteo {
@@ -175,13 +162,17 @@ export const hceApi = {
   getHistorialPaciente: (pacienteId: string, especialistaId?: string) =>
     apiClient<Consulta[]>(`/hce/paciente/${pacienteId}/historial${especialistaId ? `?especialistaId=${especialistaId}` : ''}`),
   getModulos: (especialistaId: string) =>
-    apiClient<string[]>(`/hce/admin/especialista/${especialistaId}/modulos`),
+    apiClient<Array<{ modulo: string; label: string; habilitado: boolean; orden: number; obligatorio?: boolean; momento?: string; configurado?: boolean }>>(`/hce/admin/especialista/${especialistaId}/modulos`),
   getEspecialidadesModulos: () =>
     apiClient<ModuloEspecialidad[]>(`/hce/admin/especialidades/modulos`),
-  updateModulosEspecialidad: (especialidad: string, modulos: { modulo: string; habilitado: boolean; label?: string }[]) =>
-    apiClient<ModuloEspecialidad>(`/hce/admin/especialidad/${especialidad}/modulos`, {
+  updateModulosEspecialidad: (especialidad: string, modulos: { modulo: string; habilitado: boolean; orden?: number; label?: string }[]) =>
+    apiClient<ModuloHceConfig[]>(`/hce/admin/especialidad/${especialidad}/modulos`, {
       method: 'PATCH',
       body: JSON.stringify({ modulos }),
+    }),
+  inicializarModulosEspecialidad: (especialidad: string) =>
+    apiClient<ModuloHceConfig[]>(`/hce/admin/especialidad/${especialidad}/inicializar-modulos`, {
+      method: 'POST',
     }),
 
   getFormsConfig: (especialidad: string, especialistaId?: string) => {
@@ -325,7 +316,21 @@ export const hceApi = {
 
 
 
+  // ── Firma Digital ──
+  firmarConsulta: (consultaId: string, password: string) =>
+    apiClient<unknown>(`/hce/consulta/${consultaId}/firmar`, {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
+  getConsultaPdfUrl: (consultaId: string) => `${API_URL}/hce/consulta/${consultaId}/pdf`,
 
+  // ── Certificado Médico de Asistencia ──
+  generarCertificado: (consultaId: string, data: { password: string; observaciones?: string }) =>
+    apiClient<{ ok: boolean; pdfUrl: string }>(`/hce/consulta/${consultaId}/certificado-asistencia`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  getCertificadoPdfUrl: (consultaId: string) => `${API_URL}/hce/consulta/${consultaId}/certificado-asistencia/pdf`,
 
   // ── Descargas PDF (con Authorization) ──
   descargarConsultaPdf: (consultaId: string) =>
