@@ -15,12 +15,16 @@ import {
   ChevronLeft, ChevronRight, BarChart3, History,
 } from 'lucide-react';
 import { TextoArea, TextoInput } from '@/components/forms/CampoConContador';
+import { useCarga } from '@/hooks/useCarga';
 export default function AuditorDashboard() {
 
   const [tab, setTab] = useState<'lista' | 'detalle'>('lista');
   const [loading, setLoading] = useState(true);
   const [consultaActual, setConsultaActual] = useState<any>(null);
-  const [estadisticas, setEstadisticas] = useState<any>(null);
+  const { datos: estadisticas, recargar: recargarEstadisticas } = useCarga(
+    'auditor-estadisticas',
+    () => auditorApi.getEstadisticas(),
+  );
 
   // Filtros
   const [especialistas, setEspecialistas] = useState<any[]>([]);
@@ -40,17 +44,9 @@ export default function AuditorDashboard() {
   const [revisionObs, setRevisionObs] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const loadEstadisticas = useCallback(async () => {
-    try {
-      const data = await auditorApi.getEstadisticas();
-      setEstadisticas(data);
-    } catch {}
-  }, []);
-
   useEffect(() => {
-    loadEstadisticas();
     auditorApi.listarEspecialistas().then((data) => setEspecialistas(data || [])).catch((error) => toast.error(error.message));
-  }, [loadEstadisticas]);
+  }, []);
 
   const loadData = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
@@ -108,7 +104,7 @@ export default function AuditorDashboard() {
       toast.success('HC revisada exitosamente');
       setShowRevisionModal(false);
       setRevisionObs('');
-      loadEstadisticas();
+      recargarEstadisticas();
       if (tab === 'detalle') {
         const data = await auditorApi.getHcCompleta(consultaActual.id);
         setConsultaActual(data);
